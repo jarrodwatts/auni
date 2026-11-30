@@ -57,12 +57,12 @@ let root: Root;
 let host: HTMLDivElement;
 const sent = vi.fn();
 
-function show() {
+function show(withdrawal: Withdrawal = WITHDRAWAL) {
   act(() =>
     root.render(
       <div>
         <input aria-label="Amount" />
-        <WithdrawReview withdrawal={WITHDRAWAL} onSent={sent} onBack={() => undefined} />
+        <WithdrawReview withdrawal={withdrawal} onSent={sent} onBack={() => undefined} />
       </div>,
     ),
   );
@@ -134,6 +134,13 @@ describe("Withdraw's commit is the hold, and never an accident", () => {
   it("says in words that money on the wrong network is lost", () => {
     show();
     expect(host.textContent).toMatch(/If not, it's lost\./u);
+  });
+
+  // Withdraw asked only when it knew whose the place was, and a chat's send asks always: the two
+  // now ask one question, in one set of words (codex on #29).
+  it("asks it of a place it can't name too, in the money sheet's words", () => {
+    show({ ...WITHDRAWAL, review: { ...WITHDRAWAL.review, destination: null } });
+    expect(host.textContent).toContain("That address takes USDC on Monad? If not, it's lost.");
   });
 
   // Its fill carried Tailwind's translate classes, which add to the transform the motion writes,

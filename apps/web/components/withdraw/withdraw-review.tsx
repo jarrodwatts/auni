@@ -1,14 +1,7 @@
 "use client";
 
 import { NETWORKS, type ActionStatus } from "@auni/shared";
-import {
-  ArrowRight,
-  CircleAlert,
-  Clock,
-  KeyRound,
-  TriangleAlert,
-  WalletMinimal,
-} from "lucide-react";
+import { ArrowRight, CircleAlert, Clock, KeyRound, WalletMinimal } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
@@ -23,6 +16,7 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { CoreApiError } from "@/lib/core";
 import { decideAction, NOT_REACHED, readAction } from "@/lib/data/actions";
 import {
+  networkQuestion,
   placeName,
   WITHDRAW_NETWORKS,
   withdrawalDetails,
@@ -30,6 +24,7 @@ import {
 } from "@/lib/data/withdrawals";
 import { formatUsd } from "@/lib/money";
 
+import { NetworkQuestion } from "./network-question";
 import { PlaceMark } from "./place-mark";
 
 // An Allow that went through: the withdrawal is on its way or already settled.
@@ -47,7 +42,7 @@ function refusal(error: unknown): string {
  * its footer band: the route as a scene (the owner's wallet, the amount, whose place it lands in
  * with its network on the corner), the address whole in groups of four, what
  * moves on which network and when (and any fee) as marks in a row, a plain warning when it looks
- * like an address they used before, the question an exchange must answer yes to, and the proof
+ * like an address they used before, the question the other side must answer yes to, and the proof
  * a new address takes, that the owner is at the computer. Sending is the hold every money card
  * takes (HoldPill): a press that fills for 500ms, then a release. What it sends is the action
  * core recorded; this only shows it.
@@ -162,16 +157,10 @@ export function WithdrawReview({
             middle is different. Scammers plant addresses like this. Check every character before
             you send.
           </Note>
-        ) : review.destination ? (
-          // Money sent on a network the other side doesn't take is lost: said in words here,
-          // never one tap away, since the hold below sends it.
-          <p className="flex w-fit items-start gap-2 text-ui text-ink-soft">
-            <TriangleAlert aria-hidden className="mt-0.5 size-3.5 flex-none" />
-            <span>
-              {review.destination === "exchange" ? "Your exchange takes" : "That wallet holds"} USDC
-              on {network}? If not, it&apos;s lost.
-            </span>
-          </p>
+        ) : network ? (
+          // Money sent on a network the other side doesn't take is lost: asked as a send's sheet
+          // in the chat asks it.
+          <NetworkQuestion text={networkQuestion(review.destination, "USDC", network)} />
         ) : null}
 
         {pairAgain ? (
@@ -194,12 +183,7 @@ export function WithdrawReview({
           {backLabel}
         </Button>
         {/* Money out is one act everywhere in Auni: a press that fills, a release that sends. */}
-        <HoldPill
-          verb="withdraw"
-          doing="Withdrawing"
-          busy={busy}
-          onSend={() => void send()}
-        />
+        <HoldPill verb="withdraw" doing="Withdrawing" busy={busy} onSend={() => void send()} />
       </DialogFooter>
     </>
   );

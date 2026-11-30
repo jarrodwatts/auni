@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
+import type { ThreadId } from "@auni/shared";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Thread } from "@/lib/data/views";
+
+const core = vi.hoisted(() => ({ update: vi.fn(), list: vi.fn() }));
 
 vi.mock("@/components/personalization/use-me", () => ({
   useMe: () => ({ reach: { staysOn: { stays: true }, machine: "this Mac" } }),
@@ -9,9 +15,32 @@ vi.mock("@/components/personalization/use-me", () => ({
 vi.mock("@/components/app/app-dialogs", () => ({
   useAppDialogs: () => ({ openSettings: () => undefined }),
 }));
+// Core saving a chat change (PATCH /threads/:id), answered when a test says.
+vi.mock("@/lib/data/threads", async (actual) => ({
+  ...(await actual<typeof import("@/lib/data/threads")>()),
+  updateThread: core.update,
+}));
+// The chat's row as the list keeps it, read from core (Spending's chip reads it, a change patches
+// it); the AI picker and what's left of the budget aren't what this is about.
+vi.mock("@/components/app/use-threads", async (actual) => ({
+  ...(await actual<typeof import("@/components/app/use-threads")>()),
+  useThreads: () => ({
+    threads:
+      useQuery<readonly Thread[]>({
+        queryKey: ["threads"],
+        queryFn: core.list,
+        staleTime: Infinity,
+      }).data ?? [],
+  }),
+}));
+vi.mock("@/components/portfolio/use-portfolio", () => ({
+  useThreadState: () => ({ data: null }),
+}));
+vi.mock("@/components/app/model-picker", () => ({ ModelPicker: () => null }));
 
 import { AutonomyPicker } from "./autonomy-picker";
 import { Composer } from "./composer";
+import { ChatComposer } from "./composer-controls";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -89,5 +118,124 @@ describe("Spending in a chat's box", () => {
     expect(document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!.value).toBe(
       "100",
     );
+  });
+});
+
+const THREAD = "5c23cd4e-a312-4a1b-ad1a-01316f33be02" as ThreadId;
+
+/**
+ * "AI buildout", on Auto with $4,000, in its box with a buy written in it, and core holding each
+ * save of its Spending until told.
+ */
+async function chatOnAuto() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const chat = {
+    id: THREAD,
+    title: "AI buildout",
+    actMode: "within_limits",
+    budgetUsd: "4000.00",
+    modelSelection: null,
+  } as Partial<Thread> as Thread;
+  client.setQueryData<readonly Thread[]>(["threads"], [chat]);
+  // Core keeps it as it was until a save goes through.
+  core.list.mockReset().mockResolvedValue([chat]);
+  const saves: { body: unknown; settle: (ok: boolean) => void }[] = [];
+  core.update.mockReset().mockImplementation(
+    (_threadId: ThreadId, change: Partial<Thread>) =>
+      new Promise((resolve, reject) =>
+        saves.push({
+          body: change,
+          settle: (ok) =>
+            ok ? resolve({ ...chat, ...change }) : reject(new Error("core is down")),
+        }),
+      ),
+  );
+  const sent = vi.fn();
+  const host = await draw(
+    <QueryClientProvider client={client}>
+      <ChatComposer
+        threadId={THREAD}
+        placeholder="Reply"
+        initialMessage="Buy $250 of Nvidia"
+        onSubmit={sent}
+      />
+    </QueryClientProvider>,
+  );
+  return { host, saves, sent };
+}
+
+async function askFirst(host: HTMLElement) {
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
+  );
+  await act(async () =>
+    document.querySelector<HTMLElement>('[role=radiogroup] [data-mode="ask_first"]')!.click(),
+  );
+}
+
+/** Core answers a save, and what hears of it (on the next task, as Query tells) has. */
+const answer = (save: { settle: (ok: boolean) => void }, ok: boolean) =>
+  act(async () => {
+    save.settle(ok);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+
+const enter = (host: HTMLElement) =>
+  act(async () =>
+    host
+      .querySelector("textarea")!
+      .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
+  );
+
+// Spending switched to Ask first and a buy sent straight after: the buy went before core had
+// saved Ask first, and ran on its own under the Auto budget the chip no longer showed (2026-12-01
+// review, seen in the demo with core taking 3s to save).
+describe("a chat's box while its Spending is being saved", () => {
+  it("sends nothing until core has saved it, then sends", async () => {
+    const { host, saves, sent } = await chatOnAuto();
+    await askFirst(host);
+    expect(saves.map(({ body }) => body)).toEqual([{ actMode: "ask_first" }]);
+    await enter(host);
+    expect(sent).not.toHaveBeenCalled();
+    expect(host.querySelector("textarea")!.value).toBe("Buy $250 of Nvidia");
+    await answer(saves[0]!, true);
+    await enter(host);
+    expect(sent).toHaveBeenCalledWith("Buy $250 of Nvidia");
+  });
+
+  it("keeps the words unsent when it couldn't be saved, and the chip says what core has", async () => {
+    const { host, saves, sent } = await chatOnAuto();
+    await askFirst(host);
+    await answer(saves[0]!, false);
+    expect(sent).not.toHaveBeenCalled();
+    expect(host.querySelector("textarea")!.value).toBe("Buy $250 of Nvidia");
+    expect(host.querySelector("[data-testid=autonomy-picker]")!.getAttribute("data-mode")).toBe(
+      "auto",
+    );
+  });
+
+  // Ask first, then Auto again, both still saving when core went down: each change rolled the chip
+  // back to what it showed as it was asked, so the second put back the first's Ask first. Send
+  // came back with the chip on Ask first while core still had Auto (codex on #28, 2026-12-01).
+  it("says what core has once changes that overlapped all fail, before it sends", async () => {
+    const { host, saves, sent } = await chatOnAuto();
+    await askFirst(host);
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
+    );
+    await act(async () =>
+      document.querySelector<HTMLElement>('[role=radiogroup] [data-mode="within_limits"]')!.click(),
+    );
+    const turnOn = [...document.querySelectorAll("button")].find(
+      (button) => button.textContent === "Turn on",
+    )!;
+    await act(async () => turnOn.click());
+    await answer(saves[0]!, false);
+    await answer(saves[1]!, false);
+    expect(host.querySelector("[data-testid=autonomy-picker]")!.getAttribute("data-mode")).toBe(
+      "auto",
+    );
+    await enter(host);
+    expect(sent).toHaveBeenCalledWith("Buy $250 of Nvidia");
   });
 });

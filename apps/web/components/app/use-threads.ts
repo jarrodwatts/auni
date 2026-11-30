@@ -1,7 +1,13 @@
 "use client";
 
 import type { ThreadId, UpdateThreadRequest } from "@auni/shared";
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 
 import { useRefreshMoney } from "@/components/portfolio/use-portfolio";
@@ -15,6 +21,7 @@ import {
 import type { Thread } from "@/lib/data/views";
 
 const THREADS_KEY = ["threads"] as const;
+const THREAD_CHANGE_KEY = ["thread-change"] as const;
 const NO_THREADS: readonly Thread[] = [];
 
 /**
@@ -65,8 +72,11 @@ export function useThreads() {
 
 /**
  * Updates a thread's title, pin, archive, autonomy budget, or model selection.
- * Applies optimistically and reconciles with core's returned row; rolls back if core refuses.
- * Changes go to core one at a time, so an undo never lands before what it undoes.
+ * Applies optimistically and reconciles with core's returned row; rolls back if core refuses,
+ * then reads the list from core again before the change settles. Changes go to core one at a
+ * time, so an undo never lands before what it undoes, but each is shown as it's asked: a rollback
+ * puts back what showed then, which can be an earlier change that failed too (Ask first, then
+ * Auto, both failing, showed Ask first while core kept Auto). Core's own row ends it.
  */
 export function useChangeThread(): (
   threadId: ThreadId,
@@ -74,6 +84,7 @@ export function useChangeThread(): (
 ) => Promise<void> {
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
+    mutationKey: THREAD_CHANGE_KEY,
     scope: { id: "thread-change" },
     // Offline fails at once and rolls back, as with core down, rather than waiting to reconnect.
     networkMode: "always",
@@ -100,9 +111,9 @@ export function useChangeThread(): (
       rememberRow(queryClient, updated);
       void queryClient.invalidateQueries({ queryKey: ["thread-state", updated.id] });
     },
-    onError: (_error, _variables, before) => {
-      if (!before) return;
-      rememberRow(queryClient, before);
+    onError: async (_error, _variables, before) => {
+      if (before) rememberRow(queryClient, before);
+      await queryClient.invalidateQueries({ queryKey: THREADS_KEY });
     },
   });
   return useCallback(
@@ -111,6 +122,26 @@ export function useChangeThread(): (
     },
     [mutateAsync],
   );
+}
+
+/**
+ * Whether a change to what a chat may spend (Ask first, Auto, its budget) is still on its way to
+ * core, waiting its turn among the chat changes or being saved. The chip already shows it, but
+ * core goes by what it has saved.
+ */
+export function useSpendingUnsaved(threadId: ThreadId): boolean {
+  const saving = useIsMutating({
+    mutationKey: THREAD_CHANGE_KEY,
+    predicate: ({ state }) => {
+      const asked = state.variables as
+        { readonly threadId: ThreadId; readonly change: UpdateThreadRequest } | undefined;
+      return (
+        asked?.threadId === threadId &&
+        (asked.change.actMode !== undefined || asked.change.budgetUsd !== undefined)
+      );
+    },
+  });
+  return saving > 0;
 }
 
 /**

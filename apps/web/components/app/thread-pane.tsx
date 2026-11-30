@@ -4,14 +4,14 @@ import type { MessageId, ThreadId } from "@auni/shared";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Composer, requestComposerFocus } from "@/components/app/composer";
+import { requestComposerFocus } from "@/components/app/composer";
 import { COMPOSER_DOCK_CLASS_NAME } from "@/components/app/composer-shell";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
 import { TRANSCRIPT_COLUMN_CLASS_NAME } from "@/components/app/conversation-history-preview";
 import { ConversationMessage } from "@/components/app/conversation-message";
 import { DayRule, dayLabel } from "@/components/app/day-rule";
 import { EmptyThread } from "@/components/app/empty-thread";
-import { ChatComposerControls } from "@/components/app/composer-controls";
+import { ChatComposer } from "@/components/app/composer-controls";
 import { useThreads } from "@/components/app/use-threads";
 import { dismissable, failsOnTheBox } from "@/components/app/thread-failure";
 import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
@@ -334,7 +334,8 @@ export function ThreadPane({
         </Conversation>
 
         <div className={COMPOSER_DOCK_CLASS_NAME}>
-          <Composer
+          <ChatComposer
+            threadId={threadId}
             // Remounting with the returned or edited words puts them back under the cursor.
             key={editing?.userMessageId ?? returnedDraft?.key ?? threadId}
             // A linked card or open question gets the keyboard on arrival.
@@ -356,9 +357,6 @@ export function ThreadPane({
                   }}
                 />
               ) : undefined
-            }
-            controls={
-              <ChatComposerControls threadId={threadId} disabled={!historyReady || historyFailed} />
             }
             collapsible
             onStop={() => void stop()}

@@ -11,10 +11,13 @@ import { cn } from "@/lib/utils";
 export function TakeChange({
   change,
   savings = false,
+  hidePercent = false,
   className,
 }: {
   readonly change: NonNullable<Take["change"]>;
   readonly savings?: boolean;
+  /** The amount alone, for a holding under its take, whose percent is the take's to say. */
+  readonly hidePercent?: boolean;
   readonly className?: string;
 }) {
   // Toned by the rounded amount, so a move under a cent reads as no move at all.
@@ -42,7 +45,8 @@ export function TakeChange({
         className,
       )}
     >
-      {amount} ({Math.abs(change.percent).toFixed(1)}%)
+      {amount}
+      {hidePercent ? null : ` (${Math.abs(change.percent).toFixed(1)}%)`}
       <span className="sr-only"> since entry</span>
     </span>
   );

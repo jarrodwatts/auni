@@ -58,37 +58,6 @@ export function recentOf(
   return items.filter((item) => item.category === category);
 }
 
-/** A move as a bead on the Money line, and whether its note is written beside it. */
-export interface ChartMove {
-  readonly item: ActivityItemWire;
-  readonly at: number;
-  readonly noted: boolean;
-}
-
-/** How many notes the Money line writes: the chart has room for two. */
-const CHART_NOTES = 2;
-
-/**
- * The moves on the Money line, oldest first: each one from `from` (the line's first reading) on.
- * Money in or out lifts or drops the line as a gain or a loss would, so the largest deposits or
- * withdrawals in the period (two at most) are written on the chart, to say the line moved
- * because money came or went, not because it was made or lost.
- */
-export function chartMoves(items: readonly ActivityItemWire[], from: number): ChartMove[] {
-  const shown = items
-    .map((item) => ({ item, at: Date.parse(item.at) }))
-    .filter(({ at }) => at >= from)
-    .toSorted((a, b) => a.at - b.at);
-  const noted = new Set(
-    shown
-      .filter(({ item }) => item.category === "transfer" && item.amount)
-      .toSorted((a, b) => Number(b.item.amount!.usd) - Number(a.item.amount!.usd))
-      .slice(0, CHART_NOTES)
-      .map(({ item }) => item.id),
-  );
-  return shown.map((move) => ({ ...move, noted: noted.has(move.item.id) }));
-}
-
 /** How many of a take's moves its timeline shows: the latest, oldest of them first. */
 const TIMELINE_MOVES = 4;
 

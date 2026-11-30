@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { usdc } from "@/lib/data/usdc";
 import type { Holding } from "@/lib/data/views";
 
-import { chartMoves, moneyView, recentOf, splitDust, takeTimeline } from "./money-groups";
+import { moneyView, recentOf, splitDust, takeTimeline } from "./money-groups";
 
 const holding = (id: string, dollars: number): Holding => ({
   id,
@@ -84,34 +84,5 @@ describe("moneyView", () => {
   it("waits to tell while the moves are still loading, and shows the page when they can't be read", () => {
     expect(moneyView(true, undefined)).toBe("waiting");
     expect(moneyView(true, null)).toBe("overview");
-  });
-});
-
-describe("chartMoves", () => {
-  const at = (day: number) => new Date(Date.UTC(2026, 9, day)).toISOString();
-  const moved = (id: string, day: number, category: "trade" | "transfer", usd: string) =>
-    item({
-      id,
-      at: at(day),
-      category,
-      amount: { usd, direction: category === "transfer" ? "in" : null, tone: "neutral" },
-    });
-
-  it("marks every move in the period, oldest first, and writes the largest money in and out", () => {
-    const items = [
-      moved("bought", 26, "trade", "9000.00"),
-      moved("small-in", 25, "transfer", "20.00"),
-      moved("out", 24, "transfer", "400.00"),
-      moved("deposit", 23, "transfer", "5000.00"),
-      moved("before", 10, "transfer", "9999.00"),
-    ];
-    const moves = chartMoves(items, Date.parse(at(20)));
-    expect(moves.map(({ item, noted }) => [item.id, noted])).toEqual([
-      ["deposit", true],
-      ["out", true],
-      ["small-in", false],
-      // However large, a trade is the line's own story, so it is a bead without a note.
-      ["bought", false],
-    ]);
   });
 });

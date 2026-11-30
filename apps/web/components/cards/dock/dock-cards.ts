@@ -102,3 +102,28 @@ function declined(was: unknown): unknown {
   const action = was as ActionWire;
   return action.status === "awaiting_permission" ? { ...action, status: "cancelled" } : action;
 }
+
+/**
+ * A failed move run again, as the runs the tap saw: core runs it again only as those, so a tap
+ * from a screen behind runs nothing. Its answer lost, it is read again, as an allow is: more runs
+ * than the tap saw means it went all the same, so it is on its way and never offered again.
+ */
+export async function sendRetry(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  runs: number,
+  retry: (runs: number) => Promise<LiveProposal | ActionWire>,
+  read: () => Promise<LiveProposal | ActionWire>,
+): Promise<{ readonly went: true } | { readonly went: false; readonly caught: unknown }> {
+  try {
+    queryClient.setQueryData(queryKey, await retry(runs));
+    return { went: true };
+  } catch (caught) {
+    const after = await read().catch(() => null);
+    if (after) {
+      queryClient.setQueryData(queryKey, after);
+      if (("legs" in after ? after.runs : after.attempts) > runs) return { went: true };
+    } else void queryClient.invalidateQueries({ queryKey });
+    return { went: false, caught };
+  }
+}

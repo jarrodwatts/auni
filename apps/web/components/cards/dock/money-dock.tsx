@@ -40,7 +40,7 @@ import { listenLive } from "@/lib/data/live";
 
 import { withLive } from "../money/plan-legs";
 import { useDockBoard } from "./dock-board";
-import { allowCameTo, declineAhead, dockCardsKept } from "./dock-cards";
+import { allowCameTo, declineAhead, dockCardsKept, sendRetry } from "./dock-cards";
 import { DockStage, type DockThread } from "./dock-stage";
 import { prepareAudio } from "./feedback";
 import { MoveSheet, type AllowResult, type Instead, type SheetEnd } from "./move-sheet";
@@ -461,27 +461,32 @@ export function MoneyDock({
     step(card.id, "committed");
     const key =
       card.kind === "action_plan" ? ["proposal", card.proposalId] : actionKey(card.actionReference);
-    try {
-      queryClient.setQueryData(
-        key,
+    const sent = await sendRetry(
+      queryClient,
+      key,
+      card.kind === "action_plan"
+        ? (proposal.get(card.id)?.runs ?? 0)
+        : (live.get(card.id)?.attempts ?? 1),
+      (runs) =>
         card.kind === "action_plan"
-          ? await retryProposal(card.proposalId, proposal.get(card.id)?.runs ?? 0)
-          : await retryAction(card.actionReference, live.get(card.id)?.attempts ?? 1),
-      );
-      return { kind: "sent" };
-    } catch (caught) {
-      void queryClient.invalidateQueries({ queryKey: key });
-      const code = caught instanceof CoreApiError ? caught.code : undefined;
-      return {
-        kind: "refused",
-        reason:
-          code === "short_of_money"
-            ? "There isn't enough money there now."
-            : code === "not_retryable" || code === "needs_proof"
-              ? "It can't be tried again as it is."
-              : "Couldn't reach Auni. It won't send twice.",
-      };
-    }
+          ? retryProposal(card.proposalId, runs)
+          : retryAction(card.actionReference, runs),
+      () =>
+        card.kind === "action_plan"
+          ? getProposal(card.proposalId)
+          : readAction(card.actionReference),
+    );
+    if (sent.went) return { kind: "sent" };
+    const code = sent.caught instanceof CoreApiError ? sent.caught.code : undefined;
+    return {
+      kind: "refused",
+      reason:
+        code === "short_of_money"
+          ? "There isn't enough money there now."
+          : code === "not_retryable" || code === "needs_proof"
+            ? "It can't be tried again as it is."
+            : "Couldn't reach Auni. It won't send twice.",
+    };
   };
 
   /** Declined: it sinks at once, its row says so, and core is told. One tap, as easy as allowing. */

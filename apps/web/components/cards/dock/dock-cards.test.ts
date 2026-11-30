@@ -1,7 +1,8 @@
+import type { ActionWire } from "@auni/shared";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import { allowCameTo, declineAhead, dockCardsKept } from "./dock-cards";
+import { allowCameTo, declineAhead, dockCardsKept, sendRetry } from "./dock-cards";
 import { BUY, PLAN, SELL } from "./fixtures.test-data";
 
 // In a chat that had cards before, Auni's answer to an allowed close streamed into the message
@@ -64,5 +65,29 @@ describe("a decline core couldn't be told of", () => {
     expect(queryClient.getQueryData(key)).toEqual({ status: "cancelled" });
     expect(await told).toBe(true);
     expect(queryClient.getQueryData(key)).toEqual({ status: "cancelled", attempts: 1 });
+  });
+});
+
+// A retry core took whose answer was lost read as refused: the sheet went back to Hold to retry,
+// and kept offering it for a move already running again, or landed (Codex on #29, 2026-12-01).
+describe("a retry whose answer was lost", () => {
+  const key = ["action", "act-1"];
+  const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+
+  it("went, once the move has run more times than the tap saw", async () => {
+    const queryClient = new QueryClient();
+    const now = { status: "running", attempts: 2 } as ActionWire;
+    expect(await sendRetry(queryClient, key, 1, lost, async () => now)).toEqual({ went: true });
+    expect(queryClient.getQueryData(key)).toBe(now);
+  });
+
+  it("didn't, while it has run only as often as the tap saw", async () => {
+    const queryClient = new QueryClient();
+    const now = { status: "failed", attempts: 1 } as ActionWire;
+    const stayed = await sendRetry(queryClient, key, 1, lost, async () => now);
+    expect(stayed).toMatchObject({ went: false, caught: expect.any(TypeError) });
+    expect(queryClient.getQueryData(key)).toBe(now);
+    const unread = await sendRetry(queryClient, key, 1, lost, lost);
+    expect(unread).toMatchObject({ went: false, caught: expect.any(TypeError) });
   });
 });

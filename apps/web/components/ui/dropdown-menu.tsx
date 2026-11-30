@@ -32,7 +32,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          "glass-dropdown relative z-[130] max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-2rem)] min-w-[min(10rem,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-control p-1 text-popover-foreground shadow-popup outline-none",
+          "glass relative z-[130] max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-2rem)] min-w-[min(10rem,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-control border border-glass-edge bg-popover/84 p-1 text-popover-foreground shadow-popup outline-none",
           className,
         )}
         {...props}

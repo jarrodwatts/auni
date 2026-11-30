@@ -544,36 +544,11 @@
   }
 }
 
-/* Glass: a menu, a popover, a toast or a details card (`glass-dropdown`); a dialog or the
-   palette (`glass-dialog`, which casts the dialog's shadow); a floating control over the page
-   (`glass-surface`). Without a blur, solid. */
-@utility glass-dropdown {
-  background-color: color-mix(
-    in srgb,
-    var(--popover) 18%,
-    color-mix(in srgb, var(--popover) var(--glass-opacity), transparent)
-  );
+/* Glass: what's under a floating surface, blurred and a touch more saturated. The surface's own
+   fill, edge and shadow are classes beside it, so a caller can change any of them: a menu, a
+   popover or a toast `glass border border-glass-edge bg-popover/84 shadow-popup`, a dialog or the
+   palette `glass border border-glass-edge bg-background/80 shadow-dialog`, a floating control over
+   the page `glass bg-background/80`. */
+@utility glass {
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  border: 1px solid var(--glass-edge);
-  @supports not (backdrop-filter: blur(1px)) {
-    background-color: var(--popover);
-  }
-}
-
-@utility glass-dialog {
-  background-color: color-mix(in srgb, var(--background) var(--glass-opacity), transparent);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow-dialog);
-  @supports not (backdrop-filter: blur(1px)) {
-    background-color: var(--background);
-  }
-}
-
-@utility glass-surface {
-  background-color: color-mix(in srgb, var(--background) var(--glass-opacity), transparent);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  @supports not (backdrop-filter: blur(1px)) {
-    background-color: var(--background);
-  }
 }

@@ -424,4 +424,14 @@ describe("focus", () => {
       /forced-colors: active[^}]*:focus-visible\s*\{\s*outline: 2px solid Highlight/u,
     );
   });
+
+  // The ring is blue, drawn inside a button; on a blue or red fill it vanished, so a keyboard
+  // couldn't see Send or Save was focused (2026-12-01 codex review). A filled one rings in paper.
+  it("shows on a filled button, in the colour of its words", () => {
+    const button = readFileSync(join(WEB, "components/ui/button.tsx"), "utf8");
+    for (const fill of ["primary", "destructive"])
+      expect(new RegExp(`\\b${fill}:\\s*"[^"]*focus-visible:outline-paper`, "u").test(button), fill).toBe(
+        true,
+      );
+  });
 });

@@ -29,7 +29,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "border-primary bg-primary text-paper shadow-control shadow-primary/24 inset-shadow-highlight hover:bg-primary/90 active:inset-shadow-pressed active:shadow-none disabled:shadow-none",
+          "border-primary bg-primary text-paper focus-visible:outline-paper shadow-control shadow-primary/24 inset-shadow-highlight hover:bg-primary/90 active:inset-shadow-pressed active:shadow-none disabled:shadow-none",
         secondary:
           "lip border-input bg-field-raised text-foreground shadow-control hover:bg-outline-hover active:shadow-none disabled:shadow-none [&_svg:not([class*='text-'])]:text-muted-foreground",
         outline:
@@ -39,7 +39,7 @@ const buttonVariants = cva(
         "ghost-ink":
           "text-foreground hover:bg-accent data-[state=open]:bg-accent [&_svg:not([class*='text-'])]:text-muted-foreground",
         destructive:
-          "border-destructive bg-destructive text-paper shadow-control shadow-destructive/24 inset-shadow-highlight hover:bg-destructive/90 active:inset-shadow-pressed active:shadow-none disabled:shadow-none",
+          "border-destructive bg-destructive text-paper focus-visible:outline-paper shadow-control shadow-destructive/24 inset-shadow-highlight hover:bg-destructive/90 active:inset-shadow-pressed active:shadow-none disabled:shadow-none",
         link: "h-auto border-0 px-0 underline-offset-4 hover:underline",
       },
       size: {

@@ -25,7 +25,7 @@ export const dialogOverlayClass =
  * The words inside are T3's: a `text-heading` title, `text-ui` muted words under it.
  */
 const dialogContentClass =
-  "group/dialog-content glass-dialog fixed top-[50%] left-[50%] z-50 grid translate-x-[-50%] translate-y-[-50%] gap-4 rounded-sheet p-6 text-popover-foreground outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 motion-reduce:animate-none sm:max-w-lg";
+  "group/dialog-content glass fixed top-[50%] left-[50%] z-50 grid translate-x-[-50%] translate-y-[-50%] gap-4 rounded-sheet border border-glass-edge bg-background/80 p-6 text-popover-foreground shadow-dialog outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 motion-reduce:animate-none sm:max-w-lg";
 
 /**
  * T3 Code's dialog on a phone: up from the bottom edge, the screen's full width, square, with an

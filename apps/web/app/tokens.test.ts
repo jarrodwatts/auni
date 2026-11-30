@@ -27,10 +27,6 @@ const WRITTEN_IN: Readonly<Record<string, { readonly why: string; readonly colou
     why: "black inside a CSS mask says where it shows; nobody sees it as a colour",
     colours: ["#000"],
   },
-  "components/motion/spotlight-shimmer.css": {
-    why: "black inside a CSS mask says where it shows; nobody sees it as a colour",
-    colours: ["#000", "rgb(0 0 0 / 0.5)", "rgb(0 0 0 / 0.2)"],
-  },
   "components/motion/status-mark.module.css": {
     why: "black inside a CSS mask cuts the arc to a ring; nobody sees it as a colour",
     colours: ["#000"],

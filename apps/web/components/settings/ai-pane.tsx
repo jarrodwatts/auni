@@ -48,7 +48,7 @@ export function AiPane() {
             Looking for Claude and Codex on {machine}
           </div>
         ) : (
-          // Each brain's row draws its own card; in Settings they are rows of one group.
+          // The brains, as rows of one group.
           <ul className="overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control [&>li]:rounded-none [&>li]:border-x-0 [&>li]:border-t-0 [&>li]:border-b [&>li]:border-hairline-soft [&>li]:bg-transparent [&>li]:px-3.5 [&>li:last-child]:border-b-0 sm:[&>li]:px-4">
             {rows.map((item) => (
               <BrainRow key={item.row.id} item={item} machine={machine} />

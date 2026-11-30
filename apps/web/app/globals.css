@@ -459,7 +459,7 @@ button:not(:disabled),
   }
 }
 
-/* Lane 7: pages. Where a search lands in Settings (or a link names a setting): an inset ring in
+/* Where a search lands in Settings (or a link names a setting): an inset ring in
    the focus colour, in and out twice, as T3 Code's settings landing (components/page/page.tsx
    LANDING). */
 @keyframes auni-landing {

@@ -53,7 +53,6 @@ export function MoneyScreen({ openTake }: { readonly openTake: ThreadId | null }
       <section className="relative flex h-full min-h-0 min-w-0 flex-col">
         <PlaceHeader
           root
-          icon={null}
           title="Money"
           className="@container/page-head"
           actions={

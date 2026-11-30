@@ -82,7 +82,7 @@ export function AppsScreen() {
   return (
     <Tips>
       <section className="relative flex h-full min-h-0 min-w-0 flex-col">
-        <PlaceHeader root icon={null} title="Apps" />
+        <PlaceHeader root title="Apps" />
         <PageScroll>
           {apps.isError && !apps.data ? (
             <ThreadFailureNotice failure={READ_FAILURE} onRetry={() => void apps.refetch()} />

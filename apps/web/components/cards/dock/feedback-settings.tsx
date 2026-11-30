@@ -23,7 +23,7 @@ export function MoneyFeedback() {
         id="setting-money-sound"
         inline
         label="Sound when money lands"
-        hint="A soft chime as a move you allowed lands (this device only)."
+        tip="A soft chime as a move you allowed lands, on this device only"
       >
         <Switch aria-label="Sound when money lands" checked={sound} onCheckedChange={setSound} />
       </Setting>
@@ -32,7 +32,7 @@ export function MoneyFeedback() {
           id="setting-money-haptics"
           inline
           label="Vibrate when you allow"
-          hint="A tap as a hold arms and as money lands (this device only)."
+          tip="A tap as a hold arms and as money lands, on this device only"
         >
           <Switch
             aria-label="Vibrate when you allow"

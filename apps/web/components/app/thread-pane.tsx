@@ -16,7 +16,7 @@ import { EmptyThread } from "@/components/app/empty-thread";
 import { ModelPicker } from "@/components/app/model-picker";
 import { useChangeThread, useThreads } from "@/components/app/use-threads";
 import { dismissable, failsOnTheBox } from "@/components/app/thread-failure";
-import { BoxFailureNotice, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
+import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
 import { SpareKey } from "@/components/first-run/spare-key";
@@ -27,7 +27,7 @@ import {
   ConversationScrollButton,
   ConversationViewportFollow,
 } from "@/components/ai-elements/conversation";
-import { QuestionPicker } from "@/components/conversation/question-picker";
+import { BoxLead } from "@/components/app/box-lead";
 import { moneyProgress } from "@/components/places/attention";
 import {
   answeredQuestion,
@@ -195,8 +195,9 @@ export function ThreadPane({
   };
   const openQuestion = question?.id === closedQuestionId ? null : question;
   // With no AI to think, the ask for one is the way on, not a Try again. Words that didn't, or
-  // may not have, reached Auni are told on the box they came from; anything else pins over the
-  // top of the chat, where the owner can put it away.
+  // may not have, reached Auni are told on the box they came from, over any question they
+  // answered (BoxLead); anything else pins over the top of the chat, where the owner can put it
+  // away.
   const shownFailure = failure && !trailingMessage?.metadata?.noBrain ? failure : null;
   const boxFailure = shownFailure && failsOnTheBox(shownFailure) ? shownFailure : null;
   // Put away, it stays away for this failure only: the next one, after the next message, shows.
@@ -347,17 +348,16 @@ export function ThreadPane({
             draftKey={threadId}
             initialMessage={editing?.text ?? returnedDraft?.text ?? ""}
             lead={
-              openQuestion ? (
-                <QuestionPicker
-                  key={openQuestion.id}
+              openQuestion || boxFailure ? (
+                <BoxLead
+                  failure={boxFailure}
                   question={openQuestion}
-                  onClose={() => {
-                    setClosedQuestionId(openQuestion.id);
+                  onRetry={() => void retry()}
+                  onCloseQuestion={({ id }) => {
+                    setClosedQuestionId(id);
                     requestComposerFocus(threadId);
                   }}
                 />
-              ) : boxFailure ? (
-                <BoxFailureNotice failure={boxFailure} onRetry={() => void retry()} />
               ) : undefined
             }
             inlineControl={

@@ -63,6 +63,10 @@ export function useThreads() {
 
   return {
     loading: list.isFetching,
+    /** The list has been read at least once: an empty one is truly empty. */
+    loaded: list.data !== undefined,
+    /** Its first read failed, and nothing is reading it now: only asking again brings it. */
+    failed: list.data === undefined && list.isError && !list.isFetching,
     threads: list.data ?? NO_THREADS,
     rememberThread,
     refreshThreads,

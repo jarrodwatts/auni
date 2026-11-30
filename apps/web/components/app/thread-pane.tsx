@@ -18,6 +18,7 @@ import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
 import { SpareKey } from "@/components/first-run/spare-key";
+import { TimelineSkeleton } from "@/components/ui/skeleton";
 import { cardsToDock } from "@/components/cards/dock/dock-cards";
 import { DockBoardProvider } from "@/components/cards/dock/dock-board";
 import { MoneyDock } from "@/components/cards/dock/money-dock";
@@ -267,11 +268,8 @@ export function ThreadPane({
               data-timeline-loading={!historyReady || undefined}
               onReadOn={readOn}
             >
-              {!historyReady ? (
-                <span className="sr-only" role="status">
-                  Loading conversation history.
-                </span>
-              ) : null}
+              {/* The chat's shape while its messages first load, once the wait is real. */}
+              {!historyReady ? <TimelineSkeleton /> : null}
               {visibleMessages.length === 0 &&
               historyReady &&
               !busy &&

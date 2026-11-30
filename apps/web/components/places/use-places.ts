@@ -11,7 +11,10 @@ import type { Thread } from "@/lib/data/views";
 import { attentionOf } from "./attention";
 import { useTakeValues, type TakeValue } from "./use-takes";
 
-/** Where the person is: Money, Activity, Apps, Needs you, Chats, a new take, or a thread. */
+/**
+ * Where the person is: Money, Activity, Apps, Needs you, Chats, a new take, a thread, or an
+ * address that names no page, where nothing in the shell is the current place.
+ */
 export type PlaceRoute =
   | { readonly kind: "portfolio" }
   | { readonly kind: "activity" }
@@ -19,9 +22,11 @@ export type PlaceRoute =
   | { readonly kind: "needs-you" }
   | { readonly kind: "chats" }
   | { readonly kind: "new" }
-  | { readonly kind: "chat"; readonly id: ThreadId };
+  | { readonly kind: "chat"; readonly id: ThreadId }
+  | { readonly kind: "missing" };
 
 const PATHS: Readonly<Record<string, PlaceRoute>> = {
+  "/app": { kind: "portfolio" },
   "/app/activity": { kind: "activity" },
   [APPS_HREF]: { kind: "apps" },
   [NEEDS_YOU_HREF]: { kind: "needs-you" },
@@ -32,9 +37,14 @@ const PATHS: Readonly<Record<string, PlaceRoute>> = {
 export function usePlaceRoute(): PlaceRoute {
   const pathname = usePathname();
   const params = useParams<{ thread?: string }>();
-  const chat = threadIdSchema.safeParse(params.thread);
+  return placeRoute(pathname, params.thread);
+}
+
+/** The place an address names: a chat by its thread, else one of the shell's own pages. */
+export function placeRoute(pathname: string, thread: string | undefined): PlaceRoute {
+  const chat = threadIdSchema.safeParse(thread);
   if (chat.success) return { kind: "chat", id: chat.data };
-  return PATHS[pathname] ?? { kind: "portfolio" };
+  return PATHS[pathname] ?? { kind: "missing" };
 }
 
 /** One thread as the sidebar, Money, and search display it. */

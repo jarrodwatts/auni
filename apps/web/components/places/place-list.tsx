@@ -6,6 +6,9 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
+import { useThreads } from "@/components/app/use-threads";
+import { Button } from "@/components/ui/button";
+import { PlaceRowsSkeleton } from "@/components/ui/skeleton";
 import { chatHref, NEEDS_YOU_HREF } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +42,7 @@ export function PlaceList({
   readonly query?: string;
 }) {
   const route = usePlaceRoute();
+  const { failed, loaded, refreshThreads } = useThreads();
   const places = usePlaces();
   const now = useMinute();
   const brainLogo = useBrainLogo();
@@ -59,6 +63,27 @@ export function PlaceList({
       inNeeds={inNeeds}
     />
   );
+
+  const nothing =
+    places.chats.length === 0 && places.archived.length === 0 && places.pinned.length === 0;
+
+  // The first read of the chats: their rows' shapes, not "No chats yet" (nor, to a search,
+  // "No chats found"). A first read that failed says so, with the way on, rather than loading
+  // for good.
+  if (nothing && !loaded)
+    return failed ? (
+      <p
+        role="alert"
+        className="flex flex-col items-center gap-2 px-2 py-6 text-center text-caption text-muted-foreground"
+      >
+        Couldn&apos;t load your chats
+        <Button size="sm" variant="secondary" onClick={() => void refreshThreads()}>
+          Try again
+        </Button>
+      </p>
+    ) : (
+      <PlaceRowsSkeleton />
+    );
 
   const needle = query.trim();
   if (needle) {
@@ -84,8 +109,6 @@ export function PlaceList({
     ? places.others
     : places.others.filter((place, at) => at < RECENT_CHATS || isOpen(place));
   const hiddenChats = places.others.length - shownChats.length;
-  const nothing =
-    places.chats.length === 0 && places.archived.length === 0 && places.pinned.length === 0;
 
   return (
     <ul className="flex min-h-full flex-col gap-px">

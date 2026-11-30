@@ -139,8 +139,8 @@ export function ChatMenu({
         onOpenChange={(next) => (next ? setAsking("rename") : close())}
       />
       <ConfirmDialog
-        title="Delete this chat?"
-        body={`Deletes “${thread.title}”, its messages, and any watches set here. Your money is untouched, and past moves stay in Money.`}
+        title={`Delete “${thread.title}”?`}
+        body="Its messages and watches go. Money and past moves stay."
         verb="Delete"
         open={asking === "delete"}
         onOpenChange={(next) => (next ? setAsking("delete") : close())}

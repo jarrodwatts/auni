@@ -3,6 +3,7 @@
 import { ChevronRight, Hand } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import { Empty, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Row, Rows } from "@/components/ui/row";
 import { chatHref } from "@/lib/app-links";
 
@@ -61,18 +62,14 @@ export function NeedsYouPlace() {
   );
 }
 
-/** T3's empty state: a raised tile with two fanned behind it, and one line. */
+/** T3's empty state: the hand on its fanned tiles, and one line. */
 function NothingWaits() {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 px-6 pb-16 text-center">
-      <span aria-hidden className="relative flex size-11 items-center justify-center">
-        <span className="absolute inset-0 origin-bottom-left -rotate-10 scale-[0.84] rounded-card border border-border bg-card" />
-        <span className="absolute inset-0 origin-bottom-right rotate-10 scale-[0.84] rounded-card border border-border bg-card" />
-        <span className="relative flex size-11 items-center justify-center rounded-card border border-border bg-card text-foreground shadow-knob">
-          <Hand className="size-5" />
-        </span>
-      </span>
-      <p className="text-heading text-foreground">Nothing needs you</p>
-    </div>
+    <Empty className="h-full pb-16">
+      <EmptyMedia>
+        <Hand />
+      </EmptyMedia>
+      <EmptyTitle>Nothing needs you</EmptyTitle>
+    </Empty>
   );
 }

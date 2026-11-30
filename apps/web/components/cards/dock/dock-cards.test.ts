@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
 
-import { allowCameTo, dockCardsKept } from "./dock-cards";
+import { allowCameTo, declineAhead, dockCardsKept } from "./dock-cards";
 import { BUY, PLAN, SELL } from "./fixtures.test-data";
 
 // In a chat that had cards before, Auni's answer to an allowed close streamed into the message
@@ -30,5 +31,38 @@ describe("an allow whose answer was lost, read again", () => {
     for (const status of ["cancelled", "replaced", "retracted"])
       expect(allowCameTo([status])).toBe("gone");
     expect(allowCameTo(["awaiting_permission"])).toBeNull();
+  });
+});
+
+// A decline core never heard, with the browser still offline as the card was read again, kept
+// the card's "cancelled" from before core's answer: it stayed out of the dock and read
+// "Declined" while the toast said it still waited (Codex on #29, 2026-12-01).
+describe("a decline core couldn't be told of", () => {
+  it("reads as it was, still waiting on the owner, even when it can't be read again", async () => {
+    const queryClient = new QueryClient();
+    const key = ["action", "act-1"];
+    const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+    queryClient.setQueryData(key, { status: "awaiting_permission" });
+    // Read as the dock reads it, and as it reads it again, offline.
+    const observer = new QueryObserver(queryClient, {
+      queryKey: key,
+      queryFn: offline,
+      retry: false,
+    });
+    const stop = observer.subscribe(() => undefined);
+    expect(await declineAhead(queryClient, key, offline)).toBe(false);
+    await vi.waitFor(() => expect(observer.getCurrentResult().isFetching).toBe(false));
+    expect(queryClient.getQueryData(key)).toEqual({ status: "awaiting_permission" });
+    stop();
+  });
+
+  it("says what core answered once it was told", async () => {
+    const queryClient = new QueryClient();
+    const key = ["action", "act-1"];
+    queryClient.setQueryData(key, { status: "awaiting_permission" });
+    const told = declineAhead(queryClient, key, async () => ({ status: "cancelled", attempts: 1 }));
+    expect(queryClient.getQueryData(key)).toEqual({ status: "cancelled" });
+    expect(await told).toBe(true);
+    expect(queryClient.getQueryData(key)).toEqual({ status: "cancelled", attempts: 1 });
   });
 });

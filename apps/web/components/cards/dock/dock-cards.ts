@@ -1,4 +1,8 @@
+import type { ActionWire } from "@auni/shared";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+
 import { messageCards, type AuniUiMessage } from "@/lib/conversation";
+import type { LiveProposal } from "@/lib/data/proposals";
 
 import { docksIn } from "./sheet-model";
 import type { DockCard } from "./money-dock";
@@ -57,4 +61,44 @@ export function allowCameTo(statuses: readonly string[]): "sent" | "gone" | null
   )
     return "gone";
   return null;
+}
+
+/**
+ * A decline as the owner sees it: declined at once, ahead of core's answer, then core's answer in
+ * its place. Core not told, it reads as it was, still waiting on the owner, so it comes back to
+ * the dock: a read that fails too (still offline) would leave it reading declined when nothing
+ * was, and no longer read again as a waiting card is. A read then settles one whose answer was
+ * lost. Says whether core was told.
+ */
+export async function declineAhead(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  decline: () => Promise<unknown>,
+): Promise<boolean> {
+  const was = queryClient.getQueryData(queryKey);
+  queryClient.setQueryData(queryKey, declined(was));
+  try {
+    queryClient.setQueryData(queryKey, await decline());
+    return true;
+  } catch {
+    queryClient.setQueryData(queryKey, was);
+    void queryClient.invalidateQueries({ queryKey });
+    return false;
+  }
+}
+
+/** A move or a plan as it reads once declined, ahead of core's own answer. */
+function declined(was: unknown): unknown {
+  if (!was || typeof was !== "object") return was;
+  if ("legs" in was) {
+    const proposal = was as LiveProposal;
+    return {
+      ...proposal,
+      legs: proposal.legs.map((leg) =>
+        leg.status === "awaiting_permission" ? { ...leg, status: "cancelled" } : leg,
+      ),
+    };
+  }
+  const action = was as ActionWire;
+  return action.status === "awaiting_permission" ? { ...action, status: "cancelled" } : action;
 }

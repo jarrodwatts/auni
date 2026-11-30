@@ -40,7 +40,7 @@ import { listenLive } from "@/lib/data/live";
 
 import { withLive } from "../money/plan-legs";
 import { useDockBoard } from "./dock-board";
-import { allowCameTo, dockCardsKept } from "./dock-cards";
+import { allowCameTo, declineAhead, dockCardsKept } from "./dock-cards";
 import { DockStage, type DockThread } from "./dock-stage";
 import { prepareAudio } from "./feedback";
 import { MoveSheet, type AllowResult, type Instead, type SheetEnd } from "./move-sheet";
@@ -491,18 +491,13 @@ export function MoneyDock({
     const key =
       card.kind === "action_plan" ? ["proposal", card.proposalId] : actionKey(card.actionReference);
     // The row reads "Declined" as the sheet sinks; core's answer replaces this.
-    queryClient.setQueryData(key, declined);
-    const sent =
+    void declineAhead(queryClient, key, () =>
       card.kind === "action_plan"
         ? decideProposal(card.proposalId, "decline")
-        : decideAction(card.actionReference, "decline");
-    void sent
-      .then((after) => queryClient.setQueryData(key, after))
-      .catch(() => {
-        // It still waits on the owner: it comes back to the dock.
-        void queryClient.invalidateQueries({ queryKey: key });
-        toast.error("Couldn't reach Auni, so that card still waits.");
-      });
+        : decideAction(card.actionReference, "decline"),
+    ).then((told) => {
+      if (!told) toast.error("Couldn't reach Auni, so that card still waits.");
+    });
   };
 
   /** A secret saved in its field: core settled its ask, which a read brings in. */
@@ -679,22 +674,6 @@ function legsDone(
 function wholeDollars(needUsd: string): number {
   const value = Math.ceil(Number(needUsd));
   return Number.isFinite(value) && value > 0 ? value : 1;
-}
-
-/** A move or a plan as it reads once declined, ahead of core's own answer. */
-function declined(was: unknown): unknown {
-  if (!was || typeof was !== "object") return was;
-  if ("legs" in was) {
-    const proposal = was as LiveProposal;
-    return {
-      ...proposal,
-      legs: proposal.legs.map((leg) =>
-        leg.status === "awaiting_permission" ? { ...leg, status: "cancelled" } : leg,
-      ),
-    };
-  }
-  const action = was as ActionWire;
-  return action.status === "awaiting_permission" ? { ...action, status: "cancelled" } : action;
 }
 
 export type { SheetModel };

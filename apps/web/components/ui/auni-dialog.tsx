@@ -1,6 +1,5 @@
 import type { RefObject } from "react";
 
-import { Mascot, type MascotState } from "@/components/brand/mascot";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,7 +9,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
@@ -24,39 +22,8 @@ export const auniDialogTitleClass = "text-heading text-ink";
 
 export const auniDialogDescriptionClass = "mt-2 text-ui text-muted-foreground";
 
-/** A dialog's full-width action, where a form ends in one (Review, Show keys). */
-export const auniDialogPrimaryButtonClass = buttonVariants({
-  variant: "primary",
-  size: "lg",
-  className: "w-full",
-});
-
-export const auniDialogDestructiveButtonClass = buttonVariants({
-  variant: "destructive",
-  size: "lg",
-  className: "w-full",
-});
-
-export const auniDialogOutlineButtonClass = buttonVariants({
-  variant: "secondary",
-  size: "lg",
-  className: "w-full",
-});
-
 /** A confirm's or a notice's card: no padding of its own, so its footer band runs edge to edge. */
 const bandedDialogClass = "gap-0 p-0 sm:max-w-lg";
-
-/**
- * The mascot leads a popup where Auni itself waits on the owner (a withdrawal, a report). The
- * generic ones below go without it: a confirm or a notice is chrome, and the mascot is never that.
- */
-export function AuniDialogMascot({ state }: { readonly state: MascotState }) {
-  return (
-    <div className="mx-auto mt-1 w-fit">
-      <Mascot className="auni-onb-mascot" size={56} state={state} />
-    </div>
-  );
-}
 
 /**
  * Asks before something that's hard to take back. Cancel takes focus, so a stray Enter keeps

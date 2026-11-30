@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chartTicks, clockTime, stampAt, tickLabel } from "./value-chart-scale";
+import { axisTimes, chartTicks, clockTime, stampAt, tickLabel } from "./value-chart-scale";
 
 describe("chartTicks", () => {
   it("draws a week of a $19k account against $50 steps, from under the low to over the high", () => {
@@ -19,10 +19,34 @@ describe("chartTicks", () => {
     expect(ticks.length).toBeLessThanOrEqual(5);
   });
 
+  // A flat $1.001 got a scale with no height (1 to 1), and its line sat at the chart's foot.
+  it("gives a small flat balance a scale with height, the line inside it", () => {
+    for (const value of [1.001, 0.3, 1, 12.345]) {
+      const { lo, hi, step } = chartTicks(value, value);
+      expect(hi - lo, String(value)).toBeGreaterThanOrEqual(step);
+      expect(lo, String(value)).toBeLessThan(value);
+      expect(hi, String(value)).toBeGreaterThan(value);
+    }
+  });
+
   it("counts small steps in cents, so a step of 0.1 doesn't drift", () => {
     const { ticks, step } = chartTicks(4.81, 5.13);
     expect(step).toBe(0.1);
     expect(ticks).toEqual([4.8, 4.9, 5, 5.1, 5.2]);
+  });
+});
+
+// Today's chart said "12am" at its left edge when the day's first reading was at noon, and put
+// the middle reading's time at the middle, however unevenly the readings fell.
+describe("axisTimes", () => {
+  it("names the axis by its own start, middle and end", () => {
+    const noon = new Date(2026, 11, 1, 12).getTime();
+    const hour = 3_600_000;
+    expect(axisTimes([noon, noon + hour, noon + 1.5 * hour, noon + 4 * hour])).toEqual([
+      noon,
+      noon + 2 * hour,
+      noon + 4 * hour,
+    ]);
   });
 });
 

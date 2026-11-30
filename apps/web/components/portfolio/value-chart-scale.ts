@@ -22,13 +22,26 @@ export function chartTicks(
   const low = max - min < least ? middle - least / 2 : min;
   const high = max - min < least ? middle + least / 2 : max;
   const step = STEPS.find((each) => (high - low) / each <= 4) ?? STEPS.at(-1)!;
-  // Whole steps, counted in cents so a step of 0.1 doesn't drift.
+  // Whole steps, counted in cents so a step of 0.1 doesn't drift. The bounds are floored and
+  // ceiled as they are, never rounded to a cent first: a flat $1.001 rounded to 1 at both ends,
+  // and its scale had no height. A hair of float slack keeps 0.3 from ceiling past itself.
   const cents = Math.round(step * 100);
-  const lo = (Math.floor(Math.round(low * 100) / cents) * cents) / 100;
-  const hi = (Math.ceil(Math.round(high * 100) / cents) * cents) / 100;
+  const lo = (Math.floor((low * 100) / cents + 1e-9) * cents) / 100;
+  const hi = Math.max(lo + cents / 100, (Math.ceil((high * 100) / cents - 1e-9) * cents) / 100);
   const ticks: number[] = [];
   for (let at = Math.round(lo * 100); at <= Math.round(hi * 100); at += cents) ticks.push(at / 100);
   return { lo, hi, step, ticks };
+}
+
+/**
+ * The moments under a chart's three axis labels, which sit at its left edge, its middle and its
+ * right edge: its own start, the halfway point of its span, and its end. Never the readings by
+ * their place in the list, which fall unevenly.
+ */
+export function axisTimes(times: readonly number[]): readonly [number, number, number] {
+  const start = times[0] ?? 0;
+  const end = times.at(-1) ?? start;
+  return [start, start + (end - start) / 2, end];
 }
 
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });

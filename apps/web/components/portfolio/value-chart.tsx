@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { chartPoints } from "./chart-points";
 import type { ChartRange } from "./chart-ranges";
-import { chartTicks, clockTime, stampAt, tickLabel } from "./value-chart-scale";
+import { axisTimes, chartTicks, clockTime, stampAt, tickLabel } from "./value-chart-scale";
 
 /** The drawing's own units: the SVG stretches to its box, its strokes kept 1px and 2px. */
 const VIEW_WIDTH = 1000;
@@ -76,12 +76,11 @@ export function ValueChart({
 
   if (!geometry) return null;
   const { times, values, scale, x, y, line, beads } = geometry;
-  const last = times.length - 1;
-  const mid = Math.floor(last / 2);
+  const [axisStart, axisMiddle, axisEnd] = axisTimes(times);
   const today = range === "Today";
   const xLabels = today
-    ? ["12am", clockTime(times[mid]!), "Now"]
-    : [times[0]!, times[mid]!, times[last]!].map((at) => stampAt(at, "day"));
+    ? [clockTime(axisStart), clockTime(axisMiddle), "Now"]
+    : [axisStart, axisMiddle, axisEnd].map((at) => stampAt(at, "day"));
 
   // The reading nearest the pointer, or the bead it's close to, which the hover snaps to.
   const reading = hover === null ? null : nearest(times, hover);
@@ -178,7 +177,7 @@ export function ValueChart({
           <span
             aria-hidden
             className="pointer-events-none absolute z-[1] -mt-[4.5px] -ml-[4.5px] size-[9px] rounded-full bg-link ring-2 ring-background"
-            style={{ left: "100%", top: `${(y(values[last]!) / VIEW_HEIGHT) * 100}%` }}
+            style={{ left: "100%", top: `${(y(values.at(-1)!) / VIEW_HEIGHT) * 100}%` }}
           />
           {shownAt === null ? null : (
             <HoverCard

@@ -129,6 +129,21 @@ describe("Withdraw's commit is the hold, and never an accident", () => {
     expect(host.textContent).not.toMatch(/Withdraw \$/u);
   });
 
+  // The warning that money sent on a network the exchange doesn't take is lost sat in a tooltip,
+  // out of sight before the hold that sends it (2026-12-01 review and codex).
+  it("says in words that money on the wrong network is lost", () => {
+    show();
+    expect(host.textContent).toMatch(/If not, it's lost\./u);
+  });
+
+  // Its fill carried Tailwind's translate classes, which add to the transform the motion writes,
+  // so it sat a pill's width off for the whole hold (2026-12-01 e2e, F1).
+  it("leaves where its fill starts to its motion alone", () => {
+    show();
+    for (const part of ["fill", "fill-label"])
+      expect(document.querySelector(`[data-part="${part}"]`)?.className).not.toMatch(/translate/u);
+  });
+
   it("a tap or click of any length under 500ms from an empty pill", () => {
     show();
     wait(600);

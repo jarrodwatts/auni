@@ -17,7 +17,7 @@ import { HoldPill } from "@/components/cards/dock/hold-pill";
 import { AddressBlock, MoneySheetBody } from "@/components/money/money-sheet";
 import { shortAddress } from "@/components/money/portal/deposit-addresses";
 import { NetworkMark } from "@/components/money/portal/network-mark";
-import { IconTile, Tip } from "@/components/page/page";
+import { IconTile } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { CoreApiError } from "@/lib/core";
@@ -163,19 +163,15 @@ export function WithdrawReview({
             you send.
           </Note>
         ) : review.destination ? (
-          <Tip
-            tip={`Money sent on a network ${review.destination === "exchange" ? "it" : "a wallet"} doesn't support can be lost`}
-          >
-            <p className="flex w-fit items-center gap-2 text-ui text-ink-soft">
-              <TriangleAlert aria-hidden className="size-3.5 flex-none" />
+          // Money sent on a network the other side doesn't take is lost: said in words here,
+          // never one tap away, since the hold below sends it.
+          <p className="flex w-fit items-start gap-2 text-ui text-ink-soft">
+            <TriangleAlert aria-hidden className="mt-0.5 size-3.5 flex-none" />
+            <span>
               {review.destination === "exchange" ? "Your exchange takes" : "That wallet holds"} USDC
-              on {network}?
-              <span className="sr-only">
-                {" "}
-                Money sent on a network it doesn&apos;t support can be lost.
-              </span>
-            </p>
-          </Tip>
+              on {network}? If not, it&apos;s lost.
+            </span>
+          </p>
         ) : null}
 
         {pairAgain ? (

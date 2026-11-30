@@ -6,7 +6,14 @@
 
 import { ChevronRight } from "lucide-react";
 import type * as React from "react";
-import { createContext, useContext, type ReactElement, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -14,8 +21,8 @@ import { cn } from "@/lib/utils";
 /**
  * T3 Code's page language, for Money, Apps and Settings: a page that scrolls under its header,
  * sections with a heading and maybe a control at its end, settings groups (a faint card of rows),
- * rows that fold open, and the lines inside them. Words that explain a thing sit one hover away
- * (`tip`), never under it, and a screen reader hears them all the same.
+ * rows that fold open, and the lines inside them. Words that explain a thing sit one hover or tap
+ * away (`tip`), never under it, and a screen reader hears them all the same.
  */
 
 /**
@@ -63,8 +70,9 @@ export function Tips({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * A thing's explanation one hover away, as a tooltip on `children`; a screen reader hears it
- * after the thing itself. Without one, just `children`. Outside `Tips`, it brings its own timing.
+ * A thing's explanation one hover away, or one tap on a touch screen, as a tooltip on
+ * `children`; a screen reader hears it after the thing itself. Without one, just `children`.
+ * Outside `Tips`, it brings its own timing.
  */
 export function Tip({
   tip,
@@ -78,12 +86,53 @@ export function Tip({
   const shared = useContext(SharedTips);
   if (!tip) return children;
   const tooltip = (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side}>{tip}</TooltipContent>
-    </Tooltip>
+    <TapTip tip={tip} side={side}>
+      {children}
+    </TapTip>
   );
   return shared ? tooltip : <TooltipProvider>{tooltip}</TooltipProvider>;
+}
+
+/**
+ * A tooltip a tap opens and shuts too. A tooltip opens on a hover or a focus, never a touch, and
+ * many things a tip explains are words that take no focus, so on a phone it was out of reach
+ * (2026-12-01 review): a touch's tap toggles it, and a tap anywhere else shuts it.
+ */
+function TapTip({
+  tip,
+  side,
+  children,
+}: {
+  readonly tip: ReactNode;
+  readonly side?: "top" | "bottom" | "left" | "right";
+  readonly children: ReactElement;
+}) {
+  const [open, setOpen] = useState(false);
+  // How the press that makes this click began, and whether it was open then: the tooltip
+  // itself shuts on a press, before the click comes.
+  const press = useRef({ touch: false, wasOpen: false });
+  return (
+    <Tooltip open={open} onOpenChange={setOpen}>
+      <TooltipTrigger
+        asChild
+        onPointerDown={(event) => {
+          press.current = { touch: event.pointerType !== "mouse", wasOpen: open };
+        }}
+        onClick={(event) => {
+          // A link or a button a tip explains does what it does when tapped; words toggle it.
+          if (!press.current.touch || event.currentTarget.closest("a, button")) return;
+          // The tooltip's own click shuts it; a tap toggles it instead.
+          event.preventDefault();
+          setOpen(!press.current.wasOpen);
+        }}
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side={side} onPointerDownOutside={() => setOpen(false)}>
+        {tip}
+      </TooltipContent>
+    </Tooltip>
+  );
 }
 
 /** What a tip says, for a screen reader, beside what it's about. */

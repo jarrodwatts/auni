@@ -89,7 +89,7 @@ network on purpose, as a later `-H` wins.
   and the AI picker (`model-picker.tsx`, T3's: rail, search, stars, Effort).
 - Pages (Money, Apps, Settings) speak T3's page language, `components/page/page.tsx`:
   `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
-  `Tip`, an explanation one hover away (and read aloud) in place of a line of words.
+  `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.
 - Money (`/app`, `components/portfolio/money-screen.tsx`), as T3's Usage page: the period,
   Withdraw and Add money in the header (`money-header.tsx`), the total and the value chart
   (`value-chart.tsx`), takes that fold open, cash, other holdings, Recent; a receipt is a sheet

@@ -8,7 +8,8 @@ import { animate, Channel, fade, FILL } from "./motion";
  * pill itself, its fill and the fill's white label, and the shade reduced motion darkens with.
  * A press shows in the frame the finger lands: down to 0.97, the fill pouring in from the leading
  * edge, and at the arming instant a spring back up to 1 under the finger (the detent). Every
- * money-out commit in Auni moves through this one: a card's sheet, and Withdraw.
+ * money-out commit in Auni moves through this one: a card's sheet, a receipt's Try again, and
+ * Withdraw.
  */
 export class PillMotion {
   readonly press: Channel;

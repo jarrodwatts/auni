@@ -22,8 +22,8 @@ const eventTime = (stamp: number) => Math.min(now(), Math.max(stamp, now() - 32)
  * The hold on a pill that sends money (direction.md 2): a press that fills for 500ms, then a
  * release that sends, once. One finger, one mouse button, or Space or Enter on the focused pill;
  * a screen reader's or a switch's two activations within 4s. Every rule of when it never sends
- * is HoldGate's (hold.ts); this wires the pill's events to it and its motion. A card's sheet and
- * Withdraw both hold through it, so every money-out commit in Auni is one act.
+ * is HoldGate's (hold.ts); this wires the pill's events to it and its motion. A card's sheet, a
+ * receipt's Try again and Withdraw all hold through it, so every money-out commit is one act.
  */
 export function useHold({
   pill,

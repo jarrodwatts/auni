@@ -9,6 +9,18 @@ import type { LiveLeg } from "@/lib/data/proposals";
 import { BUY, PLAN } from "./fixtures.test-data";
 import { MoveReceipt } from "./receipt-row";
 
+const retry = vi.hoisted(() => ({
+  action: vi.fn(() => new Promise<never>(() => undefined)),
+  proposal: vi.fn(() => new Promise<never>(() => undefined)),
+}));
+vi.mock("@/lib/data/actions", async (actual) => ({
+  ...(await actual<typeof import("@/lib/data/actions")>()),
+  retryAction: retry.action,
+}));
+vi.mock("@/lib/data/proposals", async (actual) => ({
+  ...(await actual<typeof import("@/lib/data/proposals")>()),
+  retryProposal: retry.proposal,
+}));
 vi.mock("@/components/app/app-dialogs", () => ({
   useAppDialogs: () => ({ openSettings: () => undefined, openAddMoney: () => undefined }),
 }));
@@ -156,5 +168,171 @@ describe("a move the owner closed while it was held", () => {
     const tesla = host.querySelector('[data-row="leg-2"]')!;
     expect(tesla.textContent).toContain("Closed, not confirmed");
     expect(tesla.textContent).not.toContain("Bought");
+  });
+});
+
+// Try again on a receipt ran the move again on a single tap, where every other act that sends
+// money in Auni is the hold (2026-12-01 review). It is now the same pill, so direction.md 7.8
+// holds for it: each case below sends nothing, and an armed release sends exactly one.
+describe("Try again on a receipt", () => {
+  const face = () => host.querySelector<HTMLElement>("[data-receipt]")!;
+  const pill = () => face().querySelector<HTMLButtonElement>("[data-pill]")!;
+  const pointer = (type: string, init: PointerEventInit = {}) =>
+    act(() => {
+      pill().dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 1,
+          pointerType: "touch",
+          button: 0,
+          isPrimary: true,
+          ...init,
+        }),
+      );
+    });
+  const press = () => pointer("pointerdown");
+  const release = () => pointer("pointerup");
+  const click = () => act(() => pill().click());
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const key = (target: Element, type: "keydown" | "keyup", name: string) =>
+    act(() => {
+      target.dispatchEvent(new KeyboardEvent(type, { key: name, bubbles: true, cancelable: true }));
+    });
+  const hold = (ms: number) => {
+    press();
+    wait(ms);
+    release();
+  };
+
+  /** A buy that didn't go through on a network blip, which core runs again on a retry. */
+  function showFailed() {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    client.setQueryData(["action", BUY.actionReference], {
+      id: BUY.actionReference,
+      status: "failed",
+      phase: null,
+      error: "The network dropped the request.",
+      failureKind: "glitch",
+      retryable: true,
+      attempts: 1,
+      run: {},
+      txs: [],
+    });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <textarea aria-label="Message Auni" />
+          <MoveReceipt card={BUY} />
+        </QueryClientProvider>,
+      ),
+    );
+    act(() => row().click());
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "performance",
+        "Date",
+      ],
+    });
+    retry.action.mockClear();
+    retry.proposal.mockClear();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("is the hollow pill, Hold to retry, never a button that runs it on a tap", () => {
+    showFailed();
+    expect(face().textContent).not.toContain("Try again");
+    expect(pill().textContent).toContain("Hold to retry");
+  });
+
+  it("a tap or click of any length under 500ms", () => {
+    showFailed();
+    wait(600);
+    for (const ms of [0, 50, 200, 450]) {
+      hold(ms);
+      click();
+      wait(800);
+    }
+    expect(retry.action).not.toHaveBeenCalled();
+  });
+
+  it("a press under 300ms after a near miss", () => {
+    showFailed();
+    wait(600);
+    hold(480);
+    hold(290);
+    expect(retry.action).not.toHaveBeenCalled();
+  });
+
+  it("a double-click or double-tap", () => {
+    showFailed();
+    wait(600);
+    hold(60);
+    click();
+    wait(80);
+    hold(60);
+    click();
+    wait(5_000);
+    expect(retry.action).not.toHaveBeenCalled();
+  });
+
+  it("Enter, Space, y or a typed in the composer", () => {
+    showFailed();
+    wait(600);
+    const box = host.querySelector("textarea")!;
+    box.focus();
+    for (const name of ["Enter", " ", "y", "a"]) {
+      key(box, "keydown", name);
+      wait(700);
+      key(box, "keyup", name);
+    }
+    expect(retry.action).not.toHaveBeenCalled();
+  });
+
+  it("a press within 500ms of it showing", () => {
+    showFailed();
+    wait(100);
+    hold(900);
+    click();
+    wait(5_000);
+    expect(retry.action).not.toHaveBeenCalled();
+  });
+
+  it("runs it again exactly once on an armed release, and never for pressing again", () => {
+    showFailed();
+    wait(600);
+    hold(520);
+    expect(retry.action).toHaveBeenCalledTimes(1);
+    expect(retry.action).toHaveBeenCalledWith(BUY.actionReference, 1);
+    expect(pill().textContent).toContain("Trying again");
+    hold(600);
+    click();
+    wait(600);
+    click();
+    expect(retry.action).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds a plan's failed leg the same way", () => {
+    show([
+      leg("leg-1", { filledUsd: "1800" }),
+      leg("leg-2", { status: "failed", failureKind: "glitch", retryable: true }),
+    ]);
+    act(() => row().click());
+    wait(600);
+    hold(200);
+    click();
+    wait(800);
+    expect(retry.proposal).not.toHaveBeenCalled();
+    hold(520);
+    expect(retry.proposal).toHaveBeenCalledTimes(1);
   });
 });

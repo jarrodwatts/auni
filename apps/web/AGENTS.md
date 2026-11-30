@@ -59,8 +59,9 @@ network on purpose, as a later `-H` wins.
   `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, drawn only from the
   sealed card (`sheet-model.ts`: caption, one big number, details on a tap). Allowing is a hold
   (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
-  move money. Once answered it folds into its row (`receipt-row.tsx`, `settle.ts`), which the
-  thread draws (`agent-card.tsx`); `dock-board.tsx` keeps a card in exactly one of the two.
+  move money. Once answered it folds into its row (`receipt-row.tsx`, `settle.ts`), whose Try
+  again is the same hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
+  `dock-board.tsx` keeps a card in exactly one of the two.
   Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for docks too,
   as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act, an
   offer to post feedback) is a quiet row in the thread (`QuietRow`, `receipt-row.tsx`). What

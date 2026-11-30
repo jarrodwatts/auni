@@ -1,34 +1,30 @@
 "use client";
 
-import { feedbackBlankUrl } from "@auni/shared";
+import { feedbackBlankUrl, type Feedback } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { LoaderCircle } from "lucide-react";
+import { ArrowUpRight, Copy } from "lucide-react";
 import { useState } from "react";
 
-import {
-  AuniDialogMascot,
-  auniDialogCardClass,
-  auniDialogDescriptionClass,
-  auniDialogOverlayClass,
-  auniDialogTitleClass,
-} from "@/components/ui/auni-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
+  focusDialogTitle,
 } from "@/components/ui/dialog";
-import { MoneyButton } from "@/components/cards/money/money-card-parts";
+import { Skeleton } from "@/components/ui/skeleton";
 import { readReport, type ReportAbout } from "@/lib/data/feedback";
-import { cn } from "@/lib/utils";
 
-import { FeedbackBody } from "./feedback-body";
+import { FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feedback-body";
 
 /**
- * A problem the owner reports themselves, from a move that failed or from an app's sheet. Core
- * says what it would post from its own records; what happened is theirs to say on GitHub's form,
- * which opens with the rest filled in.
+ * A problem the owner reports themselves, from a move that failed or from an app's sheet, as a
+ * T3 Code dialog: what it is and what goes in, then Copy and Open on GitHub on the footer band.
+ * Core says what it would post from its own records; what happened is theirs to say on GitHub's
+ * form, which opens with the rest filled in.
  */
 export function ReportDialog({
   about,
@@ -56,57 +52,85 @@ export function ReportDialog({
   return (
     <Dialog open={about !== null} onOpenChange={onOpenChange}>
       <DialogContent
-        className={cn(
-          auniDialogCardClass,
-          "max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[480px]",
-        )}
-        overlayClassName={auniDialogOverlayClass}
+        sheetOnPhone
+        className="flex flex-col gap-0 overflow-hidden p-0"
+        // Its title first, so no ring shows on a control the owner hasn't reached yet.
+        onOpenAutoFocus={focusDialogTitle}
         onCloseAutoFocus={(event) => {
           if (!(opener instanceof HTMLElement) || !opener.isConnected) return;
           event.preventDefault();
           opener.focus();
         }}
       >
-        <AuniDialogMascot state="listening" />
-        <DialogHeader className="mt-3.5 items-center gap-0 text-center sm:text-center">
-          <DialogTitle className={auniDialogTitleClass}>
-            {report.data?.heading ?? "Report a problem"}
-          </DialogTitle>
-          <DialogDescription className={auniDialogDescriptionClass}>
-            Say what happened on GitHub&apos;s form. Auni fills in the rest, and nothing about your
-            money.
-          </DialogDescription>
+        <DialogHeader className="p-6 pb-3 text-left group-data-[close-button=true]/dialog-content:pr-14 max-sm:px-4 max-sm:pt-5 max-sm:pb-2">
+          <DialogTitle>{report.data?.heading ?? "Report a problem"}</DialogTitle>
+          <DialogDescription>A GitHub issue, with only this added:</DialogDescription>
         </DialogHeader>
-        <div className="mt-5" data-testid="report-dialog">
-          {report.data ? (
-            <FeedbackBody feedback={report.data} />
-          ) : report.isError ? (
-            <div className="flex flex-col gap-3">
-              <p role="alert" className="text-center text-ui leading-[1.5] text-muted-foreground">
-                Auni couldn&apos;t put the report together just now. Nothing was sent.
+        {report.data ? (
+          <Report feedback={report.data} />
+        ) : report.isError ? (
+          <>
+            <div className="px-6 pt-1 pb-6 max-sm:px-4" data-testid="report-dialog">
+              <p role="alert" className="text-ui text-muted-foreground">
+                Couldn&apos;t put it together. Nothing was sent.
               </p>
-              <MoneyButton
-                tone="primary"
-                busy={report.isFetching}
-                busyLabel="Trying again"
-                onClick={() => void report.refetch()}
-              >
-                Try again
-              </MoneyButton>
-              <a
-                href={feedbackBlankUrl("bug")}
-                target="_blank"
-                rel="noreferrer"
-                className="text-center text-caption leading-5 font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-2 transition-colors hover:text-ink hover:decoration-foreground/50"
-              >
-                Or write it yourself on GitHub
-              </a>
             </div>
-          ) : (
-            <LoaderCircle aria-hidden className="mx-auto animate-spin text-muted-foreground" />
-          )}
-        </div>
+            <DialogFooter>
+              <Button variant="outline" asChild>
+                <a href={feedbackBlankUrl("bug")} target="_blank" rel="noreferrer">
+                  Write it on GitHub
+                  <ArrowUpRight aria-hidden />
+                </a>
+              </Button>
+              <Button disabled={report.isFetching} onClick={() => void report.refetch()}>
+                {report.isFetching ? "Trying again" : "Try again"}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <div
+              role="status"
+              aria-label="Putting the report together"
+              className="px-6 pt-1 pb-6 max-sm:px-4"
+              data-testid="report-dialog"
+            >
+              <div className="rounded-control border border-border/70 p-3">
+                <Skeleton className="h-3.5 w-40" />
+                <Skeleton className="mt-3 h-3 w-full" />
+                <Skeleton className="mt-2 h-3 w-3/4" />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" disabled>
+                <Copy aria-hidden />
+                Copy
+              </Button>
+              <Button disabled>
+                Open on GitHub
+                <ArrowUpRight aria-hidden />
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Report({ feedback }: { readonly feedback: Feedback }) {
+  const draft = useFeedbackDraft(feedback);
+  return (
+    <>
+      <div
+        className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pt-1 pb-6 max-sm:px-4"
+        data-testid="report-dialog"
+      >
+        <FeedbackPosted draft={draft} />
+      </div>
+      <DialogFooter>
+        <FeedbackActions draft={draft} />
+      </DialogFooter>
+    </>
   );
 }

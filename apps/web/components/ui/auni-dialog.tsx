@@ -93,7 +93,7 @@ export function ConfirmDialog({
           returnFocus.current?.focus();
         }}
       >
-        <AlertDialogHeader className="p-6">
+        <AlertDialogHeader className="p-6 max-sm:px-4 max-sm:pt-5 max-sm:pb-4">
           <AlertDialogTitle className={cn(auniDialogTitleClass, "line-clamp-2 break-words")}>
             {title}
           </AlertDialogTitle>
@@ -128,7 +128,7 @@ export function NoticeDialog({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent sheetOnPhone className={bandedDialogClass}>
-        <AlertDialogHeader className="p-6">
+        <AlertDialogHeader className="p-6 max-sm:px-4 max-sm:pt-5 max-sm:pb-4">
           <AlertDialogTitle className={cn(auniDialogTitleClass, "line-clamp-2 break-words")}>
             {title}
           </AlertDialogTitle>

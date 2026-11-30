@@ -40,7 +40,7 @@ import { listenLive } from "@/lib/data/live";
 
 import { withLive } from "../money/plan-legs";
 import { useDockBoard } from "./dock-board";
-import { allowCameTo, declineAhead, dockCardsKept, sendRetry } from "./dock-cards";
+import { allowCameTo, declineAhead, dockCardsKept, legsDone, sendRetry } from "./dock-cards";
 import { DockStage, type DockThread } from "./dock-stage";
 import { prepareAudio } from "./feedback";
 import { MoveSheet, type AllowResult, type Instead, type SheetEnd } from "./move-sheet";
@@ -673,18 +673,6 @@ function shortOf(live: LiveProposal | undefined, add: () => void): Instead | nul
     reason: `${usd} short on ${NETWORKS[funding.chain].name}`,
     act: add,
   };
-}
-
-/** A plan's legs that have finished, by their moves. */
-function legsDone(
-  live: LiveProposal | undefined,
-): ReadonlyMap<string, "done" | "failed"> | undefined {
-  if (!live) return undefined;
-  return new Map(
-    live.legs.flatMap((leg) =>
-      leg.status === "done" || leg.status === "failed" ? [[leg.id, leg.status] as const] : [],
-    ),
-  );
 }
 
 /** Whole dollars to add for what's missing: at least one, rounded up. */

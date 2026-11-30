@@ -127,3 +127,20 @@ export async function sendRetry(
     return { went: false, caught };
   }
 }
+
+/**
+ * A plan's legs that have finished, by their moves, for each leg's logo to take its check or
+ * cross. One the owner closed while it was held has neither: nothing confirmed how it ended.
+ */
+export function legsDone(
+  live: LiveProposal | undefined,
+): ReadonlyMap<string, "done" | "failed"> | undefined {
+  if (!live) return undefined;
+  return new Map(
+    live.legs.flatMap((leg) =>
+      !leg.closed && (leg.status === "done" || leg.status === "failed")
+        ? [[leg.id, leg.status] as const]
+        : [],
+    ),
+  );
+}

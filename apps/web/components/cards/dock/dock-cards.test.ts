@@ -2,7 +2,9 @@ import type { ActionWire } from "@auni/shared";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import { allowCameTo, declineAhead, dockCardsKept, sendRetry } from "./dock-cards";
+import type { LiveProposal } from "@/lib/data/proposals";
+
+import { allowCameTo, declineAhead, dockCardsKept, legsDone, sendRetry } from "./dock-cards";
 import { BUY, PLAN, SELL } from "./fixtures.test-data";
 
 // In a chat that had cards before, Auni's answer to an allowed close streamed into the message
@@ -89,5 +91,25 @@ describe("a retry whose answer was lost", () => {
     expect(queryClient.getQueryData(key)).toBe(now);
     const unread = await sendRetry(queryClient, key, 1, lost, lost);
     expect(unread).toMatchObject({ went: false, caught: expect.any(TypeError) });
+  });
+});
+
+// A leg the owner closed on another device while this tab still showed the plan in flight is
+// recorded done or failed: its logo took a check or a cross for an outcome nobody confirmed
+// (codex on #29, 2026-12-01).
+describe("legsDone", () => {
+  const leg = (id: string, status: "done" | "failed" | "running", closed = false) =>
+    ({ id, status, closed }) as LiveProposal["legs"][number];
+
+  it("marks only the legs that landed or failed, never one the owner closed", () => {
+    const live: LiveProposal = {
+      legs: [leg("a", "done"), leg("b", "failed"), leg("c", "running"), leg("d", "done", true)],
+      funding: null,
+      runs: 1,
+    };
+    expect([...(legsDone(live) ?? [])]).toEqual([
+      ["a", "done"],
+      ["b", "failed"],
+    ]);
   });
 });

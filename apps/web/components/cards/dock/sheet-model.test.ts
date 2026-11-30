@@ -73,6 +73,26 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect(sheet.details[0]).toMatchObject({ label: "Market" });
   });
 
+  // A bet's sale read "about $191.68" and "310 shares", and its details said neither that it sells
+  // up to 310 shares nor that the least it brings holds only if all of them sell, though the card
+  // says the tap agrees to both (codex on #29).
+  it("keeps each side's bound and the amount's own condition in the details", () => {
+    const sale = sheetOf(SELL).details;
+    expect(sale).toContainEqual(
+      expect.objectContaining({ label: "You sell, up to", value: "310 shares" }),
+    );
+    expect(sale).toContainEqual(
+      expect.objectContaining({
+        label: "You get, at least",
+        value: "$191.68 (at least, if all 310 sell)",
+      }),
+    );
+    // A close's amount is what all of it brings back, which no figure says.
+    expect(sheetOf(CLOSE).details).toContainEqual(
+      expect.objectContaining({ label: "Amount", value: "$573.34 back, if it all closes" }),
+    );
+  });
+
   it("says a close's money as about, and what it closes at its leverage", () => {
     const sheet = sheetOf(CLOSE);
     expect(sheet.hero.qualifier).toBe("about");

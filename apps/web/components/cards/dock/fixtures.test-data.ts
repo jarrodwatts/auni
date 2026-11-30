@@ -76,6 +76,7 @@ export const SELL = action({
   ],
   card: face({
     title: "Sell Yes",
+    note: "at least, if all 310 sell",
     action: "Sell up to 310 shares",
     context: "Will the Fed cut rates in December?",
     figures: [
@@ -98,6 +99,7 @@ export const CLOSE = action({
   lines: [{ label: "You give", value: "your 3x BTC long (0.01627 BTC)" }],
   card: face({
     title: "Close your BTC long",
+    note: "back, if it all closes",
     action: "Close long",
     context: "Your exchange",
     figures: [

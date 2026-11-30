@@ -303,23 +303,29 @@ function detailsOf(card: ActionCardWire, amount: string, takesProof: boolean): D
 }
 
 /**
- * A face's own figures past what it gives and gets (its price, the worst price it is held to,
- * what it costs), each said once: one a row before it already says is left out.
+ * A face's own figures past what the hero and sub line say (its price, the worst price it is held
+ * to, what it costs), and either side whose bound is more than "about" ("You sell, up to 310
+ * shares"), which their summary leaves out. The amount's own note, what it holds on ("at least,
+ * if all 310 sell"), goes with the figure that says the amount, else on a row of its own. Each
+ * said once: one a row before it already says is left out.
  */
 function figureRows(face: CardFace, amount: string, before: readonly DetailRow[]): DetailRow[] {
   const rows: DetailRow[] = [];
+  let note = face.note ?? null;
   for (const figure of face.figures) {
-    if (figure.role) continue;
+    if (figure.role && (sureOf(figure) ?? "about") === "about") continue;
     const value = figure.value.replaceAll(AMOUNT, amount);
     if ([...before, ...rows].some((row) => saysAlready(row, figure.label, value))) continue;
+    const said = figure.note ?? (figure.value.includes(AMOUNT) ? note : null);
+    if (figure.value.includes(AMOUNT)) note = null;
     rows.push({
       label: figure.label,
-      value: figure.note ? `${value} (${figure.note})` : value,
+      value: said ? `${value} (${said})` : value,
       ...(isAddress(value) ? { address: true } : {}),
       ...(figure.tone ? { tone: figure.tone } : {}),
     });
   }
-  return rows;
+  return note ? [{ label: "Amount", value: `${amount} ${note}` }, ...rows] : rows;
 }
 
 /** One of core's lines as a detail: an address is drawn to be checked, a permission stands out. */

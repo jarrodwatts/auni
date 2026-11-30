@@ -84,6 +84,11 @@ export function ChatRow({
     linkRef.current?.focus();
   }, [editing]);
 
+  // The open chat's row comes into view, as T3 reveals the thread a route lands on.
+  useEffect(() => {
+    if (active) linkRef.current?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
   const finishEditing = (next: string | null, byKey: boolean) => {
     const trimmed = next?.trim();
     if (trimmed && trimmed !== thread.title) void tidy.rename(trimmed);

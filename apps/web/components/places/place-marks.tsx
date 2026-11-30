@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 import { AssetLogo, Change } from "@/components/brand/marks";
 import { useMe } from "@/components/personalization/use-me";
-import { useBrains } from "@/lib/data/brains";
+import { useFallbackBrain } from "@/lib/data/brains";
 import { changePercent, formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -67,13 +67,9 @@ export function RowMarks({
  */
 export function useBrainLogo(): (pick: ModelSelectionWire | null) => string | null {
   const me = useMe();
-  const brains = useBrains().data;
-  const usable = (brains?.rows ?? [])
-    .map(({ row }) => row)
-    .filter(({ state }) => state === "ready" || state === "resting");
-  const ready = (usable.find(({ state }) => state === "ready") ?? usable[0])?.id;
+  const fallback = useFallbackBrain();
   return (pick) => {
-    const brain = pick?.brain ?? me.defaultModelSelection?.brain ?? ready;
+    const brain = pick?.brain ?? me.defaultModelSelection?.brain ?? fallback;
     return brain ? (appListing(brain)?.logo ?? null) : null;
   };
 }

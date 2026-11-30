@@ -63,6 +63,17 @@ export function useBrainsSeen(): BrainsWire | undefined {
   return isStale ? undefined : data;
 }
 
+/**
+ * The AI a chat thinks with when neither it nor the owner picked one: the first ready, else
+ * resting. Read once and kept, never watched: a list's quiet mark is no reason to ask core again
+ * every few seconds, as the composer's picker does while a sign-in may be under way.
+ */
+export function useFallbackBrain(): string | undefined {
+  const { data } = useQuery({ queryKey: BRAINS_KEY, queryFn: getBrains, staleTime: Infinity });
+  const usable = (data?.rows ?? []).map(({ row }) => row).filter(({ state }) => thinks(state));
+  return (usable.find(({ state }) => state === "ready") ?? usable[0])?.id;
+}
+
 interface Ask {
   readonly id: string;
   readonly kind: "sign-in" | "install" | "stop";

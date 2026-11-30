@@ -293,6 +293,30 @@ const SEARCH: Opener = {
   shows: `document.querySelector('[role="dialog"] [role="combobox"]')`,
 };
 
+/** The palette with words typed into it, as T3 groups what they find. */
+const SEARCH_TYPED: Opener = {
+  does: `(async () => {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
+  await new Promise((done) => setTimeout(done, 400));
+  const field = document.querySelector('[role="dialog"] [role="combobox"]');
+  if (!field) return false;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "ai");
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+})()`,
+  shows: `document.querySelector('[role="dialog"] [role="combobox"]')?.value === "ai" && document.querySelector('[role="dialog"] [role="option"]')`,
+};
+
+/** Hides the sidebar, as its toggle does: the page then starts clear of the toggle. */
+const HIDE_SIDEBAR: Opener = {
+  does: `(() => {
+  const toggle = document.querySelector('[aria-label="Hide sidebar"]');
+  toggle?.click();
+  return toggle !== null;
+})()`,
+  shows: `document.querySelector('[aria-label="Show sidebar"]')`,
+};
+
 /** Opens the last turn's work that can open: the steps Auni took for its latest answer. */
 const OPEN_WORK: Opener = {
   does: `(() => {
@@ -534,6 +558,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const busiest =
       threads.find((thread) => /long bitcoin/iu.test(thread.title ?? "")) ?? threads[0];
     await take(page, out, "search", `${origin}/app`, "top", SEARCH, { once: true });
+    await take(page, out, "search-typed", `${origin}/app`, "top", SEARCH_TYPED, { once: true });
     await take(page, out, "needs-you", `${origin}/app/needs-you`, "top");
     await take(page, out, "chats", `${origin}/app/chats`, "top", undefined, { only: "phone" });
     const more: Opener = {
@@ -545,6 +570,12 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       once: true,
     });
     await take(page, out, "page-not-found", `${origin}/app/nothing-here`, "top");
+    // The sidebar hidden, as its toggle leaves it on this device: shown again straight after.
+    await take(page, out, "sidebar-hidden", `${origin}/app/new`, "top", HIDE_SIDEBAR, {
+      only: "desktop",
+      once: true,
+    });
+    await page.evaluate(`document.querySelector('[aria-label="Show sidebar"]')?.click()`);
     // A message that may not have reached Auni, in a chat no later picture opens.
     const quiet = threads.find((thread) => /nvidia/iu.test(thread.title ?? ""));
     if (quiet)
@@ -670,10 +701,16 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     }
     if (busiest) {
       const chat = `${origin}/app/chat/${busiest.id}`;
-      // Last, as the pane stays open once opened (on this device) for every thread after it.
+      // A wide screen opens the card beside the chat by itself; a phone opens it as a sheet.
       const details: Opener = {
-        does: PRESS("Show details"),
-        shows: `document.querySelector('[aria-label="Hide details"], [role="dialog"]')`,
+        does: `(() => {
+  const toggle = [...document.querySelectorAll('[aria-label="Show details"]')].find(
+    (el) => el.getClientRects().length > 0,
+  );
+  toggle?.click();
+  return true;
+})()`,
+        shows: `document.querySelector('[aria-label="Hide details"]')`,
       };
       await take(page, out, "thread-details", chat, "top", details, {
         once: true,

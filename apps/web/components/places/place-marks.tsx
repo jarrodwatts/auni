@@ -1,62 +1,132 @@
 "use client";
 
-import { ChartPie } from "lucide-react";
+import { appListing, type ModelSelectionWire } from "@auni/shared";
+import { ChartPie, MessageSquare } from "lucide-react";
+import Image from "next/image";
 import type { ReactNode } from "react";
 
-import { Change } from "@/components/brand/marks";
-import { ProgressRing } from "@/components/motion/progress-ring";
+import { AssetLogo, Change } from "@/components/brand/marks";
+import { useMe } from "@/components/personalization/use-me";
+import { useFallbackBrain } from "@/lib/data/brains";
 import { changePercent, formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-import type { MoneyProgress } from "./attention";
 import type { TakeValue } from "./use-takes";
 
-/** A thread's money ring, while it moves and until how it went is read. */
-export function MoneyRing({ money }: { readonly money: MoneyProgress }) {
+/**
+ * What a chat holds, as its row's mark: one holding's logo, or the two largest sharing the
+ * square, one tucked behind the other, so every title starts on one line. A chat that holds
+ * nothing shows a plain speech glyph, never initials. `size` is the square's side.
+ */
+export function RowMarks({
+  holds,
+  size = 18,
+  className,
+}: {
+  readonly holds: TakeValue["holds"];
+  readonly size?: number;
+  readonly className?: string;
+}) {
+  const [first, second] = holds;
+  if (!first)
+    return (
+      <span
+        aria-hidden
+        className={cn("flex flex-none items-center justify-center text-icon", className)}
+        style={{ width: size, height: size }}
+      >
+        <MessageSquare style={{ width: size - 4, height: size - 4 }} />
+      </span>
+    );
+  if (!second)
+    return (
+      <span aria-hidden className={cn("flex flex-none", className)}>
+        <AssetLogo holding={first} size={size} />
+      </span>
+    );
+  const small = Math.round(size * 0.72);
   return (
-    <span className="flex flex-none items-center">
-      <ProgressRing done={money.done} total={money.total} status={money.status} />
-      <span className="sr-only">{MONEY_LABEL[money.status](money)}</span>
+    <span
+      aria-hidden
+      className={cn("relative flex-none", className)}
+      style={{ width: size, height: size }}
+    >
+      <AssetLogo holding={first} size={small} className="absolute top-0 left-0" />
+      <AssetLogo
+        holding={second}
+        size={small}
+        className="absolute right-0 bottom-0 ring-1 ring-sidebar"
+      />
     </span>
   );
 }
 
-/** What a thread's money ring says, for anyone who can't see it. */
-const MONEY_LABEL: Record<
-  MoneyProgress["status"],
-  (count: { readonly done: number; readonly total: number }) => string
-> = {
-  now: ({ done, total }) =>
-    total === 1 ? "Moving your money" : `Moving your money, ${done} of ${total} done`,
-  done: () => "Your money went through",
-  failed: ({ done, total }) =>
-    done === 0 ? "Move didn't go through" : `${done} of ${total} moves went through`,
-};
+/**
+ * The AI a chat thinks with, as T3 marks a thread's provider: its own small logo, quiet. The
+ * chat's own pick, else the owner's default, else the first AI that is ready.
+ */
+export function useBrainLogo(): (pick: ModelSelectionWire | null) => string | null {
+  const me = useMe();
+  const fallback = useFallbackBrain();
+  return (pick) => {
+    const brain = pick?.brain ?? me.defaultModelSelection?.brain ?? fallback;
+    return brain ? (appListing(brain)?.logo ?? null) : null;
+  };
+}
+
+export function BrainMark({ logo, size = 14 }: { readonly logo: string; readonly size?: number }) {
+  return (
+    <Image
+      aria-hidden
+      alt=""
+      src={logo}
+      width={size * 2}
+      height={size * 2}
+      className="flex-none opacity-60"
+      style={{ width: size, height: size }}
+    />
+  );
+}
 
 /**
- * A take's worth and its day, side by side: "$2,932.30 ▲1.5% today". The word says which change
- * it is, since Money shows each take's change since entry. The change is green or red only as a
- * number, and absent when a holding's day isn't known.
+ * A take's worth and its day, side by side: "$2,932.30 ▲1.5%". The change is green or red only
+ * as a number, says "today" to a screen reader and on hover, and is absent when a holding's day
+ * isn't known.
  */
 export function TakeFigures({
   take,
   className,
 }: {
-  readonly take: TakeValue;
+  readonly take: Pick<TakeValue, "value" | "change">;
   readonly className?: string;
 }) {
   return (
-    <span className={cn("flex flex-none items-baseline gap-2 tabular-nums", className)}>
+    <span className={cn("flex flex-none items-baseline gap-1.5 tabular-nums", className)}>
       <span className="font-medium text-ink">{formatUsdcBalance(take.value)}</span>
       {take.change === null ? null : (
-        <span className="flex items-baseline gap-1">
-          <Change pct={changePercent(take.change, take.value)} period="today" />
-          <span aria-hidden className="text-muted-foreground">
-            today
-          </span>
-        </span>
+        <Change pct={changePercent(take.change, take.value)} period="today" />
       )}
     </span>
+  );
+}
+
+/**
+ * A line of core's words about money with its dollar figures in ink, so the numbers read first:
+ * "Sell Yes, about **$201** back". Never cut short: a floor without its condition misleads.
+ */
+export function MoneyWords({ line }: { readonly line: string }) {
+  return (
+    <>
+      {line.split(/(\$[\d,]+(?:\.\d+)?)/u).map((part, at) =>
+        at % 2 === 1 ? (
+          <span key={at} className="font-medium text-ink tabular-nums">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
   );
 }
 
@@ -78,28 +148,11 @@ export function PortfolioMark({
   );
 }
 
-const TAG_CLASS_NAME =
-  "flex h-5 min-w-5 flex-none items-center justify-center rounded-full px-1.5 text-caption font-semibold tabular-nums";
-
 /** Something waits on the person: "1 needs your OK" on a card. */
 export function TurnTag({ children }: { readonly children: ReactNode }) {
-  return <span className={cn(TAG_CLASS_NAME, "bg-waiting-surface text-waiting")}>{children}</span>;
-}
-
-/** How many things wait on the person: amber, which means that and only that. */
-export function WaitingCount({
-  count,
-  className,
-}: {
-  readonly count: number;
-  readonly className?: string;
-}) {
   return (
-    <span
-      aria-label={`${count} waiting on you`}
-      className={cn(TAG_CLASS_NAME, "bg-waiting-surface text-waiting", className)}
-    >
-      {count}
+    <span className="flex h-5 min-w-5 flex-none items-center justify-center rounded-full bg-waiting-surface px-1.5 text-caption font-semibold text-waiting tabular-nums">
+      {children}
     </span>
   );
 }

@@ -17,10 +17,23 @@ export function watchSource(watch: Pick<AutomationWire, "source">) {
   return APP_LISTINGS.find(({ id }) => id === watch.source);
 }
 
-/** A watch's kind at a glance, by what its source watches: prices, the news, the time. */
-export function WatchIcon({ watch }: { readonly watch: AutomationWire }) {
+/** The glyph for what a watch's source watches: prices, the news, the time; an eye otherwise. */
+export function WatchGlyph({
+  watch,
+  className,
+  strokeWidth,
+}: {
+  readonly watch: Pick<AutomationWire, "source">;
+  readonly className?: string;
+  readonly strokeWidth?: number;
+}) {
   const icon = watchSource(watch)?.watchIcon;
   const Icon = icon ? TOOL_ICONS[icon] : Eye;
+  return <Icon aria-hidden className={className} strokeWidth={strokeWidth} />;
+}
+
+/** A watch's kind at a glance, its glyph on a tile. */
+export function WatchIcon({ watch }: { readonly watch: AutomationWire }) {
   return (
     <span
       aria-hidden
@@ -30,7 +43,7 @@ export function WatchIcon({ watch }: { readonly watch: AutomationWire }) {
         watch.status === "active" ? "text-primary" : "text-muted-foreground",
       )}
     >
-      <Icon className="size-[17px]" strokeWidth={1.9} />
+      <WatchGlyph watch={watch} className="size-[17px]" strokeWidth={1.9} />
     </span>
   );
 }

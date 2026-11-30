@@ -70,6 +70,8 @@ Copied into this repository, and adapted:
   `apps/web/app/tokens.css`, and the classes of the primitives in `apps/web/components/ui/` (each
   adapted file says so at its top). MIT, Copyright (c) 2026 T3 Tools Inc. Auni is not affiliated
   with or endorsed by T3 Tools Inc., and ships none of T3 Code's names, wordmark, icons or art.
+  The shell in `apps/web/components/places/` (the sidebar, its rows and rail, the page header,
+  the details card and the command palette) adapts T3 Code's own the same way, each file saying so.
 
   > MIT License
   >

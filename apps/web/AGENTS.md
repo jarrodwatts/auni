@@ -46,13 +46,18 @@ network on purpose, as a later `-H` wins.
   `components/feedback/` (`feedback-body.tsx`, shared by `feedback-card.tsx` and the report a
   failed card or an app's sheet opens, `report-dialog.tsx`).
 - Tool names the web knows: `packages/shared/src/tools.ts` (an app's from `apps.generated.ts`).
-- The shell (`components/places/`): on a wide screen the sidebar (`sidebar.tsx`,
-  `place-list.tsx`): New take, Money, Apps, then each chat in one place (`use-places.ts`): Needs
-  you while a card or question waits on the owner, Your takes while core's `GET /takes` lists it, as
-  Money does (`use-takes.ts`), and Chats. On a phone a tab bar instead (`tab-bar.tsx`: Chats, Money,
-  Needs you, More), with `/app/chats` and `/app/needs-you` as pages. A chat (`/app/chat/<id>`,
-  `chat-place.tsx`) shows its take's value in its header and opens its inspector
-  (`thread-inspector-pane.tsx`, `pane-sections.tsx`): positions, watches, spending, notes, moves.
+- The shell (`components/places/`, T3 Code's): from 768px the sidebar (`sidebar.tsx`), off-canvas
+  behind a fixed toggle (Mod+B) and dragged to resize: search (finds chats in place), the New take
+  pen, Money and its total, then each chat in one place (`place-list.tsx`, `use-places.ts`):
+  pinned, Needs you while a card or question waits, Takes while core's `GET /takes` lists it
+  (`use-takes.ts`), Chats, and an Archived shelf; at its foot Settings, Apps, Add money and the
+  owner. A row (`chat-row.tsx`) is two lines, its status in the time's place (`attention.ts`).
+  Under 768px the floating glass tab bar (`tab-bar.tsx`: Chats, Money, Needs you, More, and a
+  round New take); a chat is pushed over it, with a way back. The shell sets `--sidebar-width`,
+  `--header-start` and `--tab-bar-room`; a page under the bar marks itself `data-under-tabs`.
+  Every place wears `PlaceHeader`. A chat (`chat-place.tsx`) has the details card
+  (`details-card.tsx`, `thread-inspector-pane.tsx`): holdings, Auto, watches, notes, moves.
+  Mod+K opens the command palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
 - The composer holds one control, the AI and its effort (`components/app/model-picker.tsx`); what
   a chat may spend on its own is set in its inspector (`components/app/autonomy-picker.tsx`).
 - Apps (`/app/apps`): `components/apps/`, on core's `GET /apps` (`lib/data/apps.ts`): the list

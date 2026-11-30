@@ -3,10 +3,10 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 /**
- * Small per-viewer memories kept in localStorage: whether the sidebar is a
- * rail, whether the thread inspector pane is open, whether Auni's thinking
- * shows, and recently visited places.
- * Storage can be blocked or empty; everything still works on the defaults.
+ * Small per-viewer memories kept in localStorage: whether the sidebar shows and how wide,
+ * whether a chat's details card is open, which of the list's sections are folded, whether
+ * Auni's thinking shows, and recently visited places. Storage can be blocked or empty;
+ * everything still works on the defaults.
  */
 
 const listeners = new Set<() => void>();

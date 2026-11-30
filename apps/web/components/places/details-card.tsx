@@ -1,0 +1,129 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
+// ThreadDetailsCard.tsx and threadDetailsCardLayout.ts, commit 50a1a636). MIT License,
+// Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
+"use client";
+
+import { Popover as PopoverPrimitive } from "radix-ui";
+import { useLayoutEffect, useState, type ReactNode, type RefObject } from "react";
+
+import { AuniSheet } from "@/components/ui/auni-sheet";
+import { cn } from "@/lib/utils";
+
+/**
+ * Where the details card goes: floating in the chat's top right corner when the chat is wide
+ * enough to keep its column 640px beside it, a popover from its toggle when not, and a sheet
+ * from the bottom on a phone.
+ */
+export type DetailsMode = "inline" | "pop" | "sheet";
+
+/** The card's width, its inset from the chat's edge, and the room kept between it and the chat. */
+const CARD = 280;
+const INSET = 12;
+const CLEAR = 32;
+const GUTTER = 48;
+const COLUMN = 640;
+
+/** The room the chat's column gives up on its right while the card sits beside it. */
+export const DETAILS_ROOM = CARD + INSET + CLEAR;
+
+export function detailsMode(canvasWidth: number, phone: boolean): DetailsMode {
+  if (phone) return "sheet";
+  return canvasWidth - CARD - INSET - CLEAR - GUTTER >= COLUMN ? "inline" : "pop";
+}
+
+/** The mode for the chat `canvas` holds, kept as it resizes; null before it is first measured. */
+export function useDetailsMode(canvas: RefObject<HTMLElement | null>): DetailsMode | null {
+  const [mode, setMode] = useState<DetailsMode | null>(null);
+  useLayoutEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    const phone = matchMedia("(max-width: 767px)");
+    const measure = () => setMode(detailsMode(el.clientWidth, phone.matches));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    phone.addEventListener("change", measure);
+    return () => {
+      observer.disconnect();
+      phone.removeEventListener("change", measure);
+    };
+  }, [canvas]);
+  return mode;
+}
+
+/** The card itself: T3's dropdown glass, rounded 16px, its sections scrolling inside it. */
+const CARD_CLASS_NAME =
+  "glass flex w-[280px] flex-col overflow-hidden rounded-sheet border border-glass-edge bg-popover/84 text-foreground";
+
+/**
+ * The details card in its place for `mode`. Inline it floats 12px below the header at the
+ * chat's right; as a popover it hangs under the toggle at the window's corner and closes on a
+ * click outside or Escape; on a phone it is a sheet from the bottom.
+ */
+export function DetailsCard({
+  mode,
+  open,
+  onOpenChange,
+  title,
+  children,
+}: {
+  readonly mode: DetailsMode;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  /** Named for a screen reader. */
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  const body = <div className="auni-scrollbar-none min-h-0 overflow-y-auto">{children}</div>;
+  if (mode === "sheet")
+    return (
+      <AuniSheet open={open} onOpenChange={onOpenChange} side="bottom" title={title}>
+        <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2 pb-[env(safe-area-inset-bottom)]">
+          {children}
+        </div>
+      </AuniSheet>
+    );
+  if (mode === "pop")
+    return (
+      <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
+        <PopoverPrimitive.Anchor asChild>
+          <span aria-hidden className="pointer-events-none fixed top-11 right-3 size-0" />
+        </PopoverPrimitive.Anchor>
+        <PopoverPrimitive.Portal>
+          <PopoverPrimitive.Content
+            aria-label={title}
+            side="bottom"
+            align="end"
+            sideOffset={4}
+            collisionPadding={12}
+            // A press on what opens it (the toggle, a header figure) is theirs to answer, not a
+            // press outside that closes it only for that press to open it again.
+            // It takes focus itself, not its first row, so opening it rings nothing.
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+            }}
+            onInteractOutside={(event) => {
+              if (event.target instanceof Element && event.target.closest("[data-details-opener]"))
+                event.preventDefault();
+            }}
+            className={cn(
+              CARD_CLASS_NAME,
+              "z-[130] max-h-(--radix-popover-content-available-height) shadow-popup outline-none",
+            )}
+          >
+            {body}
+          </PopoverPrimitive.Content>
+        </PopoverPrimitive.Portal>
+      </PopoverPrimitive.Root>
+    );
+  if (!open) return null;
+  return (
+    <aside
+      aria-label={title}
+      className={cn(CARD_CLASS_NAME, "absolute top-16 right-3 z-10 max-h-[calc(100%-76px)]")}
+    >
+      {body}
+    </aside>
+  );
+}

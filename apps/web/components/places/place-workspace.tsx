@@ -1,27 +1,52 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/
+// AppSidebarLayout.tsx and ui/sidebar.tsx, commit 50a1a636): the off-canvas sidebar, its fixed
+// toggle and Mod+B. MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { PanelLeft, PanelLeftClose } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
+import { requestComposerFocus } from "@/components/app/composer";
 import { ConversationLaunchStage } from "@/components/app/conversation-launch-stage";
-import { useFirstRun } from "@/components/first-run/use-first-run";
 import { CloseMobileThreadMenuContext } from "@/components/app/mobile-thread-menu";
-import { useLiveThreadRows, useThreads } from "@/components/app/use-threads";
-import { AuniSheet } from "@/components/ui/auni-sheet";
-import { useMediaQuery } from "@/lib/use-viewport";
+import { useLiveThreadRows } from "@/components/app/use-threads";
+import { useFirstRun } from "@/components/first-run/use-first-run";
+import { buttonVariants } from "@/components/ui/button";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import { ArrivingContext } from "./arriving";
-import { PlaceLayoutContext } from "./place-header";
 import { SearchProvider } from "./search-palette";
-import { Sidebar } from "./sidebar";
-import { useStoredFlag } from "./stored-state";
+import { Sidebar, sidebarWidthFor } from "./sidebar";
+import { Hint, shortcut } from "./sidebar-rows";
+import { useStoredChoice, useStoredFlag } from "./stored-state";
 import { MoreSheet, TabBar } from "./tab-bar";
-import { ThreadInspectorPane } from "./thread-inspector-pane";
 import { usePlaceRoute } from "./use-places";
 
+/** T3's breakpoint: under it the sidebar gives way to the phone's tab bar. */
+const WIDE = "(min-width: 768px)";
+
+/** What the floating tab bar covers at a phone's foot: its 62px, its 12px lift and a breath. */
+const TAB_BAR_ROOM = "calc(62px + 24px + env(safe-area-inset-bottom))";
+
 /**
- * Three panes on a wide screen: the sidebar on the left, the place down the middle, and a take's
- * inspector on the right. On a phone, one place at a time over a tab bar.
+ * T3 Code's frame. On a wide screen the sidebar sits at the left, its toggle fixed at the
+ * corner so it never moves, and hides fully off the page (Mod+B); the place fills the rest. On a
+ * phone, one place at a time over the floating tab bar, and a chat pushed over it.
+ *
+ * The shell sets three variables for what's inside: `--sidebar-width`, `--header-start` (where a
+ * header's words start on a wide screen, clear of the toggle) and `--tab-bar-room` (what the tab
+ * bar covers at a phone's foot). A place whose list scrolls under the bar marks itself
+ * `data-under-tabs` and pads its own end by that room; any other place is kept clear of it.
  */
 export function PlaceWorkspace({ children }: { readonly children: ReactNode }) {
   useLiveThreadRows();
@@ -37,8 +62,17 @@ export function PlaceWorkspace({ children }: { readonly children: ReactNode }) {
   );
 }
 
+const onWindowResize = (then: () => void) => {
+  window.addEventListener("resize", then);
+  return () => window.removeEventListener("resize", then);
+};
+const windowWidth = () => window.innerWidth;
+/** On the server there is no window: the width saved is drawn as it is. */
+const anyWidth = () => Number.POSITIVE_INFINITY;
+
 function PlaceShell({ children }: { readonly children: ReactNode }) {
   const route = usePlaceRoute();
+  const router = useRouter();
   const firstRun = useFirstRun();
   const [wasFirstRun, setWasFirstRun] = useState(firstRun);
   const [arriving, setArriving] = useState(false);
@@ -46,84 +80,111 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
     setWasFirstRun(firstRun);
     setArriving(!firstRun);
   }
-  const [railed, setRailed] = useStoredFlag("auni:sidebar-rail", false);
-  const [paneOpen, setPaneOpen] = useStoredFlag("auni:thread-pane", false);
-  const wide = useMediaQuery("(min-width: 1280px)");
-  const roomy = useMediaQuery("(min-width: 1024px)");
-  const [sheetFor, setSheetFor] = useState<string | null>(null);
+  const [open, setOpen] = useStoredFlag("auni:sidebar-open", true);
+  const [storedWidth, setStoredWidth] = useStoredChoice("auni:sidebar-width");
+  // The width the owner left it at, fitted to this window as it is now.
+  const viewport = useSyncExternalStore(onWindowResize, windowWidth, anyWidth);
+  const width = sidebarWidthFor(storedWidth, viewport);
   const [moreOpen, setMoreOpen] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
-  const place = route.kind === "chat" ? route.id : route.kind;
-  const sheetOpen = sheetFor === place && !wide;
-  const showPane = useCallback(() => {
-    if (wide) setPaneOpen(true);
-    else setSheetFor(place);
-  }, [place, setPaneOpen, wide]);
-  const layout = useMemo(
-    () => ({ paneOpen, setPaneOpen, showPane }),
-    [paneOpen, setPaneOpen, showPane],
+  const shell = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const sidebarShown = !firstRun;
+
+  const toggle = useCallback(
+    (next = !open) => {
+      // Focus in a sidebar going away would be lost in it: it goes to the toggle instead.
+      if (!next && shell.current?.querySelector("aside")?.contains(document.activeElement))
+        toggleRef.current?.focus();
+      setOpen(next);
+    },
+    [open, setOpen],
   );
-  const { threads } = useThreads();
-  const activeThread =
-    route.kind === "chat" ? threads.find(({ id }) => id === route.id) : undefined;
-  const pane = route.kind === "chat" ? <ThreadInspectorPane threadId={route.id} /> : null;
-  const paneShown = paneOpen && activeThread !== undefined;
-  const paneTitle = activeThread?.title ?? "Details";
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+      const key = event.key.toLocaleLowerCase();
+      if (event.shiftKey && key === "o") {
+        event.preventDefault();
+        router.push("/app/new");
+        requestComposerFocus("new");
+      } else if (!event.shiftKey && key === "b" && sidebarShown && matchMedia(WIDE).matches) {
+        event.preventDefault();
+        toggle();
+      }
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [router, sidebarShown, toggle]);
+
+  const tabs = !firstRun && route.kind !== "chat";
+  const style = {
+    "--sidebar-width": `${width}px`,
+    "--header-start": sidebarShown && !open ? "52px" : "20px",
+    "--tab-bar-room": tabs ? TAB_BAR_ROOM : "0px",
+  } as CSSProperties;
 
   return (
-    <PlaceLayoutContext value={layout}>
-      <ArrivingContext value={arriving}>
-        <div className="group/shell relative flex h-dvh overflow-hidden bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-          {firstRun ? null : (
-            <div className="hidden h-full lg:flex">
-              <Sidebar folded={railed} onFold={setRailed} />
-            </div>
-          )}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <main
-              id={firstRun ? undefined : "main-content"}
-              className="flex min-h-0 min-w-0 flex-1 flex-col bg-background"
-            >
-              {children}
-            </main>
-            {firstRun ? null : <TabBar moreOpen={moreOpen} onMore={() => setMoreOpen(true)} />}
-          </div>
-          {pane ? (
-            <aside
-              aria-label={paneTitle}
-              inert={!paneShown}
-              className={cn(
-                "hidden h-full flex-none overflow-hidden border-l bg-background transition-[width,border-color] duration-[340ms] ease-settle motion-reduce:transition-none xl:block",
-                paneShown ? "w-[372px] border-foreground/[0.07]" : "w-0 border-transparent",
-              )}
-            >
-              <div
-                className={cn(
-                  "auni-scrollbar-none h-full w-[372px] overflow-y-auto transition-opacity duration-200 ease-settle motion-reduce:transition-none",
-                  paneShown ? "opacity-100 delay-75" : "opacity-0",
-                )}
-              >
-                {pane}
+    <ArrivingContext value={arriving}>
+      <TooltipProvider>
+        <div
+          ref={shell}
+          style={style}
+          className="group/shell relative flex h-dvh overflow-hidden bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+        >
+          {sidebarShown ? (
+            <>
+              <div className="hidden h-full md:flex">
+                <Sidebar
+                  open={open}
+                  onResize={(next) =>
+                    shell.current?.style.setProperty("--sidebar-width", `${next}px`)
+                  }
+                  onResized={(next) => setStoredWidth(String(next))}
+                  onReset={() => {
+                    setStoredWidth(null);
+                    // Back to the default, fitted to this window as every drawn width is.
+                    shell.current?.style.setProperty(
+                      "--sidebar-width",
+                      `${sidebarWidthFor(null, window.innerWidth)}px`,
+                    );
+                  }}
+                  onHide={() => toggle(false)}
+                />
               </div>
-            </aside>
+              <Hint label="Toggle sidebar" keys={shortcut({ mod: true, key: "B" })}>
+                <button
+                  ref={toggleRef}
+                  type="button"
+                  aria-label={open ? "Hide sidebar" : "Show sidebar"}
+                  aria-expanded={open}
+                  aria-keyshortcuts="Meta+B Control+B"
+                  onClick={() => toggle()}
+                  className={cn(
+                    buttonVariants({ variant: "ghost-ink", size: "icon-sm" }),
+                    "fixed top-3 left-[calc(env(safe-area-inset-left)+13px)] z-50 hidden md:inline-flex [&_svg]:opacity-80",
+                  )}
+                >
+                  {open ? <PanelLeftClose aria-hidden /> : <PanelLeft aria-hidden />}
+                </button>
+              </Hint>
+            </>
           ) : null}
-          {pane ? (
-            <AuniSheet
-              open={sheetOpen}
-              onOpenChange={(open) => setSheetFor(open ? place : null)}
-              side={roomy ? "right" : "bottom"}
-              title={paneTitle}
-            >
-              <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
-                {pane}
-              </div>
-            </AuniSheet>
+          <main
+            id={firstRun ? undefined : "main-content"}
+            className="flex min-h-0 min-w-0 flex-1 flex-col bg-background max-md:[&:not(:has([data-under-tabs]))]:pb-(--tab-bar-room)"
+          >
+            {children}
+          </main>
+          {tabs ? (
+            <CloseMobileThreadMenuContext value={closeMore}>
+              <TabBar moreOpen={moreOpen} onMore={() => setMoreOpen(true)} />
+              <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
+            </CloseMobileThreadMenuContext>
           ) : null}
-          <CloseMobileThreadMenuContext value={closeMore}>
-            <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
-          </CloseMobileThreadMenuContext>
         </div>
-      </ArrivingContext>
-    </PlaceLayoutContext>
+      </TooltipProvider>
+    </ArrivingContext>
   );
 }

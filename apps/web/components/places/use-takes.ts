@@ -6,12 +6,14 @@ import { useMemo } from "react";
 import { useTakes } from "@/components/portfolio/use-portfolio";
 import type { Holding } from "@/lib/data/views";
 
-/** What a take holds now, and how that moved over the last day. */
+/** What a take holds now, how that moved over the last day, and the marks of what it holds. */
 export interface TakeValue {
   /** USDC base units. */
   readonly value: bigint;
   /** Signed USDC base units over the last 24 hours; null when a holding's history wasn't readable. */
   readonly change: bigint | null;
+  /** Its holdings, largest first, as their logos and names: a row's mark, a search's words. */
+  readonly holds: readonly Pick<Holding, "id" | "name" | "logoUrl">[];
 }
 
 /**
@@ -28,7 +30,11 @@ export function takeValue(holdings: readonly Holding[]): TakeValue | null {
         ? null
         : change + BigInt(holding.todayChangeBaseUnits);
   }
-  return holdings.length > 0 ? { value, change } : null;
+  if (holdings.length === 0) return null;
+  const holds = holdings
+    .toSorted((a, b) => Number(BigInt(b.value.baseUnits) - BigInt(a.value.baseUnits)))
+    .map(({ id, name, logoUrl }) => ({ id, name, logoUrl }));
+  return { value, change, holds };
 }
 
 /**
@@ -41,10 +47,13 @@ export function useTakeValues(): ReadonlyMap<ThreadId, TakeValue> | undefined {
   return useMemo(() => {
     if (!data) return isError ? new Map() : undefined;
     return new Map(
-      data.takes.map((take) => [
-        take.threadId,
-        { value: take.value, change: takeValue(take.holdings)?.change ?? null },
-      ]),
+      data.takes.map((take) => {
+        const held = takeValue(take.holdings);
+        return [
+          take.threadId,
+          { value: take.value, change: held?.change ?? null, holds: held?.holds ?? [] },
+        ];
+      }),
     );
   }, [data, isError]);
 }

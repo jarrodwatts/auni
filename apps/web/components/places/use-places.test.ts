@@ -24,7 +24,7 @@ const thread = (title: string, fields: Partial<Thread> = {}): Thread =>
 
 const titles = (places: readonly { readonly thread: Thread }[]) =>
   places.map(({ thread }) => thread.title);
-const take = (value: bigint) => ({ value, change: null });
+const take = (value: bigint) => ({ value, change: null, holds: [] });
 
 describe("placesOf", () => {
   it("puts each chat in one place: waiting on the owner, holding positions, or the rest", () => {
@@ -45,12 +45,8 @@ describe("placesOf", () => {
     expect(places.waitingCount).toBe(2);
   });
 
-  it("orders takes pinned first, then newest, never by what they're worth as prices tick", () => {
-    const threads = [
-      thread("Older", { moveCount: 1 }),
-      thread("Newer", { moveCount: 1 }),
-      thread("Pinned", { moveCount: 1, pinned: true, pinnedAt: "2026-11-01T00:00:00Z" }),
-    ];
+  it("orders takes newest first, never by what they're worth as prices tick", () => {
+    const threads = [thread("Older", { moveCount: 1 }), thread("Newer", { moveCount: 1 })];
     const order = (older: bigint, newer: bigint) =>
       titles(
         placesOf(
@@ -58,12 +54,32 @@ describe("placesOf", () => {
           new Map([
             ["Older" as ThreadId, take(older)],
             ["Newer" as ThreadId, take(newer)],
-            ["Pinned" as ThreadId, take(1n)],
           ]),
         ).takes,
       );
-    expect(order(1_000n, 999n)).toEqual(["Pinned", "Newer", "Older"]);
-    expect(order(998n, 999n)).toEqual(["Pinned", "Newer", "Older"]);
+    expect(order(1_000n, 999n)).toEqual(["Newer", "Older"]);
+    expect(order(998n, 999n)).toEqual(["Newer", "Older"]);
+  });
+
+  // T3 Code keeps pinned threads above everything: one that waits stays there, its row saying
+  // so, and still counts toward Needs you.
+  it("keeps pinned chats on top, newest pinned first, a waiting one counted but not moved", () => {
+    const threads = [
+      thread("Pinned first", { pinned: true, pinnedAt: "2026-11-01T00:00:00Z" }),
+      thread("Pinned and waiting", {
+        pinned: true,
+        pinnedAt: "2026-11-02T00:00:00Z",
+        moneyLine: "Buy $1,500",
+        moveCount: 1,
+      }),
+      thread("Waiting", { moneyLine: "Buy $250" }),
+      thread("Plain"),
+    ];
+    const places = placesOf(threads, new Map());
+    expect(titles(places.pinned)).toEqual(["Pinned and waiting", "Pinned first"]);
+    expect(titles(places.needsYou)).toEqual(["Waiting"]);
+    expect(titles(places.others)).toEqual(["Plain"]);
+    expect(places.waitingCount).toBe(2);
   });
 
   // A closed take showed under Your takes on every load, until its own read moved it to Chats

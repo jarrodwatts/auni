@@ -38,6 +38,7 @@ import { formatUsd } from "@/lib/money";
 
 import { listenLive } from "@/lib/data/live";
 
+import { withLive } from "../money/plan-legs";
 import { useDockBoard } from "./dock-board";
 import { allowCameTo, dockCardsKept } from "./dock-cards";
 import { DockStage, type DockThread } from "./dock-stage";
@@ -211,18 +212,11 @@ export function MoneyDock({
         return [
           card.id,
           planStanding(
-            card.legs.map((leg, index) => {
-              const read = data.legs.find(({ id }) => id === leg.actionReference);
-              return {
-                status: read?.status ?? leg.status,
-                phase: read?.held ? "needs_owner" : null,
-                error: read?.error ?? null,
-                failureKind: read?.failureKind ?? null,
-                retryable: read?.retryable ?? false,
-                name: model.legs[index]?.name ?? leg.summary,
-                key: leg.actionReference,
-              };
-            }),
+            card.legs.map((leg, index) => ({
+              ...withLive(leg, data.legs),
+              name: model.legs[index]?.name ?? leg.summary,
+              key: leg.actionReference,
+            })),
             model,
           ),
         ];

@@ -3,6 +3,7 @@ import {
   proposalWireSchema,
   type ActionStatus,
   type FailureKind,
+  type MovePhase,
   type ProposalWire,
 } from "@auni/shared";
 
@@ -18,6 +19,8 @@ import { DRAWN } from "@/lib/data/actions";
 export interface LiveLeg {
   readonly id: string;
   readonly status: ActionStatus;
+  /** How far it has got while it runs, as core says; null otherwise (see standingOf). */
+  readonly phase: MovePhase | null;
   readonly error: string | null;
   /** Why it didn't go through, as core recorded it. */
   readonly failureKind: FailureKind | null;
@@ -48,6 +51,7 @@ export function toLiveProposal(body: unknown): LiveProposal {
     legs: actions.map(({ id, status, error, failureKind, retryable, phase, run }) => ({
       id,
       status,
+      phase,
       error,
       failureKind,
       retryable,

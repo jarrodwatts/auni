@@ -52,4 +52,17 @@ describe("a card's legs from core", () => {
     });
     expect(legs.map(({ held }) => held)).toEqual([false, false, true, false]);
   });
+
+  // Dropped, a held leg read as sending: its plan's receipt offered no Check status or Dismiss.
+  it("keeps how far each leg has got, which says where it stands", () => {
+    const phases = ["queued", "landing", "unsure", "needs_owner", null];
+    const { legs } = toLiveProposal({
+      actions: phases.map((phase, index) =>
+        leg(`7d0c0000-0000-4000-8000-00000000002${index}`, phase),
+      ),
+      funding: null,
+      opens: false,
+    });
+    expect(legs.map(({ phase }) => phase)).toEqual(phases);
+  });
 });

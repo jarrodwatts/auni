@@ -236,7 +236,7 @@ function splitSide(name: string): { readonly name: string; readonly side: string
  */
 export function planLeg(
   leg: ActionPlanLeg,
-): Omit<Leg, "error" | "failureKind" | "retryable" | "started" | "held"> {
+): Omit<Leg, "phase" | "error" | "failureKind" | "retryable" | "started" | "held"> {
   const content = actionCardContent(leg);
   const { pick } = content;
   const named = leg.name !== undefined;

@@ -1,0 +1,87 @@
+// @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { LiveLeg } from "@/lib/data/proposals";
+
+import { PLAN } from "./fixtures.test-data";
+import { MoveReceipt } from "./receipt-row";
+
+vi.mock("@/components/app/app-dialogs", () => ({
+  useAppDialogs: () => ({ openSettings: () => undefined, openAddMoney: () => undefined }),
+}));
+// Read as by an owner who asked for less motion: happy-dom rejects a cancelled animation's
+// promise, which a browser marks handled.
+vi.mock("@/lib/motion", async (actual) => ({
+  ...(await actual<typeof import("@/lib/motion")>()),
+  reducedMotion: () => true,
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root;
+let host: HTMLDivElement;
+
+/** One of PLAN's legs (Nvidia $1,800 as leg-1, Tesla $900 as leg-2) as core reads it now. */
+const leg = (id: string, over: Partial<LiveLeg>): LiveLeg => ({
+  id,
+  status: "done",
+  phase: null,
+  error: null,
+  failureKind: null,
+  retryable: false,
+  started: true,
+  held: false,
+  filledUsd: null,
+  ...over,
+});
+
+/** The plan's receipt in the thread, its legs read from core as `legs`. */
+function show(legs: readonly LiveLeg[]) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(["proposal", PLAN.proposalId], { legs, funding: null, runs: 1 });
+  act(() =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <MoveReceipt card={PLAN} />
+      </QueryClientProvider>,
+    ),
+  );
+}
+
+const row = () => host.querySelector<HTMLButtonElement>("[data-receipt] button")!;
+
+beforeEach(() => {
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+// A plan whose other legs landed, with one held for the owner, read as still sending: its
+// receipt said "Buying", and opened, offered neither Check status nor Dismiss card for the
+// held leg (Codex on #29, 2026-12-01).
+describe("a plan with a leg held for the owner", () => {
+  it("says it isn't confirmed, and offers the held leg's check when opened", () => {
+    show([
+      leg("leg-1", { filledUsd: "1800" }),
+      leg("leg-2", {
+        status: "running",
+        phase: "needs_owner",
+        held: true,
+        error: "The venue never answered.",
+      }),
+    ]);
+    expect(row().textContent).toContain("Not confirmed");
+    act(() => row().click());
+    expect(host.querySelector("[data-check-status]")?.textContent).toBe("Check status");
+  });
+});

@@ -108,6 +108,30 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect(sheet.verb).toBe("withdraw");
   });
 
+  // A send showed only "Send to 0x97C5…0b91" at rest, the whole address a tap away: an address
+  // planted to share its first and last characters passes that (2026-12-01 review, P1).
+  it("shows the whole address money leaves to at rest, and none for the owner's own wallet", () => {
+    expect(sheetOf(LOSS).to).toEqual(["0x000000000000000000000000000000000000dEaD"]);
+    expect(sheetOf(SEND, NEW_ADDRESS).to).toEqual([NEW_ADDRESS.address]);
+    const two = {
+      ...LOSS,
+      lines: [
+        LOSS.lines[0]!,
+        {
+          label: "To",
+          value:
+            "0x000000000000000000000000000000000000dEaD and 0x7a3F9c2E41b8D05a6e17c3A982F4b1D6e3709c2E",
+        },
+      ],
+    };
+    expect(sheetOf(two).to).toEqual([
+      "0x000000000000000000000000000000000000dEaD",
+      "0x7a3F9c2E41b8D05a6e17c3A982F4b1D6e3709c2E",
+    ]);
+    for (const into of [BUY, SELL, CLOSE, STAKE, PLAN, AUTONOMY])
+      expect(sheetOf(into).to, into.id).toEqual([]);
+  });
+
   it("puts a lookalike address ahead of everything", () => {
     const sheet = sheetOf(SEND, { ...NEW_ADDRESS, lookalike: "0x7a3F…9c2F" });
     expect(sheet.warning?.icon).toBe("alert");

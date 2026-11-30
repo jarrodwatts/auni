@@ -23,7 +23,8 @@ import { doneTitle } from "../ask-face";
 /**
  * What a waiting card's sheet says, read from the card core sealed (direction.md 1 and 5): one
  * caption (what happens, to what), one big number, one line of the other side in its own unit,
- * at most one warning core flagged, and everything else one tap away in its details. Every word
+ * the whole address any money leaves to, at most one warning core flagged, and everything else
+ * one tap away in its details. Every word
  * and number is the card's own; this only picks where each goes, and leaves nothing out of the
  * details that the card says the tap agrees to.
  */
@@ -83,6 +84,12 @@ export interface SheetModel {
   };
   /** The other side, in its own unit ("about 1.43 NVDA"), or a plan's legs. */
   readonly sub: string | null;
+  /**
+   * Each address its money leaves to that isn't the owner's own, whole: shown at rest, since one
+   * planted to look like it shares its first and last characters. Not words, so outside their
+   * budget; none for a move into the owner's own wallet.
+   */
+  readonly to: readonly string[];
   readonly legs: readonly SheetLeg[];
   /** The one thing core flags that stays at rest, for the card's whole life. */
   readonly warning: { readonly icon: "key" | "alert" | "shield"; readonly text: string } | null;
@@ -326,6 +333,24 @@ function betCaption(verb: string, market: string, side: string | null, others: n
   return side ? `${verb} ${name}, ${side}` : `${verb} ${name}`;
 }
 
+/**
+ * Each whole address a card's money leaves to, from core's own To lines: core names one only for
+ * money that leaves the owner (sentTo in core's money/effect.ts), several joined by "and".
+ */
+function sentTo(lines: readonly { readonly label: string; readonly value: string }[]): string[] {
+  return lines.flatMap(({ label, value }) =>
+    label === "To" ? value.split(/\s+and\s+/u).filter(isAddress) : [],
+  );
+}
+
+/** The same addresses once each: an EVM address in any case is one address. */
+function once(addresses: readonly string[]): string[] {
+  const key = (address: string) => (address.startsWith("0x") ? address.toLowerCase() : address);
+  return addresses.filter(
+    (address, index) => addresses.findIndex((other) => key(other) === key(address)) === index,
+  );
+}
+
 /** An address as a sheet names it at rest: its first six and last four characters. */
 const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
@@ -409,6 +434,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   const venue = appListing(card.venue)?.name;
   if (venue && !details.some((row) => row.value.includes(venue)))
     details.push({ label: "Via", value: venue });
+  const to = once([...sentTo(card.lines), ...(withdrawal ? [withdrawal.address] : [])]);
   return {
     id: card.id,
     kind: "action",
@@ -417,6 +443,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     caption,
     hero,
     sub,
+    to,
     legs: [],
     warning,
     context: pick ? null : face.context,
@@ -433,6 +460,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
       caption,
       hero.qualifier ? `${hero.qualifier} ${hero.value}` : hero.value,
       sub,
+      ...to.map((address) => `to ${address}`),
       warning?.text,
     ]
       .filter(Boolean)
@@ -538,6 +566,7 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
       ? { icon: "key" as const, text: "Leaves a permission" }
       : null;
   const qualifier = flow === "back" ? "about" : null;
+  const to = once(card.legs.flatMap((leg) => sentTo(leg.lines)));
   return {
     id: card.id,
     kind: "plan",
@@ -546,6 +575,7 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
     caption,
     hero: { value: total, qualifier, money: true },
     sub: null,
+    to,
     legs,
     warning,
     context: null,
@@ -562,6 +592,7 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
       caption,
       qualifier ? `${qualifier} ${total}` : total,
       legs.map((leg) => `${one ? "" : `${leg.verb} `}${leg.name} ${leg.amount}`).join(", "),
+      ...to.map((address) => `to ${address}`),
       warning?.text,
     ]
       .filter(Boolean)
@@ -605,6 +636,7 @@ function askSheet(card: AskCardWire): SheetModel {
     caption,
     hero,
     sub: budget ? "to spend unasked" : null,
+    to: [],
     legs: [],
     warning: null,
     context: budget ? summary : null,
@@ -638,6 +670,7 @@ function secretSheet(card: AskCardWire): SheetModel {
     caption,
     hero: { value: name.charAt(0).toUpperCase() + name.slice(1), qualifier: null, money: false },
     sub: null,
+    to: [],
     legs: [],
     warning: null,
     context: why,

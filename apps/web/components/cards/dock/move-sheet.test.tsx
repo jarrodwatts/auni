@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BUY } from "./fixtures.test-data";
+import { BUY, LOSS, NEW_ADDRESS, SEND } from "./fixtures.test-data";
 import { MoveSheet, type AllowResult, type MoveSheetProps } from "./move-sheet";
 import type { Standing } from "./settle";
 import { sheetOf } from "./sheet-model";
@@ -255,6 +255,23 @@ describe("what the sheet shows", () => {
     });
     const value = [...host.querySelectorAll("dd")].find((dd) => dd.textContent?.includes(token));
     expect(value?.className).toContain("break-words");
+  });
+
+  // A send showed only the address's ends at rest, which an address planted to look like it
+  // shares; the whole of it was in the details, which the hold never needs (2026-12-01 review).
+  it("shows the whole address money leaves to at rest, in groups of four", () => {
+    for (const model of [sheetOf(LOSS), sheetOf(SEND, NEW_ADDRESS)]) {
+      show({ model });
+      const top = host.querySelector('[data-part="top"]')!;
+      const address = model.to[0]!;
+      expect(top.textContent?.replace(/\s+/gu, "")).toContain(address);
+      const groups = [...top.querySelectorAll("[data-group]")].map((group) => group.textContent);
+      expect(groups.join("")).toBe(address);
+      expect(groups.slice(1).every((group) => group?.length === 4)).toBe(true);
+      expect(host.querySelector("section")?.getAttribute("aria-label")).toContain(address);
+    }
+    show({ model: sheetOf(BUY) });
+    expect(host.querySelector('[data-part="top"] [data-group]')).toBeNull();
   });
 
   it("reads to a screen reader as what it is, then how to hold it", () => {

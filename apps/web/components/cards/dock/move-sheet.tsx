@@ -16,6 +16,7 @@ import { AppMark } from "@/components/apps/app-mark";
 import { PairAgain } from "@/components/auth/pair-again";
 import { cn } from "@/lib/utils";
 
+import { FullAddress } from "../money/full-address";
 import { MarkFace } from "../money/money-card-parts";
 import { buzz, chime } from "./feedback";
 import {
@@ -411,6 +412,18 @@ export function MoveSheet(props: MoveSheetProps) {
               {model.legs.length > 3 ? <span>+{model.legs.length - 3}</span> : null}
             </span>
           </button>
+          {/* Where its money goes, whole: its ends alone are what a planted address copies. */}
+          {model.to.length > 0 ? (
+            <p
+              aria-hidden
+              data-part="to"
+              className="mx-auto mt-2 flex max-w-[20rem] flex-col gap-1 text-code text-ink tabular-nums"
+            >
+              {model.to.map((address) => (
+                <FullAddress key={address} address={address} />
+              ))}
+            </p>
+          ) : null}
           {model.warning ? (
             <p
               aria-hidden
@@ -700,13 +713,6 @@ function WarningIcon({ icon }: { readonly icon: "key" | "alert" | "shield" }) {
   return <Icon aria-hidden className="size-3.5 flex-none text-muted-foreground" />;
 }
 
-/** An address in groups of four, as people check one: "0x7a3F 9c2E 41b8 ...". */
-function groupsOfFour(address: string): string {
-  const evm = address.startsWith("0x");
-  const groups = (evm ? address.slice(2) : address).match(/.{1,4}/gu) ?? [];
-  return `${evm ? "0x" : ""}${groups.join(" ")}`;
-}
-
 function Details({ rows }: { readonly rows: readonly DetailRow[] }) {
   return (
     <dl className="flex flex-col">
@@ -747,7 +753,7 @@ function Details({ rows }: { readonly rows: readonly DetailRow[] }) {
                 row.strong && "font-medium",
               )}
             >
-              {row.address ? groupsOfFour(row.value) : row.value}
+              {row.address ? <FullAddress address={row.value} /> : row.value}
             </dd>
           </div>
         ),

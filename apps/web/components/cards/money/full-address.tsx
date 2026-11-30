@@ -8,33 +8,35 @@ export function isAddress(value: string): boolean {
   return ADDRESS.test(value);
 }
 
+/** An address as people read one out to check it: "0x7a3F", "9c2E", "41b8", ... */
+function groupsOf(address: string): string[] {
+  const evm = address.startsWith("0x");
+  const groups = (evm ? address.slice(2) : address).match(/.{1,4}/gu) ?? [];
+  if (evm && groups[0]) groups[0] = `0x${groups[0]}`;
+  return groups;
+}
+
 /**
- * A wallet address in full, as people check one before money goes to it: the first six and last
- * four characters stand out, and it breaks into two even halves where it can't fit one line,
- * never mid-way at random.
+ * A wallet address in full, as people check one before money goes to it: every character, in
+ * mono and one weight, in groups of four. None stands out, since an address planted to pass a
+ * glance shares its first and last few with the real one. It wraps only between groups, into
+ * even lines, and the groups are spaced rather than split by spaces, so a copy of it is the
+ * address itself.
  */
 export function FullAddress({
   address,
   className,
-  split = "always",
 }: {
   readonly address: string;
   readonly className?: string;
-  /** Two halves always, or only where a line is narrow (below the `sm` width). */
-  readonly split?: "always" | "narrow";
 }) {
-  const half = Math.ceil(address.length / 2);
-  const line = split === "always" ? "block" : "block sm:inline";
   return (
-    <span className={cn("font-mono break-all text-muted-foreground", className)}>
-      <span className={line}>
-        <span className="font-semibold text-ink">{address.slice(0, 6)}</span>
-        {address.slice(6, half)}
-      </span>
-      <span className={line}>
-        {address.slice(half, -4)}
-        <span className="font-semibold text-ink">{address.slice(-4)}</span>
-      </span>
+    <span data-address="" className={cn("block font-mono text-balance", className)}>
+      {groupsOf(address).map((group, index) => (
+        <span key={index} data-group="" className="inline-block pe-[0.6ch] last:pe-0">
+          {group}
+        </span>
+      ))}
     </span>
   );
 }

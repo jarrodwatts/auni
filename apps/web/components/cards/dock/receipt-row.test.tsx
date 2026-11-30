@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LiveLeg } from "@/lib/data/proposals";
 
-import { PLAN } from "./fixtures.test-data";
+import { BUY, PLAN } from "./fixtures.test-data";
 import { MoveReceipt } from "./receipt-row";
 
 vi.mock("@/components/app/app-dialogs", () => ({
@@ -34,6 +34,7 @@ const leg = (id: string, over: Partial<LiveLeg>): LiveLeg => ({
   retryable: false,
   started: true,
   held: false,
+  closed: false,
   filledUsd: null,
   ...over,
 });
@@ -106,5 +107,54 @@ describe("a plan's receipt says what moved", () => {
       leg("leg-2", { status: "failed", failureKind: "funds", started: false }),
     ]);
     expect(amount()).toBe("$1,795.12");
+  });
+});
+
+// Dismissed while held, a move is recorded done (its money moved, nothing says what came back) or
+// failed, with only its run saying the owner closed it: its receipt read "Bought Nvidia" with a
+// check, and a plan's its whole total (2026-12-01 review).
+describe("a move the owner closed while it was held", () => {
+  it("never reads as bought", () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    client.setQueryData(["action", BUY.actionReference], {
+      id: BUY.actionReference,
+      status: "done",
+      phase: null,
+      error: "You dismissed this card. The money moved, and Auni kept no record of what came back.",
+      failureKind: null,
+      retryable: false,
+      attempts: 1,
+      run: { held: "unrecorded", settledBy: "owner" },
+      txs: [],
+    });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <MoveReceipt card={{ ...BUY, status: "running" }} />
+        </QueryClientProvider>,
+      ),
+    );
+    expect(row().textContent).toContain("Buy Nvidia");
+    expect(row().textContent).toContain("Closed, not confirmed");
+    expect(row().textContent).not.toContain("Bought");
+    expect(amount()).toBeNull();
+    act(() => row().click());
+    expect(host.textContent).toContain("Auni kept no record of what came back");
+  });
+
+  it("totals a plan by the legs that landed, and opened, marks the closed one", () => {
+    show([
+      leg("leg-1", { filledUsd: "1800" }),
+      leg("leg-2", { closed: true, error: "You dismissed this card." }),
+    ]);
+    expect(row().textContent).toContain("Bought Nvidia");
+    expect(row().textContent).toContain("Tesla not confirmed");
+    expect(amount()).toBe("$1,800");
+    act(() => row().click());
+    const tesla = host.querySelector('[data-row="leg-2"]')!;
+    expect(tesla.textContent).toContain("Closed, not confirmed");
+    expect(tesla.textContent).not.toContain("Bought");
   });
 });

@@ -25,7 +25,7 @@ import { withLive } from "../money/plan-legs";
 import { useFailed, useProposalFailed } from "../money/use-failed";
 import { useDockRow } from "./dock-board";
 import { Marks } from "./move-sheet";
-import { planStanding, rowOf, standingOf, type RowSpec, type Standing } from "./settle";
+import { liveMove, planStanding, rowOf, standingOf, type RowSpec, type Standing } from "./settle";
 import { sheetOf, type SheetModel } from "./sheet-model";
 
 /**
@@ -64,7 +64,7 @@ function ActionReceipt({
   const action = live.data;
   // Core can't be asked now: it reads as its card said, so it isn't lost from the thread.
   const standing: Standing | null = action
-    ? standingOf(action)
+    ? standingOf(liveMove(action))
     : live.isError
       ? standingOf({
           status: card.status,
@@ -72,14 +72,17 @@ function ActionReceipt({
           error: card.kind === "action" ? card.error : null,
           failureKind: null,
           retryable: false,
+          closed: false,
         })
       : null;
   // Once it fills, it says what it really moved rather than what the card priced.
   const shown = card.kind === "action" && action ? withFilled(card, filledUsd(action.run)) : card;
   const model = sheetOf(shown);
   const held = action?.status === "running" && action.phase === "needs_owner";
+  // One the owner closed is over: what it can't confirm is said, with nothing more to do.
+  const closed = standing?.kind === "closed";
   const failed = useFailed(
-    action && (action.status === "failed" || held)
+    action && !closed && (action.status === "failed" || held)
       ? [{ key: card.actionReference, failure: failureOf({ ...action, held }, STAYED) }]
       : [],
     actionKey(card.actionReference),
@@ -92,10 +95,13 @@ function ActionReceipt({
   const spec = rowOf(model, standing, auto(card));
   const step = failed.steps.get(card.actionReference);
   const filled = action?.run.filled;
+  // Closed, core's own words say what is known of it: that its money moved, or not even that.
   const detail =
     standing.kind === "landed" && card.kind === "action"
       ? (filled ?? card.card.receipt.detail)
-      : null;
+      : closed
+        ? action?.error
+        : null;
   // A key brought into the wallet isn't in the backup the owner saved before it.
   const backUp =
     standing.kind === "landed" && card.kind === "ask" && card.field === SOLANA_BRING_FIELD;

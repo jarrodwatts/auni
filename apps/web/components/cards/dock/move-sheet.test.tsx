@@ -313,6 +313,25 @@ describe("what a sheet says once it answers", () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
+  // Allowed here, held, then closed on another device before this sheet folded: nothing ended it,
+  // and it stayed docked over the row that says it isn't confirmed (codex on #30, 2026-12-01).
+  it("folds into its row when the owner closes it elsewhere while it flies", async () => {
+    const end = vi.fn();
+    show({ onEnd: end });
+    wait(600);
+    hold(520);
+    await run(200);
+    show({ standing: { kind: "unsure", held: true }, onEnd: end });
+    await run(500);
+    show({ standing: { kind: "closed" }, onEnd: end });
+    await run(3_000);
+    expect(end).toHaveBeenCalledWith("unsure");
+    const shown = (word: string) =>
+      host.querySelector(`[data-word="${word}"]`)?.getAttribute("style") ?? "";
+    expect(shown("unconfirmed")).toContain("visible");
+    expect(shown("done")).not.toContain("visible");
+  });
+
   // "Pair this device again" sat in the reason line while its steps were in the hidden details.
   it("puts the way to pair again where the owner can reach it", async () => {
     allow.mockResolvedValue({

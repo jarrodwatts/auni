@@ -121,6 +121,14 @@ export const CLOSED = {
 } as const;
 
 /**
+ * Whether the owner closed it while it was held, as its run records it: done or failed (see
+ * CLOSED), but nobody ever confirmed what it did, so nothing may say it went.
+ */
+export function closedByOwner(run: MoveRun): boolean {
+  return run.settledBy === "owner";
+}
+
+/**
  * What a move that filled really moved, as its run recorded it: what a sale brought back, or
  * what a buy spent; null until then, and for anything else.
  */

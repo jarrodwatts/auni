@@ -40,6 +40,7 @@ function leg(name: string, changes: Partial<Leg> = {}): Leg {
     retryable: false,
     started: false,
     held: false,
+    closed: false,
     ...changes,
   };
 }
@@ -57,6 +58,7 @@ function move(name: string, changes: Partial<Move> = {}): Move {
     retryable: false,
     started: false,
     held: false,
+    closed: false,
     ...changes,
   };
 }
@@ -201,6 +203,7 @@ describe("moveRows", () => {
       retryable: false,
       started: true,
       held: false,
+      closed: false,
     };
     expect(moveRows([unlanded], [])[0]!.badge).toBeNull();
   });
@@ -359,6 +362,7 @@ describe("planLeg", () => {
             phase: null,
             started,
             held: false,
+            closed: false,
             error: null,
             failureKind: null,
             retryable: false,
@@ -396,6 +400,7 @@ describe("planLeg", () => {
           phase: "sending",
           started: true,
           held: false,
+          closed: false,
           error: null,
           failureKind: null,
           retryable: false,

@@ -19,6 +19,8 @@ interface Live {
   readonly started: boolean;
   /** Held for the owner to check again or close; its `error` says why. */
   readonly held: boolean;
+  /** Closed by the owner while held: whatever core recorded, nothing confirmed what it did. */
+  readonly closed: boolean;
 }
 
 export type Leg = Pick<
@@ -60,5 +62,6 @@ export function withLive<
     retryable: current?.retryable ?? false,
     started: current?.started ?? false,
     held: current?.held ?? false,
+    closed: current?.closed ?? false,
   };
 }

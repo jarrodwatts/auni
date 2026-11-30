@@ -9,6 +9,7 @@ export {
   CARD_FORMAT,
   CARD_WAITS_MS,
   CLOSED,
+  closedByOwner,
   HELD,
   HELD_SAFE,
   RETRACTED,

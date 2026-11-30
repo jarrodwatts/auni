@@ -198,7 +198,7 @@ function Row({
 }) {
   const [open, setOpen] = useState(false);
   const rowRef = useRef<HTMLLIElement>(null);
-  const quiet = begun && row.status === "waiting";
+  const quiet = begun && (row.status === "waiting" || row.status === "closed");
   const { pick } = row;
   const words = (
     <>

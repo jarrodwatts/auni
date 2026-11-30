@@ -1,4 +1,5 @@
 import {
+  closedByOwner,
   filledUsd,
   proposalWireSchema,
   type ActionStatus,
@@ -30,6 +31,8 @@ export interface LiveLeg {
   readonly started: boolean;
   /** Held: it stopped where Auni can't tell what it did, and waits on the owner (`error` says why). */
   readonly held: boolean;
+  /** Closed by the owner while held: done or failed, but never confirmed (`error` says which). */
+  readonly closed: boolean;
   /** What a sale that filled brought back, or a buy spent, in dollars (see filledUsd). */
   readonly filledUsd: string | null;
 }
@@ -57,6 +60,7 @@ export function toLiveProposal(body: unknown): LiveProposal {
       retryable,
       started: phase !== null && phase !== "queued",
       held: phase === "needs_owner",
+      closed: closedByOwner(run),
       filledUsd: filledUsd(run),
     })),
     funding,

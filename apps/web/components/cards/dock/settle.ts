@@ -1,4 +1,11 @@
-import { formatExactUsd, type ActionStatus, type FailureKind, type MovePhase } from "@auni/shared";
+import {
+  closedByOwner,
+  formatExactUsd,
+  type ActionStatus,
+  type ActionWire,
+  type FailureKind,
+  type MovePhase,
+} from "@auni/shared";
 
 import { failedStep, type FailedAction } from "../money/failed-step";
 import { failureOf, STAYED } from "../money/move-rows";
@@ -12,6 +19,7 @@ import type { SheetModel } from "./sheet-model";
  *      │                 ├─────▶ later (landing) ─▶ row: ◌ logo "Buy Nvidia" Arriving  $1,500
  *      │                 ├─────▶ unsure ─────────▶ row: ◷ logo "Buy Nvidia" Not confirmed [Check again]
  *      │                 └─────▶ failed ──Close──▶ row:   logo "Buy Nvidia" Not sent
+ *      │                   unsure ──owner closes──▶ row:   logo "Buy Nvidia" Closed, not confirmed
  *      └──Decline──────────────────────────────────▶ row:   logo "Buy Nvidia" Declined
  */
 
@@ -22,6 +30,8 @@ export interface LiveMove {
   readonly error: string | null;
   readonly failureKind: FailureKind | null;
   readonly retryable: boolean;
+  /** The owner closed it while it was held: done or failed, never confirmed (closedByOwner). */
+  readonly closed: boolean;
 }
 
 export type Standing =
@@ -42,6 +52,15 @@ export type Standing =
       readonly landed?: readonly string[];
       /** Core gave up on it, but part of it may have gone out: nobody can say it wasn't sent. */
       readonly maybe?: boolean;
+    }
+  /**
+   * The owner closed it while it was held: nothing confirmed what it did, so it never says it
+   * went. Of a plan, what else landed (by their moves), and the names of those closed.
+   */
+  | {
+      readonly kind: "closed";
+      readonly landed?: readonly string[];
+      readonly names?: readonly string[];
     }
   /** It ended without the owner's tap here: declined elsewhere, replaced, taken back. */
   | { readonly kind: "gone"; readonly how: "declined" | "replaced" | "retracted" };
@@ -67,8 +86,14 @@ function offers(move: LiveMove): readonly FailedAction[] {
   return failedStep(failureOf(move, STAYED), null, true).actions;
 }
 
+/** A move as core's action says it is now: whether the owner closed it is in its run. */
+export function liveMove(action: ActionWire): LiveMove {
+  return { ...action, closed: closedByOwner(action.run) };
+}
+
 /** Where one move stands. */
 export function standingOf(move: LiveMove): Standing {
+  if (move.closed) return { kind: "closed" };
   switch (move.status) {
     case "awaiting_permission":
       return { kind: "waiting" };
@@ -97,8 +122,8 @@ export function standingOf(move: LiveMove): Standing {
 
 /**
  * Where a plan stands, by its legs: waiting while any waits, landed once all are done, failed
- * once every leg has stopped and one didn't go (it names the first: "Tesla not bought"), else
- * on its way.
+ * once every leg has stopped and one didn't go (it names the first: "Tesla not bought"), closed
+ * once every leg has stopped and the owner closed one held, else on its way.
  */
 export function planStanding(
   legs: readonly (LiveMove & { readonly name: string; readonly key?: string })[],
@@ -115,12 +140,10 @@ export function planStanding(
   if (each.some((s) => s.kind === "unsure"))
     return { kind: "unsure", held: each.some((s) => s.kind === "unsure" && s.held) };
   const failed = legs.filter((_, i) => each[i]?.kind === "failed");
+  const landed = legs.flatMap((leg, i) => (each[i]?.kind === "landed" && leg.key ? [leg.key] : []));
   if (failed.length > 0) {
     const first = each.find((s) => s.kind === "failed");
     const not = verbs.done === "Bought" ? "not bought" : "didn't go";
-    const landed = legs.flatMap((leg, i) =>
-      each[i]?.kind === "landed" && leg.key ? [leg.key] : [],
-    );
     return {
       kind: "failed",
       reason:
@@ -135,6 +158,13 @@ export function planStanding(
       ...(each.some((s) => s.kind === "failed" && s.maybe) ? { maybe: true } : {}),
     };
   }
+  const closed = legs.filter((_, i) => each[i]?.kind === "closed");
+  if (closed.length > 0)
+    return {
+      kind: "closed",
+      names: closed.map((leg) => leg.name),
+      ...(landed.length > 0 ? { landed } : {}),
+    };
   if (each.some((s) => s.kind === "later")) return { kind: "later" };
   return { kind: "sending" };
 }
@@ -195,6 +225,29 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
           amount: moneyOf(landed),
         };
       return { ...base, icon: "cross", title: model.asked, status: "Not sent", amount: null };
+    }
+    case "closed": {
+      // A plan whose other legs landed says those, their money, and which it can't confirm.
+      const landed = model.legs.filter((leg) => standing.landed?.includes(leg.key));
+      if (landed.length > 0)
+        return {
+          ...base,
+          icon: "check",
+          title:
+            model.verb === "allow"
+              ? model.asked
+              : `${model.done} ${listed(landed.map((leg) => leg.name))}`,
+          status: `${listed(standing.names ?? [])} not confirmed`,
+          amount: moneyOf(landed),
+        };
+      return {
+        ...base,
+        icon: "none",
+        title: model.asked,
+        status: "Closed, not confirmed",
+        amount: null,
+        muted: true,
+      };
     }
     case "gone":
       return {

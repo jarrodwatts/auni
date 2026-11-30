@@ -258,8 +258,9 @@ export function MoveSheet(props: MoveSheetProps) {
         sheet.setWord("checking");
         latest.current.say("Checking");
         later(1_500, () => end("unsure"));
-      } else if (kind === "failed" && said.kind === "failed" && said.maybe) {
-        // Core gave up, but part of it may have gone out: never "Not sent". Its row says so.
+      } else if (kind === "closed" || (kind === "failed" && said.kind === "failed" && said.maybe)) {
+        // Core gave up, but part of it may have gone out, or the owner closed it held elsewhere:
+        // never "Not sent", never a tick. Its row says so.
         sheet.setWord("unconfirmed");
         latest.current.say("Not confirmed");
         later(1_500, () => end("unsure"));

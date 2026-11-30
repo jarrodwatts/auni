@@ -45,7 +45,14 @@ import { DockStage, type DockThread } from "./dock-stage";
 import { prepareAudio } from "./feedback";
 import { MoveSheet, type AllowResult, type Instead, type SheetEnd } from "./move-sheet";
 import { SecretSheet } from "./secret-sheet";
-import { docked, planStanding, standingOf, type SessionStep, type Standing } from "./settle";
+import {
+  docked,
+  liveMove,
+  planStanding,
+  standingOf,
+  type SessionStep,
+  type Standing,
+} from "./settle";
 import { isSecret, sheetOf, targetOf, type SheetModel } from "./sheet-model";
 import { bringForward, restack } from "./stack";
 
@@ -222,8 +229,12 @@ export function MoneyDock({
         ];
       }
       // A move core can't be asked about now reads as its card said, so it isn't lost.
-      const data =
-        live.get(card.id) ?? (actions[singles.indexOf(card)]?.isError ? asCarded(card) : null);
+      const read = live.get(card.id);
+      const data = read
+        ? liveMove(read)
+        : actions[singles.indexOf(card)]?.isError
+          ? asCarded(card)
+          : null;
       // A withdrawal docks once its review is read: its sheet shows the whole address.
       return [card.id, data && !reviewing.has(card.id) ? standingOf(data) : null];
     }),
@@ -648,6 +659,7 @@ function asCarded(card: ActionCardWire | AskCardWire) {
     error: card.kind === "action" ? card.error : null,
     failureKind: null,
     retryable: false,
+    closed: false,
   };
 }
 

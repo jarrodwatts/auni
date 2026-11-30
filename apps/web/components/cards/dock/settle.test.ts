@@ -20,6 +20,7 @@ const move = (over: Partial<LiveMove>): LiveMove => ({
   error: null,
   failureKind: null,
   retryable: false,
+  closed: false,
   ...over,
 });
 
@@ -125,6 +126,58 @@ describe("where a move stands", () => {
       icon: "clock",
       status: "Not confirmed",
       action: null,
+    });
+  });
+});
+
+// A held move the owner dismissed is recorded done when its money moved, failed when nothing
+// shows it went: either way nothing confirmed what it did, and its receipt said "Bought Nvidia"
+// with a check (2026-12-01 review). The old card said "Dismissed".
+describe("a move the owner closed while it was held", () => {
+  it("stands closed, whichever way core recorded it", () => {
+    expect(standingOf(move({ status: "done", closed: true }))).toEqual({ kind: "closed" });
+    expect(standingOf(move({ status: "failed", failureKind: "sent", closed: true }))).toEqual({
+      kind: "closed",
+    });
+  });
+
+  it("leaves a quiet row that claims nothing went: no check, no amount", () => {
+    expect(rowOf(sheetOf(BUY), { kind: "closed" })).toMatchObject({
+      icon: "none",
+      title: "Buy Nvidia",
+      status: "Closed, not confirmed",
+      amount: null,
+      muted: true,
+    });
+  });
+
+  it("totals a plan by its legs that landed, and names the one closed", () => {
+    const sheet = sheetOf(PLAN);
+    const closed = planStanding(
+      [
+        { ...move({ status: "done", closed: true }), name: "Nvidia", key: "leg-1" },
+        { ...move({ status: "done", closed: true }), name: "Tesla", key: "leg-2" },
+      ],
+      sheet,
+    );
+    expect(rowOf(sheet, closed)).toMatchObject({
+      icon: "none",
+      status: "Closed, not confirmed",
+      amount: null,
+      muted: true,
+    });
+    const partly = planStanding(
+      [
+        { ...move({ status: "done" }), name: "Nvidia", key: "leg-1" },
+        { ...move({ status: "done", closed: true }), name: "Tesla", key: "leg-2" },
+      ],
+      sheet,
+    );
+    expect(rowOf(sheet, partly)).toMatchObject({
+      icon: "check",
+      title: "Bought Nvidia",
+      status: "Tesla not confirmed",
+      amount: "$1,800",
     });
   });
 });

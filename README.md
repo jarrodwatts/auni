@@ -7,7 +7,7 @@
 
 <p align="center">
   <b>An AI agent for your own money, running on your own computer.</b><br>
-  Tell it a take. It researches it and builds the position. Nothing moves until you tap,<br>
+  Tell it a take. It researches it and builds the position. Nothing moves until you allow it,<br>
   unless you turn on Auto for a take, with a budget you set.
 </p>
 
@@ -18,7 +18,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screens/take-card-desktop-dark.webp">
-    <img src="docs/screens/take-card-desktop-light.webp" alt="A chat in Auni: the owner says the AI buildout has years to run and asks Auni to run it with $3,000. Auni explains its picks and shows a card to buy $1,800 of Nvidia and $900 of Tesla, with Decline and Buy both for $2,700 buttons." width="880">
+    <img src="docs/screens/take-card-desktop-light.webp" alt="A chat in Auni: the owner says the AI buildout has years to run and asks Auni to run it with $3,000. Auni explains its picks, and a card above the message box says Buy Nvidia and Tesla, $2,700, made of $1,800 of Nvidia and $900 of Tesla, with Decline and Hold to buy buttons." width="880">
   </picture>
 </p>
 
@@ -34,21 +34,21 @@
     <td width="33%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screens/1-take-dark.webp">
-        <img src="docs/screens/1-take-light.webp" alt="A chat on a phone: the owner says the AI buildout has years to run, and Auni answers with its reasoning and a card to buy $1,800 of Nvidia and $900 of Tesla, $2,700 to put in.">
+        <img src="docs/screens/1-take-light.webp" alt="A chat on a phone: the owner says the AI buildout has years to run, and Auni answers with its reasoning and a card above the message box to buy Nvidia and Tesla for $2,700, with Decline and Hold to buy.">
       </picture>
       <p><b>1. Say what you think.</b><br>"The AI buildout has years to run." Auni digs into it with your own AI.</p>
     </td>
     <td width="33%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screens/2-allowed-dark.webp">
-        <img src="docs/screens/2-allowed-light.webp" alt="The same chat after the owner tapped: the card now reads Both went through, Bought Nvidia $1,800 and Bought Tesla $900.">
+        <img src="docs/screens/2-allowed-light.webp" alt="The same chat after the owner held Hold to buy and let go: the card is now a receipt in the chat, Bought Nvidia and Tesla $2,700, opened to Bought Nvidia $1,800 and Bought Tesla $900, each ticked.">
       </picture>
-      <p><b>2. Tap the card.</b><br>Each move is a card with the exact amounts. It settles in place once it lands.</p>
+      <p><b>2. Hold to allow.</b><br>Each move is a card with the exact amounts. Hold until it fills, let go, and it lands as a receipt.</p>
     </td>
     <td width="33%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screens/3-money-dark.webp">
-        <img src="docs/screens/3-money-light.webp" alt="Money on a phone: the same take, Double down on AI, now a take worth $2,697.30 holding Nvidia and Tesla, beside the others with their change since entry.">
+        <img src="docs/screens/3-money-light.webp" alt="Money on a phone: the same take, Double down on AI, now worth $2,697.30 and opened on what it holds, 10.29 Nvidia shares and 2.124 Tesla shares, among the other takes with their change since entry.">
       </picture>
       <p><b>3. Watch it as a position.</b><br>Money shows every take, what it holds, and how it's doing.</p>
     </td>
@@ -150,9 +150,10 @@ there, or says how to add WSL first.
 
 ## How it keeps your money yours
 
-- **You allow every move.** Every money move waits for your tap, unless you turn on Auto for a
-  take, with a dollar budget you set. Even then, only buys and sells that fit the budget run on
-  their own; withdrawals and anything that gives away new power over your money still ask.
+- **You allow every move.** Every money move waits until you hold its card's button (or tap Allow
+  on Telegram), unless you turn on Auto for a take, with a dollar budget you set. Even then, only
+  buys and sells that fit the budget run on their own; withdrawals and anything that gives away new
+  power over your money still ask.
 - **A card means what it says.** Your AI (Claude or Codex) proposes the move. Auni's core works
   out what it will do, seals the card, and signs only what you allow. Nothing your AI writes can
   show one move and run another: when a move runs, Auni quotes again and refuses anything outside

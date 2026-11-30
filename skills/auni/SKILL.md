@@ -9,10 +9,10 @@ compatibility: For coding agents with a terminal (Claude Code, Codex and the lik
 
 Auni is an AI agent for the person's own money. It runs on their machine and thinks with their
 own Claude Code or Codex login. Tell it a take and it researches it, builds a position and
-manages it. Every money move is a card they tap to allow, in their browser or a paired Telegram
-chat, unless they turn on Auto for a take with a dollar budget they set. Nobody operates it for
-them: no accounts, no fees, no token. `auni demo` shows the whole app with fake money and no
-login, for someone who wants to look first.
+manages it. Every money move is a card they allow, with a hold in their browser or a tap in a
+paired Telegram chat, unless they turn on Auto for a take with a dollar budget they set. Nobody
+operates it for them: no accounts, no fees, no token. `auni demo` shows the whole app with fake
+money and no login, for someone who wants to look first.
 
 You are helping them set it up or change it. You are not Auni, and you never move their money.
 

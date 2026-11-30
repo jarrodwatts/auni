@@ -79,11 +79,12 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
         }
         details={thread ? { open, onToggle: () => setOpen(!open) } : undefined}
       />
-      {thread?.archived ? <ArchivedNote thread={thread} /> : null}
+      {/* The card floats beside the chat, so the chat and anything over it keep clear of it. */}
       <div
         className="flex min-h-0 flex-1 flex-col"
         style={inline ? { paddingRight: DETAILS_ROOM } : undefined}
       >
+        {thread?.archived ? <ArchivedNote thread={thread} /> : null}
         <PlaceConversation threadId={threadId} placeholder={CHAT_PLACEHOLDER} />
       </div>
       {thread && mode ? (

@@ -26,10 +26,11 @@ network on purpose, as a later `-H` wins.
   welcome page). The take's chat finishes it (core's
   `POST /places/chat`, which makes the wallet, else the first move; `finish.ts` mirrors it); one
   the owner already has comes in before that (`bring-wallet.tsx`). Chat fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
-- Settings (`components/settings/`): five panes over `/me`, `/brains`, `/apps` and `/system/*`
-  (`lib/data/system.ts`), You, Your AI, Your wallet, Your devices (phone through Tailscale,
-  Telegram, service, browsers, handover) and Health (checks; networks, logs behind For
-  developers), searchable, a list then a pane on a phone; `?settings=<pane>` or `open`.
+- Settings (`components/settings/`): T3's route modal (`settings-dialog.tsx`) with its nav and
+  search (`settings-nav.tsx`, a rail of icons under 768px), five panes over `/me`, `/brains`,
+  `/apps` and `/system/*` (`lib/data/system.ts`): You, Your AI, Your wallet, Your devices (phone
+  through Tailscale, Telegram, service, browsers, handover) and Health (checks; networks, logs
+  folded under For developers); `?settings=<pane>` or `open`. Rows: `settings-layout.tsx`.
 - The owner's AI, made ready from any device: `components/brains/brain-row.tsx`, one row a brain
   on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in (a page
   and code, or its prompt as a terminal, typed into by its private field). First run's ask for a
@@ -86,10 +87,17 @@ network on purpose, as a later `-H` wins.
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
   controls (`composer-controls.tsx`): Spending (`autonomy-picker.tsx`, also in its inspector)
   and the AI picker (`model-picker.tsx`, T3's: rail, search, stars, Effort).
+- Pages (Money, Apps, Settings) speak T3's page language, `components/page/page.tsx`:
+  `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
+  `Tip`, an explanation one hover away (and read aloud) in place of a line of words.
+- Money (`/app`, `components/portfolio/money-screen.tsx`), as T3's Usage page: the period,
+  Withdraw and Add money in the header (`money-header.tsx`), the total and the value chart
+  (`value-chart.tsx`), takes that fold open, cash, other holdings, Recent; a receipt is a sheet
+  (`components/activity/activity-receipt.tsx`).
 - Apps (`/app/apps`): `components/apps/`, on core's `GET /apps` (`lib/data/apps.ts`): the list
   (`apps-screen.tsx`) and each app's sheet (`app-sheet.tsx`): what is held there, its keys
   (`app-keys.tsx`, each a `SecretInput` to its private field), its switch, and for one Auni
-  itself runs on, the job it does as a scene (`app-jobs.tsx`).
+  itself runs on, its jobs as three stops (`app-jobs.tsx`).
 - The look is T3 Code's (MIT, credited in `THIRD_PARTY_NOTICES.md`), as tokens
   (`app/tokens.css`), each colour `light-dark(light, dark)`: blue is the strong action, focus
   and links, amber only waits on the owner, green and red only gain or landed and loss or
@@ -114,4 +122,5 @@ network on purpose, as a later `-H` wins.
   `lib/look.tsx` keeps the choice on the device and wears it as `data-theme`;
   `lib/look-first.ts` is the script `app/layout.tsx` runs before the first paint.
 - Money in and out: Add money (`components/money/portal/`), Withdraw (`components/withdraw/`)
-  and the wallet's keys, each a `MoneySheet` (`components/money/money-sheet.tsx`).
+  and the wallet's keys, each a `MoneySheet` (`components/money/money-sheet.tsx`): T3's dialog,
+  `MoneySheetHead`, `MoneySheetBody`, then a `DialogFooter` band.

@@ -49,6 +49,15 @@ describe("rowStatus", () => {
     expect(rowStatus(waiting, { inNeeds: true })).toBeNull();
   });
 
+  it("counts from when Auni's turn began, while it works", () => {
+    const since = "2026-11-30T10:00:00.000Z";
+    expect(rowStatus(thread({ state: "running", runningSince: since }))).toEqual({
+      kind: "working",
+      label: "Working",
+      since,
+    });
+  });
+
   it("rings while Auni writes or money moves, naming which", () => {
     expect(rowStatus(thread({ state: "running" }))).toEqual({ kind: "working", label: "Working" });
     expect(rowStatus(thread({ moving: { done: 1, failed: 0, total: 2 } }))).toEqual({

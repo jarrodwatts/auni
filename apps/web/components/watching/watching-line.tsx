@@ -1,19 +1,19 @@
 "use client";
 
 import type { AutomationRuleId, ThreadId } from "@auni/shared";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
-import { Mascot } from "@/components/brand/mascot";
+import { WorkLogButton } from "@/components/conversation/work-log";
 import { cn } from "@/lib/utils";
 
 import { useWatches } from "./use-watches";
 import { WatchSheet } from "./watch-sheet";
 
 /**
- * Everything the agent set up to watch in one answer, as one line under its
- * words (which already say what each watch is), led by Auni listening, or
- * greyed out once they're all paused. It opens the watch sheet.
+ * Everything the agent set up to watch in one answer, as one row under its words (which already
+ * say what each watch is), drawn as a row of T3's work log: an open eye in Auni's working blue
+ * while it watches, a closed one once they're all paused. It opens the watch sheet.
  */
 export function WatchingLine({
   threadId,
@@ -39,23 +39,22 @@ export function WatchingLine({
           ? `Watching: ${only.description}`
           : `Watching ${on.length === 1 ? "1 thing" : `${on.length} things`}`;
 
+  const paused = on?.length === 0;
   return (
     <>
-      <button
-        type="button"
+      <WorkLogButton
         aria-haspopup="dialog"
+        icon={
+          paused ? (
+            <EyeOff className="size-4 stroke-2 text-icon-muted" />
+          ) : (
+            <Eye className="size-4 stroke-2 text-working" />
+          )
+        }
+        label={<span className={cn(!paused && "text-foreground")}>{label}</span>}
         onClick={() => setOpen(true)}
-        className="flex h-10 max-w-full items-center gap-[7px] self-start rounded-full border border-foreground/[0.08] bg-card pr-3 pl-2.5 text-ui font-medium text-ink transition-colors hover:bg-foreground/[0.03] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
-      >
-        <Mascot
-          alt=""
-          size={24}
-          state={on?.length === 0 ? "color" : "listening"}
-          className={cn("flex-none", on?.length === 0 && "opacity-55 grayscale")}
-        />
-        <span className="truncate">{label}</span>
-        <ChevronRight aria-hidden className="size-3.5 flex-none text-faint" />
-      </button>
+        trailing={<ChevronRight aria-hidden className="size-3 shrink-0 text-icon-muted" />}
+      />
       <WatchSheet scope={scope} open={open} onOpenChange={setOpen} />
     </>
   );

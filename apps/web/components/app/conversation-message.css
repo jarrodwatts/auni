@@ -1,10 +1,10 @@
-.auni-message-enter {
-  transform-origin: right bottom;
-  animation: auni-message-enter 240ms var(--motion-settle) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auni-message-enter {
-    animation: auni-fade-in 200ms ease-out both;
-  }
+/* The owner's long words, folded: they fade out over their last 1.75rem (T3's user message). The
+   mask's colour only says where the words show; any opaque one does. */
+.auni-folded-words {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    var(--foreground) calc(100% - 1.75rem),
+    transparent
+  );
+  mask-image: linear-gradient(to bottom, var(--foreground) calc(100% - 1.75rem), transparent);
 }

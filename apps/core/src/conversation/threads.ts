@@ -53,6 +53,7 @@ export function threadWire(thread: ThreadRow, facts: RowFacts = {}): ThreadWire 
     id: thread.id,
     title: thread.title,
     status: running ? "running" : money ? "needs_user" : "idle",
+    runningSince: running ? (thread.turnStartedAt?.toISOString() ?? null) : null,
     actMode: thread.actMode,
     budgetUsd: thread.budgetUsd,
     notes: thread.notes?.trim() ? thread.notes : null,

@@ -23,6 +23,10 @@ interface AuniMessageMetadata {
   readonly createdAt?: string;
   /** Present only on an answer the person stopped before Auni finished it. */
   readonly stopped?: true;
+  /** Present only on an answer whose turn failed or was cut off before it finished. */
+  readonly failed?: true;
+  /** How long the turn behind a kept answer worked, for its "Worked for 41s" line. */
+  readonly workedMs?: number;
   /** An answer that only says no AI could think yet, which signing one in answers again. */
   readonly noBrain?: true;
   /** Core left it outside any turn, such as money arriving: never a live answer, nothing worked. */
@@ -42,7 +46,7 @@ type AuniUiTools = {
 };
 
 export type AuniUiMessage = UIMessage<AuniMessageMetadata, MessageDataParts, AuniUiTools>;
-export type AuniToolPart = ToolUIPart<AuniUiTools>;
+type AuniToolPart = ToolUIPart<AuniUiTools>;
 type AuniReasoningPart = {
   readonly type: "data-reasoning";
   readonly id?: string;
@@ -74,14 +78,19 @@ export function createOptimisticUserMessage(
 
 /**
  * The answer a running turn has yet to start: no parts, the shape its first chunk opens.
- * A sent turn's answers its prompt; a turn core started on its own answers nothing.
+ * A sent turn's answers its prompt, and counts its work from when the prompt was sent; a turn
+ * core started on its own answers nothing, and counts from `since` when core said when it began.
  */
-export function pendingAnswer(prompt: AuniUiMessage | null): AuniUiMessage {
+export function pendingAnswer(prompt: AuniUiMessage | null, since?: string | null): AuniUiMessage {
+  const createdAt = prompt ? prompt.metadata?.createdAt : (since ?? undefined);
   return {
     id: `pending:${prompt?.id ?? "background"}`,
     role: "assistant",
     parts: [],
-    metadata: prompt ? { origin: "human", replyToMessageId: prompt.id as MessageId } : {},
+    metadata: {
+      ...(prompt ? { origin: "human" as const, replyToMessageId: prompt.id as MessageId } : {}),
+      ...(createdAt ? { createdAt } : {}),
+    },
   };
 }
 
@@ -91,6 +100,7 @@ export function toAuniMetadata(raw: unknown): AuniMessageMetadata {
   if (!parsed.success) return {};
   const {
     createdAt,
+    failed,
     fires,
     forPlan,
     noBrain,
@@ -100,6 +110,7 @@ export function toAuniMetadata(raw: unknown): AuniMessageMetadata {
     stopped,
     quiet,
     supersedesId,
+    workDurationMs,
   } = parsed.data;
   return {
     // An answer core started on its own is not the person's to regenerate.
@@ -108,6 +119,8 @@ export function toAuniMetadata(raw: unknown): AuniMessageMetadata {
     ...(supersedesId ? { supersedesMessageId: supersedesId } : {}),
     ...(replyToId ? { replyToMessageId: replyToId } : {}),
     ...(stopped ? { stopped } : {}),
+    ...(failed ? { failed } : {}),
+    ...(workDurationMs !== undefined ? { workedMs: workDurationMs } : {}),
     ...(noBrain ? { noBrain } : {}),
     ...(posted ? { posted } : {}),
     ...(quiet ? { quiet } : {}),
@@ -185,15 +198,6 @@ export function isShownToolPart(parts: AuniUiMessage["parts"], index: number): b
     isToolUIPart(part) &&
     part.state !== "output-error" &&
     toolCopy(getToolName(part)) !== "silent"
-  );
-}
-
-export function messageActivityParts(
-  message: AuniUiMessage,
-): readonly AuniConversationActivityPart[] {
-  return message.parts.filter(
-    (part, index): part is AuniConversationActivityPart =>
-      isShownToolPart(message.parts, index) || part.type === "data-reasoning",
   );
 }
 

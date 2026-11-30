@@ -13,9 +13,10 @@ import { listThreadMessages, sendThreadMessage, stopThread, watchThread } from "
  * One open conversation in this tab: its messages, the turn drawn now and the person's last
  * send. Core answers a send at once and streams every turn, sent here or not, over `/live`,
  * so every turn is drawn the same way: from the chunk that names its message to its
- * `turn-end`, when history (which then holds the answer) is read again. A drop in `/live`
- * reads history again too, so nothing waits on a timer: the turn on screen then shows as
- * thinking until its `turn-end`, or until that read says core runs no turn.
+ * `turn-end`, when history (which then holds the answer, or none for a turn that said nothing)
+ * is read again, and is all there is of it from then on. A drop in `/live` reads history again
+ * too, so nothing waits on a timer: the turn on screen then shows as thinking until its
+ * `turn-end`, or until that read says core runs no turn.
  *
  *   send: bubble, turn -> /live open now? -> POST (again once if the answer was lost)
  *   /live: start chunk -> follower draws it -> finish -> turn-end -> history read again
@@ -134,14 +135,17 @@ function createSession(threadId: ThreadId, isNew: boolean) {
       do {
         syncAgain = false;
         const asking = unheard;
+        // Answers whose turn ended before this read: what history has of them is all they kept.
+        const done = new Set(finished);
         try {
           const { messages, running } = await listThreadMessages(threadId);
           if (unheard === asking) unheard = null;
           const { turn } = state;
           // A send still on its way may not be stored yet; its own POST settles it.
           const over = !running && turn !== null && turn.id === asking && posting === null;
+          if (over) for (const id of finish(turn.id)) done.add(id);
           update({
-            messages: withHistory(messages, state.messages),
+            messages: withHistory(messages, state.messages, (id) => done.has(id)),
             history: "ready",
             ...(over ? { turn: null } : {}),
           });
@@ -163,6 +167,15 @@ function createSession(threadId: ThreadId, isNew: boolean) {
   const followers = new Map<string, ReadableStreamDefaultController<UIMessageChunk>>();
   const joinedLate = new Set<string>();
   const ended = new Set<string>();
+  // Which turn streamed each answer drawn live, by the answer's id, and the answers whose turn
+  // has since ended. A turn core runs again streams a new answer, which lives on.
+  const streamedBy = new Map<string, string>();
+  const finished = new Set<string>();
+  const finish = (turnId: string) => {
+    const answers = [...streamedBy].flatMap(([id, by]) => (by === turnId ? [id] : []));
+    for (const id of answers) finished.add(id);
+    return answers;
+  };
   const endFollower = (turnId: string) => {
     try {
       followers.get(turnId)?.close();
@@ -193,6 +206,7 @@ function createSession(threadId: ThreadId, isNew: boolean) {
     }
     const follower = followers.get(turnId) ?? begin(turnId);
     for (const chunk of chunks) {
+      if (chunk.type === "start" && chunk.messageId) streamedBy.set(chunk.messageId, turnId);
       follower.enqueue(toChatChunk(chunk));
       if (chunk.type === "finish" || chunk.type === "abort") return endFollower(turnId);
     }
@@ -219,6 +233,7 @@ function createSession(threadId: ThreadId, isNew: boolean) {
         return follow(event.turnId, event.chunks);
       case "turn-end": {
         ended.add(event.turnId);
+        finish(event.turnId);
         joinedLate.delete(event.turnId);
         endFollower(event.turnId);
         const { send, turn } = state;
@@ -416,13 +431,18 @@ function createSession(threadId: ThreadId, isNew: boolean) {
   };
 }
 
-/** Stored history first; anything sent or streamed while it was read stays appended. */
+/**
+ * Stored history first; anything sent or streamed while it was read stays appended, but for an
+ * answer whose turn had ended by then (`finished`): history not having it means core kept nothing
+ * of it, as for a turn that said nothing.
+ */
 function withHistory(
   loaded: readonly AuniUiMessage[],
   current: readonly AuniUiMessage[],
+  finished: (id: string) => boolean,
 ): readonly AuniUiMessage[] {
   const stored = new Set(loaded.map(({ id }) => id));
-  return [...loaded, ...current.filter(({ id }) => !stored.has(id))];
+  return [...loaded, ...current.filter(({ id }) => !stored.has(id) && !finished(id))];
 }
 
 function upsertMessage(

@@ -2,8 +2,8 @@ import { joinPicks } from "@/lib/conversation";
 import type { Status } from "@/components/motion/status-mark";
 
 /**
- * What a turn's work is made of, between its words: Auni's thoughts, each shown whole on a quiet
- * rail, and runs of steps (tools it ran), each run shown as one line that says what it did.
+ * What a turn's work is made of, between its words: Auni's thoughts, each one line that opens to
+ * the whole thought, and runs of steps (tools it ran), each run one line that says what it did.
  */
 export type TurnBlock<Thought, Step> =
   | { readonly kind: "thought"; readonly thought: Thought }
@@ -29,7 +29,7 @@ export function turnBlocks<Thought, Step>(
 
 /**
  * What a run of finished steps did, as one line: "Checked your money and put your moves
- * together". Each step's own words, in order, once each; never a count or a time.
+ * together". Each step's own words, in order, once each; never a count.
  */
 export function stepsSummary(titles: readonly string[]): string {
   const [first, ...rest] = [...new Set(titles.map((title) => title.trim()).filter(Boolean))];
@@ -42,13 +42,52 @@ function lowerFirst(words: string): string {
 }
 
 /**
- * Whether a run of steps folds to its one line. It stays open while a step is under way, and
- * when one failed or never finished, so the owner sees where the work stopped; it folds once
- * the run is over and something came after it, or the turn ended.
+ * How a run of steps shows. While it is the newest thing in a live turn, only its latest step
+ * shows (`live`), the rest a tap away. Once something came after it, or the turn ended, a run of
+ * one is just that step (`single`), and a finished run of several folds to one line that says
+ * what it did (`summary`); one where a step failed or never finished stays open (`rows`), so the
+ * owner sees where the work stopped.
  */
-export function stepsFold(input: {
+export function runShows(input: {
   readonly statuses: readonly (Status | null)[];
-  readonly over: boolean;
+  /** The newest thing in a turn still under way. */
+  readonly live: boolean;
+}): "live" | "single" | "summary" | "rows" {
+  if (input.live) return "live";
+  if (input.statuses.length === 1) return "single";
+  return input.statuses.every((status) => status === "done") ? "summary" : "rows";
+}
+
+/**
+ * Whether a turn's work (its thoughts and steps) folds behind its "Worked for 41s" line once it
+ * ends. Its words and cards never fold. A turn the owner stopped, or one that failed, stays open,
+ * so they see where the work stopped; one that did no work has nothing to fold.
+ */
+export function turnFolds(input: {
+  readonly live: boolean;
+  readonly worked: boolean;
+  readonly stopped?: boolean;
+  readonly failed?: boolean;
 }): boolean {
-  return input.over && input.statuses.every((status) => status === "done");
+  return !input.live && input.worked && !input.stopped && !input.failed;
+}
+
+/** A line's own marks: a heading, a quote, a bullet or a number. */
+const LINE_MARK = /^(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)/u;
+/** Emphasis and code marks around words. */
+const INLINE_MARK = /\*\*|__|`/gu;
+const SINGLE_EMPHASIS = /(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=[\s).,!?:;]|$)/gu;
+
+/**
+ * A thought as one quiet line: its words run together, without the marks that format them
+ * (headings, emphasis, code ticks, quotes, list bullets).
+ */
+export function thoughtPreview(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => line.trim().replace(LINE_MARK, "").trim())
+    .filter(Boolean)
+    .join(" ")
+    .replace(INLINE_MARK, "")
+    .replace(SINGLE_EMPHASIS, "$1$2");
 }

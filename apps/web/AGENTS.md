@@ -35,6 +35,16 @@ network on purpose, as a later `-H` wins.
   brain and a brain's sheet both show it.
 - A new chat (`/app/new`): `components/app/conversation-welcome.tsx`, with the starting points
   core wrote from what it sees of the owner (`starting-points.tsx`, `GET /starting-points`).
+- A chat's timeline is T3 Code's (`components/conversation/`): each answer opens on one line
+  (`turn-line.tsx`), "Working for 12s" while it runs (from core's start: the answer's
+  `createdAt`, else the thread's `runningSince`), then "Worked for 41s" (`workDurationMs`). Its
+  thoughts and steps, T3's work log (`work-log.tsx`, `step-row.tsx`, `turn-work.tsx`), fold
+  behind that line when it ends; its words and cards never fold (`turn-body.tsx`,
+  `turn-model.ts`). Words render as they stream, each new block fading in once
+  (`components/ai-elements/message.tsx`). The owner's words are the only bubble; copy and time sit under
+  each message, shown on hover and always on touch (`components/app/conversation-message.tsx`). A
+  failed turn pins T3's error banner over the chat; words that may not have reached Auni say so on
+  the box (`thread-failure-notice.tsx`).
 - A secret the owner types goes only in a `PrivateInput` (`components/private-input/`), to core's
   `/private/:id` (`lib/data/private.ts`): never a form, a query cache, storage or a thread.
 - Live updates: `lib/data/live.ts`, one stream from core's `GET /live` for the whole tab; after a

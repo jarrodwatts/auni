@@ -32,6 +32,11 @@ export const threadWireSchema = z.object({
   title: z.string().nullable(),
   /** Running while a turn is; needs_user while a card waits on the person. */
   status: z.enum(["running", "needs_user", "idle"]),
+  /**
+   * While a turn runs, when it began (or when the owner's message it answers came in): what a
+   * live "Working for 12s" counts from. Null while none runs.
+   */
+  runningSince: timestampSchema.nullable().default(null),
   /** How Auni acts on moves in this thread. */
   actMode: threadActModeSchema.default("ask_first"),
   /** Dollar spending ceiling when `actMode` is `within_limits`. */
@@ -124,6 +129,9 @@ export const messageMetadataWireSchema = z.looseObject({
   noBrain: z.literal(true).optional(),
   /** Core left it outside any turn, such as money arriving: no AI worked on it. */
   posted: z.literal(true).optional(),
+  /** The turn ended in a failure or was cut off: what it kept is all there is. */
+  failed: z.literal(true).optional(),
+  /** How long the turn behind an answer worked, from its start to its answer being kept. */
   workDurationMs: z.number().int().min(0).optional(),
   /** The watches whose firing started this answer, each named as the person saw it set up. */
   fires: z

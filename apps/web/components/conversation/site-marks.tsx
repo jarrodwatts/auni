@@ -1,26 +1,21 @@
 "use client";
 
-import "./site-marks.css";
-
 import { Globe } from "lucide-react";
 import Image from "next/image";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 
 import { siteMark } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 
-/**
- * The sites a step of the work read, under it: each its own mark and name, coming in one after
- * another, so the owner sees where Auni is reading as it reads.
- */
+/** The sites a step of the work read, in what the step opens to: each its own mark and name. */
 export function SiteMarks({ sites }: { readonly sites: readonly string[] }) {
   if (sites.length === 0) return null;
   return (
-    <ul aria-label="Pages it read" className="auni-sites">
-      {sites.map((site, index) => (
-        <li key={site} className="auni-site" style={{ "--i": index } as CSSProperties}>
-          <SiteMark site={site} size={16} />
-          {site}
+    <ul aria-label="Pages it read" className="flex min-w-0 flex-col gap-1">
+      {sites.map((site) => (
+        <li key={site} className="flex min-w-0 items-center gap-1.5 text-ink-soft">
+          <SiteMark site={site} size={14} />
+          <span className="truncate">{site}</span>
         </li>
       ))}
     </ul>
@@ -38,12 +33,12 @@ function SiteMark({ site, size }: { readonly site: string; readonly size: number
     <span
       className={cn(
         "inline-flex flex-none items-center justify-center overflow-hidden rounded-full",
-        missing ? "text-muted-foreground" : "bg-plate",
+        missing ? "text-icon-muted" : "bg-plate",
       )}
       style={{ width: size, height: size }}
     >
       {missing ? (
-        <Globe aria-hidden style={{ width: size * 0.75, height: size * 0.75 }} />
+        <Globe aria-hidden style={{ width: size, height: size }} />
       ) : (
         <Image
           alt=""

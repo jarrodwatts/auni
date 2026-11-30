@@ -29,6 +29,7 @@ export function toThread(wire: ThreadWire): Thread {
     id: wire.id,
     title: wire.title?.trim() || "New conversation",
     state: wire.status === "running" ? "running" : "done",
+    runningSince: wire.runningSince,
     moneyLine: wire.moneyLine,
     asking: wire.asking,
     unread: wire.unread,

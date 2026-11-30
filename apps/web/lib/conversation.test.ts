@@ -139,3 +139,28 @@ describe("visibleThreadMessages", () => {
     expect(visibleThreadMessages([prompt, fired]).map(({ id }) => id)).toEqual(["prompt", "fired"]);
   });
 });
+
+describe("toAuniMetadata", () => {
+  it("carries how long a turn worked, and that it failed, for the line at its head", () => {
+    expect(toAuniMetadata({ workDurationMs: 41_000, failed: true })).toEqual({
+      workedMs: 41_000,
+      failed: true,
+    });
+    expect(toAuniMetadata({ workDurationMs: 0 })).toEqual({ workedMs: 0 });
+    expect(toAuniMetadata({})).toEqual({});
+  });
+});
+
+describe("pendingAnswer", () => {
+  it("counts a sent turn's work from when its prompt was sent", () => {
+    const sent = { ...prompt, metadata: { createdAt: "2026-11-30T09:00:00.000Z" } };
+    expect(pendingAnswer(sent).metadata?.createdAt).toBe("2026-11-30T09:00:00.000Z");
+  });
+
+  it("counts a turn core started from when core says it began, if it said", () => {
+    expect(pendingAnswer(null, "2026-11-30T09:00:05.000Z").metadata).toEqual({
+      createdAt: "2026-11-30T09:00:05.000Z",
+    });
+    expect(pendingAnswer(null).metadata).toEqual({});
+  });
+});

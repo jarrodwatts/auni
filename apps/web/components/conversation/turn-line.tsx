@@ -4,26 +4,13 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { MessageTimestamp } from "@/components/app/message-action-row";
-import { subscribeSecondTick } from "@/lib/tick-text";
+import { useSecondClock } from "@/lib/tick-text";
 import { cn } from "@/lib/utils";
 
 import { turnLineWords } from "./turn-time";
-
-/** The tab's clock, read once a second while some turn counts. */
-let clock = 0;
-function subscribeClock(onTick: () => void): () => void {
-  // Read now: React looks again once it has subscribed, and draws the fresh count.
-  clock = Date.now();
-  return subscribeSecondTick(() => {
-    clock = Date.now();
-    onTick();
-  });
-}
-const readClock = () => clock;
-const stillClock = () => () => undefined;
 
 /**
  * The one line at the head of Auni's answer, over a hairline: "Working for 12s" while it works,
@@ -54,7 +41,7 @@ export function TurnLine({
   /** When the answer began, for the time it shows while pointed at. */
   readonly createdAt?: string;
 }) {
-  const now = useSyncExternalStore(live ? subscribeClock : stillClock, readClock, readClock);
+  const now = useSecondClock(live);
   // The count runs from the earliest start it heard of: the owner's send, then core's own start
   // a moment later, never jumping back.
   const [start, setStart] = useState(startedAt);

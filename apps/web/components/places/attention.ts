@@ -43,6 +43,8 @@ export type RowStatusKind = "waiting" | "working" | "landed" | "failed" | "done"
 export interface RowStatus {
   readonly kind: RowStatusKind;
   readonly label: string;
+  /** While Auni works, when its turn began: the row counts the seconds from it. */
+  readonly since?: string;
 }
 
 /**
@@ -60,7 +62,10 @@ export function rowStatus(thread: Thread, { inNeeds = false } = {}): RowStatus |
           ? "Moving your money"
           : `Moving your money, ${money.done} of ${money.total} done`,
     };
-  if (thread.state === "running") return { kind: "working", label: "Working" };
+  if (thread.state === "running")
+    return thread.runningSince
+      ? { kind: "working", label: "Working", since: thread.runningSince }
+      : { kind: "working", label: "Working" };
   if (money?.status === "failed")
     return {
       kind: "failed",

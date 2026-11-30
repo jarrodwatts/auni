@@ -17,7 +17,9 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { formatWorking } from "@/components/conversation/turn-time";
 import { chatHref } from "@/lib/app-links";
+import { useSecondClock } from "@/lib/tick-text";
 import { cn } from "@/lib/utils";
 
 import { rowStatus, type RowStatus, type RowStatusKind } from "./attention";
@@ -190,15 +192,31 @@ export function ChatRow({
   );
 }
 
-/** The slot's status: one 14px icon in its colour, its words its tooltip and its spoken name. */
+/**
+ * The slot's status: one 14px icon in its colour, its words its tooltip and its spoken name.
+ * While Auni works, the seconds since its turn began follow the ring, as T3's rows count them.
+ */
 function StatusIcon({ status }: { readonly status: RowStatus }) {
   return (
     <Hint label={status.label}>
-      <span className={cn("flex items-center [&_svg]:size-3.5", STATUS_TONE[status.kind])}>
+      <span className={cn("flex items-center gap-1 [&_svg]:size-3.5", STATUS_TONE[status.kind])}>
         {STATUS_ICON[status.kind]}
+        {status.since ? <WorkingFor since={status.since} /> : null}
         <span className="sr-only">{status.label}</span>
       </span>
     </Hint>
+  );
+}
+
+/** "37s": how long Auni has worked, read again each second; nothing until this browser counts. */
+function WorkingFor({ since }: { readonly since: string }) {
+  const now = useSecondClock(true);
+  const start = Date.parse(since);
+  if (now === 0 || Number.isNaN(start)) return null;
+  return (
+    <span aria-hidden className="font-medium tabular-nums">
+      {formatWorking(now - start)}
+    </span>
   );
 }
 

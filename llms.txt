@@ -2,9 +2,10 @@
 
 > Auni is an open-source AI agent for a person's own money, which they run on their own computer
 > with their own AI login (Claude Code or Codex) and their own wallet. It researches a take they
-> have, builds a position for it, and manages it. Every money move is a card they tap to allow,
-> unless they turn on Auto for a take, with a dollar budget they set. Nobody operates it: no
-> accounts, no fees, no token. MIT licensed, unaudited, use at your own risk.
+> have, builds a position for it, and manages it. Every money move is a card they allow, with a
+> hold in the app or a tap on Telegram, unless they turn on Auto for a take, with a dollar budget
+> they set. Nobody operates it: no accounts, no fees, no token. MIT licensed, unaudited, use at
+> your own risk.
 
 This is a pnpm monorepo in TypeScript on Node 24, run as one program: `auni` runs its own
 Postgres, `apps/core` (the API and the job runner that runs turns, moves and watches) and

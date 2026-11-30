@@ -117,6 +117,29 @@ describe("no accidental allow", () => {
     expect(allow).not.toHaveBeenCalled();
   });
 
+  // A second mouse button pressed mid-hold fires no pointerdown or pointerup of its own, only a
+  // move: letting go of the first early, then of the second once full, sent (codex on #30).
+  it("a mouse hold let go early while another button is still down", () => {
+    show();
+    wait(600);
+    const mouse = { pointerType: "mouse" } as const;
+    pointer("pointerdown", { ...mouse, button: 0, buttons: 1 });
+    wait(100);
+    pointer("pointermove", { ...mouse, button: 2, buttons: 3 });
+    wait(100);
+    pointer("pointermove", { ...mouse, button: 0, buttons: 2 });
+    wait(500);
+    pointer("pointerup", { ...mouse, button: 2, buttons: 0 });
+    wait(800);
+    expect(allow).not.toHaveBeenCalled();
+    // A plain one still sends.
+    pointer("pointerdown", { ...mouse, button: 0, buttons: 1 });
+    pointer("pointermove", { ...mouse, button: -1, buttons: 1 });
+    wait(520);
+    pointer("pointerup", { ...mouse, button: 0, buttons: 0 });
+    expect(allow).toHaveBeenCalledTimes(1);
+  });
+
   it("a press under 300ms after a near miss", () => {
     show();
     wait(600);

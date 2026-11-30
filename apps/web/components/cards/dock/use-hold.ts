@@ -132,6 +132,9 @@ export function useHold({
     },
     onPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
       if (holder.current !== event.pointerId) return;
+      // Another mouse button pressed, or the left let go while another is down, comes only as a
+      // move (a pointer's up waits for its last button): either way the hold ends here.
+      if (event.pointerType === "mouse" && event.buttons !== 1) return lose(event);
       const box = event.currentTarget.getBoundingClientRect();
       const off = Math.max(
         box.left - event.clientX,

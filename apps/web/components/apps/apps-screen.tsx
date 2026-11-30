@@ -1,14 +1,13 @@
 "use client";
 
 import type { AppWire } from "@auni/shared";
-import { LayoutGrid } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
+import { Group, PageScroll, SettingsSection, Tips } from "@/components/page/page";
 import { PlaceHeader } from "@/components/places/place-header";
-import { Badge } from "@/components/ui/badge";
-import { Row, Rows } from "@/components/ui/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { APP_SHEET_PARAM, appHref, dialogClosedHref } from "@/lib/app-links";
 import { useApps } from "@/lib/data/apps";
@@ -16,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 import { AppMark } from "./app-mark";
 import { AppSheet } from "./app-sheet";
+import { AppBadge } from "./app-badge";
 import { appStanding } from "./app-standing";
 import { BehindTheScenes, isYours } from "./runs-on";
 
@@ -28,10 +28,10 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
 }
 
 /**
- * Apps: the services the owner acts through, each a row with what they hold there or the one
- * thing in its way, and under them the services Auni uses on its own. Their AI, their wallet
- * and their chats live in Settings, so they aren't here twice. Any app opens its sheet, which the
- * address keeps (`?app=<id>`), so a link can open one.
+ * Apps, as a T3 settings page in the workspace: the services the owner acts through, each a row
+ * with what they hold there and the one thing in its way, and under them the services Auni uses
+ * on its own, by the job each does. Their AI, their wallet and their chats live in Settings.
+ * Any app opens its sheet, which the address keeps (`?app=<id>`), so a link can open one.
  */
 export function AppsScreen() {
   const apps = useApps();
@@ -42,8 +42,6 @@ export function AppsScreen() {
   // The sheet keeps the app it last showed while it slides away.
   const [shown, setShown] = useState(openId);
   if (openId && openId !== shown) setShown(openId);
-  // Content that was already here simply shows; only content that had to load rises in.
-  const [loadedOnArrival] = useState(Boolean(apps.data));
 
   // Opening a sheet adds a step to the browser's history, so Back closes it; closing it any
   // other way takes that step back out, so one Back then leaves Apps. A sheet a link opened
@@ -82,107 +80,102 @@ export function AppsScreen() {
   const sheet = all.find(({ id }) => id === shown);
 
   return (
-    <section className="relative flex h-full min-h-0 min-w-0 flex-col">
-      <PlaceHeader
-        root
-        icon={<LayoutGrid aria-hidden className="size-5 text-ink" strokeWidth={2} />}
-        title="Apps"
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div
-          className={cn(
-            "mx-auto flex w-full max-w-[720px] flex-col gap-12 px-4 pt-6 pb-24 sm:px-8 sm:pt-10",
-            apps.data && !loadedOnArrival && "auni-stagger-in",
-          )}
-        >
+    <Tips>
+      <section className="relative flex h-full min-h-0 min-w-0 flex-col">
+        <PlaceHeader root icon={null} title="Apps" />
+        <PageScroll>
           {apps.isError && !apps.data ? (
             <ThreadFailureNotice failure={READ_FAILURE} onRetry={() => void apps.refetch()} />
           ) : !apps.data ? (
             <Loading />
           ) : (
             <>
-              <section aria-labelledby="apps-yours">
-                <h2 id="apps-yours" className="text-title text-ink">
-                  Apps
-                </h2>
-                <p className="mt-1 text-ui text-muted-foreground">
-                  Where Auni trades and what it reads.
-                </p>
-                <Rows className="mt-5 rounded-card border border-border bg-card px-4">
+              <SettingsSection
+                aria-labelledby="apps-yours"
+                title={<span id="apps-yours">Your apps</span>}
+              >
+                <Group>
                   {yours.map((app) => (
-                    <li key={app.id}>
-                      <AppRow app={app} onOpen={() => open(app.id)} />
-                    </li>
+                    <AppRow key={app.id} app={app} onOpen={() => open(app.id)} />
                   ))}
-                </Rows>
-              </section>
+                </Group>
+              </SettingsSection>
               <BehindTheScenes apps={all} onOpen={open} />
             </>
           )}
-        </div>
-      </div>
-      {sheet ? (
-        <AppSheet
-          key={sheet.id}
-          app={sheet}
-          apps={all}
-          onOpen={open}
-          settingsFile={apps.data?.settingsFile ?? ""}
-          whichBrain={apps.data?.whichBrain ?? null}
-          open={openId === sheet.id}
-          onOpenChange={(next) => (next ? undefined : close())}
-        />
-      ) : null}
-    </section>
+        </PageScroll>
+        {sheet ? (
+          <AppSheet
+            key={sheet.id}
+            app={sheet}
+            apps={all}
+            onOpen={open}
+            settingsFile={apps.data?.settingsFile ?? ""}
+            whichBrain={apps.data?.whichBrain ?? null}
+            open={openId === sheet.id}
+            onOpenChange={(next) => (next ? undefined : close())}
+          />
+        ) : null}
+      </section>
+    </Tips>
   );
 }
 
 /** One app the owner acts through: its logo and name, what it's for, and how it stands. */
 function AppRow({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () => void }) {
-  const { money, badge } = appStanding(app);
+  const { money } = appStanding(app);
   return (
-    <Row
-      asChild
+    <button
+      type="button"
       aria-haspopup="dialog"
       data-testid="app-row"
       data-app={app.id}
-      className="min-h-[72px]"
-      mark={
-        <span className={cn(!app.on && "opacity-55 grayscale")}>
-          <AppMark id={app.id} name={app.name} size={40} />
-        </span>
-      }
-      title={app.name}
-      meta={app.does}
-      end={
-        money || badge ? (
-          <span className="flex flex-col items-end gap-1">
-            {money ? (
-              <span
-                className={cn(
-                  "text-ui font-medium tabular-nums",
-                  app.on ? "text-ink" : "text-muted-foreground",
-                )}
-              >
-                {money}
-              </span>
-            ) : null}
-            {badge ? <Badge tone={badge.tone}>{badge.says}</Badge> : null}
-          </span>
-        ) : null
-      }
+      onClick={onOpen}
+      className="flex w-full min-w-0 cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/50 sm:px-4"
     >
-      <button type="button" onClick={onOpen} />
-    </Row>
+      <span className={cn("flex flex-none", !app.on && "opacity-55 grayscale")}>
+        <AppMark id={app.id} name={app.name} size={32} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-ui font-medium text-ink">{app.name}</span>
+        <span className="truncate text-caption leading-[18px] text-muted-foreground">
+          {app.does}
+        </span>
+      </span>
+      <span className="flex flex-none flex-col items-end gap-0.5">
+        {money ? (
+          <span
+            className={cn(
+              "text-ui font-medium tabular-nums",
+              app.on ? "text-ink" : "text-muted-foreground",
+            )}
+          >
+            {money}
+          </span>
+        ) : null}
+        <AppBadge app={app} />
+      </span>
+      <ChevronRight aria-hidden className="size-4 flex-none text-muted-foreground" />
+    </button>
   );
 }
 
 function Loading() {
   return (
-    <div className="auni-appear-late">
-      <Skeleton className="h-8 w-28 rounded-control" />
-      <Skeleton className="mt-2 h-4 w-64 max-w-full rounded-control" />
-      <Skeleton className="mt-5 h-[288px] rounded-card" />
+    <div className="auni-appear-late flex flex-col gap-2.5">
+      <Skeleton className="mx-4 h-5 w-28" />
+      <Group>
+        {[0, 1, 2].map((key) => (
+          <div key={key} className="flex items-center gap-3 px-4 py-3">
+            <Skeleton className="size-8 rounded-control" />
+            <span className="flex flex-1 flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-1/4" />
+              <Skeleton className="h-3 w-1/6" />
+            </span>
+            <Skeleton className="h-3.5 w-16" />
+          </div>
+        ))}
+      </Group>
     </div>
   );
 }

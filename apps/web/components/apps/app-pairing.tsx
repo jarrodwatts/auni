@@ -2,12 +2,11 @@
 
 import type { AppWire } from "@auni/shared";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Check, LoaderCircle } from "lucide-react";
 import { useEffect } from "react";
 
-import { MoneyButton } from "@/components/cards/money/money-card-parts";
 import { useRefreshMe } from "@/components/personalization/use-me";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
 import { useRefreshApps } from "@/lib/data/apps";
 import { pairChannel } from "@/lib/data/channels";
@@ -47,13 +46,13 @@ export function AppPairing({ app, name }: { readonly app: AppWire; readonly name
       {waiting && pairing.data ? (
         <div className="flex flex-col gap-3">
           <p className="text-caption leading-[1.55] text-muted-foreground">
-            Send this code to Auni in a direct message on {name} within 15 minutes. Whoever sends
-            it is paired as you.
+            Send this code to Auni in a direct message on {name} within 15 minutes. Whoever sends it
+            is paired as you.
           </p>
           <CopyLine value={pairing.data.code} label="Your code" />
           {link ? (
             <a
-              className={buttonVariants({ variant: "primary", size: "lg" })}
+              className={buttonVariants({ variant: "primary", size: "md" })}
               href={link}
               rel="noreferrer"
               target="_blank"
@@ -77,15 +76,15 @@ export function AppPairing({ app, name }: { readonly app: AppWire; readonly name
               </span>
             )}
           </p>
-          <MoneyButton
-            tone={paired ? "quiet" : "primary"}
-            busy={pairing.isPending}
-            busyLabel="Creating code"
-            className="h-10 flex-none px-4 text-ui"
+          <Button
+            variant={paired ? "outline" : "primary"}
+            size="sm"
+            disabled={pairing.isPending}
             onClick={() => pairing.mutate()}
           >
-            {paired ? "Pair again" : "Pair"}
-          </MoneyButton>
+            {pairing.isPending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+            {pairing.isPending ? "Creating code" : paired ? "Pair again" : "Pair"}
+          </Button>
         </div>
       )}
       {pairing.isError ? (

@@ -1,32 +1,30 @@
 "use client";
 
-import type { AppSettingWire, AppWire } from "@auni/shared";
-import { Check } from "lucide-react";
+import { appListing, type AppSettingWire, type AppWire } from "@auni/shared";
+import { ArrowUpRight, Check, KeyRound, LoaderCircle } from "lucide-react";
 import { useState, type Ref } from "react";
 
 import { Mascot } from "@/components/brand/mascot";
-import { MoneyButton } from "@/components/cards/money/money-card-parts";
-import { buttonVariants } from "@/components/ui/button";
 import { AutoHeight } from "@/components/motion/auto-height";
+import { Group, Tip } from "@/components/page/page";
 import { SecretInput, SecretNote, secretRefusal } from "@/components/private-input/secret-input";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { clearAppSecret, saveAppSecrets, useRefreshApps } from "@/lib/data/apps";
 
-import { keysNeeded, keysWord } from "./app-standing";
+import { keysNeeded } from "./app-standing";
 import { Section } from "./sheet-section";
 
 /**
  * The keys an app still needs, each pasted into a private field: saved to Auni's settings file
- * on this computer, in use from Auni's next step with no restart, and never shown again.
+ * on this computer, in use from Auni's next step with no restart, and never shown again. The
+ * site the keys come from sits at the label's end, where to find them there one hover away.
  */
 export function AppKeysNeeded({
   app,
   focusRef,
-  holding = null,
   onSaved,
 }: {
   readonly app: AppWire;
-  /** The money the owner has there already, which stays safe while the keys wait. */
-  readonly holding?: string | null;
   /** The first field, for a sheet that opens with the cursor in it. */
   readonly focusRef?: Ref<HTMLInputElement>;
   /** Told once every key it asked for is saved. */
@@ -34,15 +32,36 @@ export function AppKeysNeeded({
 }) {
   const needed = keysNeeded(app);
   if (needed.length === 0) return null;
-  const keys = keysWord(app, needed);
+  const listing = appListing(app.id)?.settings ?? {};
+  const link = needed.flatMap(({ key }) => listing[key]?.link ?? [])[0];
+  const help = [...new Set(needed.flatMap(({ help }) => help ?? []))];
+  const site = link ? new URL(link).hostname.replace(/^www\./u, "") : null;
   return (
-    <Section title={holding ? `Add your ${keys} to trade` : `Add your ${keys} to use ${app.name}`}>
-      {holding ? (
-        <p className="mb-3 text-ui leading-[1.5] text-ink">
-          Your {holding} is safe. Add your {app.name} {keys} to let Auni place orders.
-        </p>
-      ) : null}
-      <KeyForm settings={needed} focusRef={focusRef} onSaved={onSaved} />
+    <Section
+      title={
+        <>
+          <KeyRound aria-hidden />
+          {needed.length > 1 ? "Keys" : "Key"}
+          <span className="sr-only"> to use {app.name}</span>
+        </>
+      }
+      end={
+        link && site ? (
+          <Tip tip={help.join(" ") || undefined}>
+            <a
+              href={link}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: "ghost-ink", size: "xs" })}
+            >
+              {site}
+              <ArrowUpRight aria-hidden />
+            </a>
+          </Tip>
+        ) : null
+      }
+    >
+      <KeyForm settings={needed} focusRef={focusRef} onSaved={onSaved} help={link ? [] : help} />
     </Section>
   );
 }
@@ -55,15 +74,15 @@ export function KeysSaved({ app }: { readonly app: AppWire }) {
   const many =
     app.settings.filter(({ kind, required }) => kind === "secret" && required).length > 1;
   return (
-    <div className="mt-8 flex items-center gap-3.5" data-testid="app-keys-saved">
+    <div className="flex items-center gap-3" data-testid="app-keys-saved">
       {app.on ? (
-        <Mascot className="auni-onb-mascot flex-none" size={44} state="celebrating" />
+        <Mascot className="auni-onb-mascot flex-none" size={32} state="celebrating" />
       ) : null}
       <span className="min-w-0 flex-1">
-        <span className="block text-ui font-semibold text-ink">
+        <span className="block text-ui font-medium text-ink">
           {app.on ? `${app.name} is connected` : many ? "Keys saved" : "Key saved"}
         </span>
-        <span className="mt-0.5 block text-caption text-muted-foreground">
+        <span className="block text-caption text-muted-foreground">
           {app.on
             ? "Auni can use it right away."
             : `${app.name} is off, so Auni won't use it until you turn it on below.`}
@@ -92,17 +111,15 @@ export function AppSettings({
   if (rest.length === 0) return null;
   return (
     <Section title={rest.every(({ kind }) => kind === "secret") ? "Keys" : "Settings"}>
-      <ul className="flex flex-col gap-4">
-        {rest.map((setting) => (
-          <li key={setting.key}>
-            {setting.field ? (
-              <KeyRow setting={setting} />
-            ) : (
-              <FileRow setting={setting} settingsFile={settingsFile} />
-            )}
-          </li>
-        ))}
-      </ul>
+      <Group>
+        {rest.map((setting) =>
+          setting.field ? (
+            <KeyRow key={setting.key} setting={setting} />
+          ) : (
+            <FileRow key={setting.key} setting={setting} settingsFile={settingsFile} />
+          ),
+        )}
+      </Group>
     </Section>
   );
 }
@@ -111,9 +128,8 @@ export function AppSettings({
 type TypedKeys = Readonly<Record<string, string>>;
 
 /**
- * A private field for each key an app asks for. One key is a field under its name with where
- * to get it; several are one block, a row each, under the one line on where they all come
- * from, so they read as one step. Whoever holds what is typed keeps it in its own state.
+ * A private field for each key an app asks for, a row each in one group: several keys under
+ * their names, one key the whole row. Whoever holds what is typed keeps it in its own state.
  */
 function KeyFields({
   settings,
@@ -121,7 +137,6 @@ function KeyFields({
   onType,
   onEnter,
   disabled,
-  refused,
   focusRef,
 }: {
   readonly settings: readonly AppSettingWire[];
@@ -129,55 +144,25 @@ function KeyFields({
   readonly onType: (key: string, value: string) => void;
   readonly onEnter: () => void;
   readonly disabled: boolean;
-  /** Why core refused what was typed, in its own words. */
-  readonly refused: string | null;
   readonly focusRef?: Ref<HTMLInputElement> | undefined;
 }) {
-  const refusal = refused ? (
-    <p role="alert" className="text-caption leading-[18px] text-negative">
-      {refused}
-    </p>
-  ) : null;
-  const field = (setting: AppSettingWire, index: number, inline: boolean) => (
-    <SecretInput
-      key={setting.key}
-      label={setting.label}
-      value={typed[setting.key] ?? ""}
-      placeholder="Paste it here"
-      disabled={disabled}
-      inline={inline}
-      {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
-      onChange={(value) => onType(setting.key, value)}
-      onEnter={onEnter}
-    />
-  );
-  if (settings.length === 1) {
-    const [setting] = settings;
-    return (
-      <div className="flex flex-col gap-1.5">
-        {field(setting!, 0, false)}
-        {refusal ??
-          (setting!.help ? (
-            <p className="text-caption leading-[18px] text-muted-foreground">
-              <Linked text={setting!.help} />
-            </p>
-          ) : null)}
-      </div>
-    );
-  }
-  const help = [...new Set(settings.flatMap((setting) => setting.help ?? []))];
   return (
-    <div className="flex flex-col gap-2">
-      {help.map((line) => (
-        <p key={line} className="text-caption leading-[18px] text-muted-foreground">
-          <Linked text={line} />
-        </p>
+    <Group>
+      {settings.map((setting, index) => (
+        <SecretInput
+          key={setting.key}
+          label={setting.label}
+          value={typed[setting.key] ?? ""}
+          placeholder="Paste"
+          disabled={disabled}
+          inline
+          labelHidden={settings.length === 1}
+          {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
+          onChange={(value) => onType(setting.key, value)}
+          onEnter={onEnter}
+        />
       ))}
-      <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-card border border-foreground/[0.12] bg-background transition-[border-color] focus-within:border-foreground/25">
-        {settings.map((setting, index) => field(setting, index, true))}
-      </div>
-      {refusal}
-    </div>
+    </Group>
   );
 }
 
@@ -190,12 +175,15 @@ function KeyFields({
 function KeyForm({
   settings,
   focusRef,
+  help = [],
   onSaved,
   onDone,
   onCancel,
 }: {
   readonly settings: readonly AppSettingWire[];
   readonly focusRef?: Ref<HTMLInputElement> | undefined;
+  /** Where to get them, said under the fields where no link to the site does. */
+  readonly help?: readonly string[];
   readonly onSaved?: (() => void) | undefined;
   readonly onDone?: () => void;
   readonly onCancel?: () => void;
@@ -228,32 +216,39 @@ function KeyForm({
   };
 
   return (
-    <div className="flex flex-col gap-3" data-testid="app-key-form">
+    <div className="flex flex-col gap-2.5" data-testid="app-key-form">
       <KeyFields
         settings={settings}
         typed={typed}
         onType={(key, value) => setTyped((before) => ({ ...before, [key]: value }))}
         onEnter={() => void save()}
         disabled={saving}
-        refused={refused}
         focusRef={focusRef}
       />
-      <SecretNote />
-      <div className={onCancel ? "grid grid-cols-[1fr_1.6fr] gap-2" : "grid"}>
-        {onCancel ? (
-          <MoneyButton tone="quiet" disabled={saving} onClick={onCancel}>
-            Cancel
-          </MoneyButton>
-        ) : null}
-        <MoneyButton
-          tone="primary"
-          busy={saving}
-          busyLabel="Saving"
-          disabled={filled.length === 0}
-          onClick={() => void save()}
-        >
-          {settings.length > 1 ? "Save keys" : "Save"}
-        </MoneyButton>
+      {refused ? (
+        <p role="alert" className="text-caption leading-[18px] text-negative">
+          {refused}
+        </p>
+      ) : (
+        help.map((line) => (
+          <p key={line} className="text-caption leading-[18px] text-muted-foreground">
+            <Linked text={line} />
+          </p>
+        ))
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SecretNote says="Kept here, hidden from your AI" />
+        <div className="flex gap-2">
+          {onCancel ? (
+            <Button variant="outline" size="sm" disabled={saving} onClick={onCancel}>
+              Cancel
+            </Button>
+          ) : null}
+          <Button size="sm" disabled={filled.length === 0 || saving} onClick={() => void save()}>
+            {saving ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+            {saving ? "Saving" : "Save"}
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -277,18 +272,20 @@ function KeyRow({ setting }: { readonly setting: AppSettingWire }) {
   return (
     <AutoHeight>
       {typing ? (
-        <KeyForm
-          settings={[setting]}
-          onDone={() => setTyping(false)}
-          onCancel={() => setTyping(false)}
-        />
+        <div className="px-3.5 py-3 sm:px-4">
+          <KeyForm
+            settings={[setting]}
+            onDone={() => setTyping(false)}
+            onCancel={() => setTyping(false)}
+          />
+        </div>
       ) : (
-        <div className="flex min-h-10 items-center gap-3">
+        <div className="flex min-h-10 items-center gap-3 px-3.5 py-2.5 sm:px-4">
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-ui font-normal text-ink">{setting.label}</span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
+            <span className="block truncate text-ui font-medium text-ink">{setting.label}</span>
+            <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
               {setting.set && !setting.untried ? (
-                <Check aria-hidden className="size-3.5 flex-none text-ink" strokeWidth={2.6} />
+                <Check aria-hidden className="size-3.5 flex-none text-ink" />
               ) : null}
               {setting.set === "environment"
                 ? "Set on this computer"
@@ -301,19 +298,14 @@ function KeyRow({ setting }: { readonly setting: AppSettingWire }) {
           </span>
           {/* What this computer's own environment sets can't be changed from the app. */}
           {setting.set === "file" ? (
-            <button
-              type="button"
-              disabled={clearing}
-              onClick={() => void clear()}
-              className={quietPillClass}
-            >
+            <Button variant="outline" size="xs" disabled={clearing} onClick={() => void clear()}>
               Clear
-            </button>
+            </Button>
           ) : null}
           {setting.set === "environment" ? null : (
-            <button type="button" onClick={() => setTyping(true)} className={quietPillClass}>
+            <Button variant="outline" size="xs" onClick={() => setTyping(true)}>
               {setting.set ? "Replace" : "Add"}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -336,13 +328,11 @@ function FileRow({
   const [where, setWhere] = useState(!setting.set);
   return (
     <AutoHeight>
-      <div className="flex min-h-10 items-center gap-3">
+      <div className="flex min-h-10 items-center gap-3 px-3.5 py-2.5 sm:px-4">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-ui font-normal text-ink">{setting.label}</span>
-          <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-            {setting.set ? (
-              <Check aria-hidden className="size-3.5 flex-none text-ink" strokeWidth={2.6} />
-            ) : null}
+          <span className="block truncate text-ui font-medium text-ink">{setting.label}</span>
+          <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
+            {setting.set ? <Check aria-hidden className="size-3.5 flex-none text-ink" /> : null}
             {setting.set === "environment"
               ? "Set on this computer"
               : setting.set
@@ -351,29 +341,26 @@ function FileRow({
           </span>
         </span>
         {setting.set ? (
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="xs"
             aria-expanded={where}
             onClick={() => setWhere((shown) => !shown)}
-            className={quietPillClass}
           >
             Where?
-          </button>
+          </Button>
         ) : null}
       </div>
       {where ? (
-        <p className="mt-1.5 text-caption leading-[1.55] text-muted-foreground">
+        <p className="px-3.5 pb-3 text-caption leading-[1.55] text-muted-foreground sm:px-4">
           This controls what Auni trusts, so set it directly in your settings file:{" "}
-          <code className="font-mono text-caption text-ink wrap-anywhere">{setting.env}</code> in{" "}
-          <code className="font-mono text-caption text-ink wrap-anywhere">{settingsFile}</code>.
+          <code className="font-mono text-caption wrap-anywhere text-ink">{setting.env}</code> in{" "}
+          <code className="font-mono text-caption wrap-anywhere text-ink">{settingsFile}</code>.
         </p>
       ) : null}
     </AutoHeight>
   );
 }
-
-/** A small quiet action beside a row: "Replace", "Where?". */
-const quietPillClass = buttonVariants({ variant: "secondary", size: "sm" });
 
 /** A site an app's help names ("example.com"), anywhere in its words. */
 const SITE = /\b((?:[a-z0-9-]+\.)+(?:com|io|ai|xyz|org|net|app|dev|fi|trade|exchange))\b/giu;

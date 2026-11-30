@@ -1,7 +1,7 @@
 "use client";
 
 import { appListing, type AppWire } from "@auni/shared";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CircleAlert, Flag, Lock } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
@@ -9,6 +9,8 @@ import { useStartConversation } from "@/components/app/use-start-conversation";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { BrainRow } from "@/components/brains/brain-row";
 import { AssetLogo } from "@/components/brand/marks";
+import { DefLine, Tip } from "@/components/page/page";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AuniSheet } from "@/components/ui/auni-sheet";
 import { useBrains } from "@/lib/data/brains";
@@ -25,10 +27,11 @@ import { AppSwitch } from "./app-switch";
 import { Section } from "./sheet-section";
 
 /**
- * One app, opened from the Apps list: the keys it still needs, what the owner has there, ways
- * to try it (each starts a chat), what it does for Auni itself as a scene, how money gets in
- * and out in the app's own words, its other settings, and its switch.
- * It comes from the right where there is room and from the bottom on a phone.
+ * One app, opened from the Apps list, as T3's sheet: its mark, name and what it does; what keeps
+ * going wrong for it; what the owner has there; the keys it still needs; ways to try it (each
+ * starts a chat), those that wait for its keys shut with a lock; what it does for Auni itself as
+ * three stops; money in and out; its other settings; and its switch. It comes from the right
+ * where there is room and from the bottom on a phone.
  */
 export function AppSheet({
   app,
@@ -68,6 +71,7 @@ export function AppSheet({
   const { openReport } = useAppDialogs();
   // The chat a tap starts takes the place of this page, and the sheet goes with it.
   const ask = (prompt: string) => void start(prompt);
+  const shut = asksKey ? `After the ${neededKeys === 1 ? "key" : "keys"}` : "Once it's set up";
   return (
     <AuniSheet
       open={open}
@@ -75,88 +79,81 @@ export function AppSheet({
       side={wide ? "right" : "bottom"}
       title={name}
       initialFocus={wide && asksKey ? firstKey : undefined}
-      className="sm:w-[420px]"
     >
       <div
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-9 pb-[max(1.75rem,env(safe-area-inset-bottom))] sm:pt-8"
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]"
         data-testid="app-sheet"
         data-app={app.id}
       >
-        <header className="relative flex items-center gap-4 pr-8">
-          <AppMark id={app.id} name={app.name} size={56} />
+        <header className="flex items-center gap-4 px-4 pt-5 pr-13 pb-3 sm:px-6 sm:pt-6 sm:pr-14 sm:pb-4">
+          <AppMark id={app.id} name={app.name} size={40} />
           <div className="min-w-0">
-            <h2 className="truncate text-title text-ink">{name}</h2>
-            {app.does ? (
-              <p className="mt-0.5 text-ui font-normal text-muted-foreground">{app.does}</p>
-            ) : null}
+            <h2 className="flex items-center gap-2 text-heading text-ink">
+              <span className="truncate">{name}</span>
+              {!app.canSwitch && app.inUse ? (
+                <Tip tip={`Auni uses ${name} on its own, so there's no switch`}>
+                  <Badge tone="ink">Always on</Badge>
+                </Tip>
+              ) : null}
+            </h2>
+            {app.does ? <p className="text-ui text-muted-foreground">{app.does}</p> : null}
           </div>
         </header>
 
-        <div className="relative">
+        <div className="flex flex-col gap-6 px-4 pt-1 pb-6 sm:px-6">
           {app.jobs.includes("thinks") ? <BrainSection id={app.id} /> : null}
           {/* What keeps going wrong for it now comes before anything it could do. */}
           {app.troubles.length > 0 ? (
-            <Section title="What isn't working">
-              <ul className="grid gap-2" data-testid="app-troubles">
-                {app.troubles.map((trouble) => (
-                  <li key={trouble.says} className="rounded-card bg-surface px-4 py-3">
-                    <span className="block text-ui font-medium text-ink">{trouble.short}</span>
-                    <span className="mt-0.5 block text-caption text-muted-foreground">
-                      {trouble.says}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Section>
+            <ul className="flex flex-col gap-2" data-testid="app-troubles">
+              {app.troubles.map((trouble) => (
+                <li
+                  key={trouble.says}
+                  className="flex gap-2.5 rounded-card border border-border px-3.5 py-3 text-ui"
+                >
+                  <CircleAlert aria-hidden className="mt-0.5 size-4 flex-none text-negative" />
+                  <span className="min-w-0">
+                    <span className="block font-medium text-ink">{trouble.short}</span>
+                    <span className="block text-caption text-muted-foreground">{trouble.says}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : null}
           {/* The owner's money comes first; with none there, what the app still needs does. */}
           {holds ? <Holdings app={app} /> : null}
-          <AutoHeight>
+          <AutoHeight className="has-[>div:empty]:hidden">
             {connected && !asksKey ? <KeysSaved app={app} /> : null}
-            {/* What the key is for comes before the key: the same chips, waiting. */}
-            {ways.waiting.length > 0 ? (
-              <Section
-                title={
-                  asksKey
-                    ? neededKeys === 1
-                      ? "With a key, Auni can"
-                      : "With your keys, Auni can"
-                    : "Once it's set up, Auni can"
-                }
-              >
-                <ul className="flex flex-wrap gap-2">
-                  {ways.waiting.map((way) => (
-                    <li key={way.title} className="max-w-full">
-                      <Button variant="secondary" disabled className="max-w-full">
-                        <span className="truncate">{way.title}</span>
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            ) : null}
-            <AppKeysNeeded
-              app={app}
-              focusRef={firstKey}
-              holding={holds ? formatUsd(app.account!.usd!) : null}
-              onSaved={() => setConnected(true)}
-            />
+            <AppKeysNeeded app={app} focusRef={firstKey} onSaved={() => setConnected(true)} />
           </AutoHeight>
           {app.pairing ? <AppPairing app={app} name={name} /> : null}
           {app.account && !holds ? <Holdings app={app} /> : null}
-          {ways.now.length > 0 ? (
+          {ways.now.length + ways.waiting.length > 0 ? (
             <Section title="Try it">
               <ul className={cn("flex flex-wrap gap-2", connected && "auni-stagger-in")}>
                 {ways.now.map((way) => (
                   <li key={way.title} className="max-w-full">
                     <Button
                       variant="outline"
+                      size="sm"
                       disabled={busy}
                       onClick={() => ask(way.prompt)}
                       className="max-w-full"
                     >
                       <span className="truncate">{way.title}</span>
                     </Button>
+                  </li>
+                ))}
+                {ways.waiting.map((way) => (
+                  <li key={way.title} className="max-w-full">
+                    <Tip tip={shut}>
+                      <span tabIndex={0} className="flex max-w-full rounded-control focus-ring">
+                        <Button variant="outline" size="sm" disabled className="max-w-full">
+                          <Lock aria-hidden />
+                          <span className="truncate">{way.title}</span>
+                          <span className="sr-only">, {shut.toLowerCase()}</span>
+                        </Button>
+                      </span>
+                    </Tip>
                   </li>
                 ))}
               </ul>
@@ -167,59 +164,48 @@ export function AppSheet({
             <AppJobs app={app} apps={apps} onOpen={onOpen} whichBrain={whichBrain} />
           )}
           {money ? (
-            <Section title="Money in and out">
-              <div
-                className={cn(
-                  "grid gap-2.5",
-                  // Two moves sit side by side; words take the width they need.
-                  money.in &&
-                    "waits" in money.in &&
-                    money.out &&
-                    "waits" in money.out &&
-                    "grid-cols-2",
-                )}
-              >
+            <section aria-label="Money in and out" className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Way
                   way={money.in}
                   busy={busy}
-                  icon={<ArrowDownLeft aria-hidden className="size-4" strokeWidth={2.2} />}
+                  blocked={money.blocked}
+                  icon={<ArrowDownLeft aria-hidden />}
                   label="Put money in"
                   onAsk={() => ask(`I want to put money into ${name}.`)}
                 />
                 <Way
                   way={money.out}
                   busy={busy}
-                  icon={<ArrowUpRight aria-hidden className="size-4" strokeWidth={2.2} />}
+                  blocked={money.blocked}
+                  icon={<ArrowUpRight aria-hidden />}
                   label="Bring cash back"
                   onAsk={() => ask(`I want to bring cash back from ${name}.`)}
                 />
               </div>
-              {money.blocked ? (
-                <p className="mt-2.5 text-caption text-muted-foreground">{money.blocked}</p>
-              ) : null}
-            </Section>
+              {[money.in, money.out].map((way) =>
+                way && "words" in way ? (
+                  <p key={way.words} className="text-caption text-muted-foreground">
+                    {way.words}
+                  </p>
+                ) : null,
+              )}
+            </section>
           ) : null}
           <AppSettings app={app} settingsFile={settingsFile} />
-          {app.canSwitch ? (
-            <AppSwitch app={app} name={name} busy={busy} onAsk={ask} />
-          ) : (
-            <p className="mt-9 text-caption leading-[1.5] text-muted-foreground">
-              {app.inUse
-                ? `Auni uses ${name} automatically, so there's no switch.`
-                : `${name} isn't active right now. Pick which service Auni uses in your settings file.`}
-            </p>
-          )}
-          <p className="mt-6 text-caption leading-[1.5] text-muted-foreground">
-            Something wrong with {name}?{" "}
-            <button
-              type="button"
+          {app.canSwitch ? <AppSwitch app={app} name={name} busy={busy} onAsk={ask} /> : null}
+          <div>
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => openReport({ app: app.id })}
-              className="font-medium text-ink underline decoration-foreground/25 underline-offset-2 hover:decoration-foreground/60"
               data-testid="app-report"
             >
+              <Flag aria-hidden />
               Report a problem
-            </button>
-          </p>
+              <span className="sr-only"> with {name}</span>
+            </Button>
+          </div>
         </div>
       </div>
     </AuniSheet>
@@ -231,84 +217,79 @@ function Holdings({ app }: { readonly app: AppWire }) {
   const account = app.account!;
   if (account.usd === null)
     return (
-      <Section title="You have">
-        <p className="text-ui font-normal text-muted-foreground">
-          Couldn&apos;t read your {app.name} balance just now. Try again in a moment.
-        </p>
-      </Section>
+      <p className="text-ui text-muted-foreground">
+        Couldn&apos;t read your {app.name} balance just now. Try again in a moment.
+      </p>
     );
   if (account.holdings.length === 0)
-    return (
-      <Section title="You have">
-        <p className="text-ui font-normal text-muted-foreground">No balance on {app.name} yet.</p>
-      </Section>
-    );
+    return <p className="text-ui text-muted-foreground">No balance on {app.name} yet.</p>;
   const own = appListing(app.id)?.logo;
   return (
-    <section aria-label="You have" className="mt-8">
-      <p className="text-hero-money text-ink">{formatUsd(account.usd)}</p>
-      <p className="mt-1.5 text-caption text-muted-foreground">Yours at {app.name}</p>
-      <ul className="mt-4 flex flex-col">
+    <section aria-label="You have" className="flex flex-col gap-1">
+      <p className="text-card-money text-ink tabular-nums">
+        <span className="sr-only">You have </span>
+        {formatUsd(account.usd)}
+      </p>
+      <div className="mt-2 flex flex-col">
         {account.holdings.map((holding) => (
-          <li key={holding.id} className="flex min-h-[60px] items-center gap-3">
-            {holding.logoUrl === own ? (
-              // The app's own logo, whole on its own tile, cut round like the pictures beside it.
-              <span className="flex-none overflow-hidden rounded-full">
-                <AppMark id={app.id} name={app.name} size={38} />
-              </span>
-            ) : (
-              <AssetLogo holding={holding} size={38} />
-            )}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-reading leading-[22px] text-ink">
-                {holding.name}
-              </span>
-              <span className="block truncate text-caption text-muted-foreground">
-                {holding.detail}
-              </span>
-            </span>
-            <span className="flex-none text-reading leading-[22px] font-semibold tracking-[-0.01em] text-ink tabular-nums">
-              {formatUsd(holding.usdValue)}
-            </span>
-          </li>
+          <DefLine
+            key={holding.id}
+            mark={
+              holding.logoUrl === own ? (
+                // The app's own logo, whole on its own tile, cut round like the pictures beside it.
+                <span className="flex flex-none overflow-hidden rounded-full">
+                  <AppMark id={app.id} name={app.name} size={20} />
+                </span>
+              ) : (
+                <AssetLogo holding={holding} size={20} />
+              )
+            }
+            name={holding.name}
+            sub={holding.detail}
+            value={formatUsd(holding.usdValue)}
+          />
         ))}
-      </ul>
+      </div>
     </section>
   );
 }
 
 /**
  * One direction money moves: a button that asks Auni for it where the app has a move for that,
- * else the app's own words on how it happens, so a gap is said and never hidden.
+ * shut while something is in the way (what, one hover away). The app's own words on how it
+ * happens are said under the buttons instead.
  */
 function Way({
   way,
   busy,
+  blocked,
   icon,
   label,
   onAsk,
 }: {
   readonly way: MoneyWay;
   readonly busy: boolean;
+  readonly blocked: string | null;
   readonly icon: ReactNode;
   readonly label: string;
   readonly onAsk: () => void;
 }) {
-  if (!way) return null;
-  if ("words" in way)
-    return (
-      <p className="flex gap-3 text-caption leading-[1.55] text-muted-foreground">
-        <span className="mt-px flex size-[18px] flex-none items-center justify-center text-faint">
-          {icon}
-        </span>
-        <span className="min-w-0 flex-1">{way.words}</span>
-      </p>
-    );
-  return (
-    <Button variant="secondary" disabled={busy || way.waits} onClick={onAsk} className="min-w-0">
+  if (!way || "words" in way) return null;
+  const button = (
+    <Button variant="outline" size="sm" disabled={busy || way.waits} onClick={onAsk}>
       {icon}
       {label}
+      {way.waits && blocked ? <span className="sr-only">. {blocked}</span> : null}
     </Button>
+  );
+  return way.waits && blocked ? (
+    <Tip tip={blocked}>
+      <span tabIndex={0} className="flex rounded-control focus-ring">
+        {button}
+      </span>
+    </Tip>
+  ) : (
+    button
   );
 }
 

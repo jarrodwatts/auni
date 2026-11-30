@@ -93,7 +93,7 @@ const STOPS: readonly Stop[] = [
   {
     title: "This take's details",
     follows: true,
-    does: "Open this take's details from the top of the chat: the positions opened here, its notes, watches, and its record. Under **Spending** you switch it between **Ask first** and **Auto**, which buys and sells on its own within a dollar budget you set.",
+    does: "This take's details sit beside the chat, or open from the button at its top right: the positions opened here, its watches, notes, and moves. One row there switches it between **Ask first** and **Auto**, which buys and sells on its own within a dollar budget you set.",
     reply: "I see the details",
     looked: true,
   },

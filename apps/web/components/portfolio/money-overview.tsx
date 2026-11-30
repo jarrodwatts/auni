@@ -141,7 +141,7 @@ function Legend({ takes }: { readonly takes: Takes }) {
   );
 }
 
-/** "Wallet and Hyperliquid": where the cash is. */
+/** Where the cash is, by name: the wallet, then each app that keeps some. */
 function cashWhere(takes: Takes): string {
   const names = takes.cash.map((place) => (place.venue === "wallet" ? "Wallet" : place.name));
   return names.length > 1

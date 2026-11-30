@@ -1,10 +1,10 @@
 "use client";
 
 import { AlertDialog, AlertDialogContent, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { PairAgain } from "@/components/auth/pair-again";
 import { PrivateInput } from "@/components/private-input/private-input";
 import { usePrivateField } from "@/components/private-input/use-private-field";
-import { MoneyButton } from "@/components/cards/money/money-card-parts";
 import {
   auniDialogCardClass,
   auniDialogOverlayClass,
@@ -76,9 +76,9 @@ function Bring({
             : "That didn't reach Auni. Try again."}
         </p>
       )}
-      <MoneyButton tone="quiet" onClick={onCancel}>
+      <Button variant="outline" onClick={onCancel}>
         Cancel
-      </MoneyButton>
+      </Button>
     </div>
   );
 }

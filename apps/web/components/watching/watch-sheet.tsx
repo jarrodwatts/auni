@@ -6,6 +6,7 @@ import { Trash2 } from "lucide-react";
 import { useThreads } from "@/components/app/use-threads";
 import { Mascot } from "@/components/brand/mascot";
 import { AuniSheet } from "@/components/ui/auni-sheet";
+import { buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { WatchScope } from "@/lib/data/automations";
 import { useMediaQuery } from "@/lib/use-viewport";
@@ -45,10 +46,10 @@ function verdictLine({ verdict, reason }: AutomationFireWire): string {
 }
 
 /**
- * What Auni watches, calmly: the latest times it spoke up and what it made of
- * them, then each watch in one card: what it looks out for, why Auni keeps it,
- * who watches it, a switch to pause it and a way to delete it. Auni listens
- * while any is on, under a faint wash of its own blue and peach.
+ * What Auni watches, as T3's sheet: Auni listening while any is on, how many and how often it
+ * spoke up; the latest times it did and what it made of them; then each watch as a row of one
+ * group: what it looks out for, why Auni keeps it, who watches it, a switch to pause it and a
+ * way to delete it.
  */
 export function WatchSheet({
   scope,
@@ -73,80 +74,79 @@ export function WatchSheet({
       onOpenChange={onOpenChange}
       side={wide ? "right" : "bottom"}
       title="What Auni watches"
-      className="bg-surface"
     >
-      <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <Mascot alt="" size={56} state={on > 0 ? "listening" : "color"} />
-        <h2 className="mt-3 text-title text-ink lg:pr-8 px-1">
-          {on > 0 ? `Watching ${things(on)}` : "Not watching right now"}
-        </h2>
-        <p className="mt-1 px-1 text-ui text-muted-foreground">
-          {thread ? <span className="block font-medium text-ink">{thread.title}</span> : null}
-          {spokeThisMonth(fires)}
-        </p>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <header className="flex items-center gap-4 px-4 pt-5 pr-13 pb-3 sm:px-6 sm:pt-6 sm:pr-14 sm:pb-4">
+          <Mascot alt="" size={40} state={on > 0 ? "listening" : "color"} />
+          <div className="min-w-0">
+            <h2 className="text-heading text-ink">
+              {on > 0 ? `Watching ${things(on)}` : "Not watching right now"}
+            </h2>
+            <p className="truncate text-ui text-muted-foreground">
+              {thread ? `${thread.title}, ` : null}
+              {thread ? spokeThisMonth(fires).toLowerCase() : spokeThisMonth(fires)}
+            </p>
+          </div>
+        </header>
 
-        {fires.length > 0 ? (
-          <ol className="mt-4 px-1">
-            {fires.slice(0, 3).map((fire, index) => (
-              <li key={fire.id} className="flex gap-3 py-2">
-                <span
-                  aria-hidden
-                  className={cn(
-                    "mt-[7px] size-1.5 flex-none rounded-full",
-                    index === 0 && isToday(fire.firedAt) ? "bg-primary" : "bg-foreground/[0.18]",
-                  )}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-caption text-muted-foreground">
+        <div className="flex flex-col gap-6 px-4 pt-1 sm:px-6">
+          {fires.length > 0 ? (
+            <ol className="flex flex-col">
+              {fires.slice(0, 3).map((fire, index) => (
+                <li key={fire.id} className="flex flex-col py-1.5">
+                  <span
+                    className={cn(
+                      "text-caption",
+                      index === 0 && isToday(fire.firedAt)
+                        ? "font-medium text-ink"
+                        : "text-muted-foreground",
+                    )}
+                  >
                     {spokeAt(fire.firedAt)}
                     {fire.late ? ", about something that happened while I was asleep" : null}
                   </span>
-                  <span className="mt-0.5 block text-ui leading-[1.45] text-ink">
-                    {fire.outcome ?? fire.description}
-                  </span>
-                  <span className="mt-0.5 block text-caption leading-[1.4] text-muted-foreground">
-                    {verdictLine(fire)}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        ) : null}
+                  <span className="text-ui text-ink">{fire.outcome ?? fire.description}</span>
+                  <span className="text-caption text-muted-foreground">{verdictLine(fire)}</span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
 
-        {shown.length > 0 ? (
-          <ul className="mt-6 rounded-card bg-card border border-border">
-            {shown.map((watch) => (
-              <li key={watch.id} className="group flex items-center gap-3 pl-3.5">
-                <WatchIcon watch={watch} />
-                {/* The hairline starts after the icon, as in a settings list. */}
-                <div className="flex min-w-0 flex-1 items-center gap-3 border-b border-foreground/[0.06] py-3.5 pr-3.5 group-last:border-b-0">
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className={cn(
-                        "text-ui leading-5",
-                        watch.status === "active" ? "text-ink" : "text-muted-foreground",
-                      )}
-                    >
-                      {watch.description}
-                    </p>
-                    {watch.note && watch.note !== watch.description ? (
-                      <p className="mt-0.5 line-clamp-2 text-caption leading-[1.4] text-muted-foreground">
-                        {watch.note}
+          {shown.length > 0 ? (
+            <ul className="overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control">
+              {shown.map((watch) => (
+                <li key={watch.id} className="group flex items-center gap-3 pl-3.5 sm:pl-4">
+                  <WatchIcon watch={watch} />
+                  {/* The hairline starts after the icon, as in a settings list. */}
+                  <div className="flex min-w-0 flex-1 items-center gap-3 border-b border-hairline-soft py-3 pr-3.5 group-last:border-b-0 sm:pr-4">
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={cn(
+                          "text-ui leading-5",
+                          watch.status === "active" ? "text-ink" : "text-muted-foreground",
+                        )}
+                      >
+                        {watch.description}
                       </p>
-                    ) : null}
-                    <WatchState watch={watch} />
+                      {watch.note && watch.note !== watch.description ? (
+                        <p className="mt-0.5 line-clamp-2 text-caption leading-[1.4] text-muted-foreground">
+                          {watch.note}
+                        </p>
+                      ) : null}
+                      <WatchState watch={watch} />
+                    </div>
+                    {watch.status === "failed" ? null : <WatchSwitch watch={watch} />}
+                    <DeleteWatch watch={watch} />
                   </div>
-                  {watch.status === "failed" ? null : <WatchSwitch watch={watch} />}
-                  <DeleteWatch watch={watch} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
 
-        <p className="mt-4 px-1 text-ui leading-5 text-muted-foreground">
-          Want something else watched? Ask in the chat.
-        </p>
+          <p className="text-caption text-muted-foreground">
+            Want something else watched? Ask in the chat.
+          </p>
+        </div>
       </div>
     </AuniSheet>
   );
@@ -181,9 +181,9 @@ function DeleteWatch({ watch }: { readonly watch: AutomationWire }) {
       type="button"
       onClick={() => remove.mutate(watch.id)}
       aria-label={`Delete: ${watch.description}`}
-      className="-mr-1.5 flex size-8 flex-none items-center justify-center rounded-full text-faint transition-colors hover:bg-foreground/[0.05] hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+      className={buttonVariants({ variant: "ghost", size: "icon-xs", className: "-mr-1" })}
     >
-      <Trash2 aria-hidden className="size-4" />
+      <Trash2 aria-hidden />
     </button>
   );
 }

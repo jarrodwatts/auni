@@ -2,9 +2,8 @@
 
 import { NETWORKS, type OtherTokensWire } from "@auni/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Coins } from "lucide-react";
+import { Coins, LoaderCircle } from "lucide-react";
 
-import { MoneyButton } from "@/components/cards/money/money-card-parts";
 import { useRefreshMoney } from "@/components/portfolio/use-portfolio";
 import { shortAddress } from "@/components/money/portal/deposit-addresses";
 import { NetworkMark } from "@/components/money/portal/network-mark";
@@ -22,6 +21,7 @@ import {
   DialogTitle,
   focusDialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addToken, getOtherTokens } from "@/lib/data/portfolio";
 import { cn } from "@/lib/utils";
@@ -98,7 +98,7 @@ function TokenList() {
   if (tokens.data.length === 0)
     return <p className="mt-5 text-ui text-muted-foreground">No other tokens found.</p>;
   return (
-    <ul className="mt-5 grid gap-2">
+    <ul className="mt-5 divide-y divide-hairline-soft overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control">
       {tokens.data.map((token) => (
         <TokenRow key={`${token.network}:${token.address}`} token={token} />
       ))}
@@ -118,7 +118,7 @@ function TokenRow({ token }: { readonly token: OtherToken }) {
   });
   const network = NETWORKS[token.network];
   return (
-    <li className="flex items-center gap-3 rounded-card bg-surface px-3.5 py-2.5">
+    <li className="flex items-center gap-3 px-3.5 py-2.5 sm:px-4">
       <NetworkMark network={network} size={28} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-mono text-ui text-ink" title={token.address}>
@@ -128,16 +128,10 @@ function TokenRow({ token }: { readonly token: OtherToken }) {
           {otherTokenLine(token, network.name)}
         </p>
       </div>
-      <MoneyButton
-        tone="outline"
-        className="h-9 px-4 text-ui"
-        busy={add.isPending}
-        busyLabel="Adding"
-        disabled={add.isPending}
-        onClick={() => add.mutate()}
-      >
-        {add.isError ? "Try again" : "Add"}
-      </MoneyButton>
+      <Button variant="outline" size="sm" disabled={add.isPending} onClick={() => add.mutate()}>
+        {add.isPending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+        {add.isPending ? "Adding" : add.isError ? "Try again" : "Add"}
+      </Button>
     </li>
   );
 }

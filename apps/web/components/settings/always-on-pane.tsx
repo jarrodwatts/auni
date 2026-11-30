@@ -5,7 +5,7 @@ import { ArrowUpRight, ChevronRight, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { PairAgain } from "@/components/auth/pair-again";
-import { MoneyButton } from "@/components/cards/money/money-card-parts";
+import { Button } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
 import { CoreApiError } from "@/lib/core";
 import { cancelHandover, handedOverTo, offerHandover, useHandover } from "@/lib/data/handover";
@@ -267,16 +267,18 @@ function Handing({
         <p role="status" className="text-ui font-medium text-ink">
           Run this on {handover.machine}
         </p>
-        <MoneyButton
-          tone="outline"
-          busy={cancelling}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={cancelling}
           onClick={() => {
             setCancelling(true);
             void onCancel().finally(() => setCancelling(false));
           }}
         >
+          {cancelling ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
           Cancel
-        </MoneyButton>
+        </Button>
       </div>
       <p className="mt-1 text-caption leading-[1.5] text-muted-foreground">
         {offer
@@ -297,13 +299,9 @@ function HandedOver({ went }: { readonly went: HandedOverWire }) {
         It may take a minute to start. Your local files weren&apos;t deleted, and Auni is stopped on
         this computer.
       </p>
-      <MoneyButton
-        tone="primary"
-        className="mt-3 w-full"
-        onClick={() => window.location.assign(went.to)}
-      >
+      <Button className="mt-3 w-full" onClick={() => window.location.assign(went.to)}>
         Open Auni on {went.machine}
-      </MoneyButton>
+      </Button>
     </div>
   );
 }

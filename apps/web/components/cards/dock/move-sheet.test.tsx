@@ -236,7 +236,7 @@ describe("what the sheet shows", () => {
   it("reads to a screen reader as what it is, then how to hold it", () => {
     show();
     expect(host.querySelector("section")?.getAttribute("aria-label")).toBe(
-      "Buy Nvidia, $250, about 1.4297 shares",
+      "Buy Nvidia, $250, about 1.43 NVDA",
     );
     const how = host.querySelector(`#${CSS.escape(pill().getAttribute("aria-describedby") ?? "")}`);
     expect(how?.textContent).toBe("press and hold, then release");

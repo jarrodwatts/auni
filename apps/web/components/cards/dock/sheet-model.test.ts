@@ -12,7 +12,15 @@ import {
   STAKE,
   STOPS,
 } from "./fixtures.test-data";
-import { captionOf, docksIn, sheetOf, subOf, verbsOf, type SheetModel } from "./sheet-model";
+import {
+  captionOf,
+  docksIn,
+  sheetOf,
+  shortQuantity,
+  subOf,
+  verbsOf,
+  type SheetModel,
+} from "./sheet-model";
 
 /** The words a sheet says at rest: caption, hero, sub line, and its one warning (7.7). */
 function wordsAtRest(model: SheetModel): { readonly rest: number; readonly warning: number } {
@@ -31,15 +39,15 @@ function wordsAtRest(model: SheetModel): { readonly rest: number; readonly warni
 }
 
 describe("a sheet says one thing big, and the rest in a tap", () => {
-  it("draws a buy as Buy Nvidia, $250, about 1.4297 shares, Hold to buy", () => {
+  it("draws a buy as Buy Nvidia, $250, about 1.43 NVDA, Hold to buy", () => {
     const sheet = sheetOf(BUY);
     expect(sheet.caption).toBe("Buy Nvidia");
     expect(sheet.hero).toEqual({ value: "$250", qualifier: null, money: true });
-    expect(sheet.sub).toBe("about 1.4297 shares");
+    expect(sheet.sub).toBe("about 1.43 NVDA");
     expect([sheet.verb, sheet.doing, sheet.done]).toEqual(["buy", "Buying", "Bought"]);
     expect(sheet.warning).toBeNull();
     expect(sheet.receipt).toEqual({ title: "Bought Nvidia", amount: "$250" });
-    expect(sheet.aria).toBe("Buy Nvidia, $250, about 1.4297 shares");
+    expect(sheet.aria).toBe("Buy Nvidia, $250, about 1.43 NVDA");
   });
 
   it("keeps every line the tap agrees to in its details, core's own first", () => {
@@ -53,23 +61,25 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   it("says what comes back from a sale as about, its shares as the other side", () => {
     const sheet = sheetOf(SELL);
     expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
-    expect(sheet.sub).toBe("up to 310 shares");
+    // "Up to" is a bound, which the details keep: at rest it is the shares it gives.
+    expect(sheet.sub).toBe("310 shares");
     expect(sheet.caption).toBe("Sell Yes: Fed cut rates in December");
     expect(sheet.verb).toBe("sell");
     expect(sheet.details[0]).toMatchObject({ label: "Market" });
   });
 
-  it("says a close's money as about, and what it closes", () => {
+  it("says a close's money as about, and what it closes at its leverage", () => {
     const sheet = sheetOf(CLOSE);
     expect(sheet.hero.qualifier).toBe("about");
-    expect(sheet.sub).toBe("Closes 0.01627 BTC");
+    expect(sheet.sub).toBe("0.0163 BTC, 3x");
     expect([sheet.verb, sheet.done]).toEqual(["close", "Closed"]);
     expect(sheet.details.find((row) => row.label === "Gain so far")?.tone).toBe("gain");
   });
 
   it("keeps a stake nothing vouches for but its simulation flagged at rest", () => {
     const sheet = sheetOf(STAKE);
-    expect(sheet.sub).toBe("60 MON for 60 sMON");
+    // Both sides are coins: a stake says what it puts in.
+    expect(sheet.sub).toBe("60 MON");
     expect(sheet.warning).toEqual({ icon: "shield", text: "Observed in simulation" });
     expect(sheet.details.find((row) => row.label === "Contract")?.address).toBe(true);
   });
@@ -167,7 +177,7 @@ describe("the words a sheet is made of", () => {
   });
 
   it("says the other side, and nothing for a face with none", () => {
-    expect(subOf([], "$5")).toBeNull();
+    expect(subOf([], "$5", "buy")).toBeNull();
     expect(
       subOf(
         [
@@ -175,8 +185,28 @@ describe("the words a sheet is made of", () => {
           { role: "gets", label: "You open, about", value: "a $800 position" },
         ],
         "$400",
+        "long",
       ),
     ).toBe("about a $800 position");
+    // A swap of one coin for another: a buy names what it gets.
+    const swap = [
+      { role: "pays" as const, label: "You pay", value: "0.5 SOL" },
+      { role: "gets" as const, label: "You get, about", value: "1,234,567.891 BONK" },
+    ];
+    expect(subOf(swap, "$80", "buy")).toBe("about 1,234,568 BONK");
+    expect(subOf(swap, "$80", "swap")).toBe("0.5 SOL");
+  });
+
+  // direction.md 5: the sub line is the other side in its own unit, "about 8.28 NVDA", never
+  // the card's whole "about 8.2763 shares"; the exact figure is in the details.
+  it("says a quantity to three figures, whole from 100 up", () => {
+    expect(shortQuantity("8.2763 NVDA")).toBe("8.28 NVDA");
+    expect(shortQuantity("0.01627 BTC, 3x")).toBe("0.0163 BTC, 3x");
+    expect(shortQuantity("0.000012345 ETH")).toBe("0.0000123 ETH");
+    expect(shortQuantity("310 shares")).toBe("310 shares");
+    expect(shortQuantity("1,234.5678 USDC")).toBe("1,235 USDC");
+    expect(shortQuantity("60 MON")).toBe("60 MON");
+    expect(shortQuantity("a $800 position")).toBe("a $800 position");
   });
 
   it("docks moves, plans and asks with a tap, never a secret", () => {

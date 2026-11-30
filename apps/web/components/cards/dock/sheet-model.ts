@@ -73,7 +73,7 @@ export interface SheetModel {
     /** A sum of money, drawn big; else words, drawn a size down. */
     readonly money: boolean;
   };
-  /** The other side, in its own unit ("about 1.43 shares"), or a plan's legs. */
+  /** The other side, in its own unit ("about 1.43 NVDA"), or a plan's legs. */
   readonly sub: string | null;
   readonly legs: readonly SheetLeg[];
   /** The one thing core flags that stays at rest, for the card's whole life. */
@@ -165,25 +165,49 @@ type Figure = CardFace["figures"][number];
 const sureOf = (figure: Figure) => figure.label.split(",")[1]?.trim() || null;
 
 /**
- * The other side of the move, in its own unit: what comes back for a buy ("about 1.4297
- * shares"), what goes for a sale ("up to 310 shares"), or both when neither is the amount
- * ("60 MON for 60 sMON"). A move with no exchange says its first figure ("Closes 0.01627 BTC").
+ * The other side of the move, in its own unit (direction.md 5): what a buy gets ("about 1.43
+ * NVDA"), what a sale, a close or a stake gives ("310 shares", "0.0163 BTC, 3x", "60 MON"). Only
+ * "about" is said before it, since the hero is the estimate the owner weighs; a bound ("up to",
+ * "at least") is the details'. A move with no exchange says its first figure ("Take-profit
+ * $3,050.00").
  */
-export function subOf(figures: readonly Figure[], amount: string): string | null {
+export function subOf(figures: readonly Figure[], amount: string, verb: string): string | null {
   const shown = figures.map((figure) => ({
     ...figure,
     value: figure.value.replaceAll(AMOUNT, amount),
   }));
   const pays = shown.find((figure) => figure.role === "pays");
   const gets = shown.find((figure) => figure.role === "gets");
-  if (pays && gets) {
-    const other = pays.value === amount ? gets : gets.value === amount ? pays : null;
-    if (!other) return `${pays.value} for ${gets.value}`;
-    const sure = sureOf(other);
-    return sure ? `${sure} ${other.value}` : `${other.label} ${other.value}`;
+  const other = [pays, gets].filter(
+    (side): side is NonNullable<typeof side> => side !== undefined && side.value !== amount,
+  );
+  // Neither side is the dollars: a buy names what it gets, anything else what it gives.
+  const side = other.length === 1 ? other[0] : other.length > 1 ? (verb === "buy" ? gets : pays) : null;
+  if (side) {
+    const short = shortQuantity(side.value);
+    return sureOf(side) === "about" ? `about ${short}` : short;
   }
-  const first = shown.find((figure) => figure.value !== amount && !isAddress(figure.value));
+  const first = shown.find(
+    (figure) => !figure.role && figure.value !== amount && !isAddress(figure.value),
+  );
   return first ? `${first.label} ${first.value}` : null;
+}
+
+/**
+ * A quantity as a sheet's sub line says it: its number to three significant figures, and whole
+ * from 100 up ("1.4297 NVDA" reads "1.43 NVDA", "0.01627 BTC, 3x" reads "0.0163 BTC, 3x"). One
+ * not led by a number reads as it is. The exact figure is in the details.
+ */
+export function shortQuantity(value: string): string {
+  const match = /^(\d[\d,]*(?:\.\d+)?)(.*)$/su.exec(value);
+  if (!match) return value;
+  const number = Number(match[1]!.replaceAll(",", ""));
+  if (!Number.isFinite(number)) return value;
+  const short =
+    number >= 100
+      ? Math.round(number).toLocaleString("en-US")
+      : new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 }).format(number);
+  return `${short}${match[2]}`;
 }
 
 /**
@@ -260,7 +284,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   const hero = money
     ? { value: amount, qualifier: qualifierOf(card.flow), money: true }
     : { value: lone?.value ?? captionOf(face.title), qualifier: null, money: Boolean(lone) };
-  let sub = money ? subOf(face.figures, amount) : (lone?.label ?? null);
+  let sub = money ? subOf(face.figures, amount, verbs.verb) : (lone?.label ?? null);
   let warning = warningOf(card);
   const details = detailsOf(card, amount);
   if (withdrawal) {
@@ -359,7 +383,7 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
     ...card.moves.map((move) => ({ label: "First", value: move.name, prose: true })),
     ...card.legs.map((leg) => {
       const amount = usd(leg.amount.baseUnits, decimals);
-      const other = subOf(leg.card.figures, amount);
+      const other = subOf(leg.card.figures, amount, verbsOf(captionOf(leg.card.title)).verb);
       return {
         label: legName(leg),
         value: [amount, other].filter(Boolean).join(", "),

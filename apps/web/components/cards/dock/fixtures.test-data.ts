@@ -20,7 +20,7 @@ const face = (overrides: Partial<CardFace>): CardFace => ({
   context: "NVDA, a tokenized stock",
   figures: [],
   finePrint: null,
-  receipt: { title: "Bought Nvidia", detail: "About 1.4297 shares", amount: "spent" },
+  receipt: { title: "Bought Nvidia", detail: "About 1.4297 NVDA", amount: "spent" },
   ...overrides,
 });
 
@@ -45,7 +45,7 @@ const action = (overrides: Record<string, unknown>): ActionCardWire =>
     card: face({
       figures: [
         { role: "pays", label: "You pay", value: "{amount}" },
-        { role: "gets", label: "You get, about", value: "1.4297 shares" },
+        { role: "gets", label: "You get, about", value: "1.4297 NVDA" },
         { label: "Price", value: "$174.69" },
         { label: "Price impact", value: "$0.25" },
         { label: "Via", value: "A swap route" },
@@ -101,7 +101,7 @@ export const CLOSE = action({
     action: "Close long",
     context: "Your exchange",
     figures: [
-      { label: "Closes", value: "0.01627 BTC" },
+      { role: "pays", label: "Closes", value: "0.01627 BTC, 3x" },
       { label: "Gain so far", value: "+$73.47", tone: "gain" },
     ],
     receipt: { title: "Closed your BTC long", detail: null, amount: "back" },

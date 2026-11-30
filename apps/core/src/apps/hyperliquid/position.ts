@@ -182,6 +182,7 @@ export const hyperliquidClose: Recipe<typeof closeInput> = {
         side,
         percent: close.percent,
         size,
+        leverage,
         worst: priceLabel(Number(worst)),
         pnlUsd,
         orderWaits: !protectionOf(open, market.name, false).leftOver,

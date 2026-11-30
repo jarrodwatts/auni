@@ -148,6 +148,10 @@ export function MoneyDock({
     })),
   });
   const reviewed = new Map(withdraws.map((card, index) => [card.id, reviews[index]?.data?.review]));
+  // A review that can't be read leaves the sheet with what the card itself says.
+  const reviewing = new Set(
+    withdraws.flatMap((card, index) => (reviews[index]?.isPending ? [card.id] : [])),
+  );
   const reviewKey = withdraws.map((card) => `${card.id}:${reviewed.get(card.id) ? 1 : 0}`).join();
   // A card is sealed, so its sheet changes only when a withdrawal's review reads in.
   const cardsKey = cards.map((card) => card.id).join(" ");
@@ -164,7 +168,10 @@ export function MoneyDock({
     cards.map((card): [string, Standing | null] => {
       const model = models.get(card.id);
       if (card.kind === "action_plan") {
-        const data = proposal.get(card.id);
+        // A plan core can't be asked about now reads as its card said, so it isn't lost.
+        const data =
+          proposal.get(card.id) ??
+          (proposals[plans.indexOf(card)]?.isError ? { legs: [], funding: null, runs: 0 } : null);
         if (!data || !model) return [card.id, null];
         return [
           card.id,
@@ -184,14 +191,11 @@ export function MoneyDock({
           ),
         ];
       }
-      const data = live.get(card.id);
-      // A withdrawal docks only once its review is read: its sheet shows the whole address.
-      const unreviewed =
-        card.kind === "action" &&
-        card.tool === "withdraw_usdc" &&
-        data?.status === "awaiting_permission" &&
-        !reviewed.get(card.id);
-      return [card.id, data && !unreviewed ? standingOf(data) : null];
+      // A move core can't be asked about now reads as its card said, so it isn't lost.
+      const data =
+        live.get(card.id) ?? (actions[singles.indexOf(card)]?.isError ? asCarded(card) : null);
+      // A withdrawal docks once its review is read: its sheet shows the whole address.
+      return [card.id, data && !reviewing.has(card.id) ? standingOf(data) : null];
     }),
   );
 
@@ -524,6 +528,17 @@ function DockSlot({
       {children}
     </div>
   );
+}
+
+/** A move as its card recorded it, for when core can't be read: core still judges any tap. */
+function asCarded(card: ActionCardWire | AskCardWire) {
+  return {
+    status: card.status,
+    phase: null,
+    error: card.kind === "action" ? card.error : null,
+    failureKind: null,
+    retryable: false,
+  };
 }
 
 /** How short a waiting plan is of cash where its buys run, as its sheet says it. */

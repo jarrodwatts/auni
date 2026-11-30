@@ -59,7 +59,18 @@ function ActionReceipt({
   const dock = useDockRow(card.id);
   const live = useLiveAction(card.actionReference);
   const action = live.data;
-  const standing: Standing | null = action ? standingOf(action) : null;
+  // Core can't be asked now: it reads as its card said, so it isn't lost from the thread.
+  const standing: Standing | null = action
+    ? standingOf(action)
+    : live.isError
+      ? standingOf({
+          status: card.status,
+          phase: null,
+          error: card.kind === "action" ? card.error : null,
+          failureKind: null,
+          retryable: false,
+        })
+      : null;
   // Once it fills, it says what it really moved rather than what the card priced.
   const shown = card.kind === "action" && action ? withFilled(card, filledUsd(action.run)) : card;
   const model = sheetOf(shown);
@@ -146,7 +157,7 @@ function PlanReceipt({
   const moves = card.moves.map((move) => withLive(move, live.data?.legs));
   const rows = moveRows(moves, legs);
   const failed = useProposalFailed(card.proposalId, queryKey, live.data, rows, onAskAgent);
-  if (!live.data || dock.held) return null;
+  if ((!live.data && !live.isError) || dock.held) return null;
   const standing = planStanding(
     card.legs.map((leg, index) => ({
       ...legs[index]!,

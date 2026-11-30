@@ -197,8 +197,9 @@ export function MoneyDock({
       return review?.isError && !review.data ? [[card.id, () => void review.refetch()]] : [];
     }),
   );
-  const reviewKey = withdraws.map((card) => `${card.id}:${reviewed.get(card.id) ? 1 : 0}`).join();
-  // A card is sealed, so its sheet changes only when a withdrawal's review reads in.
+  // A card is sealed, so its sheet changes only when a withdrawal's review reads in, or reads
+  // again saying something else: an address that now looks like one the owner just sent to.
+  const reviewKey = JSON.stringify(withdraws.map((card) => [card.id, reviewed.get(card.id)]));
   const cardsKey = cards.map((card) => card.id).join(" ");
   const models = useMemo(
     () =>

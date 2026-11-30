@@ -1,20 +1,24 @@
 // @vitest-environment happy-dom
-import type { ActionWire } from "@auni/shared";
+import type { ActionWire, WithdrawalWire } from "@auni/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BUY, CLOSE, SELL } from "./fixtures.test-data";
-import { MoneyDock } from "./money-dock";
+import { BUY, CLOSE, NEW_ADDRESS, SELL, SEND } from "./fixtures.test-data";
+import { MoneyDock, type DockCard } from "./money-dock";
 
-/** Each move's read, answered when the test says: core's reads finish in any order. */
-const reads = vi.hoisted(() => new Map<string, (action: unknown) => void>());
+/** Each read, answered when the test says: core's reads finish in any order. */
+const reads = vi.hoisted(() => new Map<string, (answer: unknown) => void>());
 vi.mock("@/lib/data/actions", async (actual) => ({
   ...(await actual<typeof import("@/lib/data/actions")>()),
   readAction: (id: string) => new Promise((resolve) => reads.set(id, resolve)),
   // Core is told of a decline; its answer doesn't matter here.
   decideAction: () => new Promise(() => undefined),
+}));
+vi.mock("@/lib/data/withdrawals", async (actual) => ({
+  ...(await actual<typeof import("@/lib/data/withdrawals")>()),
+  readWithdrawal: (id: string) => new Promise((resolve) => reads.set(`review:${id}`, resolve)),
 }));
 vi.mock("@/lib/data/live", () => ({
   listenLive: () => ({ open: async () => undefined, close: () => undefined }),
@@ -35,27 +39,49 @@ vi.mock("@/lib/motion", async (actual) => ({
 
 let root: Root;
 let host: HTMLDivElement;
+let client: QueryClient;
 
-/** A move as core reads it, still waiting on the owner. */
-const waiting = (id: string) =>
-  ({
-    id,
-    status: "awaiting_permission",
-    phase: null,
-    error: null,
-    failureKind: null,
-    retryable: false,
-    attempts: 1,
-    run: {},
-  }) as unknown as ActionWire;
+/** The dock of a chat with `cards`, in the order core made them. */
+function show(cards: readonly DockCard[]) {
+  act(() =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <MoneyDock
+          cards={cards}
+          threadId="thread-1"
+          pane={null}
+          thread={() => ({ viewport: null, content: null })}
+          linked={null}
+          onDocked={() => undefined}
+        />
+      </QueryClientProvider>,
+    ),
+  );
+}
 
-/** Core's read of `id` comes back now. */
-const answer = async (id: string) => {
-  await act(async () => {
-    reads.get(id)?.(waiting(id));
-    // The query tells its readers a turn of the event loop after the read settles.
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  });
+/** A query tells its readers a turn of the event loop after its read settles: wait for `done`. */
+const until = async (done: () => boolean) => {
+  for (let turn = 0; turn < 100 && !done(); turn++)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+};
+
+/** Core's read of `card` comes back, still waiting on the owner, and its sheet docks. */
+const answer = async (card: DockCard & { readonly actionReference: string }) => {
+  await act(async () =>
+    reads.get(card.actionReference)?.({
+      id: card.actionReference,
+      status: "awaiting_permission",
+      phase: null,
+      error: null,
+      failureKind: null,
+      retryable: false,
+      attempts: 1,
+      run: {},
+    } as unknown as ActionWire),
+  );
+  await until(() => host.querySelector(`[data-sheet="${card.id}"]`) !== null);
 };
 
 /** The sheet in front: the one that can be held. */
@@ -66,25 +92,10 @@ const front = () =>
 
 beforeEach(() => {
   reads.clear();
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  act(() =>
-    root.render(
-      <QueryClientProvider client={client}>
-        <MoneyDock
-          // In the order core made them: the buy first, the close last.
-          cards={[BUY, SELL, CLOSE]}
-          threadId="thread-1"
-          pane={null}
-          thread={() => ({ viewport: null, content: null })}
-          linked={null}
-          onDocked={() => undefined}
-        />
-      </QueryClientProvider>,
-    ),
-  );
 });
 
 afterEach(() => {
@@ -97,15 +108,47 @@ afterEach(() => {
 // the next forward was the next read rather than the next made (codex on #29).
 describe("several cards waiting in one chat", () => {
   it("keeps the oldest in front, however their reads finish, and brings the next made forward", async () => {
-    await answer(SELL.actionReference);
-    await answer(CLOSE.actionReference);
+    show([BUY, SELL, CLOSE]);
+    await answer(SELL);
+    await answer(CLOSE);
     expect(front()).toEqual([SELL.id]);
-    await answer(BUY.actionReference);
+    await answer(BUY);
     expect(front()).toEqual([BUY.id]);
     const decline = [...host.querySelectorAll<HTMLButtonElement>('[data-part="decline"]')].find(
       (button) => !button.closest("[inert]"),
     )!;
     act(() => decline.click());
     expect(front()).toEqual([SELL.id]);
+  });
+});
+
+// A withdrawal's sheet was drawn from its review once read, and kept that drawing when the review
+// was read again: an address that came to look like one the owner just sent to never said so
+// (codex on #29).
+describe("a withdrawal waiting in the dock", () => {
+  it("says what its review says now", async () => {
+    const review = (over: Partial<WithdrawalWire["review"]>) => ({
+      action: { id: SEND.actionReference },
+      review: { ...NEW_ADDRESS, newAddress: false, ...over },
+    });
+    const read = `review:${SEND.actionReference}`;
+    /** Its review comes back as `over` says. */
+    const reviewed = async (over: Partial<WithdrawalWire["review"]>) => {
+      await until(() => reads.has(read));
+      await act(async () => reads.get(read)?.(review(over)));
+      reads.delete(read);
+    };
+    show([SEND]);
+    await answer(SEND);
+    await reviewed({});
+    await until(() => host.querySelector(`[data-sheet="${SEND.id}"]`) !== null);
+    expect(host.textContent).toContain("Your exchange takes USDC on Base?");
+    // Read again, as a focus or a live update does, it now looks like an address used before.
+    await act(async () => {
+      void client.invalidateQueries({ queryKey: ["withdrawal", SEND.actionReference] });
+    });
+    await reviewed({ lookalike: "0x7a3F0000009c2E" });
+    await until(() => host.textContent?.includes("Looks like an address you used before") ?? false);
+    expect(host.textContent).toContain("Looks like an address you used before");
   });
 });

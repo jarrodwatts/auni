@@ -16,8 +16,8 @@ export function attentionOf(thread: Thread | undefined): PlaceAttention {
 }
 
 /**
- * Money moving in a thread, as its ring shows it: legs through of all of them,
- * and whether it is still going, all went through, or some didn't.
+ * Money moving in a thread: legs through of all of them, and whether it is still going, all
+ * went through, or some didn't.
  */
 export interface MoneyProgress {
   readonly done: number;
@@ -32,21 +32,43 @@ export function moneyProgress(moving: Thread["moving"]): MoneyProgress | null {
   return { done, total, status };
 }
 
-/** How a thread's row reads: do I need to look, and is anything happening. */
-export interface ChatStatus {
-  /** Auni is writing in it: its title shimmers. */
-  readonly working: boolean;
-  /** Auni answered since the person last looked: its title is heavier. */
-  readonly unread: boolean;
-  /** Its money's ring, while that moves and until how it went is read. */
-  readonly money: MoneyProgress | null;
+/**
+ * What a sidebar row shows in place of its time, as T3 Code does: an icon, its words for
+ * anyone who can't see it (and in its tooltip). Amber waits on the owner, the blue ring is Auni
+ * at work (writing, or money still moving), green is money that went through, red money that
+ * didn't, and an ink check a reply not yet read.
+ */
+export type RowStatusKind = "waiting" | "working" | "landed" | "failed" | "done";
+
+export interface RowStatus {
+  readonly kind: RowStatusKind;
+  readonly label: string;
 }
 
-/** A thread's row, from its live state. Whether it waits on the person is its group's to say. */
-export function chatStatus(thread: Thread): ChatStatus {
-  return {
-    working: thread.state === "running",
-    unread: thread.unread,
-    money: moneyProgress(thread.moving),
-  };
+/**
+ * A thread's row status, most pressing first. `inNeeds` is a row under Needs you, whose heading
+ * already says it waits, so its slot keeps the time unless something else is happening.
+ */
+export function rowStatus(thread: Thread, { inNeeds = false } = {}): RowStatus | null {
+  if (!inNeeds && attentionOf(thread) === "waiting") return { kind: "waiting", label: "Needs you" };
+  const money = moneyProgress(thread.moving);
+  if (money?.status === "now")
+    return {
+      kind: "working",
+      label:
+        money.total === 1
+          ? "Moving your money"
+          : `Moving your money, ${money.done} of ${money.total} done`,
+    };
+  if (thread.state === "running") return { kind: "working", label: "Working" };
+  if (money?.status === "failed")
+    return {
+      kind: "failed",
+      label:
+        money.done === 0 ? "Didn't go through" : `${money.done} of ${money.total} went through`,
+    };
+  if (money?.status === "done") return { kind: "landed", label: "Went through" };
+  // Under Needs you a new reply is no news: the row waits on the owner either way.
+  if (thread.unread && !inNeeds) return { kind: "done", label: "New reply" };
+  return null;
 }

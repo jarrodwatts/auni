@@ -18,11 +18,8 @@ const APPS = join(WEB, "../core/src/apps");
  * no longer in its file fails the test too, so this list never outlives what it allows.
  */
 const WRITTEN_IN: Readonly<Record<string, { readonly why: string; readonly colours: string[] }>> = {
+  // The sidebar's list fades 12px at each end, as T3's does.
   "components/places/sidebar.css": {
-    why: "black inside a CSS mask says where it shows; nobody sees it as a colour",
-    colours: ["#000", "rgb(0 0 0 / 0.82)", "rgb(0 0 0 / 0.5)", "rgb(0 0 0 / 0.2)"],
-  },
-  "components/places/chat-row.css": {
     why: "black inside a CSS mask says where it shows; nobody sees it as a colour",
     colours: ["#000"],
   },

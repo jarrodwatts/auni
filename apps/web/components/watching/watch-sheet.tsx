@@ -153,7 +153,7 @@ export function WatchSheet({
 }
 
 /** Who watches it, then how it stands: "Prices, spoke up today". */
-export function WatchState({ watch }: { readonly watch: AutomationWire }) {
+function WatchState({ watch }: { readonly watch: AutomationWire }) {
   const by = watchSource(watch)?.name ?? watch.source;
   if (watch.status === "failed")
     return (

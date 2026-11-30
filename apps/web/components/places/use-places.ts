@@ -8,7 +8,7 @@ import { useThreads } from "@/components/app/use-threads";
 import { APPS_HREF, CHATS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import type { Thread } from "@/lib/data/views";
 
-import { attentionOf, chatStatus, type ChatStatus } from "./attention";
+import { attentionOf } from "./attention";
 import { useTakeValues, type TakeValue } from "./use-takes";
 
 /** Where the person is: Money, Activity, Apps, Needs you, Chats, a new take, or a thread. */
@@ -42,7 +42,6 @@ export interface ChatPlace {
   readonly thread: Thread;
   /** A card or a question in it waits on the person. */
   readonly waiting: boolean;
-  readonly status: ChatStatus;
   /** A take's worth and its day; null for a chat that holds nothing, a closed take among them. */
   readonly take: TakeValue | null;
 }
@@ -64,20 +63,20 @@ export function useMinute(): number {
 }
 
 const newestFirst = (a: Thread, b: Thread) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
-const pinnedFirst = (a: Thread, b: Thread) =>
-  Number(b.pinned) - Number(a.pinned) ||
+const newestPinned = (a: Thread, b: Thread) =>
   Date.parse(b.pinnedAt ?? "0") - Date.parse(a.pinnedAt ?? "0");
 
 /**
  * Every thread, sorted into the places it shows: each once, in the first that fits.
+ * - pinned: the owner put it at the top, newest pinned first, whatever it holds or asks
  * - needsYou: a card or a question waits on the person, newest first
- * - takes: `GET /takes` lists it (see useTakeValues), pinned first, then newest, so a row never
- *   moves as prices tick
- * - others: every other chat, a closed take among them as Money drops it, pinned first, then newest
+ * - takes: `GET /takes` lists it (see useTakeValues), newest first, so a row never moves as
+ *   prices tick
+ * - others: every other chat, a closed take among them as Money drops it, newest first
  * - archived: put away, with nothing waiting (search finds them)
  * Until the takes are read, a chat that has moved money waits out of both lists rather than show
  * in one and jump to the other; one that never moved money is a chat already.
- * `chats` is every listed thread, newest first.
+ * `chats` is every listed thread, newest first; `waitingCount` counts what waits, pinned or not.
  */
 export function placesOf(
   threads: readonly Thread[],
@@ -86,26 +85,24 @@ export function placesOf(
   const toPlace = (thread: Thread): ChatPlace => ({
     thread,
     waiting: attentionOf(thread) === "waiting",
-    status: chatStatus(thread),
     take: takes?.get(thread.id) ?? null,
   });
   const all = threads.toSorted(newestFirst).map(toPlace);
   const listed = all.filter(({ thread, waiting }) => !thread.archived || waiting);
-  const needsYou = listed.filter(({ waiting }) => waiting);
-  const placed = listed.filter(
+  const unpinned = listed.filter(({ thread }) => !thread.pinned);
+  const placed = unpinned.filter(
     ({ thread, waiting }) => !waiting && (takes !== undefined || thread.moveCount === 0),
   );
   return {
     chats: listed,
-    needsYou,
-    takes: placed
-      .filter(({ take }) => take !== null)
-      .toSorted((a, b) => pinnedFirst(a.thread, b.thread)),
-    others: placed
-      .filter(({ take }) => take === null)
-      .toSorted((a, b) => pinnedFirst(a.thread, b.thread)),
+    pinned: listed
+      .filter(({ thread }) => thread.pinned)
+      .toSorted((a, b) => newestPinned(a.thread, b.thread)),
+    needsYou: unpinned.filter(({ waiting }) => waiting),
+    takes: placed.filter(({ take }) => take !== null),
+    others: placed.filter(({ take }) => take === null),
     archived: all.filter((place) => !listed.includes(place)),
-    waitingCount: needsYou.length,
+    waitingCount: listed.filter(({ waiting }) => waiting).length,
   };
 }
 

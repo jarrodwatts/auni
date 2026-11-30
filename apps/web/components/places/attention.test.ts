@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Thread } from "@/lib/data/views";
 
-import { attentionOf, chatStatus, moneyProgress } from "./attention";
+import { attentionOf, moneyProgress, rowStatus } from "./attention";
 
 const thread = (fields: Partial<Thread>) =>
   ({ state: "done", asking: false, unread: false, moving: null, ...fields }) as Thread;
@@ -42,25 +42,49 @@ describe("moneyProgress", () => {
   });
 });
 
-describe("chatStatus", () => {
-  it("shimmers while Auni works, and rings nothing then", () => {
-    expect(chatStatus(thread({ state: "running" }))).toEqual({
-      working: true,
-      unread: false,
-      money: null,
+describe("rowStatus", () => {
+  it("says a card waits on the owner, unless the row sits under Needs you, which says it", () => {
+    const waiting = thread({ moneyLine: "Buy $250" });
+    expect(rowStatus(waiting)).toEqual({ kind: "waiting", label: "Needs you" });
+    expect(rowStatus(waiting, { inNeeds: true })).toBeNull();
+  });
+
+  it("rings while Auni writes or money moves, naming which", () => {
+    expect(rowStatus(thread({ state: "running" }))).toEqual({ kind: "working", label: "Working" });
+    expect(rowStatus(thread({ moving: { done: 1, failed: 0, total: 2 } }))).toEqual({
+      kind: "working",
+      label: "Moving your money, 1 of 2 done",
     });
+    expect(rowStatus(thread({ moving: { done: 0, failed: 0, total: 1 } }))?.label).toBe(
+      "Moving your money",
+    );
   });
 
-  it("rings the money while it moves, and while Auni works on what it did", () => {
-    const moving = { done: 1, failed: 0, total: 2 };
-    expect(chatStatus(thread({ moving })).money).toEqual({ done: 1, total: 2, status: "now" });
-    expect(chatStatus(thread({ state: "running", moving })).working).toBe(true);
-    expect(chatStatus(thread({ state: "running", moving })).money?.status).toBe("now");
+  it("says how money went once it settles, green only when it all went through", () => {
+    expect(rowStatus(thread({ moving: { done: 2, failed: 0, total: 2 } }))?.kind).toBe("landed");
+    expect(rowStatus(thread({ moving: { done: 0, failed: 1, total: 1 } }))).toEqual({
+      kind: "failed",
+      label: "Didn't go through",
+    });
+    expect(rowStatus(thread({ moving: { done: 1, failed: 1, total: 2 } }))?.label).toBe(
+      "1 of 2 went through",
+    );
   });
 
-  it("keeps a landed ring beside an unread reply, as both wait to be read", () => {
-    const status = chatStatus(thread({ unread: true, moving: { done: 2, failed: 0, total: 2 } }));
-    expect(status.unread).toBe(true);
-    expect(status.money?.status).toBe("done");
+  it("marks a reply not yet read, and nothing once it is", () => {
+    expect(rowStatus(thread({ unread: true }))).toEqual({ kind: "done", label: "New reply" });
+    expect(rowStatus(thread({}))).toBeNull();
+  });
+
+  it("keeps the time under Needs you for a reply, as the row waits on the owner anyway", () => {
+    const waiting = thread({ unread: true, moneyLine: "Buy $250" });
+    expect(rowStatus(waiting, { inNeeds: true })).toBeNull();
+  });
+
+  it("keeps money that is still moving ahead of a reply about it", () => {
+    const status = rowStatus(
+      thread({ unread: true, state: "running", moving: { done: 0, failed: 0, total: 1 } }),
+    );
+    expect(status?.label).toBe("Moving your money");
   });
 });

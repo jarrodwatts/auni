@@ -1,8 +1,8 @@
 "use client";
 
-import { Archive, ArchiveRestore, Ellipsis, PenLine, Pin, PinOff, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, PenLine, Pin, PinOff, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { useChangeThread, useDeleteThread } from "@/components/app/use-threads";
@@ -18,7 +18,6 @@ import {
 import { ManageDialogContent, ManageFooter, manageFieldClass } from "@/components/ui/manage-dialog";
 import { CoreApiError } from "@/lib/core";
 import type { Thread } from "@/lib/data/views";
-import { cn } from "@/lib/utils";
 
 import { moneyProgress } from "./attention";
 import { usePlaceRoute } from "./use-places";
@@ -26,10 +25,8 @@ import { usePlaceRoute } from "./use-places";
 /** Core keeps a title to this many characters. */
 export const MAX_TITLE_CHARS = 160;
 
-const ITEM =
-  "min-h-9 gap-2.5 rounded-control px-2.5 py-1.5 text-ui text-ink focus:bg-foreground/[0.045] focus:text-ink [&_svg]:text-faint";
-
-function heldBy(thread: Thread): { archive: boolean; delete: boolean; why: string } | null {
+/** What keeps a chat from being archived or deleted just now, and why; null when nothing does. */
+export function heldBy(thread: Thread): { archive: boolean; delete: boolean; why: string } | null {
   if (thread.moneyLine)
     return {
       archive: true,
@@ -54,17 +51,19 @@ function heldBy(thread: Thread): { archive: boolean; delete: boolean; why: strin
 type Asking = "rename" | "delete" | { readonly refused: string; readonly why: string } | null;
 
 /**
- * A thread's menu: pin, rename, archive (or bring back), or delete for good.
+ * A thread's menu, in T3's glass: pin, rename, archive (or bring back), or delete for good. It
+ * opens from `trigger`: the header's title, or a row's corner (where a right click or a long
+ * press opens it).
  */
 export function ChatMenu({
   thread,
-  place,
+  trigger,
   open,
   onOpenChange,
   onRename,
 }: {
   readonly thread: Thread;
-  readonly place: "header" | "row";
+  readonly trigger: ReactNode;
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
   readonly onRename?: () => void;
@@ -78,28 +77,16 @@ export function ChatMenu({
   return (
     <>
       <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={`${thread.title} options`}
-            className={
-              place === "header"
-                ? "flex size-8 flex-none items-center justify-center rounded-card text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-ink data-[state=open]:bg-foreground/[0.06] data-[state=open]:text-ink"
-                : "auni-touch-target flex size-6 items-center justify-center rounded-control text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-ink focus-visible:text-ink focus-ring data-[state=open]:bg-foreground/[0.06] data-[state=open]:text-ink"
-            }
-          >
-            <Ellipsis aria-hidden className={place === "header" ? "size-[18px]" : "size-4"} />
-          </button>
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
           sideOffset={6}
           collisionPadding={12}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          className="w-[232px] rounded-card border-foreground/[0.08] p-1.5 shadow-popup"
+          className="w-[220px]"
         >
           {!thread.archived ? (
-            <DropdownMenuItem className={ITEM} onSelect={() => tidy.pin(!thread.pinned)}>
+            <DropdownMenuItem onSelect={() => tidy.pin(!thread.pinned)}>
               {thread.pinned ? (
                 <>
                   <PinOff aria-hidden className="size-4" />
@@ -113,18 +100,17 @@ export function ChatMenu({
               )}
             </DropdownMenuItem>
           ) : null}
-          <DropdownMenuItem className={ITEM} onSelect={onRename ?? (() => setAsking("rename"))}>
+          <DropdownMenuItem onSelect={onRename ?? (() => setAsking("rename"))}>
             <PenLine aria-hidden className="size-4" />
             Rename
           </DropdownMenuItem>
           {thread.archived ? (
-            <DropdownMenuItem className={ITEM} onSelect={() => tidy.restore()}>
+            <DropdownMenuItem onSelect={() => tidy.restore()}>
               <ArchiveRestore aria-hidden className="size-4" />
               Restore
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem
-              className={ITEM}
               disabled={held?.archive}
               onSelect={() => tidy.archive(refuse("Couldn't archive chat"))}
             >
@@ -132,9 +118,9 @@ export function ChatMenu({
               Archive
             </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator className="mx-1 my-1.5 bg-foreground/[0.06]" />
+          <DropdownMenuSeparator />
           <DropdownMenuItem
-            className={cn(ITEM, "text-negative focus:text-negative [&_svg]:text-negative")}
+            variant="destructive"
             disabled={held?.delete}
             onSelect={() => setAsking("delete")}
           >
@@ -142,9 +128,7 @@ export function ChatMenu({
             Delete
           </DropdownMenuItem>
           {held ? (
-            <p className="px-2.5 pt-1.5 pb-1 text-caption leading-[1.45] text-muted-foreground">
-              {held.why}
-            </p>
+            <p className="px-2 pt-1.5 pb-1 text-caption text-muted-foreground">{held.why}</p>
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>

@@ -14,6 +14,7 @@ import {
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useMe } from "@/components/personalization/use-me";
+import { dialogOverlayClass } from "@/components/ui/dialog";
 import { WithdrawDialog } from "@/components/withdraw/withdraw-dialog";
 
 import { SearchPanel } from "./search-panel";
@@ -39,9 +40,8 @@ export function useSearch(): SearchContextValue {
 const PLACE_PATH = /^\/app(?:\/apps|\/needs-you|\/chat\/[^/]+)?$/u;
 
 /**
- * Search lives in one palette over everything, opened by ⌘K (Ctrl+K)
- * anywhere or the sidebar's glass. It remembers where the person goes so an
- * empty search can offer it back.
+ * Search lives in one palette over everything, T3's command dialog, opened by ⌘K (Ctrl+K)
+ * anywhere. It remembers where the person goes so an empty search can offer it back.
  */
 export function SearchProvider({ children }: { readonly children: ReactNode }) {
   // Each opening is a fresh search, even one reopened while the last is still fading out.
@@ -87,14 +87,13 @@ export function SearchProvider({ children }: { readonly children: ReactNode }) {
       {children}
       <DialogPrimitive.Root open={palette.open} onOpenChange={setOpen}>
         <DialogPrimitive.Portal>
-          {/* A light shade, no blur: the place stays readable under a quick jump. */}
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-200 motion-reduce:animate-none" />
+          <DialogPrimitive.Overlay className={dialogOverlayClass} />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            className="fixed top-[max(16px,14vh)] left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[min(620px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-foreground/[0.08] bg-popover shadow-dialog outline-none ease-settle data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.98] data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98] data-[state=open]:slide-in-from-top-1 data-[state=open]:duration-[260ms] motion-reduce:animate-none"
+            className="glass fixed top-[max(16px,4vh)] left-1/2 z-50 flex max-h-[420px] w-[calc(100vw-32px)] max-w-[576px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet border border-glass-edge bg-background/80 text-foreground shadow-dialog outline-none duration-200 ease-in-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:top-[max(min(25vh,calc(90vh-420px)),10vh)] motion-reduce:animate-none"
           >
             <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
-            <SearchPanel key={palette.session} variant="palette" onDone={close} />
+            <SearchPanel key={palette.session} onDone={close} />
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>

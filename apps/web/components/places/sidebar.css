@@ -1,14 +1,11 @@
-/* A scrolling list dissolves into whatever sits beneath it instead of butting
-   against a rule. The stops ease, so the fade has no visible start line. The
-   list keeps a floor as tall as the fade (pb-12), so once scrolled to its end
-   the last row sits clear of it: only rows still to come are ever faded. */
+/* T3's scroll fade: the list dissolves 12px into the edge it scrolls under, top and bottom,
+   rather than butting against a rule. Black in a mask only says where the list shows. */
 .auni-list-fade {
   --auni-list-fade: linear-gradient(
     to bottom,
-    #000 calc(100% - 48px),
-    rgb(0 0 0 / 0.82) calc(100% - 38px),
-    rgb(0 0 0 / 0.5) calc(100% - 26px),
-    rgb(0 0 0 / 0.2) calc(100% - 13px),
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 12px),
     transparent 100%
   );
   -webkit-mask-image: var(--auni-list-fade);

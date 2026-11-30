@@ -1,39 +1,30 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
+// ChatHeader.tsx, WorkspaceBreadcrumb.tsx and chat/PanelLayoutControls.tsx, commit 50a1a636).
+// MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { ChevronLeft, PanelRight } from "lucide-react";
-import { createContext, useContext, type ReactNode } from "react";
+import { ChevronLeft, SquareMenu } from "lucide-react";
+import type { ReactNode } from "react";
 
-import { HEADER_BUTTON_CLASS_NAME } from "@/components/app/mobile-thread-menu";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { backPlace } from "./back-place";
 import { PlaceLink } from "./open-place";
+import { Hint, shortcut } from "./sidebar-rows";
 
-interface PlaceLayout {
-  /** Whether the pane beside the conversation is open (wide screens). */
-  readonly paneOpen: boolean;
-  readonly setPaneOpen: (open: boolean) => void;
-  /** Brings the place's pane into view: beside the conversation when there's room, a sheet when not. */
-  readonly showPane: () => void;
-}
-
-export const PlaceLayoutContext = createContext<PlaceLayout>({
-  paneOpen: true,
-  setPaneOpen: () => undefined,
-  showPane: () => undefined,
-});
-
-function usePlaceLayout(): PlaceLayout {
-  return useContext(PlaceLayoutContext);
+/** The details card's toggle, as the header shows it: open or not, and how to flip it. */
+export interface DetailsToggle {
+  readonly open: boolean;
+  readonly onToggle: () => void;
 }
 
 /**
- * Where you are: the place's mark and name, and when its pane is closed (or the screen too narrow
- * for it), what it is worth, which opens the pane; one with no money has the pane's button
- * instead. `actions` holds the place's own menu. On a phone a `root` place (one the tab bar or
- * More reaches) has no way back, as the tab bar is under it; a chat goes back to the list it was
- * opened from.
+ * T3 Code's page header: 52px, no rule under it, the place's name as a breadcrumb (`icon` its
+ * marks), and its figures and controls at the end. On a wide screen it starts at the shell's
+ * `--header-start`: clear of the fixed sidebar toggle while the sidebar is hidden. On a phone a chat is pushed over the list it came from, so it leads
+ * with the way back; a `root` place is one the tab bar reaches, so it has none. `details` puts
+ * the details card's toggle in the corner, where T3 keeps its panel toggles.
  */
 export function PlaceHeader({
   icon,
@@ -41,114 +32,120 @@ export function PlaceHeader({
   money,
   actions,
   root = false,
-  pane = false,
+  details,
   preview = false,
   className,
 }: {
-  /** A place's mark; a chat has none and leads with its words. */
-  readonly icon: ReactNode;
+  /** What the place holds, before its name; a page has none. */
+  readonly icon?: ReactNode;
   readonly title: ReactNode;
+  /** A chat's figures: its take's worth, what Auto has left. */
   readonly money?: ReactNode;
   readonly actions?: ReactNode;
   /** A place of its own, not a chat: on a phone the tab bar is the way on, so no back. */
   readonly root?: boolean;
-  /** The place has a pane to toggle. */
-  readonly pane?: boolean;
+  readonly details?: DetailsToggle;
   /** A stand-in drawn during a handoff: same footprint, nothing live. */
   readonly preview?: boolean;
   readonly className?: string;
 }) {
-  const { paneOpen, setPaneOpen, showPane } = usePlaceLayout();
   return (
     <header
       className={cn(
-        "relative z-30 flex h-[56px] flex-none items-center gap-2.5 border-b border-foreground/[0.06] bg-background px-3 sm:px-4 lg:px-5",
+        "relative z-20 flex h-[52px] flex-none items-center bg-background pr-3 md:gap-3 md:pl-(--header-start,20px)",
+        root ? "gap-3 pl-4" : "gap-1 pl-2",
         className,
       )}
     >
       {root ? null : <BackToChats preview={preview} />}
-      {icon ? <span className="flex flex-none items-center">{icon}</span> : null}
-      <h1 className="min-w-0 truncate text-ui font-semibold tracking-[-0.01em] text-ink">
-        {title}
-      </h1>
-      <div className="ml-auto flex flex-none items-center gap-2">
-        {money && pane && !preview ? (
-          // The value is the way to the money whenever its pane isn't showing.
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={showPane}
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "sm" }),
-              "gap-2.5 text-ui text-ink max-xl:bg-foreground/[0.04] max-sm:gap-2 max-sm:px-2.5",
-              // Each time the pane closes, the value eases in to stand for it.
-              "duration-300 ease-settle motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-2",
-              paneOpen && "xl:hidden",
-            )}
-          >
-            <span className="sr-only">Show details: </span>
-            {money}
-          </button>
-        ) : money ? (
-          <span className="mr-1 flex items-baseline gap-2 text-ui tabular-nums">{money}</span>
-        ) : null}
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-ui font-medium">
+        {icon ? <span className="flex flex-none items-center">{icon}</span> : null}
+        <h1 className="flex min-w-0 text-foreground">
+          {typeof title === "string" ? <span className="truncate">{title}</span> : title}
+        </h1>
+      </nav>
+      <div className="ml-auto flex min-w-0 flex-none items-center gap-0.5">
+        {money}
         {actions}
-        {pane && !preview ? (
-          <>
-            {/* Without the room for the pane, and no value to open it by, this opens it as a sheet. */}
-            {money ? null : (
-              <button
-                type="button"
-                aria-label="Show details"
-                aria-haspopup="dialog"
-                onClick={showPane}
-                className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "xl:hidden")}
-              >
-                <PanelRight aria-hidden className="size-[17px]" />
-              </button>
-            )}
+        {details && !preview ? (
+          <Hint label="Details" keys={shortcut({ mod: true, shift: true, key: "B" })}>
             <button
               type="button"
-              aria-label={paneOpen ? "Hide details" : "Show details"}
-              aria-pressed={paneOpen}
-              onClick={() => setPaneOpen(!paneOpen)}
+              aria-label={details.open ? "Hide details" : "Show details"}
+              aria-pressed={details.open}
+              aria-keyshortcuts="Shift+Meta+B Shift+Control+B"
+              onClick={details.onToggle}
               className={cn(
-                buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                "hidden xl:inline-flex",
-                paneOpen && "bg-foreground/[0.05] text-ink",
+                buttonVariants({ variant: "ghost-ink", size: "icon-sm" }),
+                "ml-1 aria-pressed:bg-accent [&_svg]:opacity-80",
               )}
             >
-              <PanelRight aria-hidden className="size-[17px]" />
+              <SquareMenu aria-hidden />
             </button>
-          </>
+          </Hint>
         ) : null}
       </div>
     </header>
   );
 }
 
-const BACK_CHEVRON = <ChevronLeft aria-hidden className="size-[22px]" strokeWidth={2} />;
+const BACK_CLASS_NAME = cn(
+  buttonVariants({ variant: "ghost-ink", size: "icon" }),
+  "flex-none md:hidden [&_svg]:size-5",
+);
 
 /**
- * A phone's one tap from a chat back to the list it came from (see backPlace); wide screens have
+ * A phone's one tap from a chat back to the list it came from (see backPlace); a wide screen has
  * the sidebar instead. The preview draws outside the app's providers, which PlaceLink reads, so
  * it gets a bare chevron.
  */
 function BackToChats({ preview }: { readonly preview: boolean }) {
   if (preview)
     return (
-      <span aria-hidden className={cn(HEADER_BUTTON_CLASS_NAME, "-mr-1.5")}>
-        {BACK_CHEVRON}
+      <span aria-hidden className={BACK_CLASS_NAME}>
+        <ChevronLeft />
       </span>
     );
   const back = backPlace();
   return (
-    <PlaceLink
-      href={back.href}
-      aria-label={back.label}
-      className={cn(HEADER_BUTTON_CLASS_NAME, "-mr-1.5")}
-    >
-      {BACK_CHEVRON}
+    <PlaceLink href={back.href} aria-label={back.label} className={BACK_CLASS_NAME}>
+      <ChevronLeft aria-hidden />
     </PlaceLink>
+  );
+}
+
+/**
+ * A figure in the header (T3's ghost control): a take's worth, what Auto has left. Each opens
+ * the details card, where it is said in full.
+ */
+export function HeaderFigure({
+  label,
+  name,
+  onClick,
+  children,
+  className,
+}: {
+  /** Its tooltip. */
+  readonly label: string;
+  /** What a screen reader says for it, when its words don't say it all. */
+  readonly name?: string;
+  readonly onClick: () => void;
+  readonly children: ReactNode;
+  readonly className?: string;
+}) {
+  return (
+    <Hint label={label}>
+      <button
+        type="button"
+        aria-label={name}
+        onClick={onClick}
+        className={cn(
+          "flex h-7 flex-none items-center gap-1.5 rounded-control px-2 text-ui whitespace-nowrap tabular-nums hover:bg-accent focus-ring-inset max-md:h-8 [&>svg]:size-3.5 [&>svg]:text-icon-muted",
+          className,
+        )}
+      >
+        {children}
+      </button>
+    </Hint>
   );
 }

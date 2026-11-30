@@ -71,6 +71,11 @@ export function useHold({
     latest.current.pill()?.release(at);
   }, []);
 
+  // It stopped being one to hold mid-press: the press lets go at once, before any buzz says armed.
+  useLayoutEffect(() => {
+    if (!live && gate.cancel().kind === "drain") drain();
+  }, [drain, gate, live]);
+
   const send = () => {
     window.clearTimeout(armTimer.current);
     window.clearTimeout(assistTimer.current);
@@ -118,6 +123,11 @@ export function useHold({
   };
 
   const pressUp = (who: number | string, at: number) => {
+    // No longer one to hold (its way on took its place): the press ends there, unsent.
+    if (!latest.current.live) {
+      if (gate.cancel().kind === "drain") drain(at);
+      return;
+    }
     const outcome = gate.up(who, at);
     if (outcome.kind === "send") send();
     else if (outcome.kind === "drain") drain(at);

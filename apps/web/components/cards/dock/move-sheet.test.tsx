@@ -246,6 +246,19 @@ describe("no accidental allow", () => {
     expect(allow).not.toHaveBeenCalled();
   });
 
+  // A plan's read found it short of money while the pill was held: Add money took the pill's
+  // place, but the press stayed armed under the finger, and its release sent (codex on #29).
+  it("a press whose pill gave way to the way on before release", () => {
+    show();
+    wait(600);
+    press();
+    wait(200);
+    show({ instead: { label: "Add money", reason: "$12 short", act: () => undefined } });
+    wait(500);
+    release();
+    expect(allow).not.toHaveBeenCalled();
+  });
+
   it("sends exactly one on an armed release, and none for pressing again in flight", async () => {
     show();
     wait(600);

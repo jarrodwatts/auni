@@ -276,17 +276,7 @@ function detailsOf(card: ActionCardWire, amount: string): DetailRow[] {
     ...(route ? [{ label: "Route", value: `${route.from} to ${route.to}` }] : []),
     ...card.lines.map(lineRow),
   ];
-  for (const figure of face.figures) {
-    if (figure.role) continue;
-    const value = figure.value.replaceAll(AMOUNT, amount);
-    if (rows.some((row) => saysAlready(row, figure.label, value))) continue;
-    rows.push({
-      label: figure.label,
-      value: figure.note ? `${value} (${figure.note})` : value,
-      ...(isAddress(value) ? { address: true } : {}),
-      ...(figure.tone ? { tone: figure.tone } : {}),
-    });
-  }
+  rows.push(...figureRows(face, amount, rows));
   const said = (value: string | null | undefined, label: string, strong = false) => {
     if (value) rows.push({ label, value, prose: true, ...(strong ? { strong: true } : {}) });
   };
@@ -298,6 +288,26 @@ function detailsOf(card: ActionCardWire, amount: string): DetailRow[] {
   said(face.checks?.why, face.checks?.checked ?? "Checked");
   if (face.checks?.unchecked) said(face.checks.unchecked.says, face.checks.unchecked.heading);
   if (card.takesProof) said(card.proofWhy ?? "Allowing this checks it's you first.", "Proof");
+  return rows;
+}
+
+/**
+ * A face's own figures past what it gives and gets (its price, the worst price it is held to,
+ * what it costs), each said once: one a row before it already says is left out.
+ */
+function figureRows(face: CardFace, amount: string, before: readonly DetailRow[]): DetailRow[] {
+  const rows: DetailRow[] = [];
+  for (const figure of face.figures) {
+    if (figure.role) continue;
+    const value = figure.value.replaceAll(AMOUNT, amount);
+    if ([...before, ...rows].some((row) => saysAlready(row, figure.label, value))) continue;
+    rows.push({
+      label: figure.label,
+      value: figure.note ? `${value} (${figure.note})` : value,
+      ...(isAddress(value) ? { address: true } : {}),
+      ...(figure.tone ? { tone: figure.tone } : {}),
+    });
+  }
   return rows;
 }
 
@@ -556,12 +566,14 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
       };
       // Each leg's own terms, as its own card says them: a bet's whole question (its name may
       // be only its side, "Buy Yes"), what it gives and gets, the least a sale may bring back
-      // (which its run is held to), and what it costs.
+      // and the worst price a bet may fill at (which its run is held to), and what it costs.
       const pick = leg.card.pick;
+      const lines = leg.lines.map(lineRow);
       return [
         row,
         ...(pick ? [{ label: "Market", value: pick.name, prose: true }] : []),
-        ...leg.lines.map(lineRow),
+        ...lines,
+        ...figureRows(leg.card, amount, lines),
         ...(leg.perp ? [perpRow(leg.perp)] : []),
       ];
     }),

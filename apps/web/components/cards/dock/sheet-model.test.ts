@@ -236,6 +236,29 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     );
   });
 
+  // A bet leg's worst price per share, which its order is held to, was on its own card but not in
+  // the plan's details: the owner held to allow without seeing it (codex on #29, 2026-12-01).
+  it("keeps each plan leg's own limits in the details, a bet's worst price too", () => {
+    const limited = {
+      ...PLAN.legs[0]!,
+      card: {
+        ...PLAN.legs[0]!.card,
+        figures: [
+          ...PLAN.legs[0]!.card.figures,
+          { label: "Price, at most", value: "64¢" },
+          { label: "Price impact", value: "$1.05" },
+        ],
+      },
+      lines: [{ label: "Costs", value: "$1.05 price impact" }],
+    };
+    const rows = sheetOf({ ...PLAN, legs: [limited, PLAN.legs[1]!] } as typeof PLAN).details.map(
+      (row) => `${row.label}: ${row.value}`,
+    );
+    expect(rows).toContain("Price, at most: 64¢");
+    // Said once: its line already says the impact.
+    expect(rows.filter((row) => row.includes("$1.05"))).toEqual(["Costs: $1.05 price impact"]);
+  });
+
   it("captions a send by where it goes, and says what leaves on which network", () => {
     const sheet = sheetOf(LOSS);
     expect(sheet.caption).toBe("Send to 0x0000…dEaD");

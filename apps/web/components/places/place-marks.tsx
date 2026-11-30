@@ -147,12 +147,3 @@ export function PortfolioMark({
     />
   );
 }
-
-/** Something waits on the person: "1 needs your OK" on a card. */
-export function TurnTag({ children }: { readonly children: ReactNode }) {
-  return (
-    <span className="flex h-5 min-w-5 flex-none items-center justify-center rounded-full bg-waiting-surface px-1.5 text-caption font-semibold text-waiting tabular-nums">
-      {children}
-    </span>
-  );
-}

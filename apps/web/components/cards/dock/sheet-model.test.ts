@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  AUTONOMY,
+  BUY,
+  CLOSE,
+  NEW_ADDRESS,
+  PLAN,
+  ROUTINE,
+  SELL,
+  SEND,
+  STAKE,
+  STOPS,
+} from "./fixtures.test-data";
+import { captionOf, docksIn, sheetOf, subOf, verbsOf, type SheetModel } from "./sheet-model";
+
+/** The words a sheet says at rest: caption, hero, sub line, and its one warning (7.7). */
+function wordsAtRest(model: SheetModel): { readonly rest: number; readonly warning: number } {
+  const count = (text: string | null | undefined) =>
+    text ? text.split(/\s+/u).filter(Boolean).length : 0;
+  const legs = model.legs.slice(0, 3).length;
+  return {
+    rest:
+      count(model.caption) +
+      count(model.hero.qualifier) +
+      1 +
+      (legs > 0 ? legs : count(model.sub)) +
+      4 /* Decline, Hold to buy */,
+    warning: count(model.warning?.text),
+  };
+}
+
+describe("a sheet says one thing big, and the rest in a tap", () => {
+  it("draws a buy as Buy Nvidia, $250, about 1.4297 shares, Hold to buy", () => {
+    const sheet = sheetOf(BUY);
+    expect(sheet.caption).toBe("Buy Nvidia");
+    expect(sheet.hero).toEqual({ value: "$250", qualifier: null, money: true });
+    expect(sheet.sub).toBe("about 1.4297 shares");
+    expect([sheet.verb, sheet.doing, sheet.done]).toEqual(["buy", "Buying", "Bought"]);
+    expect(sheet.warning).toBeNull();
+    expect(sheet.receipt).toEqual({ title: "Bought Nvidia", amount: "$250" });
+    expect(sheet.aria).toBe("Buy Nvidia, $250, about 1.4297 shares");
+  });
+
+  it("keeps every line the tap agrees to in its details, core's own first", () => {
+    const labels = sheetOf(BUY).details.map((row) => row.label);
+    expect(labels.slice(0, 3)).toEqual(["You give", "You get", "Costs"]);
+    expect(labels).toEqual(expect.arrayContaining(["Price", "Price impact", "Via"]));
+    // The dry run's floor is core's own line, read whole.
+    expect(sheetOf(BUY).details[1]?.value).toContain("at least 1.4154 NVDAx");
+  });
+
+  it("says what comes back from a sale as about, its shares as the other side", () => {
+    const sheet = sheetOf(SELL);
+    expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
+    expect(sheet.sub).toBe("up to 310 shares");
+    expect(sheet.caption).toBe("Sell Yes: Fed cut rates in December");
+    expect(sheet.verb).toBe("sell");
+    expect(sheet.details[0]).toMatchObject({ label: "Market" });
+  });
+
+  it("says a close's money as about, and what it closes", () => {
+    const sheet = sheetOf(CLOSE);
+    expect(sheet.hero.qualifier).toBe("about");
+    expect(sheet.sub).toBe("Closes 0.01627 BTC");
+    expect([sheet.verb, sheet.done]).toEqual(["close", "Closed"]);
+    expect(sheet.details.find((row) => row.label === "Gain so far")?.tone).toBe("gain");
+  });
+
+  it("keeps a stake nothing vouches for but its simulation flagged at rest", () => {
+    const sheet = sheetOf(STAKE);
+    expect(sheet.sub).toBe("60 MON for 60 sMON");
+    expect(sheet.warning).toEqual({ icon: "shield", text: "Observed in simulation" });
+    expect(sheet.details.find((row) => row.label === "Contract")?.address).toBe(true);
+  });
+
+  it("makes a move with no money about its one figure", () => {
+    const sheet = sheetOf(STOPS);
+    expect(sheet.hero).toEqual({ value: "$3,050.00", qualifier: null, money: true });
+    expect(sheet.sub).toBe("Take-profit");
+    expect(sheet.receipt.amount).toBeNull();
+    // A resting order it leaves is in its details, a lasting permission would be at rest.
+    expect(sheet.warning).toBeNull();
+    expect(sheet.details.some((row) => row.label === "Leaves an order")).toBe(true);
+  });
+
+  it("says a send's network at rest, and New address always for a first one", () => {
+    const sheet = sheetOf(SEND, NEW_ADDRESS);
+    expect(sheet.sub).toBe("USDC on Base");
+    expect(sheet.warning).toEqual({ icon: "key", text: "New address" });
+    expect(sheet.details[0]).toEqual({ label: "To", value: NEW_ADDRESS.address, address: true });
+    expect(sheet.takesProof).toBe(true);
+    expect(sheet.verb).toBe("withdraw");
+  });
+
+  it("puts a lookalike address ahead of everything", () => {
+    const sheet = sheetOf(SEND, { ...NEW_ADDRESS, lookalike: "0x7a3F…9c2F" });
+    expect(sheet.warning?.icon).toBe("alert");
+    expect(sheet.details[0]).toMatchObject({ label: "Careful", strong: true });
+  });
+
+  it("draws a plan as one sheet: the legs by name, one total, each leg's money", () => {
+    const sheet = sheetOf(PLAN);
+    expect(sheet.caption).toBe("Buy Nvidia and Tesla");
+    expect(sheet.hero.value).toBe("$2,700");
+    expect(sheet.legs.map((leg) => [leg.name, leg.amount])).toEqual([
+      ["Nvidia", "$1,800"],
+      ["Tesla", "$900"],
+    ]);
+    expect(sheet.receipt).toEqual({ title: "Bought Nvidia and Tesla", amount: "$2,700" });
+    expect(sheet.details.map((row) => row.label)).toEqual(["Nvidia", "Tesla", "Price impact"]);
+  });
+
+  it("holds an ask that lets money move unasked, and taps any other", () => {
+    const auto = sheetOf(AUTONOMY);
+    expect(auto.commit).toBe("hold");
+    expect(auto.caption).toBe("Auto for this take");
+    expect(auto.context).toBe("Let this take trade on its own up to $4,000");
+    expect(auto.hero).toEqual({ value: "$4,000", qualifier: null, money: true });
+    const routine = sheetOf(ROUTINE);
+    expect(routine.commit).toBe("tap");
+    expect(routine.caption).toBe("Save a routine");
+    expect(routine.hero).toEqual({ value: "Friday check", qualifier: null, money: false });
+    expect(routine.tapLabel).toBe("Save Friday check");
+  });
+
+  it("says at most 12 words at rest, plus 3 for its one warning (direction.md 7.7)", () => {
+    // A bet is named by its market's question, and a move no app covers by the agent's own title
+    // ("Stake 60 MON with Kintsu"), which core sends whole: each says more by just that.
+    const bet = wordsAtRest(sheetOf(SELL));
+    expect(bet.rest - "Fed cut rates in December".split(" ").length).toBeLessThanOrEqual(12);
+    const stake = wordsAtRest(sheetOf(STAKE));
+    expect(stake.rest - "60 MON with Kintsu".split(" ").length).toBeLessThanOrEqual(12);
+    expect(stake.warning).toBeLessThanOrEqual(3);
+    for (const sheet of [
+      sheetOf(BUY),
+      sheetOf(CLOSE),
+      sheetOf(STOPS),
+      sheetOf(SEND, NEW_ADDRESS),
+      sheetOf(PLAN),
+      sheetOf(AUTONOMY),
+    ]) {
+      const { rest, warning } = wordsAtRest(sheet);
+      expect(rest, sheet.caption).toBeLessThanOrEqual(12);
+      expect(warning, sheet.caption).toBeLessThanOrEqual(3);
+    }
+    expect(wordsAtRest(sheetOf(BUY)).rest).toBeLessThanOrEqual(10);
+  });
+
+  it("never writes a middle dot or an em dash into what a sheet says", () => {
+    for (const sheet of [sheetOf(BUY), sheetOf(SELL), sheetOf(PLAN), sheetOf(SEND, NEW_ADDRESS)])
+      expect(JSON.stringify(sheet)).not.toMatch(/[·—]/u);
+  });
+});
+
+describe("the words a sheet is made of", () => {
+  it("takes the amount out of a caption, wherever the face put it", () => {
+    expect(captionOf("Buy Nvidia for {amount}")).toBe("Buy Nvidia");
+    expect(captionOf("Save {amount} on Aave")).toBe("Save on Aave");
+    expect(captionOf("Short ETH at 2x")).toBe("Short ETH at 2x");
+  });
+
+  it("knows each verb's two tenses, and says Working for one it doesn't", () => {
+    expect(verbsOf("Stake 60 MON")).toEqual({ verb: "stake", doing: "Staking", done: "Staked" });
+    expect(verbsOf("Short ETH")).toEqual({ verb: "short", doing: "Opening", done: "Opened" });
+    expect(verbsOf("Frobnicate it")).toEqual({ verb: "allow", doing: "Working", done: "Done" });
+  });
+
+  it("says the other side, and nothing for a face with none", () => {
+    expect(subOf([], "$5")).toBeNull();
+    expect(
+      subOf(
+        [
+          { role: "pays", label: "You put in", value: "{amount}" },
+          { role: "gets", label: "You open, about", value: "a $800 position" },
+        ],
+        "$400",
+      ),
+    ).toBe("about a $800 position");
+  });
+
+  it("docks moves, plans and asks with a tap, never a secret", () => {
+    expect(docksIn(BUY)).toBe(true);
+    expect(docksIn(PLAN)).toBe(true);
+    expect(docksIn(AUTONOMY)).toBe(true);
+    expect(docksIn({ ...AUTONOMY, ask: "request_secret" } as typeof AUTONOMY)).toBe(false);
+  });
+});

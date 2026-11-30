@@ -91,10 +91,10 @@ describe("auni demo", () => {
         log,
       ) ?? [];
     expect(Number(done)).toBeGreaterThanOrEqual(10);
-    // Four moves, a plan of two and an offer of an app left for the owner to tap; the one move
-    // the story has fail and the held one its owner closed; and the one move left held, the only
-    // one running.
-    expect(Number(waiting)).toBe(7);
+    // Four moves, two plans of two (one waiting behind a move in its chat) and an offer of an
+    // app left for the owner to tap; the one move the story has fail and the held one its owner
+    // closed; and the one move left held, the only one running.
+    expect(Number(waiting)).toBe(9);
     expect(Number(failed)).toBe(2);
     expect(Number(held)).toBe(1);
   });

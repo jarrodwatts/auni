@@ -399,9 +399,10 @@ describe("figures", () => {
       "components/places/pane-holdings.tsx",
       "components/withdraw/withdraw-review.tsx",
       "components/cards/money/pick-detail.tsx",
-      // A card's head and receipt, and a money card's exchange and facts.
+      // A card's head and receipt, a money sheet's figures and details, and its receipt row.
       "components/cards/card-parts.tsx",
-      "components/cards/money/move-body.tsx",
+      "components/cards/dock/move-sheet.tsx",
+      "components/cards/dock/receipt-row.tsx",
     ])
       expect(readFileSync(join(WEB, file), "utf8"), file).toContain("tabular-nums");
   });

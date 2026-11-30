@@ -1,0 +1,216 @@
+import type { ActionStatus, FailureKind, MovePhase } from "@auni/shared";
+
+import { failedStep, type FailedAction } from "../money/failed-step";
+import { failureOf, STAYED } from "../money/move-rows";
+import type { SheetModel } from "./sheet-model";
+
+/**
+ * Where a docked card stands, read from core, and what it leaves in the thread once it has
+ * answered (direction.md 2 and 3). Pure, so the fold's every ending is tested:
+ *
+ *   waiting ──hold──▶ sending ──▶ landed ─────────▶ row: ✓ logo "Bought Nvidia"      $1,500
+ *      │                 ├─────▶ later (landing) ─▶ row: ◌ logo "Buy Nvidia" Arriving  $1,500
+ *      │                 ├─────▶ unsure ─────────▶ row: ◷ logo "Buy Nvidia" Not confirmed [Check again]
+ *      │                 └─────▶ failed ──Close──▶ row:   logo "Buy Nvidia" Not sent
+ *      └──Decline──────────────────────────────────▶ row:   logo "Buy Nvidia" Declined
+ */
+
+/** One move as core reads it now: an action, or a plan leg. */
+export interface LiveMove {
+  readonly status: ActionStatus;
+  readonly phase?: MovePhase | null;
+  readonly error: string | null;
+  readonly failureKind: FailureKind | null;
+  readonly retryable: boolean;
+}
+
+export type Standing =
+  | { readonly kind: "waiting" }
+  | { readonly kind: "sending" }
+  | { readonly kind: "landed" }
+  /** Sent, and lands later: a bridge, money into a venue. */
+  | { readonly kind: "later" }
+  /** Sent, or may have been, and nothing says yet what it did. */
+  | { readonly kind: "unsure"; readonly held: boolean }
+  | {
+      readonly kind: "failed";
+      /** One line, at most 45 characters, for the line held empty above the buttons. */
+      readonly reason: string;
+      /** Whether the sheet offers Hold to retry: core would run it again as it is. */
+      readonly retry: boolean;
+    }
+  /** It ended without the owner's tap here: declined elsewhere, replaced, taken back. */
+  | { readonly kind: "gone"; readonly how: "declined" | "replaced" | "retracted" };
+
+/** Why a move didn't go, in one line short enough for a phone's sheet. */
+const SHORT_REASONS: Readonly<Record<FailureKind | "none", string>> = {
+  funds: "There wasn't enough money for it.",
+  glitch: "A network blip stopped it.",
+  busy: "The venue was busy.",
+  price: "The price moved past your limit.",
+  rule: "The venue wouldn't take it as it was.",
+  unfilled: "No one filled the order.",
+  fees: "Its network fee coin hasn't come yet.",
+  sent: "Part of it may have gone out.",
+  stopped: "Skipped, as its money couldn't move.",
+  unshown: "Paused. Auni will put it up again.",
+  unknown: "It didn't go through.",
+  none: "It didn't go through.",
+};
+
+/** What the sheet offers once a move didn't go: what the full failure would. */
+function offers(move: LiveMove): readonly FailedAction[] {
+  return failedStep(failureOf(move, STAYED), null, true).actions;
+}
+
+/** Where one move stands. */
+export function standingOf(move: LiveMove): Standing {
+  switch (move.status) {
+    case "awaiting_permission":
+      return { kind: "waiting" };
+    case "running":
+      if (move.phase === "landing") return { kind: "later" };
+      if (move.phase === "unsure" || move.phase === "needs_owner")
+        return { kind: "unsure", held: move.phase === "needs_owner" };
+      return { kind: "sending" };
+    case "done":
+      return { kind: "landed" };
+    case "failed":
+      return {
+        kind: "failed",
+        reason: SHORT_REASONS[move.failureKind ?? "none"],
+        retry: move.retryable && offers(move).includes("retry"),
+      };
+    case "cancelled":
+      return { kind: "gone", how: "declined" };
+    case "replaced":
+      return { kind: "gone", how: "replaced" };
+    case "retracted":
+      return { kind: "gone", how: "retracted" };
+  }
+}
+
+/**
+ * Where a plan stands, by its legs: waiting while any waits, landed once all are done, failed
+ * once every leg has stopped and one didn't go (it names the first: "Tesla not bought"), else
+ * on its way.
+ */
+export function planStanding(
+  legs: readonly (LiveMove & { readonly name: string })[],
+  verbs: Pick<SheetModel, "done">,
+): Standing & { readonly failedLegs?: readonly string[] } {
+  if (legs.length === 0) return { kind: "sending" };
+  if (legs.some((leg) => leg.status === "awaiting_permission")) return { kind: "waiting" };
+  if (legs.every((leg) => leg.status === "cancelled")) return { kind: "gone", how: "declined" };
+  if (legs.some((leg) => leg.status === "replaced")) return { kind: "gone", how: "replaced" };
+  if (legs.some((leg) => leg.status === "retracted")) return { kind: "gone", how: "retracted" };
+  const each = legs.map(standingOf);
+  if (each.every((s) => s.kind === "landed")) return { kind: "landed" };
+  if (each.some((s) => s.kind === "sending")) return { kind: "sending" };
+  if (each.some((s) => s.kind === "unsure"))
+    return { kind: "unsure", held: each.some((s) => s.kind === "unsure" && s.held) };
+  const failed = legs.filter((_, i) => each[i]?.kind === "failed");
+  if (failed.length > 0) {
+    const first = each.find((s) => s.kind === "failed");
+    const not = verbs.done === "Bought" ? "not bought" : "didn't go";
+    return {
+      kind: "failed",
+      reason:
+        failed.length === legs.length
+          ? first?.kind === "failed"
+            ? first.reason
+            : SHORT_REASONS.none
+          : `${failed.map((leg) => leg.name).join(" and ")} ${not}.`,
+      retry: failed.every((leg) => leg.retryable && offers(leg).includes("retry")),
+      failedLegs: failed.map((leg) => leg.name),
+    };
+  }
+  if (each.some((s) => s.kind === "later")) return { kind: "later" };
+  return { kind: "sending" };
+}
+
+/** A receipt row in the thread: an icon, what it is, where it stands, and its amount. */
+export interface RowSpec {
+  readonly icon: "check" | "ring" | "clock" | "cross" | "none";
+  readonly title: string;
+  /** Where it stands, said quietly beside it: "Arriving", "Declined". Null once it's done. */
+  readonly status: string | null;
+  readonly amount: string | null;
+  /** Quiet: it ended without moving anything. */
+  readonly muted: boolean;
+  /** Auto ran it within the take's budget, with no sheet. */
+  readonly auto: boolean;
+  /** The one thing to do from the row itself. */
+  readonly action: "check" | null;
+}
+
+/**
+ * What a card leaves in the thread once it has answered, as it stands now. `auto` is a card core
+ * ran within Auto's budget without asking, which never shows a sheet.
+ */
+export function rowOf(model: SheetModel, standing: Standing, auto = false): RowSpec {
+  const base = { amount: model.receipt.amount, muted: false, auto, action: null } as const;
+  switch (standing.kind) {
+    case "landed":
+      return { ...base, icon: "check", title: model.receipt.title, status: null };
+    case "sending":
+      return { ...base, icon: "ring", title: model.asked, status: model.doing };
+    case "later":
+      return { ...base, icon: "ring", title: model.asked, status: "Arriving" };
+    case "unsure":
+      return standing.held
+        ? { ...base, icon: "clock", title: model.asked, status: "Not confirmed", action: "check" }
+        : { ...base, icon: "clock", title: model.asked, status: "Checking" };
+    case "failed":
+      return { ...base, icon: "cross", title: model.asked, status: "Not sent", amount: null };
+    case "gone":
+      return {
+        ...base,
+        icon: "none",
+        title: model.asked,
+        status:
+          standing.how === "declined"
+            ? "Declined"
+            : standing.how === "replaced"
+              ? "Updated below"
+              : "Taken back",
+        amount: null,
+        muted: true,
+      };
+    case "waiting":
+      // Only ever drawn where no dock holds it: it still waits on the owner.
+      return { ...base, icon: "none", title: model.asked, status: "Needs you", amount: null };
+  }
+}
+
+/**
+ * Whether the dock still holds a card: while it waits on the owner, and, once allowed here,
+ * until its moment has played (sent, landed) or a failure is closed. A card leaving (folding,
+ * sinking) is the thread's from that frame.
+ */
+export function docked(standing: Standing, session: SessionStep | undefined): boolean {
+  if (session === "committed") return true;
+  if (session === "leaving") return false;
+  return standing.kind === "waiting";
+}
+
+/**
+ * How far the owner's own moment with a card has got on this device: allowed here and still
+ * playing out in the dock, or leaving it for the thread.
+ */
+export type SessionStep = "committed" | "leaving";
+
+/** How long "Bought" stays once its tick has landed, unless the owner moves on first. */
+export const HOLD_DONE_MS = 900;
+/** The tick never lands sooner than this after the release, so "Buying" is always read. */
+export const MIN_FLIGHT_MS = 600;
+/** The done mark: the ring closing, then the tick. */
+export const RING_MS = 130;
+export const TICK_MS = 170;
+/** After "Not sent", the bar waits this long before shrinking back to its half. */
+export const FAILED_HOLD_MS = 1_200;
+
+/** When the done mark starts, for an answer at `answeredAt` to a release at `releasedAt`. */
+export function markStartsAt(releasedAt: number, answeredAt: number): number {
+  return Math.max(answeredAt, releasedAt + MIN_FLIGHT_MS - RING_MS - TICK_MS);
+}

@@ -472,7 +472,10 @@ async function runSeed(): Promise<void> {
     const asked = await newChat("How am I doing?");
     await say(asked, "How am I doing?");
     await archiveChat(asked, true);
-    await say(await newChat("Buy $250 of Nvidia"), "Buy $250 of Nvidia.");
+    const nvidia = await newChat("Buy $250 of Nvidia");
+    await say(nvidia, "Buy $250 of Nvidia.");
+    // Two cards waiting in one chat: its dock shows the first, the second an edge behind it.
+    await say(nvidia, "Add something to it too.");
     // A plan of two moves on one card, left for one tap.
     await say(
       await newChat("Double down on AI"),

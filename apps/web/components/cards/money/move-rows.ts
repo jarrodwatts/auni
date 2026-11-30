@@ -213,7 +213,7 @@ function sentenceWords(sentence: string): Words {
 }
 
 /** "Buy Nvidia for $50" that didn't go through: "Didn't buy Nvidia for $50". */
-export function didnt(title: string): string {
+function didnt(title: string): string {
   return `Didn't ${title.charAt(0).toLowerCase()}${title.slice(1)}`;
 }
 

@@ -9,6 +9,7 @@ import { useStickToBottomContext } from "use-stick-to-bottom";
 import { ConversationCardBoundary } from "@/components/app/conversation-card-boundary";
 import { AgentCard } from "@/components/cards/agent-card";
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
+import { useDockRow } from "@/components/cards/dock/dock-board";
 import { cn } from "@/lib/utils";
 
 /** Each card renders inside its own error boundary, so one bad card never unmounts the thread. */
@@ -33,28 +34,48 @@ export function ConversationCards({
         : "actionReference" in card
           ? card.actionReference
           : card.id;
-    const linked = target === id || target === card.id;
     const contents =
-      retried?.has(card.id) && !linked ? (
+      retried?.has(card.id) && target !== id && target !== card.id ? (
         <RetriedAttempt card={card} />
       ) : (
         <AgentCard card={card} onAskAgent={onAskAgent} />
       );
     return (
       <ConversationCardBoundary card={card} key={card.id}>
-        {linked ? (
-          <LinkedCard
-            checkStatus={status !== null}
-            privateField={card.kind === "ask" && !!card.field}
-          >
-            {contents}
-          </LinkedCard>
-        ) : (
-          contents
-        )}
+        <PlacedCard
+          card={card}
+          linked={target === id || target === card.id}
+          checkStatus={status !== null}
+        >
+          {contents}
+        </PlacedCard>
       </ConversationCardBoundary>
     );
   });
+}
+
+/**
+ * A card where it sits in the thread; one a link names is brought into view, unless it waits
+ * in the dock, which the link brings to the front instead.
+ */
+function PlacedCard({
+  card,
+  checkStatus,
+  children,
+  linked,
+}: {
+  readonly card: CardWire;
+  readonly checkStatus: boolean;
+  readonly children: ReactNode;
+  readonly linked: boolean;
+}) {
+  const { held } = useDockRow(card.id);
+  if (!linked || held) return children;
+  return (
+    <LinkedCard checkStatus={checkStatus} privateField={card.kind === "ask" && !!card.field}>
+      {children}
+    </LinkedCard>
+  );
 }
 
 function LinkedCard({
@@ -85,7 +106,7 @@ function LinkedCard({
     return () => cancelAnimationFrame(animation);
   }, [checkStatus, privateField, stopScroll]);
   return (
-    <div ref={frame} tabIndex={-1}>
+    <div ref={frame} tabIndex={-1} className="rounded-control focus-ring">
       {children}
     </div>
   );
@@ -102,21 +123,20 @@ function RetriedAttempt({ card }: { readonly card: CardWire }) {
         aria-expanded={open}
         aria-controls={cardId}
         onClick={() => setOpen(!open)}
-        className="flex min-h-9 items-center gap-2 rounded-control text-ui text-muted-foreground transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="flex min-h-8 items-center gap-2 rounded-control px-1 text-reading text-muted-foreground transition-colors hover:text-ink focus-ring"
       >
-        <RotateCw aria-hidden className="size-3.5" strokeWidth={1.75} />
+        <RotateCw aria-hidden className="size-3.5" />
         First try didn&apos;t go through
         <ChevronRight
           aria-hidden
-          strokeWidth={1.5}
           className={cn(
-            "size-3.5 transition-transform duration-200 ease-settle motion-reduce:transition-none",
+            "size-3.5 transition-transform duration-150 ease-standard motion-reduce:transition-none",
             open && "rotate-90",
           )}
         />
       </button>
       {open ? (
-        <div id={cardId} className="auni-stagger-in">
+        <div id={cardId}>
           <AgentCard card={card} />
         </div>
       ) : null}

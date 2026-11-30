@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+
+import { BUY, PLAN } from "./fixtures.test-data";
+import {
+  docked,
+  markStartsAt,
+  MIN_FLIGHT_MS,
+  planStanding,
+  RING_MS,
+  rowOf,
+  standingOf,
+  TICK_MS,
+  type LiveMove,
+} from "./settle";
+import { sheetOf } from "./sheet-model";
+
+const move = (over: Partial<LiveMove>): LiveMove => ({
+  status: "awaiting_permission",
+  phase: null,
+  error: null,
+  failureKind: null,
+  retryable: false,
+  ...over,
+});
+
+describe("where a move stands", () => {
+  it("reads core's status and phase", () => {
+    expect(standingOf(move({})).kind).toBe("waiting");
+    expect(standingOf(move({ status: "running", phase: "queued" })).kind).toBe("sending");
+    expect(standingOf(move({ status: "running", phase: "landing" })).kind).toBe("later");
+    expect(standingOf(move({ status: "running", phase: "unsure" }))).toEqual({
+      kind: "unsure",
+      held: false,
+    });
+    expect(standingOf(move({ status: "running", phase: "needs_owner" }))).toEqual({
+      kind: "unsure",
+      held: true,
+    });
+    expect(standingOf(move({ status: "done" })).kind).toBe("landed");
+    expect(standingOf(move({ status: "cancelled" }))).toEqual({ kind: "gone", how: "declined" });
+    expect(standingOf(move({ status: "replaced" }))).toEqual({ kind: "gone", how: "replaced" });
+  });
+
+  it("gives a failure one short line, and Hold to retry only where core would run it again", () => {
+    const blip = standingOf(move({ status: "failed", failureKind: "glitch", retryable: true }));
+    expect(blip).toEqual({ kind: "failed", reason: "A network blip stopped it.", retry: true });
+    // Something may have gone out: never sent again from the sheet.
+    const sent = standingOf(move({ status: "failed", failureKind: "sent", retryable: true }));
+    expect(sent).toMatchObject({ kind: "failed", retry: false });
+    const price = standingOf(move({ status: "failed", failureKind: "price", retryable: true }));
+    expect(price).toMatchObject({ reason: "The price moved past your limit.", retry: false });
+  });
+
+  it("keeps every short reason to one line on a phone (45 characters)", () => {
+    for (const kind of [
+      "funds",
+      "glitch",
+      "busy",
+      "price",
+      "rule",
+      "unfilled",
+      "fees",
+      "sent",
+      "stopped",
+      "unshown",
+      "unknown",
+    ] as const) {
+      const said = standingOf(move({ status: "failed", failureKind: kind }));
+      if (said.kind !== "failed") throw new Error(kind);
+      expect(said.reason.length, kind).toBeLessThanOrEqual(45);
+    }
+  });
+
+  it("names a plan's legs that didn't go, and lands it only once every leg has", () => {
+    const sheet = sheetOf(PLAN);
+    const legs = (a: Partial<LiveMove>, b: Partial<LiveMove>) => [
+      { ...move(a), name: "Nvidia" },
+      { ...move(b), name: "Tesla" },
+    ];
+    expect(planStanding(legs({}, {}), sheet).kind).toBe("waiting");
+    expect(planStanding(legs({ status: "done" }, { status: "running" }), sheet).kind).toBe(
+      "sending",
+    );
+    expect(planStanding(legs({ status: "done" }, { status: "done" }), sheet).kind).toBe("landed");
+    expect(
+      planStanding(
+        legs({ status: "done" }, { status: "failed", failureKind: "busy", retryable: true }),
+        sheet,
+      ),
+    ).toMatchObject({ kind: "failed", reason: "Tesla not bought.", retry: true });
+    expect(planStanding(legs({ status: "cancelled" }, { status: "cancelled" }), sheet)).toEqual({
+      kind: "gone",
+      how: "declined",
+    });
+  });
+});
+
+describe("the fold: what a card leaves in the thread", () => {
+  const sheet = sheetOf(BUY);
+
+  it("leaves a landed move as its receipt: a check, its past tense, its amount", () => {
+    expect(rowOf(sheet, { kind: "landed" })).toEqual({
+      icon: "check",
+      title: "Bought Nvidia",
+      status: null,
+      amount: "$250",
+      muted: false,
+      auto: false,
+      action: null,
+    });
+  });
+
+  it("leaves one that lands later arriving, and one nobody can confirm to check again", () => {
+    expect(rowOf(sheet, { kind: "later" })).toMatchObject({ icon: "ring", status: "Arriving" });
+    expect(rowOf(sheet, { kind: "unsure", held: true })).toMatchObject({
+      icon: "clock",
+      status: "Not confirmed",
+      action: "check",
+    });
+  });
+
+  it("leaves a declined or failed one quiet, with no amount, since nothing moved", () => {
+    expect(rowOf(sheet, { kind: "gone", how: "declined" })).toMatchObject({
+      icon: "none",
+      title: "Buy Nvidia",
+      status: "Declined",
+      amount: null,
+      muted: true,
+    });
+    expect(rowOf(sheet, { kind: "failed", reason: "x", retry: false })).toMatchObject({
+      icon: "cross",
+      status: "Not sent",
+      amount: null,
+    });
+  });
+
+  it("marks a move Auto ran within its budget, which never showed a sheet", () => {
+    expect(rowOf(sheet, { kind: "landed" }, true).auto).toBe(true);
+  });
+
+  it("keeps a card in the dock while it waits, and while the owner's own moment plays", () => {
+    expect(docked({ kind: "waiting" }, undefined)).toBe(true);
+    expect(docked({ kind: "landed" }, undefined)).toBe(false);
+    // Allowed here: it stays to say Bought, then leaves for the thread.
+    expect(docked({ kind: "landed" }, "committed")).toBe(true);
+    expect(docked({ kind: "waiting" }, "leaving")).toBe(false);
+  });
+
+  it("never lands the tick sooner than 600ms after the release", () => {
+    const mark = RING_MS + TICK_MS;
+    expect(markStartsAt(1_000, 1_050) + mark).toBe(1_000 + MIN_FLIGHT_MS);
+    // A slow answer starts the mark at once.
+    expect(markStartsAt(1_000, 2_400)).toBe(2_400);
+  });
+});

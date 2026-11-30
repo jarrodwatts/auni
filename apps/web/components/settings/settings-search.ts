@@ -105,6 +105,13 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     title: "Show Auni's thinking",
     words: ["thinking", "reasoning", "steps", "chat"],
   },
+  // Lane 5 (the money moment).
+  {
+    section: "you",
+    target: "setting-money-sound",
+    title: "Sound when money lands",
+    words: ["sound", "chime", "audio", "mute", "quiet", "vibrate", "haptics"],
+  },
   {
     section: "ai",
     target: "setting-brains",

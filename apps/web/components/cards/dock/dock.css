@@ -1,0 +1,11 @@
+/* The money moment's one CSS animation: the spinner's turn, at a steady 800ms (direction.md 7.3).
+   Everything else in the moment moves through Web Animations on transform and opacity. */
+@keyframes auni-dock-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.auni-dock-spin[data-spinning] {
+  animation: auni-dock-spin 800ms linear infinite;
+}

@@ -160,9 +160,7 @@ export function CardHead({
             <p
               className={cn(
                 "text-ink tabular-nums",
-                compact
-                  ? "text-ui leading-5 font-semibold tracking-[-0.01em]"
-                  : "text-card-money",
+                compact ? "text-ui leading-5 font-semibold tracking-[-0.01em]" : "text-card-money",
               )}
             >
               {figure.value}
@@ -223,41 +221,6 @@ export function CardReceipt({
       action={action}
       under={trailing}
     />
-  );
-}
-
-/**
- * A card's two answers: Decline, quiet and short, and the move itself in ink, named by its verb
- * and amount ("Buy $250"), taking the rest of the row.
- */
-export function CardActions({
-  decline,
-  children,
-}: {
-  readonly decline: {
-    readonly busy?: boolean;
-    readonly disabled?: boolean;
-    readonly onClick: () => void;
-  } | null;
-  /** The main button (a CardButton), or a field's own actions. */
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className="flex gap-2">
-      {decline ? (
-        <CardButton
-          tone="quiet"
-          busy={decline.busy}
-          busyLabel="Declining"
-          disabled={decline.disabled}
-          onClick={decline.onClick}
-          className="flex-none px-5"
-        >
-          Decline
-        </CardButton>
-      ) : null}
-      <div className="flex min-w-0 flex-1 [&>*]:w-full">{children}</div>
-    </div>
   );
 }
 

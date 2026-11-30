@@ -303,6 +303,9 @@
   /* A filled button's top highlight at rest, and its pressed shade. */
   --inset-shadow-highlight: inset 0 1px rgb(255 255 255 / 16%);
   --inset-shadow-pressed: inset 0 1px rgb(0 0 0 / 8%);
+  /* Lane 5 (the money moment): a sheet docked over the composer casts upward, onto the chat it
+     rises out of. Named apart from the shadow scale, as only the dock wears it. */
+  --dock-lift: 0 -14px 34px -20px light-dark(rgb(0 0 0 / 22%), rgb(0 0 0 / 70%));
 
   /* Type: one scale, each step named for what it sets. Size and line height always; weight and
      tracking for the steps always set one way. A control is one step bigger on a phone than at

@@ -165,6 +165,11 @@ interface ComposerProps {
    * that line is cut off, so a sheet moved down out of view sinks behind the box.
    */
   readonly dock?: ReactNode;
+  /**
+   * Starts the box afresh when it changes (the words handed back to edit, say), as a React key
+   * would, while what is docked above it carries on: a money sheet mid-move is never redrawn.
+   */
+  readonly resetKey?: string;
   /** On a phone, an empty box nobody is typing in folds to one line (a chat's, not a new take's). */
   readonly collapsible?: boolean;
   readonly placeholder: string;
@@ -177,14 +182,40 @@ interface ComposerProps {
   readonly onSubmit: (message: string) => void | Promise<void>;
 }
 
-export function Composer({
+/**
+ * T3's composer: the box, what docks on its top edge, and what sits under it. The box itself
+ * (`ComposerBox`) is drawn afresh on `resetKey`; the dock and what's below are not.
+ */
+export function Composer({ below, dock, resetKey, ...box }: ComposerProps) {
+  return (
+    // One provider for every chip's tooltip, so running along them reads each without waiting.
+    <TooltipProvider>
+      <div className={COMPOSER_COLUMN_CLASS_NAME} data-slot="composer">
+        <div className="relative">
+          {/* A zero-height anchor on the box's top edge, under it in the stack: what docks here
+          rises from behind the box and never pushes it. */}
+          <div
+            data-slot="composer-dock"
+            aria-hidden={dock ? undefined : true}
+            className="absolute inset-x-0 z-0 h-0 [clip-path:inset(-200vh_-3rem_0_-3rem)]"
+            style={{ bottom: `calc(100% - ${COMPOSER_DOCK_TUCK_PX}px)` }}
+          >
+            {dock}
+          </div>
+          <ComposerBox key={resetKey} {...box} />
+        </div>
+        {below}
+      </div>
+    </TooltipProvider>
+  );
+}
+
+function ComposerBox({
   autoFocus = false,
   busy = false,
-  below,
   collapsible = false,
   controls,
   disabled = false,
-  dock,
   draftKey,
   initialMessage = "",
   label = "Message Auni",
@@ -195,7 +226,7 @@ export function Composer({
   placeholder,
   sendDisabled = false,
   sendLabel = "Send",
-}: ComposerProps) {
+}: Omit<ComposerProps, "below" | "dock" | "resetKey">) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const { clearForSend, message, setMessage } = useComposerDraft({
@@ -273,92 +304,74 @@ export function Composer({
   };
 
   return (
-    // One provider for every chip's tooltip, so running along them reads each without waiting.
-    <TooltipProvider>
-      <div className={COMPOSER_COLUMN_CLASS_NAME} data-slot="composer">
-        <div className="relative">
-          {/* A zero-height anchor on the box's top edge, under it in the stack: what docks here
-          rises from behind the box and never pushes it. */}
-          <div
-            data-slot="composer-dock"
-            aria-hidden={dock ? undefined : true}
-            className="absolute inset-x-0 z-0 h-0 [clip-path:inset(-200vh_-3rem_0_-3rem)]"
-            style={{ bottom: `calc(100% - ${COMPOSER_DOCK_TUCK_PX}px)` }}
-          >
-            {dock}
-          </div>
-          <form
-            className={cn(COMPOSER_BOX_CLASS_NAME, "auni-composer")}
-            data-collapsible={(collapsible && !lead) || undefined}
-            onClick={(event) => {
-              // A click in one of its menus (a portal on the page) reaches here through React's tree:
-              // only a tap on the box itself focuses the draft.
-              if (!disabled && event.currentTarget.contains(event.target as Node))
-                focusDraftFromTap(event.target, inputRef.current);
-            }}
-            onSubmit={(event) => void submit(event)}
-          >
-            {lead ? (
-              <div className="px-3 pt-3">
-                <ComposerLeadContext value={leadControls}>{lead}</ComposerLeadContext>
-              </div>
-            ) : null}
-            <div className={cn(COMPOSER_BODY_CLASS_NAME, "auni-composer-body")}>
-              <label className="sr-only" htmlFor="auni-message">
-                {label}
-              </label>
-              <textarea
-                id="auni-message"
-                ref={inputRef}
-                rows={2}
-                value={message}
-                maxLength={MAXIMUM_MESSAGE_CHARACTERS}
-                onChange={(event) => {
-                  setMessage(event.target.value);
-                  resizeComposerDraft(event.currentTarget);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder={placeholder}
-                disabled={disabled}
-                autoComplete="off"
-                enterKeyHint="send"
-                className={cn(
-                  COMPOSER_INPUT_CLASS_NAME,
-                  "auni-composer-input overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
-                )}
-              />
-            </div>
-            <div className={cn(COMPOSER_FOOT_CLASS_NAME, "auni-composer-foot")}>
-              <div className="auni-composer-controls flex min-w-0 flex-1 items-center justify-end gap-0.5">
-                {controls}
-              </div>
-              {showStop ? (
-                <StopButton
-                  pending={stopPhase === "pending"}
-                  onStop={() => {
-                    setStopPhase("pending");
-                    onStop?.();
-                  }}
-                />
-              ) : busy && !onStop ? (
-                <PrimaryDisc label="Auni is responding" busy>
-                  <LoaderCircle aria-hidden className="size-4 animate-spin" />
-                </PrimaryDisc>
-              ) : (
-                <PrimaryDisc
-                  // Sent while a turn runs, words wait for its end: core answers them next.
-                  label={busy ? "Queue message" : sendLabel}
-                  disabled={disabled || !canSend || !hasWords}
-                >
-                  {busy ? <ListPlus aria-hidden className="size-4" /> : <SendArrow />}
-                </PrimaryDisc>
-              )}
-            </div>
-          </form>
+    <form
+      className={cn(COMPOSER_BOX_CLASS_NAME, "auni-composer")}
+      data-collapsible={(collapsible && !lead) || undefined}
+      onClick={(event) => {
+        // A click in one of its menus (a portal on the page) reaches here through React's tree:
+        // only a tap on the box itself focuses the draft.
+        if (!disabled && event.currentTarget.contains(event.target as Node))
+          focusDraftFromTap(event.target, inputRef.current);
+      }}
+      onSubmit={(event) => void submit(event)}
+    >
+      {lead ? (
+        <div className="px-3 pt-3">
+          <ComposerLeadContext value={leadControls}>{lead}</ComposerLeadContext>
         </div>
-        {below}
+      ) : null}
+      <div className={cn(COMPOSER_BODY_CLASS_NAME, "auni-composer-body")}>
+        <label className="sr-only" htmlFor="auni-message">
+          {label}
+        </label>
+        <textarea
+          id="auni-message"
+          ref={inputRef}
+          rows={2}
+          value={message}
+          maxLength={MAXIMUM_MESSAGE_CHARACTERS}
+          onChange={(event) => {
+            setMessage(event.target.value);
+            resizeComposerDraft(event.currentTarget);
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          disabled={disabled}
+          autoComplete="off"
+          enterKeyHint="send"
+          className={cn(
+            COMPOSER_INPUT_CLASS_NAME,
+            "auni-composer-input overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
+          )}
+        />
       </div>
-    </TooltipProvider>
+      <div className={cn(COMPOSER_FOOT_CLASS_NAME, "auni-composer-foot")}>
+        <div className="auni-composer-controls flex min-w-0 flex-1 items-center justify-end gap-0.5">
+          {controls}
+        </div>
+        {showStop ? (
+          <StopButton
+            pending={stopPhase === "pending"}
+            onStop={() => {
+              setStopPhase("pending");
+              onStop?.();
+            }}
+          />
+        ) : busy && !onStop ? (
+          <PrimaryDisc label="Auni is responding" busy>
+            <LoaderCircle aria-hidden className="size-4 animate-spin" />
+          </PrimaryDisc>
+        ) : (
+          <PrimaryDisc
+            // Sent while a turn runs, words wait for its end: core answers them next.
+            label={busy ? "Queue message" : sendLabel}
+            disabled={disabled || !canSend || !hasWords}
+          >
+            {busy ? <ListPlus aria-hidden className="size-4" /> : <SendArrow />}
+          </PrimaryDisc>
+        )}
+      </div>
+    </form>
   );
 }
 

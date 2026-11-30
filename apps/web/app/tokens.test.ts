@@ -239,6 +239,13 @@ describe("the scale cn knows", () => {
     expect([...SCALE.shadow]).toEqual(declared("shadow"));
   });
 
+  // Lane 6: Tailwind reads `text-code` as the colour when a colour shares the type step's name,
+  // so the words took a code block's fill and no size.
+  it("names no colour as it names a type step", () => {
+    const steps = declared("text").filter((name) => !name.includes("-line"));
+    expect(declared("color").filter((name) => steps.includes(name))).toEqual([]);
+  });
+
   it("keeps a size beside a colour", () => {
     expect(cn("text-hero-money text-foreground", "mt-1")).toBe(
       "text-hero-money text-foreground mt-1",

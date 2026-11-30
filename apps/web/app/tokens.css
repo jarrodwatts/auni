@@ -249,7 +249,9 @@
   --color-outline-hover: var(--outline-hover);
   --color-segment-track: var(--segment-track);
   --color-segment: var(--segment);
-  --color-code: var(--code);
+  /* Lane 6: `bg-code-block`, not `bg-code`: a colour named `code` took `text-code` from the type
+     step of that name, so `text-code` coloured words with the block's fill and sized nothing. */
+  --color-code-block: var(--code);
   --color-hairline: var(--hairline);
   --color-hairline-soft: var(--hairline-soft);
   --color-sidebar: var(--sidebar);

@@ -6,7 +6,6 @@ import {
   CircleAlert,
   Clock,
   KeyRound,
-  LoaderCircle,
   TriangleAlert,
   WalletMinimal,
 } from "lucide-react";
@@ -14,6 +13,7 @@ import { useState, type ReactNode } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { AssetLogo } from "@/components/brand/marks";
+import { HoldPill } from "@/components/cards/dock/hold-pill";
 import { AddressBlock, MoneySheetBody } from "@/components/money/money-sheet";
 import { shortAddress } from "@/components/money/portal/deposit-addresses";
 import { NetworkMark } from "@/components/money/portal/network-mark";
@@ -35,7 +35,7 @@ import { PlaceMark } from "./place-mark";
 // An Allow that went through: the withdrawal is on its way or already settled.
 const SENT: ReadonlySet<ActionStatus> = new Set(["running", "done", "failed"]);
 
-/** Why a tap on Withdraw didn't go through, in the person's words. */
+/** Why a withdrawal didn't go through, in the person's words. */
 function refusal(error: unknown): string {
   return error instanceof CoreApiError && error.detail
     ? error.detail
@@ -48,8 +48,9 @@ function refusal(error: unknown): string {
  * with its network on the corner), the address whole with the parts people check in ink, what
  * moves on which network and when (and any fee) as marks in a row, a plain warning when it looks
  * like an address they used before, the question an exchange must answer yes to, and the proof
- * a new address takes, that the owner is at the computer, before the tap can send. What the tap
- * sends is the action core recorded; this only shows it.
+ * a new address takes, that the owner is at the computer. Sending is the hold every money card
+ * takes (HoldPill): a press that fills for 500ms, then a release. What it sends is the action
+ * core recorded; this only shows it.
  */
 export function WithdrawReview({
   withdrawal,
@@ -178,7 +179,7 @@ export function WithdrawReview({
         ) : null}
 
         {pairAgain ? (
-          <PairAgain then="Then tap Withdraw again. Nothing was sent." />
+          <PairAgain then="Then hold to withdraw again. Nothing was sent." />
         ) : takesProof ? (
           <Note icon={<KeyRound />}>
             <b className="font-medium">New address.</b> Auni checks it&apos;s you.
@@ -196,10 +197,13 @@ export function WithdrawReview({
         <Button variant="outline" disabled={busy} onClick={onBack}>
           {backLabel}
         </Button>
-        <Button disabled={busy} onClick={() => void send()}>
-          {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-          Withdraw {amount}
-        </Button>
+        {/* Money out is one act everywhere in Auni: a press that fills, a release that sends. */}
+        <HoldPill
+          verb="withdraw"
+          doing="Withdrawing"
+          busy={busy}
+          onSend={() => void send()}
+        />
       </DialogFooter>
     </>
   );

@@ -123,4 +123,5 @@ network on purpose, as a later `-H` wins.
   `lib/look-first.ts` is the script `app/layout.tsx` runs before the first paint.
 - Money in and out: Add money (`components/money/portal/`), Withdraw (`components/withdraw/`)
   and the wallet's keys, each a `MoneySheet` (`components/money/money-sheet.tsx`): T3's dialog,
-  `MoneySheetHead`, `MoneySheetBody`, then a `DialogFooter` band.
+  `MoneySheetHead`, `MoneySheetBody`, then a `DialogFooter` band. Withdraw sends by the cards'
+  own hold (`HoldPill`, `hold-pill.tsx`), so all money out is one act.

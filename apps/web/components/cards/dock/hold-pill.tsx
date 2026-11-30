@@ -13,11 +13,11 @@ const now = () => performance.now();
 
 /**
  * A hold pill on its own, for a commit that sends money from anywhere but a card's sheet (Try
- * again on a receipt): hollow, "Hold to retry", a 500ms fill under the finger and a release that
- * sends, exactly as a card's sheet allows (useHold, PillMotion). Shown, and again each time what
- * it sent comes back refused, it waits 500ms before a press counts, as a sheet does when it
- * arrives. While `busy` it is the solid pill, saying `doing`, and takes no press; while
- * `disabled` it stays hollow and takes none either.
+ * again on a receipt, Withdraw): hollow, "Hold to retry", a 500ms fill under the finger and a
+ * release that sends, exactly as a card's sheet allows (useHold, PillMotion). Shown, and again
+ * each time what it sent comes back refused, it waits 500ms before a press counts, as a sheet
+ * does when it arrives. While `busy` it is the solid pill, saying `doing`, and takes no press;
+ * while `disabled` it stays hollow and takes none either.
  */
 export function HoldPill({
   verb,

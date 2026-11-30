@@ -1,0 +1,244 @@
+// @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Withdrawal } from "@/lib/data/withdrawals";
+
+import { WithdrawReview } from "./withdraw-review";
+
+const decide = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/data/actions", () => ({
+  decideAction: decide,
+  readAction: vi.fn(async () => null),
+  NOT_REACHED: "Couldn't reach Auni.",
+}));
+vi.mock("@/components/auth/pair-again", () => ({
+  PairAgain: () => null,
+  mustPairAgain: () => false,
+}));
+vi.mock("@/components/brand/marks", () => ({ AssetLogo: () => null }));
+vi.mock("@/components/money/portal/network-mark", () => ({ NetworkMark: () => null }));
+vi.mock("./place-mark", () => ({ PlaceMark: () => null }));
+vi.mock("@/components/page/page", () => ({
+  IconTile: ({ children }: { readonly children: unknown }) => <span>{children as never}</span>,
+  Tip: ({ children }: { readonly children: unknown }) => <span>{children as never}</span>,
+}));
+vi.mock("@/components/money/money-sheet", () => ({
+  AddressBlock: () => null,
+  MoneySheetBody: ({ children }: { readonly children: unknown }) => <div>{children as never}</div>,
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/**
+ * Withdraw sent on a single tap after its review, where every money card takes a hold (stack
+ * review, 2026-12-01). Its commit is now the card's own pill, so direction.md 7.8 holds for it
+ * too: each case below sends zero allows, and an armed release sends exactly one.
+ */
+
+const WITHDRAWAL = {
+  action: {
+    id: "7d0c0000-0000-4000-8000-000000000001",
+    status: "awaiting_permission",
+    amountUsd: "120",
+    details: { network: "Monad", arrives: "In seconds" },
+  },
+  review: {
+    address: "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
+    network: "monad",
+    destination: "exchange",
+    newAddress: false,
+    lookalike: null,
+  },
+} as unknown as Withdrawal;
+
+let root: Root;
+let host: HTMLDivElement;
+const sent = vi.fn();
+
+function show() {
+  act(() =>
+    root.render(
+      <div>
+        <input aria-label="Amount" />
+        <WithdrawReview withdrawal={WITHDRAWAL} onSent={sent} onBack={() => undefined} />
+      </div>,
+    ),
+  );
+}
+
+const pill = () => host.querySelector<HTMLButtonElement>("[data-pill]")!;
+const pointer = (type: string, init: PointerEventInit = {}) =>
+  act(() => {
+    pill().dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        pointerType: "touch",
+        button: 0,
+        isPrimary: true,
+        ...init,
+      }),
+    );
+  });
+const press = () => pointer("pointerdown");
+const release = () => pointer("pointerup");
+const click = () => act(() => pill().click());
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+const key = (target: Element, type: "keydown" | "keyup", name: string) =>
+  act(() => {
+    target.dispatchEvent(new KeyboardEvent(type, { key: name, bubbles: true, cancelable: true }));
+  });
+const hold = (ms: number) => {
+  press();
+  wait(ms);
+  release();
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
+      "performance",
+      "Date",
+    ],
+  });
+  decide.mockReset();
+  decide.mockImplementation(async () => ({ ...WITHDRAWAL.action, status: "running" }));
+  sent.mockReset();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+});
+
+describe("Withdraw's commit is the hold, and never an accident", () => {
+  it("is the hollow pill, never a button that sends on a tap", () => {
+    show();
+    expect(pill().textContent).toContain("Hold to withdraw");
+    expect(host.textContent).not.toMatch(/Withdraw \$/u);
+  });
+
+  it("a tap or click of any length under 500ms from an empty pill", () => {
+    show();
+    wait(600);
+    for (const ms of [0, 50, 200, 450]) {
+      hold(ms);
+      click();
+      wait(800);
+    }
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it("a press under 300ms after a near miss", () => {
+    show();
+    wait(600);
+    hold(480);
+    hold(290);
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it("a double-click or double-tap", () => {
+    show();
+    wait(600);
+    hold(60);
+    click();
+    wait(80);
+    hold(60);
+    click();
+    wait(5_000);
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it("Enter, Space, y or a typed in a field", () => {
+    show();
+    wait(600);
+    const field = host.querySelector("input")!;
+    field.focus();
+    for (const name of ["Enter", " ", "y", "a"]) {
+      key(field, "keydown", name);
+      wait(700);
+      key(field, "keyup", name);
+    }
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it("a press that began as the review showed, or within 500ms after", () => {
+    show();
+    wait(100);
+    hold(900);
+    click();
+    wait(5_000);
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it("a scroll flick that starts on the pill", () => {
+    show();
+    wait(600);
+    press();
+    wait(80);
+    pointer("pointercancel");
+    wait(700);
+    release();
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it("sliding more than 10px off before release", () => {
+    show();
+    wait(600);
+    press();
+    wait(200);
+    pointer("pointermove", { clientX: 400, clientY: 400 });
+    wait(500);
+    release();
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it("sends exactly one allow on an armed release, and none for pressing again", async () => {
+    show();
+    wait(600);
+    hold(520);
+    expect(decide).toHaveBeenCalledTimes(1);
+    expect(decide).toHaveBeenCalledWith(WITHDRAWAL.action.id, "allow");
+    hold(600);
+    click();
+    wait(600);
+    click();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(decide).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it("Space held on the focused pill, then let go", () => {
+    show();
+    wait(600);
+    key(pill(), "keydown", " ");
+    wait(520);
+    key(pill(), "keyup", " ");
+    expect(decide).toHaveBeenCalledTimes(1);
+  });
+
+  it("a screen reader's double activation within 4s, and never one alone", () => {
+    show();
+    wait(600);
+    click();
+    wait(4_100);
+    click();
+    expect(decide).not.toHaveBeenCalled();
+    wait(1_000);
+    click();
+    expect(decide).toHaveBeenCalledTimes(1);
+  });
+});

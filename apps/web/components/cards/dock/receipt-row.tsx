@@ -165,7 +165,8 @@ function PlanReceipt({
         ? RUNNING_POLL_MS
         : false,
   });
-  const model = sheetOf(card);
+  // Once a leg fills, it says what it really moved rather than what the card priced.
+  const model = sheetOf({ ...card, legs: card.legs.map((leg) => withLive(leg, live.data?.legs)) });
   const legs = card.legs.map((leg) => withLive(planLeg(leg), live.data?.legs));
   const moves = card.moves.map((move) => withLive(move, live.data?.legs));
   const rows = moveRows(moves, legs);

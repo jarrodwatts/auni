@@ -54,6 +54,7 @@ function show(legs: readonly LiveLeg[]) {
 }
 
 const row = () => host.querySelector<HTMLButtonElement>("[data-receipt] button")!;
+const amount = () => host.querySelector('[data-part="amount"]')?.textContent ?? null;
 
 beforeEach(() => {
   host = document.createElement("div");
@@ -83,5 +84,27 @@ describe("a plan with a leg held for the owner", () => {
     expect(row().textContent).toContain("Not confirmed");
     act(() => row().click());
     expect(host.querySelector("[data-check-status]")?.textContent).toBe("Check status");
+  });
+});
+
+// A settled plan's receipt said the card's quote, not what filled: only the move list opened
+// under it said what really moved (Codex on #29, 2026-12-01).
+describe("a plan's receipt says what moved", () => {
+  it("totals what its legs filled once all landed", () => {
+    show([leg("leg-1", { filledUsd: "1795.12" }), leg("leg-2", { filledUsd: "880" })]);
+    expect(amount()).toBe("$2,675.12");
+  });
+
+  it("keeps a leg's quote until it says what it filled", () => {
+    show([leg("leg-1", { filledUsd: "1795.12" }), leg("leg-2", {})]);
+    expect(amount()).toBe("$2,695.12");
+  });
+
+  it("says only what the landed legs filled when the rest didn't go", () => {
+    show([
+      leg("leg-1", { filledUsd: "1795.12" }),
+      leg("leg-2", { status: "failed", failureKind: "funds", started: false }),
+    ]);
+    expect(amount()).toBe("$1,795.12");
   });
 });

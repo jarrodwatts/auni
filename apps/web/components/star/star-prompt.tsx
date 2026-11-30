@@ -1,14 +1,13 @@
 "use client";
 
-import "./star-prompt.css";
-
 import { AUNI_REPO_URL } from "@auni/shared";
-import { StarIcon } from "lucide-react";
+import { CircleCheckIcon, StarIcon } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { Mascot } from "@/components/brand/mascot";
 import { useMe, useRefreshMe } from "@/components/personalization/use-me";
+import { Button } from "@/components/ui/button";
 import { answerStarPrompt, checkStar, getMe, starOnGitHub } from "@/lib/data/me";
 import { watchThreadRows } from "@/lib/data/threads";
 
@@ -73,11 +72,12 @@ export async function askForStarOnce(): Promise<void> {
   if (starred !== false && starred !== null) return;
   await waitForIdle();
   if ((await getMe().catch(() => null))?.starPrompt !== "ask") return;
+  // T3's stacked toast: Auni's mark on the title's line, the choices on a row under the words.
   toast(ASK, {
     id: ID,
     duration: Number.POSITIVE_INFINITY,
-    className: "auni-star-toast",
-    icon: <Mascot alt="" size={36} state="listening" />,
+    className: "auni-stacked-toast",
+    icon: <Mascot alt="" size={16} state="color" />,
     description: "A star on GitHub helps other people find me.",
     action: <StarActions onStar={() => void star()} />,
     // Not now, a swipe and opening GitHub all close it through here, and each is an answer.
@@ -98,24 +98,19 @@ function openGitHub() {
   toast.dismiss(ID);
 }
 
-/** Thanks them in the same card, which closes itself a moment later. */
+/** Thanks them in the same card, as a done thing, which closes itself a moment later. */
 function thank() {
-  toast(
-    <span className="auni-star-thanks">
-      Thanks for the star!
-      <StarIcon aria-hidden className="auni-star-pop" fill="currentColor" />
-    </span>,
-    {
-      id: ID,
-      duration: THANKS_MS,
-      icon: <Mascot alt="" className="auni-star-hop" key="thanks" size={36} state="celebrating" />,
-      description: "That helps more people find me.",
-      action: undefined,
-      classNames: { content: "auni-star-swap" },
-    },
-  );
+  toast("Thanks for the star!", {
+    id: ID,
+    duration: THANKS_MS,
+    className: undefined,
+    icon: <CircleCheckIcon aria-hidden className="text-ink" />,
+    description: "That helps more people find me.",
+    action: undefined,
+  });
 }
 
+/** Not now, then the star itself as the strong action: a row of its own, to the right. */
 function StarActions({
   onStar,
   starring = false,
@@ -126,14 +121,14 @@ function StarActions({
   readonly label?: string;
 }) {
   return (
-    <div className="auni-star-actions">
-      <button className="auni-star-not-now" onClick={() => toast.dismiss(ID)} type="button">
+    <div className="flex basis-full justify-end gap-1.5">
+      <Button variant="outline" size="xs" onClick={() => toast.dismiss(ID)}>
         Not now
-      </button>
-      <button data-button disabled={starring} onClick={onStar} type="button">
-        <StarIcon aria-hidden className="size-3.5" strokeWidth={2.2} />
+      </Button>
+      <Button size="xs" disabled={starring} onClick={onStar}>
+        <StarIcon aria-hidden />
         {starring ? "Starring" : label}
-      </button>
+      </Button>
     </div>
   );
 }

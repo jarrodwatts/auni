@@ -1,10 +1,24 @@
-/* Toasts, T3 Code's look (components/ui/sonner.tsx). Sonner injects unlayered CSS, which outranks
-   Tailwind's layered utilities whatever their specificity, so its classNames props can't restyle
-   it; the look lives here instead, one class deeper than Sonner's own. */
+/* Toasts, T3 Code's look and stack (components/ui/sonner.tsx; T3's components/ui/toast.tsx).
+   Sonner injects unlayered CSS, which outranks Tailwind's layered utilities whatever their
+   specificity, so its classNames props can't restyle it; the look lives here instead, one class
+   deeper than Sonner's own. */
+
+.auni-toaster {
+  /* How far a toast travels in from the right edge, and out to it: its inset from that edge. */
+  --toast-inset: 32px;
+}
+
+@media (max-width: 600px) {
+  .auni-toaster {
+    --toast-inset: 16px;
+  }
+}
+
 .auni-toaster [data-sonner-toast][data-styled="true"] {
   align-items: flex-start;
   gap: 8px;
-  padding: 12px 14px;
+  /* Room on the right for the corner orb, so no words or action run under it. */
+  padding: 12px 24px 12px 14px;
   border: 1px solid var(--glass-edge);
   border-radius: var(--radius-control);
   background: color-mix(
@@ -18,24 +32,62 @@
   font-family: var(--font-sans);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
+  user-select: none;
+}
+
+.auni-toaster [data-sonner-toast][data-styled="true"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  box-shadow: var(--shadow-toast);
+}
+
+/* T3's stack: a toast arrives from the right edge and settles, leaves the same way, and a change
+   of height is quick. Its words fade when it goes behind or comes forward. (The state rules name
+   the list itself too, to outrank Sonner's own rules for the same states.) */
+.auni-toaster [data-sonner-toast]:not([data-swiping="true"]) {
+  transition:
+    transform 500ms var(--motion-settle),
+    opacity 500ms,
+    height 150ms;
+}
+
+.auni-toaster [data-sonner-toast] > * {
+  transition: opacity 250ms;
+}
+
+.auni-toaster[data-sonner-toaster] [data-sonner-toast][data-mounted="false"],
+.auni-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"][data-removed="true"][data-swipe-out="false"] {
+  --y: translateX(calc(100% + var(--toast-inset)));
+  opacity: 0;
+}
+
+/* Behind the front one, collapsed: a tenth smaller each, pinned at its foot, so each peeks the
+   stack's 12px gap under the one in front. */
+.auni-toaster[data-sonner-toaster] [data-sonner-toast][data-expanded="false"][data-front="false"] {
+  --scale: var(--toasts-before) * 0.1 + 1;
+  transform-origin: bottom center;
 }
 
 /* A 16px icon on the title's line. */
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] {
-  width: auto;
+  width: 16px;
   min-width: 16px;
-  height: auto;
-  min-height: 20px;
+  height: 20px;
   margin: 0;
   justify-content: center;
 }
 
-.auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > .lucide {
+.auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > .lucide,
+.auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > img {
   width: 16px;
   height: 16px;
+  margin: 0;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-content] {
+  flex: 1;
+  min-width: 0;
   gap: 0;
 }
 
@@ -43,22 +95,28 @@
   font-weight: 500;
   line-height: var(--text-ui--line-height);
   color: var(--popover-foreground);
+  overflow-wrap: anywhere;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-description] {
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
-/* The action is an xs outline Button (components/ui/button.tsx), on the right. */
+/* An action is an xs outline Button (components/ui/button.tsx) at the end, level with the
+   title; on a failure it's the fix, so it wears the strong action. */
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button] {
   position: relative;
+  flex: none;
+  align-self: flex-start;
   height: 24px;
-  margin-left: auto;
+  margin: -2px 0 0 auto;
   padding: 0 7px;
   border: 1px solid var(--input);
-  border-radius: var(--radius-compact);
+  border-radius: var(--radius-control);
   background: var(--field-raised);
   box-shadow: var(--shadow-control);
   color: var(--foreground);
@@ -69,6 +127,17 @@
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:hover {
   background: var(--outline-hover);
+}
+
+.auni-toaster [data-sonner-toast][data-type="error"][data-styled="true"] [data-action] {
+  border-color: var(--primary);
+  background: var(--primary);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--primary-foreground) 16%, transparent);
+  color: var(--primary-foreground);
+}
+
+.auni-toaster [data-sonner-toast][data-type="error"][data-styled="true"] [data-action]:hover {
+  background: color-mix(in srgb, var(--primary) 90%, transparent);
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:active {
@@ -86,7 +155,15 @@
   cursor: default;
 }
 
-/* Close: a small round orb hanging off the top right corner. */
+@media (max-width: 639px) {
+  .auni-toaster [data-sonner-toast][data-styled="true"] [data-button] {
+    height: 28px;
+    padding: 0 9px;
+    font-size: var(--text-ui);
+  }
+}
+
+/* Close: a small round orb hanging off the top right corner, always there. */
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-close-button] {
   top: -6px;
   right: -6px;
@@ -108,8 +185,8 @@
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible {
   outline: 2px solid var(--ring);
-  outline-offset: 1px;
-  box-shadow: none;
+  outline-offset: -2px;
+  box-shadow: var(--shadow-knob);
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-close-button] svg {
@@ -118,15 +195,15 @@
   stroke-width: 2.25;
 }
 
-/* The ask for a star (components/star/star-prompt.tsx): its choices sit on a row of their own,
-   to the right under the words, and its thanks take the same card. */
-.auni-toaster [data-sonner-toast][data-styled="true"].auni-star-toast {
+/* T3's stacked layout (components/star/star-prompt.tsx): the words take the width, and the
+   choices sit on a row of their own, to the right under them. */
+.auni-toaster [data-sonner-toast][data-styled="true"].auni-stacked-toast {
   flex-wrap: wrap;
-  align-items: flex-start;
+  row-gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 
-/* Sonner pushes its button to the far side with an auto margin; here the row places it. */
-.auni-toaster [data-sonner-toast][data-styled="true"] .auni-star-actions [data-button] {
-  gap: 6px;
-  margin: 0;
+.auni-toaster [data-sonner-toast][data-styled="true"].auni-stacked-toast [data-content] {
+  padding-right: 6px;
 }

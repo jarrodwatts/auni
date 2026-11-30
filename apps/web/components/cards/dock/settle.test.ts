@@ -95,6 +95,18 @@ describe("where a move stands", () => {
     });
   });
 
+  // A leg still arriving (a bridge on its way) while another failed or was closed read as the
+  // plan's end: "Not sent", and a retry core refuses while the bridge runs (codex on #29).
+  it("waits on a leg still arriving before it says how a plan ended", () => {
+    const sheet = sheetOf(PLAN);
+    const arriving = { ...move({ status: "running", phase: "landing" }), name: "Nvidia" };
+    for (const other of [
+      move({ status: "failed", failureKind: "price" }),
+      move({ status: "done", closed: true }),
+    ])
+      expect(planStanding([arriving, { ...other, name: "Tesla" }], sheet).kind).toBe("later");
+  });
+
   // $1,800 of Nvidia was bought and its row said "Not sent", with no amount (2026-12-01 review).
   it("says what landed of a plan that partly went: its legs, its money, and what didn't", () => {
     const sheet = sheetOf(PLAN);

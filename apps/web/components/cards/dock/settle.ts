@@ -121,9 +121,10 @@ export function standingOf(move: LiveMove): Standing {
 }
 
 /**
- * Where a plan stands, by its legs: waiting while any waits, landed once all are done, failed
- * once every leg has stopped and one didn't go (it names the first: "Tesla not bought"), closed
- * once every leg has stopped and the owner closed one held, else on its way.
+ * Where a plan stands, by its legs: waiting while any waits, landed once all are done, arriving
+ * while any lands later, failed once every leg has stopped and one didn't go (it names the first:
+ * "Tesla not bought"), closed once every leg has stopped and the owner closed one held, else on
+ * its way.
  */
 export function planStanding(
   legs: readonly (LiveMove & { readonly name: string; readonly key?: string })[],
@@ -139,6 +140,8 @@ export function planStanding(
   if (each.some((s) => s.kind === "sending")) return { kind: "sending" };
   if (each.some((s) => s.kind === "unsure"))
     return { kind: "unsure", held: each.some((s) => s.kind === "unsure" && s.held) };
+  // A leg still arriving was sent: how the plan ended waits for it.
+  if (each.some((s) => s.kind === "later")) return { kind: "later" };
   const failed = legs.filter((_, i) => each[i]?.kind === "failed");
   const landed = legs.flatMap((leg, i) => (each[i]?.kind === "landed" && leg.key ? [leg.key] : []));
   if (failed.length > 0) {
@@ -165,7 +168,6 @@ export function planStanding(
       names: closed.map((leg) => leg.name),
       ...(landed.length > 0 ? { landed } : {}),
     };
-  if (each.some((s) => s.kind === "later")) return { kind: "later" };
   return { kind: "sending" };
 }
 

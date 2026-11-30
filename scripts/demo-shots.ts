@@ -8,8 +8,9 @@
 // state the demo's owner has one in, and one Auni itself runs on), a new chat, each pane of
 // Settings, every conversation the demo's owner has, and the states between them (the search
 // palette, a thread's details pane, Needs you, a phone's Chats and More, a turn's work opened up,
-// a message that may not have reached Auni, a page that isn't there, a browser that isn't
-// paired, or brings a link already used, and one Auni can't answer yet), and first run as a new
+// a message that may not have reached Auni, a page that isn't there, toasts, a delete's confirm,
+// a chat while it first loads, the ask for a star, a browser that isn't paired, or brings a link
+// already used, one Auni can't answer yet, and one whose Auni moved), and first run as a new
 // owner meets it (the take, and the ask for an AI), each at a desktop and a phone width, in Auni's light look and then, in a folder `dark` beside them, its dark one.
 // A screen longer than the window is taken a window at a time: a conversation from its end back
 // to its start, a page from its top down. The demo makes the same owner every time (apps/core/src/demo), and here its clock
@@ -277,13 +278,30 @@ const OPEN_RECEIPT: Opener = {
   shows: `document.querySelector('[role="dialog"]')`,
 };
 
-/** What core answers a browser that isn't let in, by the picture it makes: null is no answer. */
-const CORE_ANSWERS: Record<string, { status: number; body: Record<string, string> } | null> = {
+/**
+ * What core answers a browser that isn't let in, by the picture it makes: null is no answer,
+ * "hang" one that never comes (the page still asking who this browser is).
+ */
+const CORE_ANSWERS: Record<
+  string,
+  { status: number; body: Record<string, string> } | null | "hang"
+> = {
+  "gate-opening": "hang",
   "gate-starting": null,
   "gate-database": { status: 503, body: { error: "database_unreachable" } },
   "gate-tailscale-only": {
     status: 401,
     body: { error: "tailscale_owner_only", at: "https://evo-t1.tailnet-example.ts.net" },
+  },
+  // This computer's Auni, handed over to another machine of the owner's.
+  "gate-moved": {
+    status: 409,
+    body: {
+      error: "handed_over",
+      to: "https://evo-t1.tailnet-example.ts.net",
+      machine: "evo-t1",
+      at: "2026-11-10T12:00:00Z",
+    },
   },
 };
 
@@ -294,6 +312,7 @@ const answerCore = (answer: (typeof CORE_ANSWERS)[string]) => `(() => {
     const url = typeof input === "string" ? input : input.url;
     if (!new URL(url, location.href).pathname.startsWith("/core/")) return real(input, init);
     const answer = ${JSON.stringify(answer)};
+    if (answer === "hang") return new Promise(() => {});
     if (!answer) return Promise.reject(new TypeError("Failed to fetch"));
     return Promise.resolve(new Response(JSON.stringify(answer.body), {
       status: answer.status,
@@ -568,6 +587,68 @@ const FILL = (name: string, value: string) => `(() => {
 const PAUSE = (ms: number) => `new Promise((done) => setTimeout(() => done(true), ${ms}))`;
 
 /**
+ * Picks `words` from the open chat's own menu, in its header (a menu opens on a pointer going
+ * down, not a click), and says whether it was there.
+ */
+const FROM_CHAT_MENU = (words: string) => `(async () => {
+  const menu = document.querySelector('header button[aria-label$=" options"]');
+  if (!menu) return false;
+  menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+  await ${PAUSE(300)};
+  const item = [...document.querySelectorAll('[role="menuitem"]')].find((el) =>
+    (el.textContent ?? "").trim().startsWith(${JSON.stringify(words)}),
+  );
+  item?.click();
+  await ${PAUSE(400)};
+  return Boolean(item);
+})()`;
+
+/**
+ * Toasts as a chat raises them, spread as a pointer over them spreads them: a pin that fails, and
+ * an archive with its Undo. Neither reaches core (the archive is answered here, the pin refused),
+ * so no later picture changes.
+ */
+const TOASTS: Opener = {
+  does: `(async () => {
+  const real = window.fetch;
+  window.fetch = async (input, init) => {
+    const url = new URL(typeof input === "string" ? input : input.url, location.href);
+    const id = /^\\/core\\/threads\\/([^/]+)$/u.exec(url.pathname)?.[1];
+    if (!id || init?.method !== "PATCH") return real(input, init);
+    const change = JSON.parse(init.body);
+    if ("pinned" in change) return new Response("{}", { status: 503, headers: { "content-type": "application/json" } });
+    const { threads } = await (await real("/core/threads")).json();
+    const thread = { ...threads.find((row) => row.id === id), ...change };
+    return new Response(JSON.stringify({ thread }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const done = (await ${FROM_CHAT_MENU("Pin")}) && (await ${FROM_CHAT_MENU("Archive")});
+  document.querySelector("[data-sonner-toast]")?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+  return done;
+})()`,
+  shows: `document.querySelectorAll("[data-sonner-toast]").length === 2 && document.querySelector('[data-sonner-toast][data-expanded="true"]')`,
+};
+
+/** Delete from the chat's menu: the confirm, Cancel holding the focus. */
+const CONFIRM_DELETE: Opener = {
+  does: FROM_CHAT_MENU("Delete"),
+  shows: `document.querySelector('[role="alertdialog"]')`,
+};
+
+/**
+ * Every page from here on whose address says `shot-hold=<path>` never hears back from core's
+ * `<path>`, so it shows what it draws while that first loads; others are untouched.
+ */
+const HOLD_CORE_READS = `(() => {
+  const held = new URLSearchParams(location.search).get("shot-hold");
+  if (!held) return;
+  const real = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    const url = new URL(typeof input === "string" ? input : input.url, location.href);
+    return url.pathname === "/core/" + held ? new Promise(() => {}) : real(input, init);
+  };
+})()`;
+
+/**
  * Every screen, into `out`, as an owner whose system is set to `look` sees it. Each look gets a
  * demo and a browser of its own, since looking changes what a screen shows next (a row that
  * was new, a chat that was unread): both looks picture the same owner at the same moment.
@@ -703,6 +784,18 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       once: true,
     });
     await page.evaluate(`document.querySelector('[aria-label="Show sidebar"]')?.click()`);
+    // Toasts, a delete's confirm, and a chat and its list while they first load, in the chat the
+    // demo opens first.
+    const first = threads[0];
+    if (first) {
+      const chat = `${origin}/app/chat/${first.id}`;
+      await take(page, out, "toasts", chat, "end", TOASTS, { once: true });
+      await take(page, out, "confirm-delete", chat, "end", CONFIRM_DELETE, { once: true });
+      await page.beforeEachPage(HOLD_CORE_READS);
+      await take(page, out, "first-load", `${chat}?shot-hold=threads`, "top", undefined, {
+        once: true,
+      });
+    }
     // A message that may not have reached Auni, in a chat no later picture opens.
     const quiet = threads.find((thread) => /nvidia/iu.test(thread.title ?? ""));
     if (quiet)
@@ -876,6 +969,22 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       await take(page, out, "thread-details", chat, "top", details, {
         once: true,
       });
+    }
+    // The ask for a star, once a page has sat idle half a minute (components/star). Last, as it
+    // clears the tab's note that it asked already from every page after it.
+    if (!ONLY || ONLY.test("star-prompt")) {
+      await page.beforeEachPage(
+        `try { sessionStorage.removeItem("auni:star-prompt:asked") } catch {}`,
+      );
+      await take(
+        page,
+        out,
+        "star-prompt",
+        `${origin}/app/apps`,
+        "top",
+        { does: PAUSE(31_000), shows: `document.querySelector("[data-sonner-toast]")` },
+        { once: true },
+      );
     }
   });
 }

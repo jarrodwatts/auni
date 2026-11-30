@@ -18,8 +18,8 @@ network on purpose, as a later `-H` wins.
 
 - Pages: `app/`. Whose browser this is: `components/auth/owner-provider.tsx`, which spends the
   pairing link's code (`/app#pair=<code>`) as the app loads, and `owner-gate.tsx` (the honest
-  states: not paired, link used, Tailscale only, starting, no database), each read again by
-  itself until the app can open.
+  states: not paired, link used, Tailscale only, starting, no database, moved), each read again
+  by itself until the app can open: T3's boot shell or standalone page (`gate-screen.tsx`).
 - First run is the owner's first take (`components/first-run/first-take.tsx`, at `/app/new`):
   the new take's hero with Auni over the question, and under the box where Auni runs and the
   wallet (or Bring a wallet). Only an AI that can't think stops it (`pick-your-ai.tsx`, T3's
@@ -105,9 +105,10 @@ network on purpose, as a later `-H` wins.
   `ghost`, `ghost-ink`, `destructive`, `link`; `micro` to `lg`, a step bigger on a phone, a
   44px hit area on touch), `Input`/`inputClass`, `Badge`, `Card`/`CardSection`, `Row`/`Rows`,
   `Section`/`Eyebrow`, `Tooltip`, `DropdownMenu`, `Dialog` (`DialogFooter`, `sheetOnPhone`),
-  `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton`, `CopyLine`, the toaster
-  (`sonner.tsx`). Build from them; a logo with no mark is `NoMark`/`AppMark`'s neutral glyph,
-  never initials.
+  `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton` (and a list's or a chat's
+  first load), `Empty` (an icon, a title, one action), `CopyLine`, the toaster (`sonner.tsx`:
+  `toast.success` an ink check, never green; a failure's action is the fix, in blue). Build from them; a logo with no mark is `NoMark`/`AppMark`'s neutral glyph, never
+  initials.
 - The look: light, unless the owner picks another in Settings (Dark, or
   one an app brings, its theme, copied by `pnpm gen` into `app/app-themes.generated.css`).
   `lib/look.tsx` keeps the choice on the device and wears it as `data-theme`;

@@ -50,6 +50,9 @@ export function StepRow({
   const [cut, setCut] = useState(false);
   const [open, setOpen] = useState(false);
   const { detail, sites = [], status, title } = step;
+  const opens = !plain && (sites.length > 0 || cut);
+  // Drawn as a row that opens, its words are spans drawn afresh: those are the ones to watch.
+  const disclosure = opens || open;
 
   useLayoutEffect(() => {
     const lines = [words.current, found.current].filter((line) => line !== null);
@@ -59,7 +62,7 @@ export function StepRow({
     const observer = new ResizeObserver(measure);
     for (const line of lines) observer.observe(line);
     return () => observer.disconnect();
-  }, [detail, step.found, title]);
+  }, [detail, disclosure, step.found, title]);
 
   const failed = status === "failed";
   const running = status === "now";
@@ -89,9 +92,8 @@ export function StepRow({
     </span>
   );
   const icon = failed ? <CircleAlert className="size-4 text-negative" /> : step.icon;
-  const opens = !plain && (sites.length > 0 || cut);
 
-  if (!opens && !open) return <WorkLogRow icon={icon} label={label} />;
+  if (!disclosure) return <WorkLogRow icon={icon} label={label} />;
   return (
     <WorkLogDisclosure icon={icon} label={label} open={open} onOpenChange={setOpen}>
       <WorkLogDetails>

@@ -45,7 +45,7 @@ interface Scored {
 }
 
 const LIMIT = { threads: 6, holdings: 4, pages: 4 } as const;
-const ARCHIVED = <span className="text-meta text-faint">Archived</span>;
+const ARCHIVED = <span className="text-caption text-faint">Archived</span>;
 const ICON = { className: ICON_CLASS_NAME, strokeWidth: ICON_STROKE, "aria-hidden": true };
 
 /**

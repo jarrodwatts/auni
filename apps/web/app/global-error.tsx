@@ -41,7 +41,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
       <body className="grid min-h-dvh place-items-center bg-background px-6 text-center">
         <main className="flex max-w-sm flex-col items-center">
           <h1 className="text-section text-ink">This page hit an error</h1>
-          <p className="mt-2 text-body text-muted-foreground">
+          <p className="mt-2 text-ui text-muted-foreground">
             A move you&apos;d already allowed may still be finishing. Reload to see where it stands.
           </p>
           <div className="mt-6 flex gap-2">

@@ -105,20 +105,20 @@ export function BrainRow({
         {named ? <AppMark id={row.id} name={row.name} size={36} /> : null}
         <span className="min-w-0 flex-1">
           {named ? (
-            <span className="block text-body leading-5 font-semibold text-ink">{row.name}</span>
+            <span className="block text-ui leading-5 font-semibold text-ink">{row.name}</span>
           ) : null}
           <span
             aria-live="polite"
             className={cn(
               "block",
               named
-                ? "text-meta leading-[18px] text-muted-foreground"
-                : "text-body leading-5 font-medium text-ink",
+                ? "text-caption leading-[18px] text-muted-foreground"
+                : "text-ui leading-5 font-medium text-ink",
             )}
           >
             {says}
           </span>
-          {under ? <span className="block text-meta text-faint">{under}</span> : null}
+          {under ? <span className="block text-caption text-faint">{under}</span> : null}
         </span>
         {ready && !task ? (
           <span
@@ -150,7 +150,7 @@ export function BrainRow({
       {task?.kind === "signing-in" ? (
         <div className="mt-3.5">
           {task.view === null ? (
-            <p className="flex items-center gap-2 text-meta text-muted-foreground">
+            <p className="flex items-center gap-2 text-caption text-muted-foreground">
               <LoaderCircle
                 aria-hidden
                 className="size-3.5 animate-spin motion-reduce:animate-none"
@@ -169,7 +169,7 @@ export function BrainRow({
           </div>
         </div>
       ) : task?.kind === "failed" ? (
-        <p className="mt-3 rounded-control bg-surface px-3.5 py-2.5 text-meta leading-[19px] text-ink-soft">
+        <p className="mt-3 rounded-control bg-surface px-3.5 py-2.5 text-caption leading-[19px] text-ink-soft">
           {task.said}
         </p>
       ) : commands.length > 0 ? (
@@ -182,10 +182,10 @@ export function BrainRow({
           ))}
         </div>
       ) : row.state === "broken" && !task ? (
-        <p className="mt-2.5 text-meta leading-[19px] text-muted-foreground">{row.fix}</p>
+        <p className="mt-2.5 text-caption leading-[19px] text-muted-foreground">{row.fix}</p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-2.5 text-meta text-negative">
+        <p role="alert" className="mt-2.5 text-caption text-negative">
           {error}
         </p>
       ) : null}
@@ -210,7 +210,7 @@ function CodeSteps({ view }: { readonly view: Extract<SignInView, { kind: "code"
         <Step n={1} />
         <span className="min-w-0 flex-1">
           <span className="block text-ui font-medium text-ink">Open this page</span>
-          <span className="block truncate text-meta text-muted-foreground">
+          <span className="block truncate text-caption text-muted-foreground">
             {shortUrl(view.url)}
           </span>
         </span>
@@ -292,7 +292,7 @@ function SignInPrompt({
           <ArrowUpRight aria-hidden className="size-4" strokeWidth={2.4} />
         </a>
       ) : (
-        <p className="flex h-11 items-center justify-center gap-2 text-meta text-muted-foreground">
+        <p className="flex h-11 items-center justify-center gap-2 text-caption text-muted-foreground">
           <LoaderCircle aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
           Opening {name} sign-in
         </p>
@@ -324,15 +324,15 @@ function SignInPrompt({
           Send
         </Button>
       </form>
-      <p className="text-center text-meta text-muted-foreground">
+      <p className="text-center text-caption text-muted-foreground">
         Only {name} on {machine} sees it.
       </p>
       {error ? (
-        <p role="alert" className="text-meta text-negative">
+        <p role="alert" className="text-caption text-negative">
           {error}
         </p>
       ) : null}
-      <details className="group text-meta text-muted-foreground">
+      <details className="group text-caption text-muted-foreground">
         <summary className="w-fit cursor-pointer rounded-control px-1 outline-none hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/35">
           What {name} printed
         </summary>

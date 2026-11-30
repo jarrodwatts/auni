@@ -27,7 +27,7 @@ export function NeedsYouPlace() {
           {needsYou.length === 0 ? (
             <div className="flex flex-col items-center px-6 pt-16 text-center">
               <Mascot alt="" size={56} state="listening" />
-              <p className="mt-4 text-body font-semibold text-ink">Nothing needs you</p>
+              <p className="mt-4 text-ui font-semibold text-ink">Nothing needs you</p>
               <p className="mt-1 max-w-[320px] text-ui text-muted-foreground">
                 Cards and questions waiting on you will appear here.
               </p>

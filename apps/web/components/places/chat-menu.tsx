@@ -96,7 +96,7 @@ export function ChatMenu({
           sideOffset={6}
           collisionPadding={12}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          className="w-[232px] rounded-card border-foreground/[0.08] p-1.5 shadow-float"
+          className="w-[232px] rounded-card border-foreground/[0.08] p-1.5 shadow-popup"
         >
           {!thread.archived ? (
             <DropdownMenuItem className={ITEM} onSelect={() => tidy.pin(!thread.pinned)}>
@@ -134,7 +134,7 @@ export function ChatMenu({
           )}
           <DropdownMenuSeparator className="mx-1 my-1.5 bg-foreground/[0.06]" />
           <DropdownMenuItem
-            className={cn(ITEM, "text-destructive focus:text-destructive [&_svg]:text-destructive")}
+            className={cn(ITEM, "text-negative focus:text-negative [&_svg]:text-negative")}
             disabled={held?.delete}
             onSelect={() => setAsking("delete")}
           >
@@ -142,7 +142,7 @@ export function ChatMenu({
             Delete
           </DropdownMenuItem>
           {held ? (
-            <p className="px-2.5 pt-1.5 pb-1 text-meta leading-[1.45] text-muted-foreground">
+            <p className="px-2.5 pt-1.5 pb-1 text-caption leading-[1.45] text-muted-foreground">
               {held.why}
             </p>
           ) : null}

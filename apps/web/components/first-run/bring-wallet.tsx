@@ -140,11 +140,11 @@ function BringKeys({
         />
       ) : null}
       {error ? (
-        <p role="alert" className="text-meta text-destructive">
+        <p role="alert" className="text-caption text-negative">
           {error}
         </p>
       ) : checked ? (
-        <div aria-live="polite" className="text-meta">
+        <div aria-live="polite" className="text-caption">
           <p className="text-ink-soft">
             Signs for{" "}
             <span className="font-mono text-caption break-all text-ink">{checked.preview}</span>

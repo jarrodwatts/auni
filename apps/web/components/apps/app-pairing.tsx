@@ -46,7 +46,7 @@ export function AppPairing({ app, name }: { readonly app: AppWire; readonly name
     <Section title="Your chat">
       {waiting && pairing.data ? (
         <div className="flex flex-col gap-3">
-          <p className="text-meta leading-[1.55] text-muted-foreground">
+          <p className="text-caption leading-[1.55] text-muted-foreground">
             Send this code to Auni in a direct message on {name} within 15 minutes. Whoever sends
             it is paired as you.
           </p>
@@ -89,7 +89,7 @@ export function AppPairing({ app, name }: { readonly app: AppWire; readonly name
         </div>
       )}
       {pairing.isError ? (
-        <p role="alert" className="mt-2 text-meta text-destructive">
+        <p role="alert" className="mt-2 text-caption text-negative">
           Couldn&apos;t make a pairing code. Try again.
         </p>
       ) : null}

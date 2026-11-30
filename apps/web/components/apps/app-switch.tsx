@@ -75,7 +75,7 @@ export function AppSwitch({
       {refused ? (
         <div className="rounded-card bg-surface p-5" data-testid="app-switch-refused">
           <h3 className="text-ui font-semibold text-ink">{refused.title}</h3>
-          <p className="mt-1.5 text-meta leading-[1.55] text-muted-foreground">{refused.why}</p>
+          <p className="mt-1.5 text-caption leading-[1.55] text-muted-foreground">{refused.why}</p>
           <div className="mt-4 flex flex-col-reverse gap-2">
             <MoneyButton
               tone="quiet"
@@ -101,7 +101,7 @@ export function AppSwitch({
         <div className="rounded-card bg-surface p-5" data-testid="app-switch-question">
           <h3 className="text-ui font-semibold text-ink">{off.title}</h3>
           {off.says.map((line) => (
-            <p key={line} className="mt-1.5 text-meta leading-[1.55] text-muted-foreground">
+            <p key={line} className="mt-1.5 text-caption leading-[1.55] text-muted-foreground">
               {line}
             </p>
           ))}
@@ -127,7 +127,7 @@ export function AppSwitch({
             </span>
             <span
               id={`app-switch-${app.id}`}
-              className="mt-0.5 block text-meta text-muted-foreground"
+              className="mt-0.5 block text-caption text-muted-foreground"
             >
               {waits?.under ??
                 (app.on
@@ -147,7 +147,7 @@ export function AppSwitch({
         </div>
       )}
       {failed ? (
-        <p role="alert" className="mt-2 px-1 text-meta text-destructive">
+        <p role="alert" className="mt-2 px-1 text-caption text-negative">
           That didn&apos;t reach Auni, so nothing changed. Try again.
         </p>
       ) : null}

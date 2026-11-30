@@ -199,20 +199,20 @@ function themeCss(n: Names): string {
  * look at every screen with \`pnpm demo\`.
  */
 :root[data-theme="${n.id}"] {
-  --background: #ffffff;
-  --foreground: #101623;
-  --sidebar: #f8f9fb;
+  --background: #fcfcfc;
+  --foreground: #18181b;
+  --sidebar: #fafafa;
   --card: #ffffff;
   --popover: #ffffff;
-  --primary: #3d63e0;
-  --muted: #f1f3f6;
-  --muted-foreground: #535c6b;
-  --accent: #f1f3f6;
-  --border: #e4e7ec;
-  --ring: #3d63e0;
-  --ink: #101623;
-  --faint: #656e7e;
-  --surface: #f5f6f8;
+  --primary: #1b4ed8;
+  --muted: #fafafa;
+  --muted-foreground: #696973;
+  --accent: #f4f4f5;
+  --border: #e4e4e7;
+  --ring: #1b4ed8;
+  --ink: #18181b;
+  --faint: #696973;
+  --surface: #ebebed;
 }
 `;
 }

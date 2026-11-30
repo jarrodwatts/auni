@@ -20,7 +20,7 @@ const RECORD_ITEMS = 5;
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
     <section aria-label={title} className="mt-7 px-6">
-      <h3 className="mb-2 text-meta font-medium text-faint">{title}</h3>
+      <h3 className="mb-2 text-caption font-medium text-faint">{title}</h3>
       {children}
     </section>
   );
@@ -89,7 +89,7 @@ export function PaneNotes({ notes }: { readonly notes: string | null }) {
         <button
           type="button"
           onClick={() => setAll(!all)}
-          className="auni-text-link mt-1.5 text-meta"
+          className="auni-text-link mt-1.5 text-caption"
         >
           {all ? "Show less" : "Show all"}
         </button>
@@ -135,7 +135,7 @@ export function PaneRecord({ thread }: { readonly thread: Thread }) {
       </ul>
       <PlaceLink
         href={`/app/activity?${new URLSearchParams({ thread: thread.id })}`}
-        className="auni-text-link mt-2 inline-block text-meta"
+        className="auni-text-link mt-2 inline-block text-caption"
       >
         All moves in this take
       </PlaceLink>

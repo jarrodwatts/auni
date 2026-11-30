@@ -51,7 +51,7 @@ export function SecretInput({
     >
       <span
         className={cn(
-          "text-meta font-medium text-ink",
+          "text-caption font-medium text-ink",
           inline && "w-[124px] flex-none truncate",
           labelHidden && "sr-only",
         )}
@@ -104,7 +104,7 @@ export function SecretInput({
 /** Where what is typed goes, said under every secret's field: in core's words where it says. */
 export function SecretNote({ says }: { readonly says?: string }) {
   return (
-    <p className="flex items-start gap-2 text-left text-meta leading-[18px] text-muted-foreground">
+    <p className="flex items-start gap-2 text-left text-caption leading-[18px] text-muted-foreground">
       <LockKeyhole aria-hidden className="mt-px size-3.5 flex-none" />
       {says ?? "Saved only on this computer. Your AI never sees it."}
     </p>

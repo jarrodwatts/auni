@@ -65,7 +65,7 @@ export function WalletPane() {
             <AddressRow key={address} address={address} networks={networks} />
           ))
         ) : (
-          <p className="px-4 py-4 text-meta leading-[1.5] text-muted-foreground sm:px-5">
+          <p className="px-4 py-4 text-caption leading-[1.5] text-muted-foreground sm:px-5">
             No wallet yet. Auni makes one when you send your first take.
           </p>
         )}

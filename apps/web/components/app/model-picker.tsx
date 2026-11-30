@@ -162,7 +162,7 @@ export function ModelPicker({
         side="top"
         sideOffset={8}
         onCloseAutoFocus={(event) => event.preventDefault()}
-        className="w-[300px] rounded-card border-foreground/[0.08] p-1.5 shadow-float"
+        className="w-[300px] rounded-card border-foreground/[0.08] p-1.5 shadow-popup"
       >
         <div className="flex flex-col gap-1">
           {usable.map((brain) => {
@@ -267,7 +267,7 @@ export function ModelPicker({
                 setOpen(false);
                 openSettings("brains");
               }}
-              className="flex w-full items-center justify-between gap-2 rounded-control px-2.5 py-2 text-left text-meta text-muted-foreground transition-colors hover:bg-foreground/[0.045] hover:text-ink"
+              className="flex w-full items-center justify-between gap-2 rounded-control px-2.5 py-2 text-left text-caption text-muted-foreground transition-colors hover:bg-foreground/[0.045] hover:text-ink"
             >
               <span>Connect another AI</span>
               <ExternalLink aria-hidden className="size-3.5 text-faint" />

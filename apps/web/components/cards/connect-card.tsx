@@ -113,13 +113,13 @@ export function ConnectCard({ card }: { readonly card: AskCardWire & { readonly 
         {why ? (
           <figure className="mt-5 border-t border-border pt-5">
             <figcaption className="text-caption text-muted-foreground">Why Auni asks</figcaption>
-            <blockquote className="mt-1 text-body leading-[1.5] text-pretty text-ink">
+            <blockquote className="mt-1 text-ui leading-[1.5] text-pretty text-ink">
               {why}
             </blockquote>
           </figure>
         ) : null}
         {changes ? (
-          <p className="mt-4 text-meta leading-[1.45] text-muted-foreground">{changes}</p>
+          <p className="mt-4 text-caption leading-[1.45] text-muted-foreground">{changes}</p>
         ) : null}
         {failed ? <CardAlert>{NOT_REACHED_TAP}</CardAlert> : null}
         <div className="mt-5">

@@ -45,7 +45,7 @@ export function PairAgain({
       className={cn("rounded-card border border-border px-4 py-4 text-left", className)}
     >
       <p className="text-ui font-medium text-ink">Confirm it&apos;s you</p>
-      <p className="mt-1 text-meta text-pretty text-muted-foreground">
+      <p className="mt-1 text-caption text-pretty text-muted-foreground">
         This browser paired over 15 minutes ago. Pair it again to continue.
       </p>
       <PairSteps machine={machine} then={then} className="mt-4" />

@@ -44,7 +44,7 @@ export function GateScreen({
         />
         <h1 className="mt-5 text-title text-balance text-ink">{title}</h1>
         {body ? (
-          <p className="mx-auto mt-2 max-w-[380px] text-body text-pretty text-muted-foreground">
+          <p className="mx-auto mt-2 max-w-[380px] text-ui text-pretty text-muted-foreground">
             {body}
           </p>
         ) : null}
@@ -77,7 +77,7 @@ export function PairSteps({
         <CopyLine value="auni pair" command className="mt-2" />
       </Step>
       <Step icon={<Link2 />} title="Open the link it prints" last>
-        <p className="mt-0.5 text-meta text-muted-foreground">{then}</p>
+        <p className="mt-0.5 text-caption text-muted-foreground">{then}</p>
       </Step>
     </ol>
   );
@@ -139,7 +139,7 @@ export function DoctorSteps({
         <CopyLine value="auni doctor" command className="mt-2" />
       </Step>
       <Step icon={<RefreshCw />} title="Leave this page open" last>
-        <p className="mt-0.5 text-meta text-muted-foreground">{then}</p>
+        <p className="mt-0.5 text-caption text-muted-foreground">{then}</p>
       </Step>
     </ol>
   );
@@ -156,7 +156,7 @@ export function TailnetSteps({ at }: { readonly at: string | null }) {
         {at ? <CopyLine value={at} className="mt-2" /> : null}
       </Step>
       <Step icon={<UserRound />} title="Signed in to your Tailscale account" last>
-        <p className="mt-0.5 text-meta text-muted-foreground">
+        <p className="mt-0.5 text-caption text-muted-foreground">
           That login is how Auni knows it&apos;s you, so there&apos;s nothing to pair.
         </p>
       </Step>

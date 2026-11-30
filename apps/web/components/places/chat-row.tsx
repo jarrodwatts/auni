@@ -116,7 +116,7 @@ export function ChatRow({
               {detail === undefined ? null : (
                 <span
                   className={cn(
-                    "min-w-0 text-meta text-muted-foreground group-data-mobile/sidebar:text-ui",
+                    "min-w-0 text-caption text-muted-foreground group-data-mobile/sidebar:text-ui",
                     wrapDetail ? "text-pretty" : "auni-row-fade overflow-hidden whitespace-nowrap",
                   )}
                 >

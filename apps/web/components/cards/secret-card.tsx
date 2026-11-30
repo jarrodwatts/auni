@@ -181,7 +181,7 @@ export function SecretCard({
               {loaded.kind === "pair_again" ? (
                 <PairAgain then="Then paste it here." />
               ) : (
-                <p className="text-meta leading-[18px] text-muted-foreground">
+                <p className="text-caption leading-[18px] text-muted-foreground">
                   {loaded.kind === "gone"
                     ? "There's nothing to paste here anymore."
                     : "Couldn't reach Auni. Try again."}

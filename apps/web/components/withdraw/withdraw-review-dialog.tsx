@@ -30,7 +30,7 @@ export function WithdrawReviewDialog({
   return (
     <MoneySheet open={open} onOpenChange={onOpenChange}>
       <DialogTitle className="pr-10 text-title text-ink">Check before you send</DialogTitle>
-      <DialogDescription className="mt-1.5 text-body text-muted-foreground">
+      <DialogDescription className="mt-1.5 text-ui text-muted-foreground">
         Money sent to the wrong address can&apos;t come back.
       </DialogDescription>
       {withdrawal.data ? (
@@ -46,7 +46,7 @@ export function WithdrawReviewDialog({
           }}
         />
       ) : withdrawal.isError ? (
-        <p role="alert" className="mt-6 text-meta text-negative">
+        <p role="alert" className="mt-6 text-caption text-negative">
           Couldn&apos;t load this withdrawal. Nothing was sent. Close and try again.
         </p>
       ) : (

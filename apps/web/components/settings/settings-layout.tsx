@@ -63,7 +63,7 @@ export function SettingsGroup({
   return (
     <section ref={ref} id={id} aria-label={title} className="scroll-mt-6">
       {title ? (
-        <h3 className="mb-2 px-1 text-meta font-medium text-muted-foreground">{title}</h3>
+        <h3 className="mb-2 px-1 text-caption font-medium text-muted-foreground">{title}</h3>
       ) : null}
       <div
         className={cn(
@@ -75,7 +75,7 @@ export function SettingsGroup({
         {children}
       </div>
       {note ? (
-        <p className="mt-2 px-1 text-meta leading-[1.5] text-muted-foreground">{note}</p>
+        <p className="mt-2 px-1 text-caption leading-[1.5] text-muted-foreground">{note}</p>
       ) : null}
     </section>
   );
@@ -116,7 +116,7 @@ export function Setting({
       <div className="min-w-0 flex-1">
         <div className="text-ui font-medium text-ink">{label}</div>
         {hint ? (
-          <div className="mt-0.5 text-meta leading-[1.45] text-pretty text-muted-foreground">
+          <div className="mt-0.5 text-caption leading-[1.45] text-pretty text-muted-foreground">
             {hint}
           </div>
         ) : null}
@@ -154,7 +154,7 @@ export function SettingLink({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-ui font-medium text-ink">{label}</span>
-        {hint ? <span className="mt-0.5 block text-meta text-muted-foreground">{hint}</span> : null}
+        {hint ? <span className="mt-0.5 block text-caption text-muted-foreground">{hint}</span> : null}
       </span>
       <ChevronRight aria-hidden className="size-4 flex-none text-faint" />
     </button>
@@ -205,10 +205,10 @@ export function Disclosure({
             shown && "rotate-90",
           )}
         />
-        <span className="text-meta font-medium text-muted-foreground group-hover:text-ink">
+        <span className="text-caption font-medium text-muted-foreground group-hover:text-ink">
           {title}
         </span>
-        {hint && !shown ? <span className="truncate text-meta text-faint">{hint}</span> : null}
+        {hint && !shown ? <span className="truncate text-caption text-faint">{hint}</span> : null}
       </button>
       {shown ? <div className="auni-field-in mt-3 flex flex-col gap-6">{children}</div> : null}
     </section>
@@ -231,7 +231,7 @@ export function Saved({ children = "Saved" }: { readonly children?: string }) {
 /** A line saying what went wrong, in place of what it was about. */
 export function Refusal({ children }: { readonly children: ReactNode }) {
   return (
-    <p role="alert" className="text-meta leading-[1.45] text-destructive">
+    <p role="alert" className="text-caption leading-[1.45] text-negative">
       {children}
     </p>
   );

@@ -22,7 +22,7 @@ export function ThreadFailureNotice({
       <div className="min-w-0 flex-[1_1_16rem]">
         <p className="text-ui font-medium text-ink">{failure.message}</p>
         {failure.money ? (
-          <p className="mt-0.5 text-meta text-muted-foreground">{failure.money}</p>
+          <p className="mt-0.5 text-caption text-muted-foreground">{failure.money}</p>
         ) : null}
       </div>
       {failure.action ? (

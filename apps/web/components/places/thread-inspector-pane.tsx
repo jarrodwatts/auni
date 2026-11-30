@@ -60,7 +60,7 @@ function ThreadDetails({ thread }: { readonly thread: Thread }) {
 
       {holdings.length > 0 ? (
         <section aria-label="Positions" className="mt-6 px-6">
-          <h3 className="mb-1 text-meta font-medium text-faint">Positions</h3>
+          <h3 className="mb-1 text-caption font-medium text-faint">Positions</h3>
           <PaneHoldings holdings={holdings} />
         </section>
       ) : null}
@@ -69,7 +69,7 @@ function ThreadDetails({ thread }: { readonly thread: Thread }) {
 
       <section aria-label="Spending" className="mt-7 px-6">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-meta font-medium text-faint">Spending</h3>
+          <h3 className="text-caption font-medium text-faint">Spending</h3>
           <AutonomyPicker
             actMode={thread.actMode}
             budgetUsd={thread.budgetUsd}
@@ -129,7 +129,7 @@ function SpendingLine({
               {formatUsd(String(budget))} budget
             </p>
           )}
-          <p className="mt-2 text-meta text-muted-foreground">
+          <p className="mt-2 text-caption text-muted-foreground">
             Buys and sells inside this budget without asking. Perps, bridges, and withdrawals still
             ask.
           </p>
@@ -138,7 +138,7 @@ function SpendingLine({
         <p className="mt-1 text-ui text-muted-foreground">Every move waits for your tap.</p>
       )}
       {sleeps ? (
-        <p className="mt-3 flex items-start gap-2 text-meta text-muted-foreground">
+        <p className="mt-3 flex items-start gap-2 text-caption text-muted-foreground">
           <Laptop aria-hidden className="mt-0.5 size-3.5 flex-none" />
           <span>
             {auto && thread.watchCount > 0

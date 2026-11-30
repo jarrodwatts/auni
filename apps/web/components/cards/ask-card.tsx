@@ -117,7 +117,7 @@ function PlainAsk({ card }: { readonly card: AskCardWire }) {
                 <dt className="text-caption text-muted-foreground">{line.label}</dt>
                 <dd
                   className={cn(
-                    "mt-1 text-body leading-[1.45] break-words whitespace-pre-wrap text-ink",
+                    "mt-1 text-ui leading-[1.45] break-words whitespace-pre-wrap text-ink",
                     // A few words read as a value; a routine's whole text reads as prose.
                     line.value.length <= SHORT && "font-semibold tracking-[-0.01em]",
                   )}

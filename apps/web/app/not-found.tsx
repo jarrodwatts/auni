@@ -19,7 +19,7 @@ export default function NotFound() {
       <Mascot alt="" priority size={88} state="sad" />
       <div className="flex max-w-md flex-col items-center gap-3">
         <h1 className="text-title text-balance">This page doesn&apos;t exist.</h1>
-        <p className="text-body text-muted-foreground">
+        <p className="text-ui text-muted-foreground">
           The link you followed is broken or out of date. Nothing else is broken. Head back to the
           start and ask Auni whatever you came for.
         </p>

@@ -7,4 +7,4 @@ export const GROUP =
 export const ROW = "flex min-h-[56px] items-center gap-4 px-4 py-2.5";
 export const ROW_TEXT = "min-w-0 flex-1";
 export const ROW_LABEL = "block text-ui leading-5 text-ink";
-export const ROW_HINT = "mt-0.5 block truncate text-meta leading-4 text-muted-foreground";
+export const ROW_HINT = "mt-0.5 block truncate text-caption leading-4 text-muted-foreground";

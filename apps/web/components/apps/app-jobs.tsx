@@ -193,7 +193,7 @@ export function AppJobs({
                 </span>
                 {/* How it stands now: the login it thinks on, when its limit lifts. */}
                 {beat.icon === "app" && index === 0 && app.standing ? (
-                  <span className="mt-0.5 block text-meta text-muted-foreground">
+                  <span className="mt-0.5 block text-caption text-muted-foreground">
                     {app.standing}
                   </span>
                 ) : null}
@@ -203,7 +203,7 @@ export function AppJobs({
         </ol>
         {others.length > 0 ? (
           <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 pl-[46px]">
-            <span className="text-meta text-faint">{JOBS[job].also}</span>
+            <span className="text-caption text-faint">{JOBS[job].also}</span>
             {others.map((other) => (
               <Button
                 key={other.id}
@@ -219,7 +219,7 @@ export function AppJobs({
           </div>
         ) : null}
         {job === "thinks" && rule ? (
-          <p className="mt-3 pl-[46px] text-meta text-muted-foreground">{rule}</p>
+          <p className="mt-3 pl-[46px] text-caption text-muted-foreground">{rule}</p>
         ) : null}
       </Section>
     );

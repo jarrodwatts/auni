@@ -159,7 +159,7 @@ export function Portal({
           <DialogTitle className="pr-10 text-title text-ink">
             {need ? `Add ${formatUsd(need.usd)}` : "Add money"}
           </DialogTitle>
-          <DialogDescription className="mt-1.5 text-body text-muted-foreground">
+          <DialogDescription className="mt-1.5 text-ui text-muted-foreground">
             {need
               ? forTheCard(need, left, landed.length > 0 ? what : null)
               : "Send from an exchange or another wallet."}
@@ -167,7 +167,7 @@ export function Portal({
           {need ? (
             <button
               type="button"
-              className="mt-3 text-meta font-medium text-primary transition-opacity hover:opacity-75 focus-ring rounded-control"
+              className="mt-3 text-caption font-medium text-primary transition-opacity hover:opacity-75 focus-ring rounded-control"
               onClick={() => setOther(true)}
             >
               Add other money
@@ -229,11 +229,11 @@ export function Portal({
               {copied ? "Copied" : "Copy address"}
             </Button>
             {clipboard.blocked ? (
-              <p role="alert" className="mt-2 text-center text-meta text-muted-foreground">
+              <p role="alert" className="mt-2 text-center text-caption text-muted-foreground">
                 Your browser blocked copying. Select the address above to copy it.
               </p>
             ) : null}
-            <p className="mt-3 text-center text-meta text-muted-foreground">
+            <p className="mt-3 text-center text-caption text-muted-foreground">
               {need ? `Send USDC on ${network.networkName}.` : whatToSend(network.key)}
               {/* Only where the wallet can't pay a fee yet (see feesPayable in core's fee-coin.ts). */}
               {feesPayable && !feesPayable.includes(network.key)
@@ -242,7 +242,7 @@ export function Portal({
                   : ` Also send a little ${coin.asset.symbol}. It pays the first network fee, and after that Auni buys fees with your USDC.`
                 : null}
             </p>
-            <p className="mt-5 text-center text-meta text-muted-foreground">
+            <p className="mt-5 text-center text-caption text-muted-foreground">
               <SpotlightShimmer active={ready}>
                 {!ready
                   ? "Preparing your wallet address"
@@ -262,7 +262,7 @@ export function Portal({
           <p className="min-h-12 text-hero-money text-ink">
             {done && counted !== null ? formatUsdcBalance(counted) : null}
           </p>
-          <p className="mt-1 min-h-6 text-center text-body text-muted-foreground">
+          <p className="mt-1 min-h-6 text-center text-ui text-muted-foreground">
             {done ? `${what} arrived.` : null}
           </p>
           <div className="mt-6 grid w-full grid-cols-[auto_1fr] gap-3">

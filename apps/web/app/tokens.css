@@ -1,6 +1,11 @@
 /*
  * Auni's design tokens: every colour, size, shape, shadow and curve a screen is drawn with.
  *
+ * The values are T3 Code's default look (its web app's index.css and components/ui; MIT,
+ * Copyright (c) 2026 T3 Tools Inc.; see THIRD_PARTY_NOTICES.md), worn with Auni's own names, marks
+ * and words. Auni is not affiliated with T3 Tools. Two values are nudged so they pass Auni's
+ * floors (tokens.test.ts): a quiet word is #696973, not #71717b, and a destructive fill is red-600.
+ *
  * Auni has two looks, light and dark. Each colour here says both, as light-dark(light, dark), and
  * the browser picks one by `color-scheme`: light, unless the owner picked another look in
  * Settings, which lib/look.tsx wears as `data-theme` on the document. Every colour a person sees
@@ -9,14 +14,18 @@
  *
  * What colour means, and only that:
  *
- *   ink     the strong action: a money button is ink with paper words on it
- *   blue    Auni itself: a link, focus, Auni at work. Never a status
+ *   blue    the strong action (Allow, Send, Add money), focus, a link, Auni at work
  *   amber   waiting on the owner, and nothing else
- *   green   a gain on a number, or money done; never a thing that merely works
+ *   green   a gain on a number, or money landed; never a thing that merely works
  *   red     a loss on a number, or something that failed; a destructive button
  *
- * Everything else is paper and ink: a cool slate ramp. No gradients, washes, glows or tinted
- * tiles. The colour on a screen comes from the logos of real things.
+ * Everything else is ink and greys (zinc). Stop is ink, never red. No gradients, washes, glows or
+ * tinted tiles: the colour on a screen comes from the logos of real things.
+ *
+ * Adding a token: append it to the block named for your area at the end of the set it belongs to
+ * (colours, then the @theme names), as `light-dark(light, dark)` when it is a colour, and give it
+ * a Tailwind name in the @theme block below. A colour words sit on, or words set on one, goes in
+ * tokens.test.ts's pairs.
  */
 
 :root {
@@ -29,102 +38,164 @@
 :root,
 .look-light,
 .look-dark {
-  /* Paper and ink. The page; the sidebar beside it; a card, which is bordered and flat; and what
-     floats over the page (a menu, a dialog, a sheet), which casts the one shadow. In the dark
-     each is a step lighter than what it sits on, since a shadow shows little there. */
-  --background: light-dark(#ffffff, #0e1014);
-  --foreground: light-dark(#101623, #eef1f5);
-  --sidebar: light-dark(#f8f9fb, #0b0c0f);
-  --card: light-dark(#ffffff, #15181d);
-  --popover: light-dark(#ffffff, #1a1d23);
-  --popover-foreground: light-dark(#101623, #eef1f5);
+  /* Paper and ink. The page; a card, which is bordered and flat; and what floats over the page (a
+     menu, a dialog, a sheet), drawn as glass. In the dark the page is black and each surface a
+     step lighter, since a shadow shows little there. */
+  --background: light-dark(#fcfcfc, #000000);
+  --foreground: light-dark(#18181b, #f5f5f5);
+  --card: light-dark(#ffffff, #111111);
+  --popover: light-dark(#ffffff, #111111);
+  --popover-foreground: light-dark(#18181b, #f5f5f5);
 
-  /* Auni blue: Auni's presence, links and focus. */
-  --primary: light-dark(#3d63e0, #7d9cff);
+  /* The strong action, focus and on: a filled button, a ring, a switch that's on. White words on
+     it in both looks. */
+  --primary: light-dark(#1b4ed8, #346bf1);
+  --primary-foreground: light-dark(#ffffff, #ffffff);
+  --ring: light-dark(#1b4ed8, #346bf1);
+  /* A link in words (a chat's markdown, a fine-print link), and Auni at work. */
+  --link: light-dark(#1447e6, #51a2ff);
+  --working: light-dark(#1447e6, #51a2ff);
 
-  /* A quiet fill, and the secondary ink read on any surface (AA on each). */
-  --muted: light-dark(#f1f3f6, #1d2026);
-  --muted-foreground: light-dark(#535c6b, #a1a9b6);
+  /* Quiet fills, and the quiet words read on any surface (AA on each). */
+  --secondary: light-dark(#fafafa, rgb(255 255 255 / 3%));
+  --secondary-foreground: light-dark(#27272a, #f5f5f5);
+  --muted: light-dark(#fafafa, rgb(255 255 255 / 3%));
+  --muted-foreground: light-dark(#696973, #a1a1a1);
+  /* A row's metadata and a shortcut's keys: muted, a step softer in the dark. */
+  --secondary-label: light-dark(#696973, #8f8f8f);
+  /* An icon at rest in a field or a quiet button. Icons need 3:1, not AA. */
+  --icon-muted: light-dark(#71717b, #a1a1a1);
 
   /* The hover and pressed fill: neutral, never blue. */
-  --accent: light-dark(#f1f3f6, #22252c);
-  --accent-foreground: light-dark(#101623, #eef1f5);
+  --accent: light-dark(#f4f4f5, rgb(255 255 255 / 6%));
+  --accent-foreground: light-dark(#18181b, #f5f5f5);
 
-  --destructive: light-dark(#b8372b, #f47c66);
+  --destructive: light-dark(#e7000b, #e7000b);
+  --destructive-surface: light-dark(#fcebec, #280a0c);
 
-  /* Hairlines, for what only groups (a card, a list). A field's edge is no hairline: it is the
-     only thing showing where to type, so it is 3:1 on every surface a field sits on. */
-  --border: light-dark(#e4e7ec, #262a31);
-  --input: light-dark(#848d9d, #666f7f);
-  --ring: light-dark(#3d63e0, #7d9cff);
+  /* Hairlines, for what only groups (a card, a list), and a control's edge (an outline button, a
+     switch that's off). A text field's edge is no hairline: it is the only thing showing where to
+     type, so `--field-edge` is 3:1 on every surface a field sits on. */
+  --border: light-dark(#e4e4e7, rgb(255 255 255 / 8%));
+  --input: light-dark(#d4d4d8, rgb(255 255 255 / 11%));
+  --field: light-dark(#fcfcfc, rgb(255 255 255 / 3.5%));
+  --field-raised: light-dark(#ffffff, rgb(255 255 255 / 3.5%));
+  --field-edge: light-dark(#8c8c94, #606060);
+  --outline-hover: light-dark(#fafafa, rgb(255 255 255 / 7%));
+  /* A segmented choice: its track, and the chosen segment raised on it. */
+  --segment-track: color-mix(in srgb, var(--input) 40%, transparent);
+  --segment: light-dark(var(--background), color-mix(in srgb, var(--input) 72%, transparent));
+  --code: light-dark(#fafafa, rgb(255 255 255 / 3.5%));
+  /* A group's edge and a row's divider: the hairline at 60% and 50%. */
+  --hairline: color-mix(in srgb, var(--border) 60%, transparent);
+  --hairline-soft: color-mix(in srgb, var(--border) 50%, transparent);
 
-  --sidebar-border: light-dark(#e9ecf0, #1c1f25);
+  /* The sidebar and its rows. */
+  --sidebar: light-dark(#fafafa, #000000);
+  --sidebar-border: light-dark(#e4e4e7, rgb(255 255 255 / 8%));
+  --sidebar-foreground: light-dark(#18181b, #f1f3f7);
+  --sidebar-muted-foreground: light-dark(#696973, #a3a3a3);
+  --sidebar-control: light-dark(#f4f4f5, #0a0a0a);
+  /* The phone's drawer: the sidebar as a sheet. */
+  --sidebar-sheet: light-dark(#fafafa, #151616);
+  --row-hover: light-dark(#fcfcfc, rgb(255 255 255 / 8%));
+  --row-active: light-dark(#ffffff, rgb(255 255 255 / 11%));
+  --row-ring: light-dark(rgb(228 228 231 / 70%), transparent);
+  --icon: light-dark(#86868e, #8b8b8b);
 
-  /* Gain and loss: green on a number, or money done (arrived, landed), and never a thing that
-     merely works; red on a number, or something that failed. */
-  --positive: light-dark(#16794a, #4cc38a);
-  --negative: light-dark(#c0392b, #f47c66);
+  /* Gain and loss: green on a number, or money landed (arrived, done), and never a thing that
+     merely works; red on a number, or something that failed. `--success` is the mark beside
+     money that landed; `--positive` and `--negative` are words. */
+  --positive: light-dark(#007a55, #00d492);
+  --negative: light-dark(#c10007, #ff6467);
+  --success: light-dark(#00bc7d, #00bc7d);
 
-  /* The ink ramp. Primary is --ink; --ink-soft a step softer, for a note read at length;
-     secondary is --muted-foreground, a quiet word; --faint, the quietest, for an
-     icon at rest or a field's hint. Each one is AA as text on every surface in its look
-     (tokens.test.ts). */
-  --ink: light-dark(#101623, #f1f3f6);
-  --ink-soft: light-dark(#3f4856, #c8cdd5);
-  --faint: light-dark(#656e7e, #858e9e);
-  /* What is set on ink: a money button's words. */
-  --paper: light-dark(#ffffff, #0e1014);
+  /* The ink ramp. Primary is --ink; --ink-soft a step softer, for words read at length (a chat's
+     prose); secondary is --muted-foreground; --faint, a field's hint and an icon at rest. Each one
+     is AA as text on every surface in its look (tokens.test.ts). */
+  --ink: light-dark(#18181b, #f5f5f5);
+  --ink-soft: light-dark(#2f2f32, #dcdcdc);
+  --faint: light-dark(#696973, #a1a1a1);
+  /* What is set on a filled button (primary or destructive): white in both looks. */
+  --paper: light-dark(#ffffff, #ffffff);
 
-  /* A fill content sits on with no line around it. */
-  --surface: light-dark(#f5f6f8, #1a1d22);
+  /* A fill content sits on with no line around it: the owner's own message. */
+  --surface: light-dark(#ebebed, #1e1e1e);
   /* What the page falls away to behind first run and every notice before the app. */
-  --floor: light-dark(#f3f4f7, #08090b);
+  --floor: light-dark(#fcfcfc, #000000);
 
-  /* Waiting on the owner: its words, the fill they sit on, and its mark (a pending card's edge,
-     a count in the sidebar). Amber means this and nothing else. */
-  --waiting: light-dark(#94560a, #ebbd70);
-  --waiting-surface: light-dark(#fdf3e4, #2a2216);
-  --waiting-mark: light-dark(#d98b1f, #e5a646);
+  /* Waiting on the owner: its words, the fill they sit on, and its mark (a count, a waiting
+     card's edge). Amber means this and nothing else. */
+  --waiting: light-dark(#bb4d00, #ffb900);
+  --waiting-surface: light-dark(#fcf4e8, #291900);
+  --waiting-mark: light-dark(#fe9a00, #fe9a00);
 
   /* What a shadow is cast in. */
-  --shade: light-dark(#101623, #000000);
-  /* What stands between the page and something opened over it: a sheet dims it, and a dialog
-     frosts it. */
-  --scrim: light-dark(rgb(16 22 35 / 0.24), rgb(0 0 0 / 0.56));
-  --veil: light-dark(rgb(243 244 247 / 0.8), rgb(8 9 11 / 0.74));
+  --shade: light-dark(#000000, #000000);
+  /* What stands between the page and something opened over it: a light frost, never a dark
+     scrim, so the page stays readable under it. A sheet and a dialog both wear it. */
+  --scrim: light-dark(rgb(252 252 252 / 60%), rgb(0 0 0 / 64%));
+  --veil: light-dark(rgb(252 252 252 / 60%), rgb(0 0 0 / 64%));
+
+  /* The chrome's own lines: the composer's edge, a glass surface's edge, a control's lip (a
+     touch darker under it in the light, a faint highlight over it in the dark), and the page's
+     scrollbars. */
+  --composer-edge: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 5%));
+  --composer-highlight: light-dark(transparent, rgb(255 255 255 / 3%));
+  --glass-edge: light-dark(rgb(24 24 27 / 10%), rgb(255 255 255 / 8%));
+  --lip-light: light-dark(rgb(0 0 0 / 4%), transparent);
+  --lip-dark: light-dark(transparent, rgb(255 255 255 / 6%));
+  --scrollbar: light-dark(#d9d9d9, #5c5c5c);
+  --scrollbar-hover: light-dark(#bfbfbf, #737373);
 
   /* What a logo or a QR code is printed on, and what is printed: the same in every look, as a
      logo is. */
   --plate: #ffffff;
-  --plate-ink: #101623;
+  --plate-ink: #18181b;
   /* A line around a mark in the dark, where a dark logo would have no edge on a dark page; in
      the light, a hairline so a white logo doesn't melt into a white page. */
-  --mark-line: light-dark(rgb(16 22 35 / 0.08), rgb(255 255 255 / 0.14));
+  --mark-line: light-dark(rgb(24 24 27 / 8%), rgb(255 255 255 / 14%));
 
   /* A glyph Auni drew, which is no service's logo, so it never sits on a logo's white plate: a
      neutral glyph in the look's ink on the look's quiet fill, beside the thing's own name. */
-  --glyph-plate: light-dark(#f1f3f6, #23272e);
-  --glyph-ink: light-dark(#3f4856, #c8cdd5);
+  --glyph-plate: light-dark(#f4f4f5, #1a1a1a);
+  --glyph-ink: light-dark(#27272a, #f5f5f5);
 
-  /* A switch's knob: always the lighter part, so an off switch never reads as a hole. */
-  --knob: light-dark(#ffffff, #aeb5c1);
+  /* A switch's knob when it's off: the page's colour in the light, a grey in the dark. */
+  --knob: light-dark(#fcfcfc, #a1a1a1);
+
+  /* Glass: how much of what's under a floating surface shows through, and how soft. */
+  --glass-opacity: 80%;
+  --glass-blur: 12px;
+  --glass-sat: 1.14;
+}
+
+/* Glass is a touch softer in the dark. */
+:root[data-theme="dark"],
+.look-dark {
+  --glass-blur: 16px;
+  --glass-sat: 1.08;
 }
 
 :root {
-  /* Motion curves, named by role, not repeated as literals. The first two decelerate hard, so a
-     movement arrives early and eases to rest instead of coasting; that late settle is what reads
-     as calm rather than fast. `settle` is the default for anything the eye tracks; `drift` is its
-     longer, softer form for whole surfaces. `exit` speeds up as it goes, for things leaving;
-     `glide` is even in and out, for things moving from place to place. Motion only ever shows a
-     change of state; under reduced motion, a fade. These and the durations and blurs below must
-     match lib/motion.ts, which hands the same values to the Web Animations API. */
+  /* Motion curves, named by role, not repeated as literals. `standard` is the default for a small
+     change (a hover, a fade, a tooltip); `drawer` decelerates hard, for a surface sliding or
+     popping in. `settle` and `drift` arrive early and ease to rest, `exit` speeds up as it goes,
+     `glide` is even in and out. Nothing overshoots. A move the owner can grab or interrupt is a
+     spring instead (lib/motion.ts `springTo`), never a curve. Under reduced motion, a fade. These
+     and the durations and blurs below must match lib/motion.ts, which hands the same values to the
+     Web Animations API. */
+  --motion-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --motion-settle: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-drift: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-exit: cubic-bezier(0.7, 0, 0.84, 0);
   --motion-glide: cubic-bezier(0.45, 0, 0.25, 1);
   --motion-duration-instant: 120ms;
+  --motion-duration-quick: 150ms;
   --motion-duration-fast: 160ms;
   --motion-duration-exit: 180ms;
+  --motion-duration-surface: 200ms;
   --motion-duration-standard: 240ms;
   --motion-duration-considered: 480ms;
   --motion-duration-resize: 420ms;
@@ -152,105 +223,185 @@
 @theme inline static {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-sidebar: var(--sidebar);
   --color-card: var(--card);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-link: var(--link);
+  --color-working: var(--working);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-secondary-label: var(--secondary-label);
+  --color-icon-muted: var(--icon-muted);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-surface: var(--destructive-surface);
   --color-border: var(--border);
   --color-input: var(--input);
-  --color-ring: var(--ring);
+  --color-field: var(--field);
+  --color-field-raised: var(--field-raised);
+  --color-field-edge: var(--field-edge);
+  --color-outline-hover: var(--outline-hover);
+  --color-segment-track: var(--segment-track);
+  --color-segment: var(--segment);
+  --color-code: var(--code);
+  --color-hairline: var(--hairline);
+  --color-hairline-soft: var(--hairline-soft);
+  --color-sidebar: var(--sidebar);
   --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+  --color-sidebar-control: var(--sidebar-control);
+  --color-sidebar-sheet: var(--sidebar-sheet);
+  --color-row-hover: var(--row-hover);
+  --color-row-active: var(--row-active);
+  --color-row-ring: var(--row-ring);
+  --color-icon: var(--icon);
+  --color-success: var(--success);
+  --color-composer-edge: var(--composer-edge);
+  --color-composer-highlight: var(--composer-highlight);
+  --color-glass-edge: var(--glass-edge);
+  --color-scrollbar: var(--scrollbar);
+  --color-scrollbar-hover: var(--scrollbar-hover);
 
-  /* Shape: three radii and a pill (rounded-full). A control (a button, a field, a chip, a row
-     you press); a card; a sheet or a dialog. Tailwind's own names land on these too, for the
-     markdown renderer's code blocks; Auni's code says the role (tokens.test.ts). */
-  --radius-control: 10px;
-  --radius-card: 14px;
-  --radius-sheet: 20px;
-  --radius-xs: var(--radius-control);
-  --radius-sm: var(--radius-control);
-  --radius-md: var(--radius-control);
-  --radius-lg: var(--radius-card);
-  --radius-xl: var(--radius-card);
-  --radius-2xl: var(--radius-sheet);
-  --radius-3xl: var(--radius-sheet);
+  /* Shape: five radii and a pill (rounded-full), smallest first. An item in a list (a menu row, a
+     badge, a key, a skeleton's line); a compact control (a tooltip, an xs button, a segment); a
+     control (a button, a field, a menu, a toast, a sidebar row); a card or a settings group; a
+     sheet, a dialog or the composer. Tailwind's own names (rounded-lg) stay Tailwind's, for the
+     markdown renderer; Auni's code says the role (tokens.test.ts). Something inside a rounded
+     thing that follows its corner says `rounded-[inherit]`. */
+  --radius-item: 4px;
+  --radius-compact: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-sheet: 16px;
+
+  /* Shadows, for what floats and the controls that sit raised. A shadow that differs in the dark
+     says both, each as a layer the other look draws clear. Nothing that only sits in the page
+     casts one. */
+  --shadow-control: 0 1px 2px 0 rgb(0 0 0 / 5%);
+  --shadow-popup:
+    0 16px 40px -18px light-dark(rgb(0 0 0 / 55%), transparent),
+    0 18px 44px -18px light-dark(transparent, rgb(0 0 0 / 80%));
+  --shadow-tooltip: 0 4px 6px -1px rgb(0 0 0 / 5%), 0 2px 4px -2px rgb(0 0 0 / 5%);
+  --shadow-toast: 0 20px 25px -5px rgb(0 0 0 / 25%), 0 8px 10px -6px rgb(0 0 0 / 25%);
+  --shadow-dialog:
+    inset 0 1px light-dark(transparent, rgb(255 255 255 / 4%)),
+    0 24px 64px -24px light-dark(rgb(0 0 0 / 65%), transparent),
+    0 24px 72px -20px light-dark(transparent, rgb(0 0 0 / 90%));
+  --shadow-modal: 0 25px 50px -12px rgb(0 0 0 / 40%);
+  --shadow-sheet: 0 10px 15px -3px rgb(0 0 0 / 5%), 0 4px 6px -4px rgb(0 0 0 / 5%);
+  --shadow-composer:
+    0 1px 2px light-dark(rgb(0 0 0 / 5%), transparent),
+    0 14px 32px -18px light-dark(transparent, rgb(0 0 0 / 75%));
+  --shadow-knob: 0 1px 3px 0 rgb(0 0 0 / 5%), 0 1px 2px -1px rgb(0 0 0 / 5%);
+  /* A filled button's top highlight at rest, and its pressed shade. */
+  --inset-shadow-highlight: inset 0 1px rgb(255 255 255 / 16%);
+  --inset-shadow-pressed: inset 0 1px rgb(0 0 0 / 8%);
 
   /* Type: one scale, each step named for what it sets. Size and line height always; weight and
-     tracking for the display steps, which are always set the same way. The two money steps set
-     their figures tabular (see the base layer below), so a changing total doesn't jiggle.
+     tracking for the steps always set one way. A control is one step bigger on a phone than at
+     sm+ (`text-touch sm:text-ui`), and a field stays 16px there so iOS doesn't zoom. The money
+     steps set their figures tabular (see the base layer below), so a changing total doesn't
+     jiggle.
 
-       caption     12/16   a field's label, a table's head, a badge
-       meta        13/18   a quiet second line: a time, a note under a row
-       ui          14/20   controls, nav, row titles
-       body        15/22   prose in a sheet, a card or a setting
-       reading     16/26   the conversation
-       section     18/24   a group's or a sheet's heading
-       title       24/30   a page's heading
-       card-money  30/36   the amount on a card or a sheet
-       hero-money  48/52   the total */
+       micro       10/14     a status word in a dense row, a tiny count
+       fine        11/16     a row's metadata, a time, a micro button
+       caption     12/16     a second line, a label, a key, a badge, a tooltip
+       code        13/20     an address, a hash, a command, a key, in mono
+       ui          14/20     controls at sm+, nav, row titles, a dialog's words
+       reading     14/22.75  the conversation
+       touch       16/24     controls and fields on a phone
+       section     16/24     a group's heading
+       heading     20/27.5   a dialog's, a sheet's, an empty state's or a gate's title
+       title       24/32     a page's heading
+       hero        30/36     the new chat's question
+       card-money  30/36     the amount on a card or a sheet
+       total       36/40     a page's total (Money)
+       hero-money  48/52     the biggest total */
+  --text-micro: 10px;
+  --text-micro--line-height: 14px;
+  --text-fine: 11px;
+  --text-fine--line-height: 16px;
   --text-caption: 12px;
   --text-caption--line-height: 16px;
-  --text-meta: 13px;
-  --text-meta--line-height: 18px;
+  --text-code: 13px;
+  --text-code--line-height: 20px;
   --text-ui: 14px;
   --text-ui--line-height: 20px;
-  --text-body: 15px;
-  --text-body--line-height: 22px;
-  --text-reading: 16px;
-  --text-reading--line-height: 26px;
-  --text-section: 18px;
+  --text-reading: 14px;
+  --text-reading--line-height: 22.75px;
+  --text-touch: 16px;
+  --text-touch--line-height: 24px;
+  --text-section: 16px;
   --text-section--line-height: 24px;
   --text-section--font-weight: 600;
-  --text-section--letter-spacing: -0.015em;
+  --text-heading: 20px;
+  --text-heading--line-height: 27.5px;
+  --text-heading--font-weight: 600;
   --text-title: 24px;
-  --text-title--line-height: 30px;
+  --text-title--line-height: 32px;
   --text-title--font-weight: 600;
   --text-title--letter-spacing: -0.025em;
+  --text-hero: 30px;
+  --text-hero--line-height: 36px;
+  --text-hero--font-weight: 400;
+  --text-hero--letter-spacing: -0.025em;
   --text-card-money: 30px;
   --text-card-money--line-height: 36px;
   --text-card-money--font-weight: 600;
   --text-card-money--letter-spacing: -0.03em;
+  --text-total: 36px;
+  --text-total--line-height: 40px;
+  --text-total--font-weight: 600;
   --text-hero-money: 48px;
   --text-hero-money--line-height: 52px;
   --text-hero-money--font-weight: 600;
   --text-hero-money--letter-spacing: -0.035em;
-  /* Tailwind's own names, for the markdown renderer, on the same steps. */
-  --text-xs: var(--text-caption);
-  --text-xs--line-height: var(--text-caption--line-height);
-  --text-sm: var(--text-ui);
-  --text-sm--line-height: var(--text-ui--line-height);
-  --text-base: var(--text-reading);
-  --text-base--line-height: var(--text-reading--line-height);
-  --text-lg: var(--text-section);
-  --text-lg--line-height: var(--text-section--line-height);
-  --text-xl: var(--text-section);
-  --text-xl--line-height: var(--text-section--line-height);
-  --text-2xl: var(--text-title);
-  --text-2xl--line-height: var(--text-title--line-height);
 
-  /* Inter, its optical size following the size it's set at, so a total is drawn in its display
-     cut and a caption in its text cut; JetBrains Mono for addresses, hashes and commands only.
-     Both are this app's own files (app/fonts.ts), so every machine draws the same letters. */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, Menlo, monospace;
+  /* The system's own face on Apple (SF Pro), and Auni's bundled Inter everywhere else
+     (app/fonts.ts), as T3 Code sets it; the system's mono for addresses, hashes, commands and
+     keys only. */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   /* Motion curves, as Tailwind utilities. The literals live in `:root` above so hand-written
      keyframes can reach them too, a value referenced only inside `@theme` is inlined into
      utilities and never lands on the element. */
+  --ease-standard: var(--motion-standard);
+  --ease-drawer: var(--motion-drawer);
   --ease-settle: var(--motion-settle);
   --ease-drift: var(--motion-drift);
   --ease-exit: var(--motion-exit);
   --ease-glide: var(--motion-glide);
+
+  /* A placeholder's slow breath: long restful holds with stepped ramps, so the compositor draws a
+     handful of frames a cycle rather than sweeping every frame. */
+  --animate-skeleton: skeleton 2.4s infinite;
+  @keyframes skeleton {
+    0%,
+    42% {
+      opacity: 1;
+      animation-timing-function: steps(4);
+    }
+    50%,
+    92% {
+      opacity: 0.55;
+      animation-timing-function: steps(4);
+    }
+    100% {
+      opacity: 1;
+    }
+  }
 }
 
-/* `static`, so each is there for a style written in code (a chart's stroke) as well as for a
-   class. */
 /* The colours above as Tailwind's (`text-ink`, `bg-waiting-surface`), read where they're used,
    and `static`, so each is there as `var(--color-…)` for a style written in code too. */
 @theme inline static {
@@ -274,25 +425,24 @@
   --color-glyph-plate: var(--glyph-plate);
   --color-glyph-ink: var(--glyph-ink);
   --color-knob: var(--knob);
-  /* The one shadow, for what floats over the page: a menu, a popover, a sheet, a dialog, a
-     toast, the composer. Nothing that sits in the page casts one. */
-  --shadow-float:
-    0 1px 2px color-mix(in oklab, var(--color-shade) 4%, transparent),
-    0 12px 32px -8px color-mix(in oklab, var(--color-shade) 16%, transparent);
 }
 
 @layer base {
   * {
     border-color: var(--border);
+    /* An outline drawn just inside, so a focus ring isn't cut off by a clipped edge. */
+    outline-offset: -2px;
   }
 
   body {
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    /* Inter's own spacing at text sizes, a touch tighter as it's read on screens. */
-    letter-spacing: -0.011em;
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+    letter-spacing: normal;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   /* Figures, tabular, so a column of them lines up and a changing one doesn't jiggle: the money
@@ -301,7 +451,8 @@
      tabular set widens the hyphen, the brackets and the stops too, so "stop-loss" reads
      "stop - loss" in prose (tokens.test.ts). */
   [class*="text-card-money"],
-  [class*="text-hero-money"] {
+  [class*="text-hero-money"],
+  [class*="text-total"] {
     font-variant-numeric: tabular-nums;
   }
 
@@ -333,10 +484,11 @@
 }
 
 /* Where the keyboard is: a solid ring in `--ring`, 3:1 or more on every surface in both looks
-   (tokens.test.ts), outside the control. `focus-ring-inset` draws it just inside, for a field
-   (over its edge) or a row that runs to its list's edge, where an outside ring would be cut off.
-   Only its style switches on focus, and a style can't be eased, so a control that eases its
-   colours shows the ring at once, never a dark one turning blue. */
+   (tokens.test.ts). `focus-ring` draws it outside; `focus-ring-inset` just inside, for a row that
+   runs to its list's edge, where an outside ring would be cut off; `focus-ring-control` 1px
+   further in, T3's ring on a button, a toggle or a switch, with a hair of the control's own fill
+   between the ring and its edge. Only its style switches on focus, and a style can't be eased,
+   so a control that eases its colours shows the ring at once, never a dark one turning blue. */
 @utility focus-ring {
   outline: 2px none var(--ring);
   outline-offset: 2px;
@@ -350,5 +502,78 @@
   outline-offset: -2px;
   &:focus-visible {
     outline-style: solid;
+  }
+}
+
+@utility focus-ring-control {
+  outline: 2px none var(--ring);
+  outline-offset: -3px;
+  &:focus-visible {
+    outline-style: solid;
+  }
+}
+
+/* A text field's focus: its edge turns blue, with a soft blue halo inside it. On the field
+   itself, or on a box holding one (a field with an icon or a button in it). */
+@utility focus-field {
+  &:focus-visible,
+  &:has(:focus-visible) {
+    border-color: var(--ring);
+    outline: 1px solid var(--ring);
+    outline-offset: -1px;
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--ring) 24%, transparent);
+  }
+}
+
+/* A raised control's lip: a touch darker under it in the light, a faint highlight over it in the
+   dark, shown only while it's at rest. The control must be positioned (`relative`). */
+@utility lip {
+  &::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      0 1px var(--lip-light),
+      0 -1px var(--lip-dark);
+  }
+  &:is(:disabled, :focus-visible, :active, [data-pressed], [aria-invalid="true"])::before,
+  &:has(:focus-visible, :disabled, [aria-invalid="true"])::before {
+    box-shadow: none;
+  }
+}
+
+/* Glass: a menu, a popover, a toast or a details card (`glass-dropdown`); a dialog or the
+   palette (`glass-dialog`, which casts the dialog's shadow); a floating control over the page
+   (`glass-surface`). Without a blur, solid. */
+@utility glass-dropdown {
+  background-color: color-mix(
+    in srgb,
+    var(--popover) 18%,
+    color-mix(in srgb, var(--popover) var(--glass-opacity), transparent)
+  );
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--popover);
+  }
+}
+
+@utility glass-dialog {
+  background-color: color-mix(in srgb, var(--background) var(--glass-opacity), transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow-dialog);
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--background);
+  }
+}
+
+@utility glass-surface {
+  background-color: color-mix(in srgb, var(--background) var(--glass-opacity), transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--background);
   }
 }

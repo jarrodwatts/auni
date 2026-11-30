@@ -26,11 +26,11 @@ export function NetworkChip({ network }: { readonly network: DepositNetwork }) {
           side="bottom"
           sideOffset={8}
           collisionPadding={16}
-          className="z-50 w-[260px] outline-none origin-(--radix-popover-content-transform-origin) animate-in rounded-card bg-popover p-4 text-left text-popover-foreground border border-border shadow-float fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+          className="z-50 w-[260px] outline-none origin-(--radix-popover-content-transform-origin) animate-in rounded-card bg-popover p-4 text-left text-popover-foreground border border-border shadow-popup fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
         >
           <div className="flex items-center gap-2.5">
             <NetworkMark network={network} size={28} />
-            <p className="text-body font-semibold text-ink">{network.networkName}</p>
+            <p className="text-ui font-semibold text-ink">{network.networkName}</p>
           </div>
           <p className="mt-2.5 text-ui leading-[20px] text-muted-foreground">
             When your exchange or wallet asks which network, pick {network.networkName}. That&apos;s

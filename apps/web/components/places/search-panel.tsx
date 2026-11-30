@@ -245,11 +245,11 @@ function Row({
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="min-w-0 flex-none truncate text-ink [max-width:70%]">{item.title}</span>
         {item.detail ? (
-          <span className="min-w-0 flex-1 truncate text-meta text-faint">{item.detail}</span>
+          <span className="min-w-0 flex-1 truncate text-caption text-faint">{item.detail}</span>
         ) : null}
       </span>
       {item.trailing ? (
-        <span className="flex-none text-meta text-muted-foreground tabular-nums">
+        <span className="flex-none text-caption text-muted-foreground tabular-nums">
           {item.trailing}
         </span>
       ) : null}

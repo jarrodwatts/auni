@@ -19,8 +19,8 @@
 .auni-thought-more {
   margin-top: 2px;
   color: var(--faint);
-  font-size: var(--text-meta);
-  line-height: var(--text-meta--line-height);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
   font-weight: 500;
   border-radius: var(--radius-control);
   transition: color 120ms var(--motion-settle);

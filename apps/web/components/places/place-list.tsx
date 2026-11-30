@@ -75,7 +75,7 @@ export function PlaceList({
             title="Money"
             trailing={
               portfolio ? (
-                <span className="text-meta text-muted-foreground tabular-nums lining-nums">
+                <span className="text-caption text-muted-foreground tabular-nums lining-nums">
                   {formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))}
                 </span>
               ) : null

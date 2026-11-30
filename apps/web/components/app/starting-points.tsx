@@ -76,7 +76,7 @@ export function StartingPoints() {
                 type="button"
                 onClick={() => pickStartingPoint(point)}
                 style={ROW_SPACING}
-                className={`${ROW} text-body tracking-[-0.01em] transition-colors sm:text-reading duration-150 hover:bg-foreground/[0.04] focus-ring-inset`}
+                className={`${ROW} text-ui tracking-[-0.01em] transition-colors sm:text-reading duration-150 hover:bg-foreground/[0.04] focus-ring-inset`}
               >
                 {/* 15px on a phone, PHONE_TEXT_PX, which core measures each line at (lineFits). */}
                 <PointImage image={point.image} />
@@ -107,7 +107,7 @@ export function StartingPoints() {
       {/* Always one line tall: their money is read after the page draws, and a line arriving
           then would push the page, which is centred, up by half of it. */}
       <p
-        className="mt-2 flex h-5 items-center pr-2 text-meta text-muted-foreground"
+        className="mt-2 flex h-5 items-center pr-2 text-caption text-muted-foreground"
         style={{ paddingLeft: WORDS_START }}
       >
         {portfolio?.empty && !firstRun ? (

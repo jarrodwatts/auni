@@ -43,7 +43,7 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
       }
     >
       {/* What the page waits on, and for how long, so a slow start never looks frozen. */}
-      <p className="flex items-center justify-center gap-2 text-meta text-muted-foreground">
+      <p className="flex items-center justify-center gap-2 text-caption text-muted-foreground">
         <LoaderCircle aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
         <span>Waiting for Auni to answer</span>
         <WaitedFor since={since} />

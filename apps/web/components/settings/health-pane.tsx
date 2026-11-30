@@ -115,7 +115,7 @@ function Checks() {
                 ? "Couldn't run health checks"
                 : "Running health checks"}
           </span>
-          <span className="mt-0.5 block text-meta text-muted-foreground">
+          <span className="mt-0.5 block text-caption text-muted-foreground">
             {diagnostics.data
               ? `Checked at ${new Date(diagnostics.data.ranAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
               : diagnostics.isError
@@ -180,7 +180,7 @@ function Checks() {
       {result ? (
         <div
           role="status"
-          className="flex flex-col gap-2 px-1 text-meta leading-[1.5] text-ink-soft"
+          className="flex flex-col gap-2 px-1 text-caption leading-[1.5] text-ink-soft"
         >
           <span>{result.says}</span>
           {result.command ? <CopyLine value={result.command} command /> : null}
@@ -214,7 +214,7 @@ function EveryCheck({ finding }: { readonly finding: DoctorFindingWire }) {
           <span aria-hidden className="block size-4" />
         )}
       </span>
-      <span className="min-w-0 flex-1 text-meta leading-[1.45]">
+      <span className="min-w-0 flex-1 text-caption leading-[1.45]">
         <span className="font-medium text-ink">{partName(finding.check)}</span>{" "}
         <span className="text-muted-foreground break-words">{finding.says}</span>
       </span>
@@ -355,7 +355,7 @@ function Logs() {
               </div>
             </div>
           ) : (
-            <p className="text-meta text-muted-foreground">Nothing logged yet.</p>
+            <p className="text-caption text-muted-foreground">Nothing logged yet.</p>
           )
         ) : (
           <button type="button" onClick={() => setOpen(true)} className={SETTINGS_BUTTON}>

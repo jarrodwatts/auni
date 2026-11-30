@@ -143,14 +143,14 @@ export function CardHead({
             className={cn(
               "font-semibold text-pretty text-ink",
               compact
-                ? "text-body leading-5 tracking-[-0.01em]"
+                ? "text-ui leading-5 tracking-[-0.01em]"
                 : "line-clamp-2 text-reading leading-[1.3] tracking-[-0.015em]",
             )}
           >
             {title}
           </p>
           {line ? (
-            <div className="mt-0.5 text-meta leading-[18px] text-pretty text-muted-foreground">
+            <div className="mt-0.5 text-caption leading-[18px] text-pretty text-muted-foreground">
               {line}
             </div>
           ) : null}
@@ -161,14 +161,14 @@ export function CardHead({
               className={cn(
                 "text-ink tabular-nums",
                 compact
-                  ? "text-body leading-5 font-semibold tracking-[-0.01em]"
+                  ? "text-ui leading-5 font-semibold tracking-[-0.01em]"
                   : "text-card-money",
               )}
             >
               {figure.value}
             </p>
             {figure.note ? (
-              <p className="mt-0.5 text-meta leading-4 text-muted-foreground">{figure.note}</p>
+              <p className="mt-0.5 text-caption leading-4 text-muted-foreground">{figure.note}</p>
             ) : null}
           </div>
         ) : null}
@@ -317,7 +317,7 @@ export function CardButton({
 /** "That didn't reach Auni", said where a tap was made. */
 export function CardAlert({ children }: { readonly children: ReactNode }) {
   return (
-    <p role="alert" className="mt-4 text-meta leading-[18px] text-destructive">
+    <p role="alert" className="mt-4 text-caption leading-[18px] text-negative">
       {children}
     </p>
   );

@@ -13,9 +13,6 @@ import { useHandover, type Motion } from "./use-handover";
 /** Where a step is: still to come, under way, done, or didn't go through. */
 export type Status = "waiting" | "now" | "done" | "failed";
 
-/** A tick or cross lands with a little give, overshooting before it rests. */
-const OVERSHOOT = "cubic-bezier(0.34, 1.56, 0.64, 1)";
-
 const LEAVE: Motion = {
   keyframes: [{ opacity: 0, transform: "scale(0.6)" }],
   options: { duration: durations.fast, easing: easings.settle },
@@ -34,20 +31,21 @@ const APPEAR: Motion = {
   options: { duration: durations.standard, easing: easings.drift },
 };
 
+/** A tick or cross lands: it grows in and comes to rest, never past its size. */
 const LAND: Motion = {
   keyframes: [
-    { opacity: 0, transform: "scale(0.4) rotate(-20deg)" },
+    { opacity: 0, transform: "scale(0.5)" },
     { opacity: 1, transform: "none" },
   ],
-  options: { duration: durations.considered, easing: OVERSHOOT },
+  options: { duration: durations.standard, easing: easings.settle },
 };
 
 const BARE_LAND: Motion = {
   keyframes: [
-    { opacity: 0, transform: "scale(0.55)", filter: `blur(${blurs.subtle}px)` },
+    { opacity: 0, transform: "scale(0.6)", filter: `blur(${blurs.subtle}px)` },
     { opacity: 1, transform: "none", filter: "blur(0px)" },
   ],
-  options: { duration: 280, easing: OVERSHOOT },
+  options: { duration: durations.standard, easing: easings.settle },
 };
 
 const ARRIVE: Record<Status, Motion> = { waiting: APPEAR, now: APPEAR, done: LAND, failed: LAND };
@@ -77,7 +75,7 @@ const BARE_GLYPH: Record<Status, string | undefined> = {
  * turning arc while it runs, an ink disc with a tick once done (or a bare
  * ink check on chat step rows: green is money's), and red if it didn't go
  * through. A change
- * hands over: the old glyph shrinks away as the new one pops in. 14px beside
+ * hands over: the old glyph shrinks away as the new one grows in. 14px beside
  * chat steps, 16px in the sidebar, 18px on cards.
  */
 export function StatusMark({

@@ -44,7 +44,7 @@ export function WelcomeComposer({
         placeholder={NEW_TAKE_PLACEHOLDER}
       />
       {error && (
-        <p role="alert" className="mt-2 text-center text-caption text-destructive">
+        <p role="alert" className="mt-2 text-center text-caption text-negative">
           {error}
         </p>
       )}

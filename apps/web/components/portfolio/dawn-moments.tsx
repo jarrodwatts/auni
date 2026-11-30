@@ -191,7 +191,7 @@ export function MomentTrigger({
           onPointerLeave={(event) => {
             if (event.pointerType === "mouse") cards.hideSoon();
           }}
-          className="z-50 w-[288px] max-w-[calc(100vw-24px)] origin-(--radix-popover-content-transform-origin) rounded-card bg-popover px-3.5 pt-3 pb-3.5 text-left text-ink border border-border shadow-float outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none"
+          className="z-50 w-[288px] max-w-[calc(100vw-24px)] origin-(--radix-popover-content-transform-origin) rounded-card bg-popover px-3.5 pt-3 pb-3.5 text-left text-ink border border-border shadow-popup outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none"
         >
           {moment.detail}
         </Popover.Content>
@@ -315,7 +315,7 @@ function Note({
       <span
         className={cn(
           "block truncate font-semibold tracking-[-0.01em] text-ink",
-          compact ? "text-caption leading-[15px]" : "text-meta leading-4",
+          compact ? "text-caption leading-[15px]" : "text-caption leading-4",
         )}
       >
         {note.title}

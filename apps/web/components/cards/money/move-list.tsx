@@ -156,10 +156,10 @@ export function MoveList({
               >
                 <MoreHorizontal aria-hidden className="size-4" />
               </span>
-              <span className="min-w-0 flex-1 text-body font-medium text-muted-foreground transition-colors group-hover:text-ink">
+              <span className="min-w-0 flex-1 text-ui font-medium text-muted-foreground transition-colors group-hover:text-ink">
                 {rest.length} more
               </span>
-              <span className="flex-none text-body font-semibold text-muted-foreground tabular-nums">
+              <span className="flex-none text-ui font-semibold text-muted-foreground tabular-nums">
                 {restLabel(rest.flatMap((row) => (row.pick ? [row.pick] : [])))}
               </span>
               {begun ? <StatusMark status={overall(rest)} /> : null}
@@ -203,7 +203,7 @@ function Row({
   const words = (
     <>
       {/* On a phone a row wraps, never cut: where its money goes, what it opens, when it's gone. */}
-      <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body leading-5 font-medium tracking-[-0.01em] text-ink">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-ui leading-5 font-medium tracking-[-0.01em] text-ink">
         <span className="flex min-w-0">
           <TextSwap
             className={row.status === "now" ? styles.shimmer : undefined}
@@ -217,7 +217,7 @@ function Row({
       </span>
       {row.line ? (
         <span
-          className={cn("mt-0.5 block text-meta leading-[18px] text-pretty text-muted-foreground")}
+          className={cn("mt-0.5 block text-caption leading-[18px] text-pretty text-muted-foreground")}
         >
           {row.line}
           {row.result ? (
@@ -285,7 +285,7 @@ function Row({
       )}
       {/* Centered on the whole row, so the amount reads as the row's value, not the name's. */}
       {row.meta ? (
-        <span className="flex-none self-center text-body leading-5 font-semibold tracking-[-0.01em] text-ink tabular-nums">
+        <span className="flex-none self-center text-ui leading-5 font-semibold tracking-[-0.01em] text-ink tabular-nums">
           <TextSwap text={row.meta} />
         </span>
       ) : row.status === "now" ? (
@@ -302,8 +302,8 @@ function Row({
           {/* A held step hasn't failed, so it says where it stands calmly. */}
           <p
             className={cn(
-              "min-w-0 flex-1 basis-48 text-meta leading-[18px] text-pretty",
-              failure.calm ? "text-muted-foreground" : "text-destructive",
+              "min-w-0 flex-1 basis-48 text-caption leading-[18px] text-pretty",
+              failure.calm ? "text-muted-foreground" : "text-negative",
             )}
           >
             {failure.problem ?? failure.reason}

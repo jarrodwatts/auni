@@ -146,10 +146,10 @@ export function MoreSheet({
             <VaultArt className="absolute inset-0 size-10" />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-body font-semibold text-ink">
+            <span className="block truncate text-ui font-semibold text-ink">
               {me.name ?? UNNAMED_OWNER}
             </span>
-            <span className="block truncate text-meta text-muted-foreground">
+            <span className="block truncate text-caption text-muted-foreground">
               On {me.reach.machine}
             </span>
           </span>

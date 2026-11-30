@@ -72,7 +72,7 @@ function ShowKeys() {
     return (
       <>
         <DialogTitle className="pr-10 text-title text-ink">Your keys</DialogTitle>
-        <DialogDescription className="mt-1.5 text-body text-muted-foreground">
+        <DialogDescription className="mt-1.5 text-ui text-muted-foreground">
           Save them somewhere only you can reach, like a password manager. Revealed keys hide after
           60s.
         </DialogDescription>
@@ -87,7 +87,7 @@ function ShowKeys() {
   return (
     <>
       <DialogTitle className="pr-10 text-title text-ink">Show your keys?</DialogTitle>
-      <DialogDescription className="mt-1.5 text-body text-ink">
+      <DialogDescription className="mt-1.5 text-ui text-ink">
         Your wallet keys are the master key to your money.
       </DialogDescription>
       <ul className="mt-4 flex flex-col gap-2.5 text-ui text-muted-foreground">
@@ -101,10 +101,10 @@ function ShowKeys() {
       {pairAgain ? (
         <PairAgain className="mt-5" then="Then tap Show keys again." />
       ) : (
-        <p className="mt-5 text-meta text-muted-foreground">Auni checks it&apos;s you first.</p>
+        <p className="mt-5 text-caption text-muted-foreground">Auni checks it&apos;s you first.</p>
       )}
       {error ? (
-        <p role="alert" className="mt-3 text-meta text-negative">
+        <p role="alert" className="mt-3 text-caption text-negative">
           {error}
         </p>
       ) : null}
@@ -159,7 +159,7 @@ export function WalletKeyList({
         return (
           <div key={label} className="rounded-card border border-border p-3 text-left">
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-meta font-semibold text-ink">
+              <span className="min-w-0 flex-1 truncate text-caption font-semibold text-ink">
                 {label}
               </span>
               <Button
@@ -188,7 +188,7 @@ export function WalletKeyList({
             </div>
             <p
               className={cn(
-                "mt-2 font-mono text-meta break-all",
+                "mt-2 font-mono text-caption break-all",
                 on ? "text-ink select-all" : "text-faint select-none",
               )}
             >
@@ -199,11 +199,11 @@ export function WalletKeyList({
         );
       })}
       {clipboard.blocked ? (
-        <p className="text-meta text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           Your browser blocked copying. Show a key, then select it to copy.
         </p>
       ) : copiedOnce ? (
-        <p className="text-meta text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           Paste it into your password manager, then copy something else to clear your clipboard.
         </p>
       ) : null}

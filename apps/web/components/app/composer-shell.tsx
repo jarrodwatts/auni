@@ -4,7 +4,7 @@ import { ArrowUp } from "lucide-react";
 
 /** The reply box: the words, then one quiet bar inside it with the AI on the left and Send on the right. */
 export const COMPOSER_SURFACE_CLASS_NAME =
-  "relative flex flex-none flex-col rounded-sheet bg-card px-3 pt-2.5 pb-2 border border-border shadow-float";
+  "relative flex flex-none flex-col rounded-sheet bg-card px-3 pt-2.5 pb-2 border border-border shadow-composer";
 
 /** Where the composer rests under a conversation; the talk above dissolves into it rather than being cut. */
 export const COMPOSER_DOCK_CLASS_NAME =

@@ -99,18 +99,18 @@ function HoldingRow({ holding }: { readonly holding: Holding }) {
     <li className="flex h-16 items-center gap-3">
       <AssetLogo holding={holding} size={40} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body font-medium text-ink">{holding.name}</p>
+        <p className="truncate text-ui font-medium text-ink">{holding.name}</p>
         {holding.detail ? (
-          <p className="mt-0.5 truncate text-meta text-muted-foreground">{holding.detail}</p>
+          <p className="mt-0.5 truncate text-caption text-muted-foreground">{holding.detail}</p>
         ) : null}
       </div>
       <div className="flex-none text-right">
-        <p className="text-body font-semibold text-ink tabular-nums">{formatUsdcBalance(value)}</p>
+        <p className="text-ui font-semibold text-ink tabular-nums">{formatUsdcBalance(value)}</p>
         {change === null ? null : (
           <Change
             pct={changePercent(change, value)}
             period="today"
-            className="mt-0.5 block text-meta font-medium tabular-nums lining-nums"
+            className="mt-0.5 block text-caption font-medium tabular-nums lining-nums"
           />
         )}
       </div>

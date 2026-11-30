@@ -47,7 +47,7 @@ function MoveCard({
         <ItemMark item={item} size={28} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-ui font-medium text-ink">{item.title}</p>
-          <p className="truncate text-meta text-muted-foreground">{item.subtitle}</p>
+          <p className="truncate text-caption text-muted-foreground">{item.subtitle}</p>
         </div>
         {amount && item.amount ? (
           <span

@@ -63,6 +63,33 @@ and the key and price glyphs of `local-key` and `prices`) are Auni's, under its 
 
 ## Code
 
+Copied into this repository, and adapted:
+
+- **T3 Code** (https://github.com/pingdotgg/t3code, its web app at commit 50a1a636): the web
+  app's look, its colour, type, radius, shadow, glass and focus values in
+  `apps/web/app/tokens.css`, and the classes of the primitives in `apps/web/components/ui/` (each
+  adapted file says so at its top). MIT, Copyright (c) 2026 T3 Tools Inc. Auni is not affiliated
+  with or endorsed by T3 Tools Inc., and ships none of T3 Code's names, wordmark, icons or art.
+
+  > MIT License
+  >
+  > Copyright (c) 2026 T3 Tools Inc.
+  >
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+  > and associated documentation files (the "Software"), to deal in the Software without
+  > restriction, including without limitation the rights to use, copy, modify, merge, publish,
+  > distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+  > Software is furnished to do so, subject to the following conditions:
+  >
+  > The above copyright notice and this permission notice shall be included in all copies or
+  > substantial portions of the Software.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+  > BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  > NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+  > DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 Auni's dependencies are installed by pnpm, not copied into this repository; a build or the Docker
 image then carries them. All but a few are MIT, ISC, BSD or similar, whose notices travel in each
 package's own `LICENSE` file. These ask for more, or are not open source:

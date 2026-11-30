@@ -63,7 +63,7 @@ export function KeysSaved({ app }: { readonly app: AppWire }) {
         <span className="block text-ui font-semibold text-ink">
           {app.on ? `${app.name} is connected` : many ? "Keys saved" : "Key saved"}
         </span>
-        <span className="mt-0.5 block text-meta text-muted-foreground">
+        <span className="mt-0.5 block text-caption text-muted-foreground">
           {app.on
             ? "Auni can use it right away."
             : `${app.name} is off, so Auni won't use it until you turn it on below.`}
@@ -134,7 +134,7 @@ function KeyFields({
   readonly focusRef?: Ref<HTMLInputElement> | undefined;
 }) {
   const refusal = refused ? (
-    <p role="alert" className="text-meta leading-[18px] text-destructive">
+    <p role="alert" className="text-caption leading-[18px] text-negative">
       {refused}
     </p>
   ) : null;
@@ -158,7 +158,7 @@ function KeyFields({
         {field(setting!, 0, false)}
         {refusal ??
           (setting!.help ? (
-            <p className="text-meta leading-[18px] text-muted-foreground">
+            <p className="text-caption leading-[18px] text-muted-foreground">
               <Linked text={setting!.help} />
             </p>
           ) : null)}
@@ -169,7 +169,7 @@ function KeyFields({
   return (
     <div className="flex flex-col gap-2">
       {help.map((line) => (
-        <p key={line} className="text-meta leading-[18px] text-muted-foreground">
+        <p key={line} className="text-caption leading-[18px] text-muted-foreground">
           <Linked text={line} />
         </p>
       ))}
@@ -286,7 +286,7 @@ function KeyRow({ setting }: { readonly setting: AppSettingWire }) {
         <div className="flex min-h-10 items-center gap-3">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-ui font-normal text-ink">{setting.label}</span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-meta text-muted-foreground">
+            <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
               {setting.set && !setting.untried ? (
                 <Check aria-hidden className="size-3.5 flex-none text-ink" strokeWidth={2.6} />
               ) : null}
@@ -339,7 +339,7 @@ function FileRow({
       <div className="flex min-h-10 items-center gap-3">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-ui font-normal text-ink">{setting.label}</span>
-          <span className="mt-0.5 flex items-center gap-1.5 text-meta text-muted-foreground">
+          <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
             {setting.set ? (
               <Check aria-hidden className="size-3.5 flex-none text-ink" strokeWidth={2.6} />
             ) : null}
@@ -362,7 +362,7 @@ function FileRow({
         ) : null}
       </div>
       {where ? (
-        <p className="mt-1.5 text-meta leading-[1.55] text-muted-foreground">
+        <p className="mt-1.5 text-caption leading-[1.55] text-muted-foreground">
           This controls what Auni trusts, so set it directly in your settings file:{" "}
           <code className="font-mono text-caption text-ink wrap-anywhere">{setting.env}</code> in{" "}
           <code className="font-mono text-caption text-ink wrap-anywhere">{settingsFile}</code>.

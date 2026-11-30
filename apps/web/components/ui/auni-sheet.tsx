@@ -4,6 +4,9 @@ import { X } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import { useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 
+import { Button } from "@/components/ui/button";
+import { dialogOverlayClass } from "@/components/ui/dialog";
+import { reducedMotion, springs, springTo } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Side = "bottom" | "left" | "right";
@@ -18,19 +21,20 @@ const AXIS: Record<Side, { readonly axis: "X" | "Y"; readonly sign: 1 | -1 }> = 
   right: { axis: "X", sign: 1 },
 };
 
+/** T3 Code's sheet: square, an edge only on its open side, sliding 2rem as it fades. */
 const SIDE_CLASS_NAME: Record<Side, string> = {
   bottom:
-    "inset-x-0 bottom-0 max-h-[calc(100dvh-max(24px,env(safe-area-inset-top)))] rounded-t-sheet shadow-float data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-  left: "inset-y-0 left-0 w-[min(86vw,340px)] touch-pan-y rounded-r-sheet shadow-float data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+    "inset-x-0 bottom-0 max-h-[calc(100dvh-3rem)] border-t data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8",
+  left: "inset-y-0 left-0 w-[calc(100%-3rem)] max-w-md touch-pan-y border-r data-[state=closed]:slide-out-to-left-8 data-[state=open]:slide-in-from-left-8",
   right:
-    "inset-y-0 right-0 w-[392px] max-w-[calc(100vw-48px)] touch-pan-y border-l border-border shadow-float data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+    "inset-y-0 right-0 w-[calc(100%-3rem)] max-w-md touch-pan-y border-l data-[state=closed]:slide-out-to-right-8 data-[state=open]:slide-in-from-right-8",
 };
 
 /**
- * A surface over the app from one edge: the phone's places menu from the
- * left, a place's money from the bottom on a phone or the right on a small
- * laptop. It arrives on the long settle whole surfaces use and leaves
- * quicker. Tap outside, Escape, or drag it back toward its edge to close.
+ * A surface over the app from one edge: a place's money from the bottom on a phone or the right
+ * on a small laptop. T3 Code's sheet: it slides 2rem in as it fades, over 200ms, over a light
+ * frost. Tap outside, Escape, or drag it back toward its edge to close; let go short of that and
+ * it springs back, carrying the finger's speed.
  */
 export function AuniSheet({
   open,
@@ -59,10 +63,7 @@ export function AuniSheet({
   return (
     <SheetPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <SheetPrimitive.Portal>
-        <SheetPrimitive.Overlay
-          ref={shade}
-          className="fixed inset-0 z-50 bg-scrim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-[260ms] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-[420ms] motion-reduce:animate-none"
-        />
+        <SheetPrimitive.Overlay ref={shade} className={dialogOverlayClass} />
         <SheetPrimitive.Content
           ref={sheet}
           aria-describedby={undefined}
@@ -82,33 +83,34 @@ export function AuniSheet({
           }}
           {...(side === "bottom" ? {} : drag)}
           className={cn(
-            "fixed z-50 flex flex-col overflow-hidden bg-popover outline-none data-[state=closed]:animate-out data-[state=closed]:duration-[260ms] data-[state=closed]:ease-[var(--motion-settle)] data-[state=open]:animate-in data-[state=open]:duration-[420ms] data-[state=open]:ease-[var(--motion-drift)] motion-reduce:animate-none",
+            "fixed z-50 flex flex-col overflow-hidden bg-popover text-popover-foreground shadow-sheet outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none",
             SIDE_CLASS_NAME[side],
             className,
           )}
         >
           <SheetPrimitive.Title className="sr-only">{title}</SheetPrimitive.Title>
           {side === "bottom" ? (
-            // The strip wears the sheet's own background, and fades out over what scrolls beneath.
+            // A strip along its top edge to drag it down by: unseen, as T3's sheet has no handle.
             <div
               {...drag}
               aria-hidden
-              className="absolute inset-x-0 top-0 z-10 flex h-7 cursor-grab touch-none justify-center [background:inherit] pt-2.5 [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] active:cursor-grabbing"
-            >
-              <span className="h-[5px] w-9 rounded-full bg-foreground/[0.13]" />
-            </div>
+              className="absolute inset-x-0 top-0 z-10 h-6 cursor-grab touch-none active:cursor-grabbing"
+            />
           ) : null}
-          <SheetPrimitive.Close
-            className={cn(
-              "absolute z-10 flex size-8 items-center justify-center rounded-control text-faint transition-colors hover:bg-foreground/[0.05] hover:text-ink focus-ring",
-              // A phone closes by tapping out or dragging; the button stays for keyboards and screen readers.
-              side === "right"
-                ? "top-5 right-4"
-                : "sr-only top-3 right-3 focus-visible:not-sr-only",
-            )}
-          >
-            <X aria-hidden className="size-[17px]" />
-            <span className="sr-only">Close</span>
+          <SheetPrimitive.Close asChild>
+            <Button
+              variant="ghost-ink"
+              size="icon"
+              className={cn(
+                "absolute end-2 top-2 z-10",
+                // A phone closes by tapping out or dragging; the button stays for keyboards and
+                // screen readers.
+                side === "bottom" && "sr-only focus-visible:not-sr-only",
+              )}
+            >
+              <X aria-hidden />
+              <span className="sr-only">Close</span>
+            </Button>
           </SheetPrimitive.Close>
           {children}
         </SheetPrimitive.Content>
@@ -128,20 +130,40 @@ function useSheetDrag(side: Side, onClose: () => void) {
   const { axis, sign } = AXIS[side];
   const sheet = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; at: number; d: number; live: boolean } | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    d: number;
+    live: boolean;
+    /** The last moves, to tell how fast the finger was going as it let go. */
+    trail: { d: number; at: number }[];
+  } | null>(null);
   const dragged = useRef(false);
 
-  const place = (d: number, animate: boolean) => {
+  /** Follows the finger: the sheet `d` px toward its edge, the frost thinning with it. */
+  const follow = (d: number) => {
     const node = sheet.current;
     if (!node) return;
     const size = axis === "X" ? node.offsetWidth : node.offsetHeight;
-    const ease = animate ? "260ms var(--motion-settle)" : "0ms";
-    node.style.transition = `transform ${ease}`;
-    node.style.transform = d > 0 ? `translate${axis}(${sign * d}px)` : "";
-    if (shade.current) {
-      shade.current.style.transition = `opacity ${ease}`;
-      shade.current.style.opacity = d > 0 ? String(Math.max(0, 1 - d / size)) : "";
-    }
+    const offset = sign * d;
+    void springTo(node, null, axis === "X" ? { x: offset } : { y: offset }, { duration: 0 });
+    if (shade.current)
+      void springTo(shade.current, null, { opacity: Math.max(0, 1 - d / size) }, { duration: 0 });
+  };
+
+  /** Lets go short of closing: back to its place on the settle spring, at the finger's speed. */
+  const settleBack = (speed: number) => {
+    const node = sheet.current;
+    if (!node) return;
+    const quiet = reducedMotion();
+    const velocity = quiet ? 0 : sign * speed;
+    void springTo(node, null, axis === "X" ? { x: 0 } : { y: 0 }, {
+      ...springs.settle,
+      duration: quiet ? 0 : springs.settle.duration,
+      velocity: axis === "X" ? { x: velocity } : { y: velocity },
+    });
+    if (shade.current)
+      void springTo(shade.current, null, { opacity: 1 }, quiet ? { duration: 0 } : springs.settle);
   };
 
   return {
@@ -150,7 +172,7 @@ function useSheetDrag(side: Side, onClose: () => void) {
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
       // The edge panels follow a finger; a mouse is there to click, select, and scroll.
       if (event.button !== 0 || (side !== "bottom" && event.pointerType === "mouse")) return;
-      drag.current = { x: event.clientX, y: event.clientY, at: event.timeStamp, d: 0, live: false };
+      drag.current = { x: event.clientX, y: event.clientY, d: 0, live: false, trail: [] };
       dragged.current = false;
     },
     onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
@@ -171,19 +193,25 @@ function useSheetDrag(side: Side, onClose: () => void) {
         event.currentTarget.setPointerCapture(event.pointerId);
       }
       current.d = Math.max(0, along);
-      place(current.d, false);
+      current.trail = [...current.trail.slice(-4), { d: current.d, at: event.timeStamp }];
+      follow(current.d);
     },
     onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
       const current = drag.current;
       drag.current = null;
       if (!current?.live) return;
-      const velocity = current.d / Math.max(1, event.timeStamp - current.at);
+      // Speed toward the edge over the last few moves, in px a millisecond.
+      const first = current.trail[0];
+      const velocity =
+        first && event.timeStamp > first.at
+          ? (current.d - first.d) / (event.timeStamp - first.at)
+          : 0;
       if (current.d > CLOSE_DISTANCE || (current.d > 24 && velocity > CLOSE_VELOCITY)) onClose();
-      else place(0, true);
+      else settleBack(velocity * 1000);
     },
     onPointerCancel: () => {
       drag.current = null;
-      place(0, true);
+      settleBack(0);
     },
     onClickCapture: (event: MouseEvent<HTMLDivElement>) => {
       if (!dragged.current) return;

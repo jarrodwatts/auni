@@ -81,7 +81,7 @@ function MissingPlace() {
   return (
     <section className="flex h-full flex-col items-center justify-center px-6 text-center">
       <Mascot alt="" size={64} state="sad" />
-      <p className="mt-4 text-body font-semibold text-ink">This chat isn&apos;t here</p>
+      <p className="mt-4 text-ui font-semibold text-ink">This chat isn&apos;t here</p>
       <p className="mt-1 text-ui text-muted-foreground">It may have been deleted.</p>
       <Link href="/app/new" className="auni-text-link mt-3 text-ui">
         Start a new take

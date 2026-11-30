@@ -3,22 +3,17 @@
 import type { ComponentProps } from "react";
 
 import { useKeyboardInset, useMediaQuery } from "@/lib/use-viewport";
-import {
-  auniDialogCardClass,
-  auniDialogOutlineButtonClass,
-  auniDialogOverlayClass,
-  auniDialogPrimaryButtonClass,
-} from "@/components/ui/auni-dialog";
-import { DialogContent } from "@/components/ui/dialog";
+import { auniDialogCardClass } from "@/components/ui/auni-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { inputClass } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 /**
- * Scrolls between a fixed title and a fixed button row. On a phone it rises
- * from the bottom edge as a sheet, and rides above the keyboard while typing.
+ * Scrolls between a fixed title and a fixed footer band. On a phone it rises from the bottom
+ * edge as a sheet (T3 Code's dialog there), and rides above the keyboard while typing.
  */
-const manageDialogCardClass =
-  "flex flex-col overflow-hidden p-0 sm:max-w-[440px] sm:p-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[calc(100dvh-24px)] max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-sheet max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=open]:slide-in-from-bottom motion-reduce:animate-none";
+const manageDialogCardClass = "flex flex-col overflow-hidden p-0 sm:max-w-md sm:p-0";
 
 export function ManageDialogContent({
   className,
@@ -29,8 +24,8 @@ export function ManageDialogContent({
   const keyboard = useKeyboardInset(phone);
   return (
     <DialogContent
+      sheetOnPhone
       showCloseButton={false}
-      overlayClassName={auniDialogOverlayClass}
       className={cn(auniDialogCardClass, manageDialogCardClass, className)}
       style={
         keyboard.visible === null
@@ -45,9 +40,8 @@ export function ManageDialogContent({
 }
 
 /**
- * Cancel and Save, over the error line when a save failed. The row's floor
- * keeps clear of the home indicator on a phone. Without `onSave`, Save
- * submits the form it sits in.
+ * Cancel and Save on the dialog's footer band, under the error line when a save failed. Without
+ * `onSave`, Save submits the form it sits in.
  */
 export function ManageFooter({
   failed,
@@ -65,35 +59,26 @@ export function ManageFooter({
   readonly className?: string;
 }) {
   return (
-    <div
-      className={cn("px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6", className)}
-    >
+    <div className={cn("flex flex-col", className)}>
       {failed ? (
-        <p role="alert" className="mb-3 text-center text-ui text-destructive">
+        <p role="alert" className="px-6 pb-3 text-ui text-negative">
           Couldn’t save. Try again.
         </p>
       ) : null}
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={pending}
-          className={cn(auniDialogOutlineButtonClass, "border text-ink hover:bg-foreground/[0.03]")}
-        >
+      <DialogFooter>
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>
           Cancel
-        </button>
-        <button
-          type={onSave ? "button" : "submit"}
-          onClick={onSave}
-          disabled={pending || !canSave}
-          className={cn(auniDialogPrimaryButtonClass, "disabled:opacity-40")}
-        >
+        </Button>
+        <Button type={onSave ? "button" : "submit"} onClick={onSave} disabled={pending || !canSave}>
           Save
-        </button>
-      </div>
+        </Button>
+      </DialogFooter>
     </div>
   );
 }
 
-/** A field in a manage dialog: the shared field, a size up, for a name or a few lines. */
-export const manageFieldClass = cn(inputClass, "block h-auto px-3.5 py-2.5 text-body leading-6");
+/** A field in a manage dialog: the shared field, for a name or a few lines. */
+export const manageFieldClass = cn(
+  inputClass,
+  "block h-auto py-[calc(--spacing(1.5)-1px)] sm:h-auto",
+);

@@ -58,12 +58,12 @@ export function FeedbackBody({
                 key={part.field}
                 className="grid grid-cols-[minmax(0,5fr)_minmax(0,8fr)] gap-x-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]"
               >
-                <dt className="pt-px text-meta leading-5 text-muted-foreground">{part.label}</dt>
-                <dd className="min-w-0 text-body leading-5 text-pretty text-ink wrap-anywhere">
+                <dt className="pt-px text-caption leading-5 text-muted-foreground">{part.label}</dt>
+                <dd className="min-w-0 text-ui leading-5 text-pretty text-ink wrap-anywhere">
                   {part.reads ?? part.value}
                   {/* The owner's words first; what is posted is the maintainers' name for it. */}
                   {part.reads ? (
-                    <span className="block text-meta leading-[18px] text-muted-foreground">
+                    <span className="block text-caption leading-[18px] text-muted-foreground">
                       Posted as {part.value}
                     </span>
                   ) : null}
@@ -101,10 +101,10 @@ export function FeedbackBody({
                       {on ? <Check className="size-3" strokeWidth={3.2} /> : null}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-body leading-5 font-medium text-ink">
+                      <span className="block text-ui leading-5 font-medium text-ink">
                         Also post {lowerFirst(part.label)}
                       </span>
-                      <span className="mt-0.5 block text-meta leading-[18px] text-muted-foreground">
+                      <span className="mt-0.5 block text-caption leading-[18px] text-muted-foreground">
                         {part.warning}
                       </span>
                     </span>
@@ -113,7 +113,7 @@ export function FeedbackBody({
                     type="button"
                     aria-expanded={seen}
                     onClick={() => show(part.field)}
-                    className="mb-2 ml-[32px] flex h-7 items-center gap-1 rounded-full text-meta font-medium text-muted-foreground transition-colors hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
+                    className="mb-2 ml-[32px] flex h-7 items-center gap-1 rounded-full text-caption font-medium text-muted-foreground transition-colors hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                   >
                     {seen ? "Hide it" : "See exactly what it posts"}
                     <ChevronDown
@@ -126,7 +126,7 @@ export function FeedbackBody({
                     />
                   </button>
                   {seen ? (
-                    <p className="mb-3 ml-[32px] border-l-2 border-border pl-3 text-meta leading-[19px] whitespace-pre-wrap text-ink wrap-anywhere">
+                    <p className="mb-3 ml-[32px] border-l-2 border-border pl-3 text-caption leading-[19px] whitespace-pre-wrap text-ink wrap-anywhere">
                       {part.value}
                     </p>
                   ) : null}
@@ -136,7 +136,7 @@ export function FeedbackBody({
           })}
         </ul>
       ) : null}
-      <p className="mt-4 text-meta leading-[1.45] text-muted-foreground">
+      <p className="mt-4 text-caption leading-[1.45] text-muted-foreground">
         {opened
           ? "GitHub's form is open in your browser with this filled in. Press Submit there to post it."
           : "This opens GitHub's form in your browser with this filled in, under your own account. Auni sends nothing, and you can change it there before you post."}
@@ -155,7 +155,7 @@ export function FeedbackBody({
           {opened ? "Open it again" : "Open on GitHub"}
           <ArrowUpRight aria-hidden className="size-4" strokeWidth={2.4} />
         </MoneyButton>
-        <p className="flex min-w-0 flex-1 flex-wrap justify-center gap-x-5 gap-y-1 text-meta leading-5 @xl:justify-start">
+        <p className="flex min-w-0 flex-1 flex-wrap justify-center gap-x-5 gap-y-1 text-caption leading-5 @xl:justify-start">
           <button
             type="button"
             className={QUIET_LINK}
@@ -171,7 +171,7 @@ export function FeedbackBody({
       {clipboard.blocked ? (
         <p
           role="alert"
-          className="mt-1.5 text-center text-meta text-muted-foreground @xl:text-left"
+          className="mt-1.5 text-center text-caption text-muted-foreground @xl:text-left"
         >
           Copying was blocked, so GitHub&apos;s form is the way to post it.
         </p>

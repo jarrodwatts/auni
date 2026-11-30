@@ -194,8 +194,8 @@ export function ActionPlanCard({
               <p
                 key={index}
                 className={cn(
-                  "mt-3 text-meta leading-[1.45] font-medium",
-                  order ? "text-muted-foreground" : "text-destructive",
+                  "mt-3 text-caption leading-[1.45] font-medium",
+                  order ? "text-muted-foreground" : "text-negative",
                 )}
               >
                 {says}

@@ -60,7 +60,7 @@ export function TotalHero({
 
   return (
     <section aria-label="Account value">
-      <p className="text-meta text-muted-foreground">Account value</p>
+      <p className="text-caption text-muted-foreground">Account value</p>
       <div className="flex items-center justify-between gap-6">
         {shown === null ? (
           <p className="mt-2 text-ui font-normal text-muted-foreground">
@@ -76,11 +76,11 @@ export function TotalHero({
         <div className="mt-1 flex items-center justify-between gap-4">
           {/* A total missing a source would show a drop that didn't happen. */}
           {partial ? (
-            <p className="text-meta text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               Some balances couldn&apos;t load, so this total may be lower than what you hold.
             </p>
           ) : looking ? (
-            <p className="text-meta text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               Checking your wallet for balances. More may appear as it finishes.
             </p>
           ) : move ? (

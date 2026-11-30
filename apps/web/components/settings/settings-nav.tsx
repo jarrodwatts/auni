@@ -89,7 +89,7 @@ export function SettingsSearch({
           className={cn(
             inputClass,
             "pr-8 pl-9 [&::-webkit-search-cancel-button]:hidden",
-            phone ? "text-body" : "h-8 text-meta",
+            phone ? "text-ui" : "h-8 text-caption",
           )}
         />
         {searching ? (
@@ -109,7 +109,7 @@ export function SettingsSearch({
       {!searching ? (
         children
       ) : found.length === 0 ? (
-        <p className="px-5 py-6 text-meta text-muted-foreground">
+        <p className="px-5 py-6 text-caption text-muted-foreground">
           Nothing in Settings matches &ldquo;{query.trim()}&rdquo;.
         </p>
       ) : (
@@ -131,7 +131,7 @@ export function SettingsSearch({
                 )}
               >
                 <span
-                  className={cn("truncate font-medium text-ink", phone ? "text-body" : "text-meta")}
+                  className={cn("truncate font-medium text-ink", phone ? "text-ui" : "text-caption")}
                 >
                   {item.title}
                 </span>

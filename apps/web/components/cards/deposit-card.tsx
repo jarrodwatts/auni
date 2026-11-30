@@ -89,7 +89,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
           landed ? (
             movedLine(landed)
           ) : network && promised[0] ? (
-            <span className="text-body">
+            <span className="text-ui">
               {watching ? "Send it on" : "Your address on"}
               <NetworkChip network={promised[0]} />
             </span>
@@ -139,7 +139,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
               </div>
               {qr ? (
                 <div className="mt-4 flex flex-col items-center gap-3">
-                  <p className="text-meta leading-[18px] text-muted-foreground">
+                  <p className="text-caption leading-[18px] text-muted-foreground">
                     Send on {networkNames(qr.networks)}
                   </p>
                   <QrCodeCanvas
@@ -147,7 +147,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
                     size={168}
                     value={qr.address}
                   />
-                  <p className="max-w-[320px] text-center font-mono text-meta leading-[18px] break-all text-ink select-all">
+                  <p className="max-w-[320px] text-center font-mono text-caption leading-[18px] break-all text-ink select-all">
                     {qr.address}
                   </p>
                 </div>
@@ -155,16 +155,16 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
             </>
           )}
           {watchedTokens(card.tokens).map((token) => (
-            <p key={token} className="mt-3 text-meta leading-[18px] text-muted-foreground">
+            <p key={token} className="mt-3 text-caption leading-[18px] text-muted-foreground">
               {token}
             </p>
           ))}
-          <p className="mt-3 text-meta leading-[18px] text-pretty text-muted-foreground">
+          <p className="mt-3 text-caption leading-[18px] text-pretty text-muted-foreground">
             {promised.length > 1 ? "Only send on the networks above. " : null}
             {watching ? "Watching for your transfer. This card updates when it lands." : null}
           </p>
           {clipboard.blocked ? (
-            <p role="alert" className="mt-2 text-meta text-muted-foreground">
+            <p role="alert" className="mt-2 text-caption text-muted-foreground">
               Copying was blocked. Select the address to copy it.
             </p>
           ) : null}

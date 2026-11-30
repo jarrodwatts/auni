@@ -30,7 +30,7 @@ export function MoveBody({
   return (
     <div className="mt-5 flex flex-col gap-4 border-t border-border pt-5">
       {checks ? (
-        <h4 className="-mb-1 flex items-center gap-1.5 text-meta leading-[18px] font-medium text-ink">
+        <h4 className="-mb-1 flex items-center gap-1.5 text-caption leading-[18px] font-medium text-ink">
           <ShieldCheck aria-hidden className="size-4 flex-none" strokeWidth={2.2} />
           {checks.checked}
         </h4>
@@ -42,13 +42,13 @@ export function MoveBody({
       {/* What Allow signs before the move itself, in core's words, until it has been allowed. */}
       {ready ? <Quiet>{face.buysFirst}</Quiet> : null}
       {face.warning ? (
-        <p className="text-meta leading-[1.45] font-medium text-destructive">{face.warning}</p>
+        <p className="text-caption leading-[1.45] font-medium text-negative">{face.warning}</p>
       ) : null}
       {/* Each permission it leaves, whole, in core's words. Its resting orders are its figures. */}
       {face.leaves
         ?.filter((left) => !left.order)
         .map(({ says }, index) => (
-          <p key={index} className="text-meta leading-[1.45] font-medium text-destructive">
+          <p key={index} className="text-caption leading-[1.45] font-medium text-negative">
             {says}
           </p>
         ))}
@@ -57,7 +57,7 @@ export function MoveBody({
       {/* The agent's own sentence, named unverified before it is read, and never louder than what was checked. */}
       {checks?.unchecked ? (
         <section className="flex flex-col gap-1.5 rounded-control border border-dashed border-foreground/20 px-4 py-3">
-          <h4 className="flex items-center gap-1.5 text-meta leading-[18px] font-medium text-muted-foreground">
+          <h4 className="flex items-center gap-1.5 text-caption leading-[18px] font-medium text-muted-foreground">
             <MessageCircle aria-hidden className="size-4 flex-none" strokeWidth={2.2} />
             {checks.unchecked.heading}
           </h4>
@@ -89,7 +89,7 @@ function Side({ figure }: { readonly figure: Figure }) {
         {figure.value}
       </p>
       {figure.note ? (
-        <p className="text-meta leading-[18px] text-muted-foreground tabular-nums">{figure.note}</p>
+        <p className="text-caption leading-[18px] text-muted-foreground tabular-nums">{figure.note}</p>
       ) : null}
     </div>
   );
@@ -130,7 +130,7 @@ function Facts({ figures }: { readonly figures: readonly Figure[] }) {
                 figure.value
               )}
               {figure.note ? (
-                <span className="ml-1.5 text-meta font-normal text-muted-foreground">
+                <span className="ml-1.5 text-caption font-normal text-muted-foreground">
                   {figure.note}
                 </span>
               ) : null}
@@ -144,7 +144,7 @@ function Facts({ figures }: { readonly figures: readonly Figure[] }) {
 
 function Quiet({ children }: { readonly children: string | null | undefined }) {
   if (!children) return null;
-  return <p className="text-meta leading-[1.45] text-pretty text-muted-foreground">{children}</p>;
+  return <p className="text-caption leading-[1.45] text-pretty text-muted-foreground">{children}</p>;
 }
 
 /** The chains Auni has artwork for, by name: its networks', and Ethereum's coin; any other is named without a mark. */
@@ -173,7 +173,7 @@ function Route({
       <LogoImage fallback={null} size={26} src={CHAIN_LOGOS[chain] ?? null} />
       <div className="min-w-0">
         <p className="truncate text-caption text-muted-foreground">{label}</p>
-        <p className="mt-0.5 truncate text-body font-semibold tracking-[-0.01em] text-ink">
+        <p className="mt-0.5 truncate text-ui font-semibold tracking-[-0.01em] text-ink">
           {value}
         </p>
       </div>

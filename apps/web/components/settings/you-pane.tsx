@@ -178,7 +178,7 @@ function Messages() {
             onChange={(next) => void setBrief(next, at)}
           />
           {choice !== "off" ? (
-            <label className="flex items-center gap-2 text-meta text-muted-foreground">
+            <label className="flex items-center gap-2 text-caption text-muted-foreground">
               at
               <input
                 type="time"
@@ -288,7 +288,7 @@ function Known() {
                   "Nothing yet. Auni builds this from your chats and anything you connect below."}
               </p>
               {topics.length > 0 ? (
-                <p className="mt-2 text-meta text-muted-foreground">{topics.join(", ")}</p>
+                <p className="mt-2 text-caption text-muted-foreground">{topics.join(", ")}</p>
               ) : null}
             </div>
             <button
@@ -428,7 +428,7 @@ function Watched() {
               key={wallet.address}
               className="flex items-center gap-3 rounded-control bg-surface py-1.5 pr-1.5 pl-3"
             >
-              <span className="min-w-0 flex-1 truncate text-meta text-ink">
+              <span className="min-w-0 flex-1 truncate text-caption text-ink">
                 {wallet.label ? `${wallet.label} ` : ""}
                 <span className="font-mono text-caption text-muted-foreground">
                   {short(wallet.address)}
@@ -498,7 +498,7 @@ function Watched() {
         </div>
       ) : null}
       {holdings.length > 0 ? (
-        <p className="mt-3 text-meta leading-[1.5] text-muted-foreground">
+        <p className="mt-3 text-caption leading-[1.5] text-muted-foreground">
           Auni sees{" "}
           {holdings
             .slice(0, 6)

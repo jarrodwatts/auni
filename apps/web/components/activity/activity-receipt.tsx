@@ -58,7 +58,7 @@ export function ActivityReceipt({
         <ItemMark item={item} size={60} />
       </div>
       <h2 className="mt-3.5 text-center text-section text-ink">{item.title}</h2>
-      <p className="mt-1 text-center text-meta text-muted-foreground">
+      <p className="mt-1 text-center text-caption text-muted-foreground">
         {item.kind === "outside" ? (
           <>
             By {item.receipt.by}
@@ -126,7 +126,7 @@ function Story({ story }: { readonly story: ActivityStoryWire }) {
           {story.facts.map(({ label, value }) => (
             <div key={label} className={cn("min-w-0", value.length > 18 && "col-span-2")}>
               <dt className="text-caption font-medium text-muted-foreground">{label}</dt>
-              <dd className="mt-0.5 text-body leading-[1.4] font-semibold tracking-[-0.01em] break-words text-ink tabular-nums">
+              <dd className="mt-0.5 text-ui leading-[1.4] font-semibold tracking-[-0.01em] break-words text-ink tabular-nums">
                 {value}
               </dd>
             </div>
@@ -173,7 +173,7 @@ function Levels({ levels }: { readonly levels: ActivityStoryWire["levels"] }) {
             )}
           />
           <span className="min-w-0 flex-1 text-ui text-muted-foreground">{label}</span>
-          <span className="flex-none text-body font-semibold tracking-[-0.01em] text-ink tabular-nums">
+          <span className="flex-none text-ui font-semibold tracking-[-0.01em] text-ink tabular-nums">
             {price}
           </span>
         </li>
@@ -189,7 +189,7 @@ function Steps({
 }) {
   return (
     <>
-      <h3 className="text-meta font-medium text-faint">Steps</h3>
+      <h3 className="text-caption font-medium text-faint">Steps</h3>
       <ol className="mt-2">
         {steps.map((step, index) => (
           <li
@@ -269,7 +269,7 @@ function Side({
       <p className="text-caption font-medium text-faint">{label}</p>
       <p
         className={cn(
-          "mt-0.5 text-body leading-5 font-semibold break-words tabular-nums",
+          "mt-0.5 text-ui leading-5 font-semibold break-words tabular-nums",
           TONE_CLASS_NAME[tone],
         )}
       >

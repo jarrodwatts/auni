@@ -98,7 +98,7 @@ export function WithdrawReview({
           <span className="grid size-10 place-items-center rounded-full bg-foreground/[0.06] text-ink">
             <WalletMinimal aria-hidden className="size-[18px]" />
           </span>
-          <span className="text-meta text-muted-foreground">Your wallet</span>
+          <span className="text-caption text-muted-foreground">Your wallet</span>
         </span>
         <span className="relative flex min-w-0 flex-1 flex-col items-center pb-6">
           <span className="text-card-money text-ink tabular-nums">{amount}</span>
@@ -110,7 +110,7 @@ export function WithdrawReview({
         </span>
         <span className="flex min-w-0 flex-col items-center gap-1.5">
           <PlaceMark destination={review.destination} network={review.network} size={40} />
-          <span className="text-meta whitespace-nowrap text-muted-foreground">
+          <span className="text-caption whitespace-nowrap text-muted-foreground">
             {sentenceCase(placeName(review.destination) ?? "this address")}
           </span>
         </span>
@@ -124,14 +124,14 @@ export function WithdrawReview({
       {review.lookalike ? (
         <p
           role="alert"
-          className="mt-3 rounded-control border border-negative/30 px-3.5 py-3 text-meta text-negative"
+          className="mt-3 rounded-control border border-negative/30 px-3.5 py-3 text-caption text-negative"
         >
           This looks like {shortAddress(review.lookalike)}, an address you sent to before, but the
           middle is different. Scammers plant addresses like this. Check every character before you
           send.
         </p>
       ) : review.destination === "exchange" ? (
-        <p className="mt-3 text-meta text-muted-foreground">
+        <p className="mt-3 text-caption text-muted-foreground">
           Check that your exchange takes USDC on {network}. Money sent on a network it doesn&apos;t
           support can be lost.
         </p>
@@ -168,7 +168,7 @@ export function WithdrawReview({
       ) : null}
 
       {error ? (
-        <p role="alert" className="mt-3 text-meta text-negative">
+        <p role="alert" className="mt-3 text-caption text-negative">
           {error}
         </p>
       ) : null}

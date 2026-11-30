@@ -117,7 +117,7 @@ export function PlaceRow({
       ) : (
         <span className={cn("flex min-w-0 flex-1 flex-col", FOLD_FADE)}>
           <span className="truncate leading-5 font-medium text-ink">{title}</span>
-          <span className="truncate text-meta leading-[18px] text-muted-foreground group-data-mobile/sidebar:text-ui">
+          <span className="truncate text-caption leading-[18px] text-muted-foreground group-data-mobile/sidebar:text-ui">
             {detail}
           </span>
         </span>

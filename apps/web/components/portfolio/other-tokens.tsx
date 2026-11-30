@@ -91,7 +91,7 @@ function TokenList() {
     );
   if (!tokens.data)
     return (
-      <p role="alert" className="mt-5 text-ui text-destructive">
+      <p role="alert" className="mt-5 text-ui text-negative">
         Couldn&apos;t load other tokens. Your wallet is untouched. Try again in a moment.
       </p>
     );
@@ -124,7 +124,7 @@ function TokenRow({ token }: { readonly token: OtherToken }) {
         <p className="truncate font-mono text-ui text-ink" title={token.address}>
           {shortAddress(token.address)}
         </p>
-        <p className="truncate text-meta text-muted-foreground">
+        <p className="truncate text-caption text-muted-foreground">
           {otherTokenLine(token, network.name)}
         </p>
       </div>

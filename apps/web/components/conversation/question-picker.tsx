@@ -85,11 +85,11 @@ export function QuestionPicker({
     <div className="auni-stagger-in" role="group" aria-label={question.question}>
       <div className="flex items-start gap-3 px-3.5 pt-2.5 pb-2">
         <div className="min-w-0 flex-1 pt-1">
-          <p className="text-body leading-[21px] font-semibold tracking-[-0.01em] text-ink">
+          <p className="text-ui leading-[21px] font-semibold tracking-[-0.01em] text-ink">
             {question.question}
           </p>
           {question.multiple ? (
-            <p className="mt-0.5 text-meta leading-[18px] text-muted-foreground">
+            <p className="mt-0.5 text-caption leading-[18px] text-muted-foreground">
               Pick any that fit
             </p>
           ) : null}
@@ -154,11 +154,11 @@ export function QuestionPicker({
                   )}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-body leading-[21px] font-medium tracking-[-0.005em] text-ink">
+                  <span className="text-ui leading-[21px] font-medium tracking-[-0.005em] text-ink">
                     {option.label}
                   </span>
                   {option.hint ? (
-                    <span className="text-meta leading-[18px] text-muted-foreground">
+                    <span className="text-caption leading-[18px] text-muted-foreground">
                       {option.hint}
                     </span>
                   ) : null}

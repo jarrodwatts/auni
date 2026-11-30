@@ -168,7 +168,7 @@ export function WithdrawDialog({
         {heading.title}
       </DialogTitle>
       <DialogDescription
-        className={cn("mt-1.5 text-body text-muted-foreground", sentNow && "text-center")}
+        className={cn("mt-1.5 text-ui text-muted-foreground", sentNow && "text-center")}
       >
         {heading.lede}
       </DialogDescription>
@@ -220,7 +220,7 @@ export function WithdrawDialog({
           <p
             aria-live="polite"
             className={cn(
-              "mt-2 text-meta",
+              "mt-2 text-caption",
               cashLine?.over ? "text-negative" : "text-muted-foreground",
             )}
           >
@@ -231,7 +231,7 @@ export function WithdrawDialog({
                 : "Checking your cash"}
           </p>
 
-          <p className="mt-6 text-meta font-semibold text-muted-foreground">To</p>
+          <p className="mt-6 text-caption font-semibold text-muted-foreground">To</p>
           {recent.length > 0 ? (
             <Rows role="radiogroup" aria-label="Where it goes" className="mt-1">
               {recent.map((place) => (
@@ -318,7 +318,7 @@ export function WithdrawDialog({
                 ))}
               </div>
               {destination === "exchange" ? (
-                <p className="mt-2 text-meta text-muted-foreground">
+                <p className="mt-2 text-caption text-muted-foreground">
                   {network === "base" ? "Coinbase takes USDC on Base. " : null}Copy your
                   exchange&apos;s USDC deposit address for {networkName(network)}.
                 </p>
@@ -327,7 +327,7 @@ export function WithdrawDialog({
           ) : null}
 
           {error ? (
-            <p role="alert" className="mt-4 text-meta text-negative">
+            <p role="alert" className="mt-4 text-caption text-negative">
               {error}
             </p>
           ) : null}

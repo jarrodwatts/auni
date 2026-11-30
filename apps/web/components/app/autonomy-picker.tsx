@@ -116,7 +116,7 @@ export function AutonomyPicker({
         side="bottom"
         sideOffset={8}
         onCloseAutoFocus={(event) => event.preventDefault()}
-        className="w-[332px] rounded-card border-foreground/[0.08] p-2 shadow-float"
+        className="w-[332px] rounded-card border-foreground/[0.08] p-2 shadow-popup"
       >
         <div className="px-2 pt-1 pb-2">
           <p className="text-ui font-semibold tracking-[-0.01em] text-ink">Spending</p>
@@ -216,7 +216,7 @@ export function AutonomyPicker({
               <div className="relative flex-1">
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-meta text-muted-foreground"
+                  className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-caption text-muted-foreground"
                 >
                   $
                 </span>
@@ -229,7 +229,7 @@ export function AutonomyPicker({
                   step="any"
                   value={draftBudget}
                   onChange={(event) => setDraftBudget(event.target.value)}
-                  className={cn(inputClass, "h-8 pr-2.5 pl-6 text-meta tabular-nums")}
+                  className={cn(inputClass, "h-8 pr-2.5 pl-6 text-caption tabular-nums")}
                 />
               </div>
               <Button type="submit" size="sm" disabled={!validBudget} className="flex-none">

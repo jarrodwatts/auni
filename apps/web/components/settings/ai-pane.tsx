@@ -27,14 +27,14 @@ export function AiPane() {
       {brains.data?.blocked ? (
         <p
           role="alert"
-          className="rounded-card border border-waiting/30 bg-waiting-surface px-4 py-3 text-meta leading-[1.5] text-waiting"
+          className="rounded-card border border-waiting/30 bg-waiting-surface px-4 py-3 text-caption leading-[1.5] text-waiting"
         >
           {brains.data.blocked}
         </p>
       ) : null}
       <section ref={ref} id="setting-brains" aria-label="Your AI" className="scroll-mt-6">
         {brains.isPending && rows.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-meta text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 py-10 text-caption text-muted-foreground">
             <LoaderCircle aria-hidden className="size-4 animate-spin" />
             Looking for Claude and Codex on {machine}
           </div>
@@ -45,7 +45,7 @@ export function AiPane() {
             ))}
           </ul>
         )}
-        <p className="mt-3 px-1 text-meta leading-[1.5] text-muted-foreground">
+        <p className="mt-3 px-1 text-caption leading-[1.5] text-muted-foreground">
           Auni uses your own Claude or ChatGPT login on {machine}, with nothing extra to pay.
         </p>
       </section>

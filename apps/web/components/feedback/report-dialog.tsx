@@ -97,7 +97,7 @@ export function ReportDialog({
                 href={feedbackBlankUrl("bug")}
                 target="_blank"
                 rel="noreferrer"
-                className="text-center text-meta leading-5 font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-2 transition-colors hover:text-ink hover:decoration-foreground/50"
+                className="text-center text-caption leading-5 font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-2 transition-colors hover:text-ink hover:decoration-foreground/50"
               >
                 Or write it yourself on GitHub
               </a>

@@ -101,7 +101,7 @@ export function AppSheet({
                 {app.troubles.map((trouble) => (
                   <li key={trouble.says} className="rounded-card bg-surface px-4 py-3">
                     <span className="block text-ui font-medium text-ink">{trouble.short}</span>
-                    <span className="mt-0.5 block text-meta text-muted-foreground">
+                    <span className="mt-0.5 block text-caption text-muted-foreground">
                       {trouble.says}
                     </span>
                   </li>
@@ -195,7 +195,7 @@ export function AppSheet({
                 />
               </div>
               {money.blocked ? (
-                <p className="mt-2.5 text-meta text-muted-foreground">{money.blocked}</p>
+                <p className="mt-2.5 text-caption text-muted-foreground">{money.blocked}</p>
               ) : null}
             </Section>
           ) : null}
@@ -203,13 +203,13 @@ export function AppSheet({
           {app.canSwitch ? (
             <AppSwitch app={app} name={name} busy={busy} onAsk={ask} />
           ) : (
-            <p className="mt-9 text-meta leading-[1.5] text-muted-foreground">
+            <p className="mt-9 text-caption leading-[1.5] text-muted-foreground">
               {app.inUse
                 ? `Auni uses ${name} automatically, so there's no switch.`
                 : `${name} isn't active right now. Pick which service Auni uses in your settings file.`}
             </p>
           )}
-          <p className="mt-6 text-meta leading-[1.5] text-muted-foreground">
+          <p className="mt-6 text-caption leading-[1.5] text-muted-foreground">
             Something wrong with {name}?{" "}
             <button
               type="button"
@@ -247,7 +247,7 @@ function Holdings({ app }: { readonly app: AppWire }) {
   return (
     <section aria-label="You have" className="mt-8">
       <p className="text-hero-money text-ink">{formatUsd(account.usd)}</p>
-      <p className="mt-1.5 text-meta text-muted-foreground">Yours at {app.name}</p>
+      <p className="mt-1.5 text-caption text-muted-foreground">Yours at {app.name}</p>
       <ul className="mt-4 flex flex-col">
         {account.holdings.map((holding) => (
           <li key={holding.id} className="flex min-h-[60px] items-center gap-3">
@@ -263,7 +263,7 @@ function Holdings({ app }: { readonly app: AppWire }) {
               <span className="block truncate text-reading leading-[22px] text-ink">
                 {holding.name}
               </span>
-              <span className="block truncate text-meta text-muted-foreground">
+              <span className="block truncate text-caption text-muted-foreground">
                 {holding.detail}
               </span>
             </span>
@@ -297,7 +297,7 @@ function Way({
   if (!way) return null;
   if ("words" in way)
     return (
-      <p className="flex gap-3 text-meta leading-[1.55] text-muted-foreground">
+      <p className="flex gap-3 text-caption leading-[1.55] text-muted-foreground">
         <span className="mt-px flex size-[18px] flex-none items-center justify-center text-faint">
           {icon}
         </span>

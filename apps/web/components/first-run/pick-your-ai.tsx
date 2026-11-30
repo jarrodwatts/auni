@@ -24,7 +24,7 @@ export function PickYourAi({
     <div className="flex w-full max-w-[480px] flex-col items-center">
       <Mascot alt="" priority size={80} state="listening" className="auni-onb-mascot" />
       <h1 className="mt-4 text-center text-title text-ink">Pick your AI</h1>
-      <p className="mt-2 max-w-[400px] text-center text-body text-pretty text-muted-foreground">
+      <p className="mt-2 max-w-[400px] text-center text-ui text-pretty text-muted-foreground">
         Auni uses the Claude or ChatGPT login you already have. Its work counts toward that plan,
         like your own chats.
       </p>
@@ -32,7 +32,7 @@ export function PickYourAi({
       {brains.blocked ? (
         <p
           role="alert"
-          className="mt-6 w-full rounded-card border border-border px-4 py-3.5 text-meta text-ink-soft"
+          className="mt-6 w-full rounded-card border border-border px-4 py-3.5 text-caption text-ink-soft"
         >
           {brains.blocked}
         </p>
@@ -87,7 +87,7 @@ function LoginStaysHere({
           <MessageSquareText aria-hidden className="size-10 text-ink" strokeWidth={1.4} />
         </Frame>
       </ol>
-      <figcaption className="mt-3 text-center text-meta text-muted-foreground">
+      <figcaption className="mt-3 text-center text-caption text-muted-foreground">
         Auni never keeps a copy of your login.
       </figcaption>
     </figure>
@@ -112,7 +112,7 @@ function Frame({
       style={{ animationDelay: `${200 + at * STEP_MS}ms` }}
     >
       <span className="grid h-12 place-items-center">{children}</span>
-      <span className="text-meta text-pretty text-ink-soft">{label}</span>
+      <span className="text-caption text-pretty text-ink-soft">{label}</span>
     </li>
   );
 }

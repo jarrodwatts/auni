@@ -80,7 +80,7 @@ export function WatchSheet({
         <h2 className="mt-3 text-title text-ink lg:pr-8 px-1">
           {on > 0 ? `Watching ${things(on)}` : "Not watching right now"}
         </h2>
-        <p className="mt-1 px-1 text-body text-muted-foreground">
+        <p className="mt-1 px-1 text-ui text-muted-foreground">
           {thread ? <span className="block font-medium text-ink">{thread.title}</span> : null}
           {spokeThisMonth(fires)}
         </p>
@@ -97,14 +97,14 @@ export function WatchSheet({
                   )}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-meta text-muted-foreground">
+                  <span className="block text-caption text-muted-foreground">
                     {spokeAt(fire.firedAt)}
                     {fire.late ? ", about something that happened while I was asleep" : null}
                   </span>
-                  <span className="mt-0.5 block text-body leading-[1.45] text-ink">
+                  <span className="mt-0.5 block text-ui leading-[1.45] text-ink">
                     {fire.outcome ?? fire.description}
                   </span>
-                  <span className="mt-0.5 block text-meta leading-[1.4] text-muted-foreground">
+                  <span className="mt-0.5 block text-caption leading-[1.4] text-muted-foreground">
                     {verdictLine(fire)}
                   </span>
                 </span>
@@ -123,14 +123,14 @@ export function WatchSheet({
                   <div className="min-w-0 flex-1">
                     <p
                       className={cn(
-                        "text-body leading-5",
+                        "text-ui leading-5",
                         watch.status === "active" ? "text-ink" : "text-muted-foreground",
                       )}
                     >
                       {watch.description}
                     </p>
                     {watch.note && watch.note !== watch.description ? (
-                      <p className="mt-0.5 line-clamp-2 text-meta leading-[1.4] text-muted-foreground">
+                      <p className="mt-0.5 line-clamp-2 text-caption leading-[1.4] text-muted-foreground">
                         {watch.note}
                       </p>
                     ) : null}
@@ -157,16 +157,16 @@ export function WatchState({ watch }: { readonly watch: AutomationWire }) {
   const by = watchSource(watch)?.name ?? watch.source;
   if (watch.status === "failed")
     return (
-      <p className="mt-0.5 text-meta text-destructive">
+      <p className="mt-0.5 text-caption text-negative">
         {by} stopped taking it. Ask me to set it up again.
       </p>
     );
   if (watch.status === "paused")
-    return <p className="mt-0.5 text-meta text-muted-foreground">{by}, paused</p>;
+    return <p className="mt-0.5 text-caption text-muted-foreground">{by}, paused</p>;
   if (watch.lastFiredAt && isToday(watch.lastFiredAt))
-    return <p className="mt-0.5 text-meta font-medium text-ink">{by}, spoke up today</p>;
+    return <p className="mt-0.5 text-caption font-medium text-ink">{by}, spoke up today</p>;
   return (
-    <p className="mt-0.5 text-meta text-muted-foreground">
+    <p className="mt-0.5 text-caption text-muted-foreground">
       {watch.lastFiredAt
         ? `${by}, last spoke up ${spokeAt(watch.lastFiredAt)}`
         : `Watched by ${by}`}

@@ -24,8 +24,8 @@ export function ArrivedLine({ proposalId }: { readonly proposalId: string }) {
         <p key={arrival.id} className="auni-stagger-in flex min-w-0 items-center gap-3">
           <EventMark coin={arrival.moved[0]?.symbol ?? null} network={arrival.network} />
           <span className="min-w-0">
-            <span className="block text-body leading-5 font-medium text-ink">{arrival.title}</span>
-            <span className="block truncate text-meta leading-5 text-muted-foreground">
+            <span className="block text-ui leading-5 font-medium text-ink">{arrival.title}</span>
+            <span className="block truncate text-caption leading-5 text-muted-foreground">
               {movedLine(arrival)}
             </span>
           </span>

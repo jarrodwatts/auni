@@ -84,7 +84,7 @@ function Ready() {
     return <div aria-hidden className="order-last h-5 sm:mt-8 sm:order-none" />;
   const bring = wallet.addresses ? null : wallet.bring;
   return (
-    <div className="auni-stagger-in order-last mt-3 flex max-w-[680px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-2 text-center text-meta text-muted-foreground sm:order-none sm:mt-8">
+    <div className="auni-stagger-in order-last mt-3 flex max-w-[680px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-2 text-center text-caption text-muted-foreground sm:order-none sm:mt-8">
       <span className="inline-flex items-center gap-2">
         <AppMark id={ready.id} size={16} />
         <span>

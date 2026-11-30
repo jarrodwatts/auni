@@ -81,7 +81,7 @@ export function ConversationMessage({
           {answering?.question ? (
             // What the words answer, quiet over them; picked or typed, an answer is a message.
             <p
-              className="-mb-1 line-clamp-2 max-w-[80%] self-end px-1 text-right text-meta leading-[17px] text-muted-foreground"
+              className="-mb-1 line-clamp-2 max-w-[80%] self-end px-1 text-right text-caption leading-[17px] text-muted-foreground"
               dir="auto"
             >
               {answering.question}
@@ -236,7 +236,7 @@ export function ConversationMessage({
 /** Says this answer is short because the person stopped it. */
 function StoppedAnswerNotice() {
   return (
-    <p className="mt-2 flex items-center gap-1.5 text-meta text-muted-foreground/80">
+    <p className="mt-2 flex items-center gap-1.5 text-caption text-muted-foreground/80">
       <OctagonPause className="size-3.5" aria-hidden />
       You stopped this answer.
     </p>

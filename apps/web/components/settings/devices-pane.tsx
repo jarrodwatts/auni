@@ -60,7 +60,7 @@ export function DevicesPane() {
         Couldn&apos;t load your device settings. Close Settings and open it again.
       </Refusal>
     ) : (
-      <div className="flex items-center justify-center gap-2 py-16 text-meta text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 py-16 text-caption text-muted-foreground">
         <LoaderCircle aria-hidden className="size-4 animate-spin" />
         Checking this computer
       </div>
@@ -102,7 +102,7 @@ function Scene({ data }: { readonly data: RemoteAccessWire }) {
         />
         <Device icon={<Smartphone strokeWidth={1.7} />} name="Your phone" on={reached} />
       </div>
-      <figcaption className="max-w-[400px] text-center text-meta leading-[1.5] text-muted-foreground">
+      <figcaption className="max-w-[400px] text-center text-caption leading-[1.5] text-muted-foreground">
         {reached
           ? `Auni runs on ${data.machine}. Open it from any of your devices on Tailscale.`
           : `Auni runs on ${data.machine}. Reachable only on this computer for now.`}
@@ -131,7 +131,7 @@ function Device({
         {icon}
       </span>
       <span
-        className={cn("max-w-full truncate text-meta", on ? "text-ink" : "text-muted-foreground")}
+        className={cn("max-w-full truncate text-caption", on ? "text-ink" : "text-muted-foreground")}
       >
         {name}
       </span>
@@ -342,7 +342,7 @@ function Phone({
       {!live && ts.state !== "missing" ? (
         <div className="px-4 py-3 sm:px-5">
           <Disclosure id="setting-phone-details" title="Details">
-            <div className="flex flex-col gap-3 text-meta leading-[1.5] text-muted-foreground">
+            <div className="flex flex-col gap-3 text-caption leading-[1.5] text-muted-foreground">
               {ts.problem ? <p>{ts.problem}</p> : null}
               {ts.state === "stopped" ? <CopyLine value="tailscale up" command /> : null}
               {ts.state === "ready" ? (
@@ -412,14 +412,14 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
       >
         {handOff ? (
           <>
-            <p className="mb-2 text-meta text-muted-foreground">
+            <p className="mb-2 text-caption text-muted-foreground">
               To keep it running, run this in your terminal:
             </p>
             <CopyLine value="auni stop && auni service install" command />
           </>
         ) : inside ? (
           <>
-            <p className="mb-2 text-meta text-muted-foreground">
+            <p className="mb-2 text-caption text-muted-foreground">
               To turn this off, run this in your terminal:
             </p>
             <CopyLine value="auni service uninstall" command />
@@ -473,7 +473,7 @@ function Telegram() {
                 <span className="block text-ui font-medium text-ink">
                   Talk to Auni on {app.name}
                 </span>
-                <span className="block text-meta text-muted-foreground">{chatStanding(app)}</span>
+                <span className="block text-caption text-muted-foreground">{chatStanding(app)}</span>
               </span>
             </div>
             <AppKeysNeeded app={app} />
@@ -565,7 +565,7 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <CopyLine value={mint.data.url} />
               {mint.data.loopback ? (
-                <p className="text-meta text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   This link only works on this computer. Turn on phone access above to use it
                   elsewhere.
                 </p>
@@ -593,7 +593,7 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
             type="button"
             disabled={revokeOthers.isPending}
             onClick={() => void guard(() => revokeOthers.mutateAsync())}
-            className={cn(SETTINGS_BUTTON, "text-destructive")}
+            className={cn(SETTINGS_BUTTON, "text-negative")}
           >
             Sign them out
           </button>

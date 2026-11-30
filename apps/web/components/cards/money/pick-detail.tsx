@@ -66,7 +66,7 @@ function PickDetailBody({ leg }: { readonly leg: Leg }) {
             <span className="text-card-money text-ink">
               <RollingNumber value={valueLabel(detail.kind, scrubbed?.value ?? detail.now)} />
             </span>
-            <span className="text-meta text-muted-foreground tabular-nums">
+            <span className="text-caption text-muted-foreground tabular-nums">
               {scrubbed ? (
                 DATE.format(new Date(scrubbed.at))
               ) : detail.today === null ? (
@@ -213,7 +213,7 @@ export function PickHoverCard({
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget) setSettled(true);
       }}
-      className="auni-pick-card auni-scrollbar-none fixed top-0 left-0 z-50 max-h-[calc(100dvh-24px)] w-[344px] overflow-x-hidden overflow-y-auto rounded-sheet bg-popover pt-4 pb-3.5 border border-border shadow-float"
+      className="auni-pick-card auni-scrollbar-none fixed top-0 left-0 z-50 max-h-[calc(100dvh-24px)] w-[344px] overflow-x-hidden overflow-y-auto rounded-sheet bg-popover pt-4 pb-3.5 border border-border shadow-popup"
       style={{
         transform: `translate3d(${spot.x}px, ${spot.y}px, 0)`,
         transformOrigin: spot.origin,
@@ -222,7 +222,7 @@ export function PickHoverCard({
       <div key={leg.actionReference} className="auni-pick-swap">
         <div className="flex items-center gap-2.5 px-4 pb-2.5">
           {leg.logoUrl ? <LogoImage fallback={null} size={28} src={leg.logoUrl} /> : null}
-          <p className="min-w-0 flex-1 truncate text-body leading-5 font-semibold tracking-[-0.01em] text-ink">
+          <p className="min-w-0 flex-1 truncate text-ui leading-5 font-semibold tracking-[-0.01em] text-ink">
             {leg.name}
           </p>
         </div>

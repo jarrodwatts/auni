@@ -52,7 +52,7 @@ const ENDED: Record<
 export function KeepRunning() {
   return (
     <div>
-      <p className="mb-3 px-1 text-meta leading-[1.5] text-muted-foreground">
+      <p className="mb-3 px-1 text-caption leading-[1.5] text-muted-foreground">
         Pick a computer on your Tailscale that stays on. Your wallet, chats, and settings move there
         once, and you can open Auni from any device.
       </p>
@@ -156,7 +156,7 @@ function HandOver() {
   return (
     <>
       {said ? (
-        <p role="status" className="mb-3 px-1 text-meta leading-[1.5] text-muted-foreground">
+        <p role="status" className="mb-3 px-1 text-caption leading-[1.5] text-muted-foreground">
           {said.replace("{machine}", handover!.machine)}
         </p>
       ) : null}
@@ -178,7 +178,7 @@ function HandOver() {
       </div>
       {pairAgain ? <PairAgain className="mt-3" then="Then pick the computer again." /> : null}
       {refused ? (
-        <p role="alert" className="mt-3 px-1 text-meta leading-[1.5] text-destructive">
+        <p role="alert" className="mt-3 px-1 text-caption leading-[1.5] text-negative">
           {refused}
         </p>
       ) : null}
@@ -249,7 +249,7 @@ function Handing({
           <LoaderCircle aria-hidden className="size-4 animate-spin text-muted-foreground" />
           Moving Auni to {handover.machine}
         </p>
-        <p className="mt-1.5 text-meta leading-[1.5] text-muted-foreground">
+        <p className="mt-1.5 text-caption leading-[1.5] text-muted-foreground">
           Auni is paused here. Once {handover.machine} has everything, Auni will run there and stop
           here.
         </p>
@@ -272,7 +272,7 @@ function Handing({
           Cancel
         </MoneyButton>
       </div>
-      <p className="mt-1 text-meta leading-[1.5] text-muted-foreground">
+      <p className="mt-1 text-caption leading-[1.5] text-muted-foreground">
         {offer
           ? `Run this in ${handover.machine}'s terminal (or hand it to your coding agent there). It installs Auni and moves everything over. This one-time code expires at ${until}.`
           : "The command was shown once when you started. Cancel and pick the computer again for a new one."}
@@ -287,7 +287,7 @@ function HandedOver({ went }: { readonly went: HandedOverWire }) {
   return (
     <div className={BOX}>
       <p className="text-ui font-medium text-ink">Auni is now running on {went.machine}</p>
-      <p className="mt-1 text-meta leading-[1.5] text-muted-foreground">
+      <p className="mt-1 text-caption leading-[1.5] text-muted-foreground">
         It may take a minute to start. Your local files weren&apos;t deleted, and Auni is stopped on
         this computer.
       </p>

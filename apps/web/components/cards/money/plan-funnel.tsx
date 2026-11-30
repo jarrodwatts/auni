@@ -34,7 +34,7 @@ export function FooterMorph({
 export function StepError({ children }: { readonly children: string | null }) {
   if (!children) return null;
   return (
-    <p className="mb-3 flex items-start gap-2 text-meta leading-5 text-destructive" role="alert">
+    <p className="mb-3 flex items-start gap-2 text-caption leading-5 text-negative" role="alert">
       <CircleAlert aria-hidden className="mt-0.5 size-3.5 flex-none" />
       {children}
     </p>
@@ -62,7 +62,7 @@ export function FundStep({
     <>
       <StepError>{error}</StepError>
       {watching && !error ? (
-        <p className="mb-3 text-meta leading-5 text-muted-foreground">
+        <p className="mb-3 text-caption leading-5 text-muted-foreground">
           Sent it already? It can take a few minutes to show up here.
         </p>
       ) : null}
@@ -127,7 +127,7 @@ export function ReadyStep({
 export function PaysWith({ lines }: { readonly lines: readonly string[] }) {
   if (lines.length === 0) return null;
   return (
-    <ul className="mt-3 flex flex-col gap-1 text-meta leading-[1.4] text-muted-foreground">
+    <ul className="mt-3 flex flex-col gap-1 text-caption leading-[1.4] text-muted-foreground">
       {lines.map((line) => (
         <li key={line}>
           <span className="font-medium text-ink">Pays with</span> {line}
@@ -144,7 +144,7 @@ export function PaysWith({ lines }: { readonly lines: readonly string[] }) {
 export function Costs({ costs }: { readonly costs: ActionPlanCardWire["costFigures"] }) {
   if (!costs?.length) return null;
   return (
-    <ul className="mt-3 space-y-1 text-meta leading-[1.4] text-muted-foreground">
+    <ul className="mt-3 space-y-1 text-caption leading-[1.4] text-muted-foreground">
       {costs.map(({ label, value }) => (
         <li key={label}>
           <span className="font-medium text-ink">{label}</span>{" "}
@@ -162,7 +162,7 @@ export function Costs({ costs }: { readonly costs: ActionPlanCardWire["costFigur
  */
 export function CardNote({ says }: { readonly says: string | undefined }) {
   if (!says) return null;
-  return <p className="mt-3 text-meta leading-[1.4] text-muted-foreground">{says}</p>;
+  return <p className="mt-3 text-caption leading-[1.4] text-muted-foreground">{says}</p>;
 }
 
 /** As long as a digit takes to roll (plan-funnel.module.css). */

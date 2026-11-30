@@ -19,7 +19,7 @@ const bubbleVariants = cva(
     variants: {
       variant: {
         muted:
-          "*:data-[slot=bubble-content]:bg-muted [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)]",
+          "*:data-[slot=bubble-content]:bg-surface [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--surface),var(--foreground)_5%)]",
         ghost:
           "border-none *:data-[slot=bubble-content]:rounded-none *:data-[slot=bubble-content]:bg-transparent *:data-[slot=bubble-content]:p-0 [&>[data-slot=bubble-content]:is(button,a):hover]:bg-muted [&>[data-slot=bubble-content]:is(button,a):hover]:text-foreground",
       },
@@ -52,7 +52,7 @@ function BubbleContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="bubble-content"
       className={cn(
-        "w-fit max-w-full min-w-0 overflow-hidden rounded-card border border-transparent px-3 py-2 text-ui leading-relaxed wrap-break-word group-data-[align=end]/bubble:self-end [button]:text-left [button,a]:transition-colors [button,a]:focus-ring-inset",
+        "w-fit max-w-full min-w-0 overflow-hidden rounded-sheet border border-transparent p-3 text-reading wrap-break-word group-data-[align=end]/bubble:self-end [button]:text-left [button,a]:transition-colors [button,a]:focus-ring-inset",
         className,
       )}
       {...props}

@@ -104,7 +104,7 @@ export function ActivityRow({
         </span>
         {result === undefined ? null : (
           // Beside the step on a wider screen, it gives way before what the step did; open, it reads whole.
-          <span className="flex min-w-0 items-center text-meta text-muted-foreground/80 tabular-nums sm:max-w-[52%] sm:flex-[0_100_auto] sm:justify-end">
+          <span className="flex min-w-0 items-center text-caption text-muted-foreground/80 tabular-nums sm:max-w-[52%] sm:flex-[0_100_auto] sm:justify-end">
             {open ? (
               <span className="min-w-0 break-words">{result}</span>
             ) : (

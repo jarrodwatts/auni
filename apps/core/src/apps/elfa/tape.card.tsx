@@ -99,7 +99,7 @@ function Story({ story, now }: { readonly story: TapeStory; readonly now: number
         {story.title}
       </p>
       {story.summary ? (
-        <p className="mt-1 line-clamp-6 text-meta leading-[1.45] text-pretty text-muted-foreground">
+        <p className="mt-1 line-clamp-6 text-caption leading-[1.45] text-pretty text-muted-foreground">
           {story.summary}
         </p>
       ) : null}
@@ -180,7 +180,7 @@ export default function TapeCard({ data: card }: { readonly data: Tape }) {
     >
       <div className="flex items-start justify-between gap-4 px-6 pt-[22px]">
         <div className="min-w-0">
-          <p className="truncate text-meta leading-[18px] text-muted-foreground">
+          <p className="truncate text-caption leading-[18px] text-muted-foreground">
             {asset.name}, past week
           </p>
           {price ? (
@@ -273,7 +273,7 @@ function Stories({
                 <span className="block truncate text-ui leading-5 font-medium text-ink">
                   {story.title}
                 </span>
-                <span className={cn("block text-meta leading-[18px]", NOTE_LINE_TONE[lineTone])}>
+                <span className={cn("block text-caption leading-[18px]", NOTE_LINE_TONE[lineTone])}>
                   {line}
                 </span>
               </span>

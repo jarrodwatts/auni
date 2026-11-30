@@ -353,7 +353,7 @@ export function ActionCard({
             </p>
             <p
               aria-live="polite"
-              className="mt-1 text-meta leading-[1.5] text-pretty text-muted-foreground"
+              className="mt-1 text-caption leading-[1.5] text-pretty text-muted-foreground"
             >
               {problem ?? failed.reason}
             </p>

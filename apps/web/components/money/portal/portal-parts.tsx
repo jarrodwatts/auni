@@ -301,14 +301,14 @@ export function AddressRow({
       <span className="min-w-0">
         <span
           className={cn(
-            "block text-body leading-5 font-semibold whitespace-nowrap text-ink tabular-nums",
-            blocked && "font-mono text-meta break-all whitespace-normal select-all",
+            "block text-ui leading-5 font-semibold whitespace-nowrap text-ink tabular-nums",
+            blocked && "font-mono text-caption break-all whitespace-normal select-all",
           )}
         >
           {blocked ? entry.address : shortAddress(entry.address)}
         </span>
         {brief === null ? null : (
-          <span className="block truncate text-meta leading-[18px] text-muted-foreground">
+          <span className="block truncate text-caption leading-[18px] text-muted-foreground">
             {brief ?? networksInBrief(entry.networks)}
           </span>
         )}

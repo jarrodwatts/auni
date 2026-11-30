@@ -29,7 +29,7 @@ export default function AppError({
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
       <h2 className="text-section text-ink">This view hit an error</h2>
-      <p className="mt-2 max-w-[380px] text-body text-muted-foreground">
+      <p className="mt-2 max-w-[380px] text-ui text-muted-foreground">
         A move you&apos;d already allowed may still be finishing. Try again to see where it stands.
       </p>
       <div className="mt-6 flex gap-2">

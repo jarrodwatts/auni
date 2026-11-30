@@ -49,10 +49,10 @@
   border-radius: var(--radius-control);
   background: var(--color-card);
   box-shadow:
-    var(--shadow-float),
+    var(--shadow-popup),
     0 0 0 1px var(--color-border);
   color: var(--color-ink);
-  font-size: var(--text-body);
+  font-size: var(--text-ui);
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -268,7 +268,7 @@
   max-width: 460px;
   margin-top: 8px;
   color: var(--color-muted-foreground);
-  font-size: var(--text-body);
+  font-size: var(--text-ui);
   line-height: 1.5;
 }
 
@@ -344,7 +344,7 @@
 
 .keyAuni .lookerNote {
   padding: 5px 10px;
-  font-size: var(--text-meta);
+  font-size: var(--text-caption);
 }
 
 .keyWords {
@@ -366,14 +366,14 @@
 .keyLine {
   margin-top: 6px;
   color: var(--color-muted-foreground);
-  font-size: var(--text-body);
+  font-size: var(--text-ui);
   line-height: 1.5;
 }
 
 .keyError {
   margin-top: 10px;
-  color: var(--color-destructive);
-  font-size: var(--text-meta);
+  color: var(--color-negative);
+  font-size: var(--text-caption);
 }
 
 .keySaved {

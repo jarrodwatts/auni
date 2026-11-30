@@ -204,8 +204,8 @@ export function SettingsDialog({
                           <pane.icon aria-hidden className="size-[18px]" strokeWidth={1.9} />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-body font-medium text-ink">{pane.label}</span>
-                          <span className="mt-0.5 block text-meta text-muted-foreground">
+                          <span className="block text-ui font-medium text-ink">{pane.label}</span>
+                          <span className="mt-0.5 block text-caption text-muted-foreground">
                             {pane.holds}
                           </span>
                         </span>

@@ -1,45 +1,51 @@
+// The look adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
+// toast.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
+// THIRD_PARTY_NOTICES.md.
 "use client";
 
 import "./sonner.css";
 
-import { InfoIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  InfoIcon,
+  LoaderCircleIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-import { Mascot } from "@/components/brand/mascot";
-import { useMediaQuery } from "@/lib/use-viewport";
-
-/** Toasts dock bottom-right beside the workspace on desktop, centered on mobile. */
-const DESKTOP_QUERY = "(min-width: 640px)";
-
-/** The mascot fronts every toast that is about something Auni did; the look lives in globals.css (`.auni-toaster`). */
-const MASCOT_SIZE = 36;
-
-const Toaster = ({ ...props }: ToasterProps) => {
-  const desktop = useMediaQuery(DESKTOP_QUERY);
-
-  return (
-    <Sonner
-      theme="light"
-      className="toaster auni-toaster group"
-      position={desktop ? "bottom-right" : "bottom-center"}
-      icons={{
-        success: <Mascot className="auni-onb-mascot" size={MASCOT_SIZE} state="celebrating" />,
-        info: <InfoIcon className="size-4 text-ring" />,
-        warning: <TriangleAlertIcon className="size-4 text-ink-soft" />,
-        error: <Mascot className="auni-onb-mascot" size={MASCOT_SIZE} state="sad" />,
-        loading: <Mascot className="auni-loading-mascot" size={MASCOT_SIZE} state="thinking" />,
-      }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--color-ink)",
-          "--normal-border": "color-mix(in oklab, var(--foreground) 8%, transparent)",
-          "--border-radius": "20px",
-        } as React.CSSProperties
-      }
-      {...props}
-    />
-  );
-};
+/**
+ * Toasts, T3 Code's: glass cards top right, under the header, 360px wide, newest in front with
+ * older ones peeking behind; a 16px icon says what kind (`sonner.css`). A done thing is an ink
+ * check, never green, since green is money's; a failure is red, a warning amber.
+ */
+const Toaster = ({ ...props }: ToasterProps) => (
+  <Sonner
+    theme="light"
+    className="toaster auni-toaster group"
+    position="top-right"
+    offset={{ top: 84, right: 32 }}
+    mobileOffset={{ top: 68, right: 16, left: 16 }}
+    gap={12}
+    closeButton
+    icons={{
+      success: <CircleCheckIcon aria-hidden className="text-ink" />,
+      info: <InfoIcon aria-hidden className="text-muted-foreground" />,
+      warning: <TriangleAlertIcon aria-hidden className="text-waiting-mark" />,
+      error: <CircleAlertIcon aria-hidden className="text-negative" />,
+      loading: <LoaderCircleIcon aria-hidden className="animate-spin text-muted-foreground" />,
+    }}
+    style={
+      {
+        "--width": "360px",
+        "--border-radius": "var(--radius-control)",
+        "--normal-bg": "var(--popover)",
+        "--normal-text": "var(--color-popover-foreground)",
+        "--normal-border": "var(--glass-edge)",
+      } as React.CSSProperties
+    }
+    {...props}
+  />
+);
 
 export { Toaster };

@@ -118,17 +118,17 @@ function TakeRow({
         asChild
         className="mx-0 min-h-16 w-full rounded-none px-4 sm:px-5"
         mark={<LogoStack take={take} />}
-        title={<span className="text-body">{take.title}</span>}
+        title={<span className="text-ui">{take.title}</span>}
         meta={listed(take.holdings.map(({ name }) => name))}
         end={
           <>
             <span className="flex flex-col items-end">
-              <span className="text-body font-semibold">{formatUsdcBalance(take.value)}</span>
+              <span className="text-ui font-semibold">{formatUsdcBalance(take.value)}</span>
               {take.change ? (
                 <TakeChange
                   change={take.change}
                   savings={take.holdings.every(({ savings }) => savings)}
-                  className="text-meta"
+                  className="text-caption"
                 />
               ) : null}
             </span>
@@ -209,7 +209,7 @@ function TakeInside({
                   <TakeChange
                     change={holding.change}
                     savings={holding.savings}
-                    className="text-meta"
+                    className="text-caption"
                   />
                 ) : null
               }

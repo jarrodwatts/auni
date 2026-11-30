@@ -28,7 +28,7 @@ export function ArrivalCard({ card }: { readonly card: ArrivalCardWire }) {
           trailing={
             out ? (
               <div className="flex flex-col items-start gap-2.5">
-                <p className="text-meta leading-[1.45] text-pretty text-muted-foreground">
+                <p className="text-caption leading-[1.45] text-pretty text-muted-foreground">
                   If this was you, there&apos;s nothing to do. If it wasn&apos;t, withdraw
                   what&apos;s left to an address you trust.
                 </p>

@@ -96,44 +96,44 @@ export function BrainRow({
     !task && !action && "fix" in row && row.state !== "broken" ? row.fix.split(", then ") : [];
 
   return (
-    <li
-      data-testid="brain-row"
-      data-brain={row.id}
-      className="rounded-card border border-border bg-card p-3.5"
-    >
-      <div className="flex items-center gap-3">
-        {named ? <AppMark id={row.id} name={row.name} size={36} /> : null}
+    <li data-testid="brain-row" data-brain={row.id} className="py-1">
+      <div className="flex min-h-10 items-center gap-3">
+        {named ? (
+          <span className="flex w-5 flex-none justify-center">
+            <AppMark id={row.id} name={row.name} size={18} />
+          </span>
+        ) : null}
         <span className="min-w-0 flex-1">
           {named ? (
-            <span className="block text-ui leading-5 font-semibold text-ink">{row.name}</span>
+            <span className="block text-ui font-medium text-foreground">{row.name}</span>
           ) : null}
           <span
             aria-live="polite"
             className={cn(
-              "block",
+              "line-clamp-2",
               named
-                ? "text-caption leading-[18px] text-muted-foreground"
-                : "text-ui leading-5 font-medium text-ink",
+                ? "text-caption leading-relaxed text-muted-foreground"
+                : "text-ui font-medium text-foreground",
             )}
           >
             {says}
+            {under ? <span className="text-faint">{` ${under}`}</span> : null}
           </span>
-          {under ? <span className="block text-caption text-faint">{under}</span> : null}
         </span>
+        {/* T3's Ready, in ink: green is only for money gained or landed. */}
         {ready && !task ? (
-          <span
-            aria-hidden
-            className="auni-onb-mascot grid size-6 flex-none place-items-center rounded-full bg-ink text-paper"
-          >
-            <Check className="size-3.5" strokeWidth={2.8} />
+          <span className="inline-flex flex-none items-center gap-1 text-caption font-medium text-foreground">
+            <Check aria-hidden className="size-3.5" />
+            Ready
           </span>
         ) : task && task.kind !== "failed" && task.kind !== "signing-in" ? (
           <LoaderCircle
             aria-hidden
-            className="size-5 flex-none animate-spin text-muted-foreground motion-reduce:animate-none"
+            className="size-4 flex-none animate-spin text-muted-foreground motion-reduce:animate-none"
           />
         ) : action ? (
           <Button
+            size="xs"
             className="flex-none"
             disabled={asking}
             aria-busy={asking}
@@ -148,7 +148,7 @@ export function BrainRow({
       </div>
 
       {task?.kind === "signing-in" ? (
-        <div className="mt-3.5">
+        <div className={cn("mt-2 pb-2", named && "ps-8")}>
           {task.view === null ? (
             <p className="flex items-center gap-2 text-caption text-muted-foreground">
               <LoaderCircle
@@ -169,12 +169,12 @@ export function BrainRow({
           </div>
         </div>
       ) : task?.kind === "failed" ? (
-        <p className="mt-3 rounded-control bg-surface px-3.5 py-2.5 text-caption leading-[19px] text-ink-soft">
+        <p className={cn("pb-2 text-caption leading-relaxed text-ink-soft", named && "ps-8")}>
           {task.said}
         </p>
       ) : commands.length > 0 ? (
-        <div className="mt-3 flex flex-col gap-1.5">
-          <span className="text-caption font-medium text-muted-foreground">
+        <div className={cn("flex flex-col gap-1.5 pt-1 pb-2", named && "ps-8")}>
+          <span className="text-caption text-muted-foreground">
             Run {commands.length > 1 ? "these" : "this"} in a terminal on {machine}
           </span>
           {commands.map((command) => (
@@ -182,10 +182,14 @@ export function BrainRow({
           ))}
         </div>
       ) : row.state === "broken" && !task ? (
-        <p className="mt-2.5 text-caption leading-[19px] text-muted-foreground">{row.fix}</p>
+        <p
+          className={cn("pb-2 text-caption leading-relaxed text-muted-foreground", named && "ps-8")}
+        >
+          {row.fix}
+        </p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-2.5 text-caption text-negative">
+        <p role="alert" className={cn("pb-2 text-caption text-negative", named && "ps-8")}>
           {error}
         </p>
       ) : null}
@@ -221,7 +225,7 @@ function CodeSteps({ view }: { readonly view: Extract<SignInView, { kind: "code"
           className={buttonVariants({ size: "sm", className: "flex-none" })}
         >
           Open
-          <ArrowUpRight aria-hidden className="size-3.5" strokeWidth={2.4} />
+          <ArrowUpRight aria-hidden className="size-3.5" />
         </a>
       </li>
       <li className="flex items-start gap-3 pt-3">
@@ -289,7 +293,7 @@ function SignInPrompt({
           className={buttonVariants({ size: "lg", className: "w-full" })}
         >
           Open {name} sign-in
-          <ArrowUpRight aria-hidden className="size-4" strokeWidth={2.4} />
+          <ArrowUpRight aria-hidden className="size-4" />
         </a>
       ) : (
         <p className="flex h-11 items-center justify-center gap-2 text-caption text-muted-foreground">
@@ -298,7 +302,7 @@ function SignInPrompt({
         </p>
       )}
       <form
-        className="flex items-center gap-1.5 rounded-control border border-input bg-card py-1 pr-1 pl-3.5 focus-within:border-ring/50"
+        className="flex items-center gap-1.5 rounded-control border border-field-edge bg-field py-1 pr-1 pl-3 shadow-control focus-field"
         onSubmit={(event) => {
           event.preventDefault();
           send();
@@ -318,7 +322,7 @@ function SignInPrompt({
           data-1p-ignore
           data-lpignore="true"
           onChange={(event) => setLine(event.target.value)}
-          className="h-9 min-w-0 flex-1 bg-transparent text-ui text-ink outline-none placeholder:text-faint"
+          className="h-8 min-w-0 flex-1 bg-transparent text-touch text-foreground outline-none placeholder:text-muted-foreground sm:h-7 sm:text-ui"
         />
         <Button type="submit" size="sm" disabled={!line.trim() || sending}>
           Send
@@ -333,7 +337,7 @@ function SignInPrompt({
         </p>
       ) : null}
       <details className="group text-caption text-muted-foreground">
-        <summary className="w-fit cursor-pointer rounded-control px-1 outline-none hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/35">
+        <summary className="w-fit cursor-pointer rounded-item px-1 hover:text-foreground focus-ring">
           What {name} printed
         </summary>
         {/* A few lines of it, fading at the foot and scrolling for the rest, so a long link it

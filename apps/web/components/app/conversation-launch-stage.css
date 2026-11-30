@@ -83,8 +83,7 @@
   .auni-loading-mascot,
   .auni-segment-reveal,
   .auni-stagger-in,
-  .auni-watch-signal [data-wave],
-  .auni-new-conversation-enter {
+  .auni-watch-signal [data-wave] {
     animation: none;
     filter: none;
     transform: none;

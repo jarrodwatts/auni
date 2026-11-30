@@ -12,6 +12,11 @@ import {
 const draftStorageKey = (draftKey: string) => `auni:composer-draft:${draftKey}`;
 
 /** Reads the tab-scoped copy of a draft. Storage being blocked reads as empty. */
+/** The words a box under `draftKey` keeps in this tab, as it would adopt them on mount. */
+export function storedDraft(draftKey: string): string {
+  return readStoredDraft(draftKey);
+}
+
 function readStoredDraft(draftKey: string): string {
   try {
     return window.sessionStorage.getItem(draftStorageKey(draftKey)) ?? "";

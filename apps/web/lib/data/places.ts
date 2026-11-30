@@ -2,6 +2,7 @@ import {
   startedChatWireSchema,
   type ModelSelectionWire,
   type StartChatRequest,
+  type ThreadActMode,
   type ThreadId,
 } from "@auni/shared";
 
@@ -16,8 +17,11 @@ export function threadHref(thread: Pick<Thread, "id">): string {
   return chatHref(thread.id);
 }
 
+/** What the new take's box was set to when it was sent: its AI, and what it may spend unasked. */
 export interface StartChatOptions {
   readonly modelSelection?: ModelSelectionWire | null;
+  /** Ask first unless the owner turned Auto on in the box, within `budgetUsd` dollars. */
+  readonly spending?: { readonly actMode: ThreadActMode; readonly budgetUsd: string };
 }
 
 /**
@@ -41,11 +45,17 @@ export async function startChat(
   start: { readonly id: ThreadId; readonly messageId: string; readonly text: string },
   options?: StartChatOptions,
 ): Promise<{ readonly thread: Thread; readonly keyKeptOut: boolean }> {
+  // A start that names none (search's Ask Auni) is Ask first.
+  const spending = options?.spending ?? { actMode: "ask_first", budgetUsd: "0" };
   const body: StartChatRequest = {
     id: start.id,
     messageId: start.messageId as StartChatRequest["messageId"],
     text: start.text,
     ...(options?.modelSelection ? { modelSelection: options.modelSelection } : {}),
+    // Said always: a start sent again finds the chat its first try made, which core then
+    // lowers to what this one says, Ask first or a lower budget, and never raises.
+    actMode: spending.actMode,
+    ...(spending.actMode === "within_limits" ? { budgetUsd: spending.budgetUsd } : {}),
   };
   const ask = () => requestCore("places/chat", { method: "POST", body: JSON.stringify(body) });
   const answer = await ask().catch((error: unknown) => {

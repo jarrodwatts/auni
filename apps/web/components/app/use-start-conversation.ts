@@ -44,7 +44,7 @@ export function useStartConversation() {
           : null;
       // Chosen here, so this tab hears the chat's first turn from before core makes it; the same
       // words sent again after an answer that never came keep them, so core gives that chat back.
-      const ids = startIdsFor(content);
+      const ids = startIdsFor(content, options?.spending);
       const started = begin(content, ids.messageId, carried, composerFromTop);
       if (!started) return;
 

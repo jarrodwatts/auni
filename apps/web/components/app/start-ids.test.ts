@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { forgetStartIds, startIdsFor } from "./start-ids";
+import { forgetStartIds, keptStartSpending, startIdsFor } from "./start-ids";
 
 // A start whose answer never came may still have made its chat in core, which makes a chat once
 // per id pair. So the same words sent again, even after a reload, must go under the same ids, or
@@ -33,6 +33,19 @@ describe("the ids a new chat starts under", () => {
     vi.resetModules();
     const reloaded = await import("./start-ids");
     expect(reloaded.startIdsFor("AI power demand keeps climbing")).toEqual(first);
+  });
+
+  // Core gives back the chat a start made, Auto and all: the box shows what a kept start was sent
+  // with beside its own words, and the same words never start a second chat, whatever the box
+  // says now (2026-12-01 review): core lowers the chat to that as it gives it back.
+  it("keep what a start was sent with, for its own words only, and never make a second chat", () => {
+    const auto = { actMode: "within_limits", budgetUsd: "500" } as const;
+    const first = startIdsFor("AI power demand keeps climbing", auto);
+    expect(keptStartSpending("AI power demand keeps climbing")).toEqual(auto);
+    expect(keptStartSpending("Gold keeps climbing")).toBeNull();
+    const askFirst = { actMode: "ask_first", budgetUsd: "0" } as const;
+    expect(startIdsFor("AI power demand keeps climbing", askFirst)).toEqual(first);
+    expect(keptStartSpending("AI power demand keeps climbing")).toEqual(askFirst);
   });
 
   it("are new for other words, which are a chat of their own", () => {

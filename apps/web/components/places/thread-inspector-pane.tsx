@@ -91,6 +91,8 @@ function AutoRow({
           budgetUsd={thread.budgetUsd}
           freeBudgetUsd={state?.freeBudgetUsd ?? null}
           threadTitle={thread.title}
+          // The card sits at the chat's top, so its menu opens down into the room below.
+          side="bottom"
           onChange={(next) =>
             void changeThread(thread.id, next).catch(() =>
               toast.error(

@@ -1,29 +1,22 @@
+// The hero's placement adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/
+// components/ChatView.tsx and chat/DraftHeroHeadline.tsx, commit 50a1a636). MIT License,
+// Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import "./conversation-welcome.css";
-
-import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { ComposerStandin } from "@/components/app/composer-shell";
-import { NEW_TAKE_PLACEHOLDER, WelcomeComposer } from "@/components/app/welcome-composer";
-import { StartingPoints } from "@/components/app/starting-points";
-import {
-  InteractiveMascot,
-  type InteractiveMascotHandle,
-  type MascotReadingTarget,
-} from "@/components/brand/interactive-mascot";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
+import { StartingPoints } from "@/components/app/starting-points";
+import { NEW_TAKE_PLACEHOLDER, WelcomeComposer } from "@/components/app/welcome-composer";
 import { FirstTake } from "@/components/first-run/first-take";
 import { useFirstRun } from "@/components/first-run/use-first-run";
 import { useMe } from "@/components/personalization/use-me";
 import { useArriving } from "@/components/places/arriving";
-import { cn } from "@/lib/utils";
-
-/** The preview is on screen, so the page taking its place has already made its entrance. */
-let previewShowing = false;
+import { PlaceHeader } from "@/components/places/place-header";
 
 /**
- * A new take: Auni, one question, and a few places to start from what Auni sees of the owner.
+ * A new take: one question, the box, and a few places to start from what Auni sees of the owner.
  * As a `preview` (the page's loading state) it looks the same but takes nothing in: the page
  * replacing it would drop a message sent from it, and would find a focus request already spent
  * on its box.
@@ -38,51 +31,77 @@ export function ConversationWelcome({ preview = false }: { readonly preview?: bo
   return <NewChat preview={preview} />;
 }
 
+/** A new take under the shell's header, as every place wears one; the hero fills the rest. */
 function NewChat({ preview }: { readonly preview: boolean }) {
   const { name } = useMe();
-  const [entering] = useState(() => preview || !previewShowing);
-  useEffect(() => {
-    if (!preview) return undefined;
-    previewShowing = true;
-    return () => {
-      previewShowing = false;
-    };
-  }, [preview]);
-  const mascotRef = useRef<InteractiveMascotHandle>(null);
-  const trackCaret = useCallback((target: MascotReadingTarget) => {
-    mascotRef.current?.trackCaret(target);
-  }, []);
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <PlaceHeader root title="New take" preview={preview} />
+      <div className="min-h-0 flex-1">
+        <TakeHero
+          title={name ? `What's the take, ${name}?` : "What's the take?"}
+          preview={preview}
+          below={<StartingPoints />}
+        >
+          {preview ? (
+            <>
+              <ComposerStandin placeholder={NEW_TAKE_PLACEHOLDER} />
+              {/* The chip row's height, so the ideas stand where they will. */}
+              <div aria-hidden className="h-9 sm:h-8" />
+            </>
+          ) : (
+            <WelcomeComposer />
+          )}
+        </TakeHero>
+      </div>
+    </div>
+  );
+}
 
+/**
+ * Where a take begins, as T3 places its new thread: the box's top edge 5rem above the middle of
+ * the page (near the foot on a short one), the question just above it and whatever follows just
+ * under it, neither in its flow, so the box never moves as either changes.
+ *
+ *            What's the take, Sam?          question: absolute, 16px over the box
+ *   +--------------------------------------+   <- 50% - 5rem
+ *   | AI power demand keeps climbing       |
+ *   +--------------------------------------+
+ *     [evo-t1] | [$9,839]       [Ask first]
+ *     (B) BTC fell 1.7% today. Why?            ideas: in flow under the box, the page scrolls
+ */
+export function TakeHero({
+  title,
+  above,
+  preview = false,
+  children,
+  below,
+}: {
+  readonly title: string;
+  /** Over the question: Auni itself, on first run. */
+  readonly above?: ReactNode;
+  readonly preview?: boolean;
+  readonly children: ReactNode;
+  readonly below?: ReactNode;
+}) {
   return (
     // The preview takes no input at all: a tap on it would land on controls about to be
     // replaced, and its back link could cancel the navigation it stands in for.
     <section
-      className={cn(
-        "relative flex h-full min-h-0 flex-col overflow-hidden bg-background",
-        entering && "auni-new-conversation-enter",
-      )}
+      className="relative h-full min-h-0 overflow-hidden bg-background"
       inert={preview}
-      aria-busy={preview}
+      aria-busy={preview || undefined}
     >
-      {/* Wide, it all stands in the middle: Auni and the question, the box, then the points.
-          On a phone the question and the points sit up top and the box waits at the thumb,
-          over the tab bar: one set of points, moved by order. */}
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 pt-10 pb-3 sm:justify-center sm:px-8 sm:pt-8 sm:pb-24">
-        <div className="flex flex-col items-center">
-          <InteractiveMascot ref={mascotRef} size={64} className="size-14 sm:size-16" />
-          <h1 className="mt-4 text-center text-title text-ink">
-            {name ? `What's the take, ${name}?` : "What's the take?"}
-          </h1>
-        </div>
-        <div className="order-last mt-auto w-full max-w-[680px] pt-6 sm:order-none sm:mt-8 sm:pt-0">
-          {preview ? (
-            <ComposerStandin placeholder={NEW_TAKE_PLACEHOLDER} />
-          ) : (
-            <WelcomeComposer onCaretActivity={trackCaret} />
-          )}
-        </div>
-        <div className="mt-8 w-full max-w-[680px] sm:mt-4">
-          <StartingPoints />
+      <div className="absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto px-3 before:flex-none before:basis-[max(0px,calc(50%-5rem))] sm:px-12 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]">
+        <div className="relative mx-auto w-full max-w-[46rem]">
+          <div className="absolute inset-x-0 bottom-full flex flex-col items-center pb-4">
+            {above}
+            <h1 className="text-center text-title font-normal text-foreground sm:text-hero">
+              {title}
+            </h1>
+          </div>
+          {children}
+          <div className="pt-4 pb-8">{below}</div>
         </div>
       </div>
     </section>

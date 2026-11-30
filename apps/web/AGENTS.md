@@ -21,8 +21,9 @@ network on purpose, as a later `-H` wins.
   states: not paired, link used, Tailscale only, starting, no database), each read again by
   itself until the app can open.
 - First run is the owner's first take (`components/first-run/first-take.tsx`, at `/app/new`):
-  one question with the starting points and a line saying which AI is ready. Only an AI that
-  can't think stops it (`pick-your-ai.tsx`). The take's chat finishes it (core's
+  the new take's hero with Auni over the question, and under the box where Auni runs and the
+  wallet (or Bring a wallet). Only an AI that can't think stops it (`pick-your-ai.tsx`, T3's
+  welcome page). The take's chat finishes it (core's
   `POST /places/chat`, which makes the wallet, else the first move; `finish.ts` mirrors it); one
   the owner already has comes in before that (`bring-wallet.tsx`). Chat fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
 - Settings (`components/settings/`): five panes over `/me`, `/brains`, `/apps` and `/system/*`
@@ -33,8 +34,10 @@ network on purpose, as a later `-H` wins.
   on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in (a page
   and code, or its prompt as a terminal, typed into by its private field). First run's ask for a
   brain and a brain's sheet both show it.
-- A new chat (`/app/new`): `components/app/conversation-welcome.tsx`, with the starting points
-  core wrote from what it sees of the owner (`starting-points.tsx`, `GET /starting-points`).
+- A new take (`/app/new`): `components/app/conversation-welcome.tsx`, T3's new-thread hero
+  (`TakeHero`: the box's top 5rem above the middle, the question over it, nothing moving it), its
+  chip row (`start-strip.tsx`: machine, cash, Spending, sent with the first message as `actMode`
+  and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, T3 palette rows).
 - A chat's timeline is T3 Code's (`components/conversation/`): each answer opens on one line
   (`turn-line.tsx`), "Working for 12s" while it runs (from core's start: the answer's
   `createdAt`, else the thread's `runningSince`), then "Worked for 41s" (`workDurationMs`). Its
@@ -68,8 +71,11 @@ network on purpose, as a later `-H` wins.
   Every place wears `PlaceHeader`. A chat (`chat-place.tsx`) has the details card
   (`details-card.tsx`, `thread-inspector-pane.tsx`): holdings, Auto, watches, notes, moves.
   Mod+K opens the command palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
-- The composer holds one control, the AI and its effort (`components/app/model-picker.tsx`); what
-  a chat may spend on its own is set in its inspector (`components/app/autonomy-picker.tsx`).
+- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`) is T3's: glass
+  card, `controls` before Send (blue; Stop is ink), `below` it a new take's chips, and a `dock`
+  slot on its top edge, out of its flow and behind it, where a money sheet rises from. A chat's
+  controls (`composer-controls.tsx`): Spending (`autonomy-picker.tsx`, also in its inspector)
+  and the AI picker (`model-picker.tsx`, T3's: rail, search, stars, Effort).
 - Apps (`/app/apps`): `components/apps/`, on core's `GET /apps` (`lib/data/apps.ts`): the list
   (`apps-screen.tsx`) and each app's sheet (`app-sheet.tsx`): what is held there, its keys
   (`app-keys.tsx`, each a `SecretInput` to its private field), its switch, and for one Auni

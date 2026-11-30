@@ -40,13 +40,19 @@ beforeEach(() => request.mockReset());
 // Core makes a chat with its first message in it, once for its ids: so a start whose answer was
 // lost is asked for again, and the chat it made is the one that opens.
 describe("starting a chat", () => {
+  // A start that names no Spending (search's Ask Auni) is Ask first, and says so: sent with the
+  // words of a lost Auto start, it gets that chat back, which core lowers only on its word
+  // (codex on #28, 2026-12-01, P0).
   it("asks once more, with the same ids, when the answer was lost", async () => {
     request.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(made);
     expect((await start()).thread.id).toBe(THREAD);
-    expect(bodies()).toEqual([
-      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?" },
-      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?" },
-    ]);
+    const asked = {
+      id: THREAD,
+      messageId: MESSAGE,
+      text: "Why did BTC fall?",
+      actMode: "ask_first",
+    };
+    expect(bodies()).toEqual([asked, asked]);
   });
 
   it("gives up at once when core refused it, and says it didn't start", async () => {
@@ -71,6 +77,30 @@ describe("starting a chat", () => {
     expect(startFailure(failure)).toBe(
       "Auni couldn't confirm this chat started. Your words are back in the box: send them again to open it.",
     );
+  });
+
+  // A take started on Auto carries its budget in the same ask (and in its retry), so the chat is
+  // never there for a moment on another setting. Ask first is said too: a start sent again lowers
+  // the chat its first try made to what the box says now (2026-12-01 review).
+  it("carries what the box may spend, Auto with its budget, or Ask first", async () => {
+    request.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(made);
+    await startChat(
+      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?" },
+      { spending: { actMode: "within_limits", budgetUsd: "500" } },
+    );
+    const auto = { actMode: "within_limits", budgetUsd: "500" };
+    expect(bodies()).toEqual([
+      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?", ...auto },
+      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?", ...auto },
+    ]);
+    request.mockReset().mockResolvedValueOnce(made);
+    await startChat(
+      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?" },
+      { spending: { actMode: "ask_first", budgetUsd: "500" } },
+    );
+    expect(bodies()).toEqual([
+      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?", actMode: "ask_first" },
+    ]);
   });
 
   it("says when core kept the message out for the private key it held", async () => {

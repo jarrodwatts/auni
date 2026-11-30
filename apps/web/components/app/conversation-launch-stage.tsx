@@ -13,12 +13,12 @@ import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed"
 import { CHAT_PLACEHOLDER } from "@/components/places/chat-place";
 import { PlaceHeader } from "@/components/places/place-header";
 import { createOptimisticUserMessage, pendingAnswer } from "@/lib/conversation";
-import { easings, reducedMotion } from "@/lib/motion";
+import { reducedMotion, springTo } from "@/lib/motion";
 
 /**
  * The first moment of a new chat, held over the place while it starts: the question sent, Auni
- * on it, and the reply box smoothly gliding down from the centered welcome composer into the dock.
- * Drawn identically to the thread underneath so the handover is invisible.
+ * on it, and the reply box riding down from where it stood on the new take into the dock. Drawn
+ * identically to the thread underneath so the handover is invisible.
  */
 export function ConversationLaunchStage() {
   const { launch } = useConversationLaunch();
@@ -33,19 +33,15 @@ export function ConversationLaunchStage() {
     if (carried && stage.current) carried.arrive(stage.current);
   }, [carried]);
 
-  // FLIP-glide the docked composer smoothly down from the hero welcome composer's exact Y.
+  // The box rides down from where it stood on the new take into the chat's dock, on the settle
+  // spring, from the very spot it was sent from.
   useLayoutEffect(() => {
     const dock = composerDockRef.current;
-    if (!dock || carried || composerFromTop === null || reducedMotion()) return undefined;
+    if (!dock || carried || composerFromTop === null || reducedMotion()) return;
     const target = dock.querySelector("form") ?? dock;
-    const toTop = target.getBoundingClientRect().top;
-    const dy = composerFromTop - toTop;
-    if (Math.abs(dy) < 2 || typeof dock.animate !== "function") return undefined;
-    const animation = dock.animate(
-      [{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: "translate3d(0, 0, 0)" }],
-      { duration: 360, easing: easings.settle },
-    );
-    return () => animation.cancel();
+    const dy = composerFromTop - target.getBoundingClientRect().top;
+    if (Math.abs(dy) < 2 || typeof dock.animate !== "function") return;
+    void springTo(dock, { y: dy }, { y: 0 });
   }, [carried, composerFromTop, launchId]);
 
   if (!launch) return null;

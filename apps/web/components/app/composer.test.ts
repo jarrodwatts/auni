@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { draftAfter, landFocusRequest } from "./composer";
+import { draftAfter, landFocusRequest, stopPhaseAfter } from "./composer";
+
+// T3's Stop (ComposerPrimaryActions' useStopPhase): pressed, it waits for the turn to end; once
+// it has, what takes its place ignores presses a moment, so a double press on Stop never sends.
+describe("stopPhaseAfter", () => {
+  it("lands a pressed Stop when the turn ends, and only then", () => {
+    expect(stopPhaseAfter("pending", true)).toBe("pending");
+    expect(stopPhaseAfter("pending", false)).toBe("landed");
+  });
+
+  it("drops the guard if a new turn starts, and leaves an unpressed Stop alone", () => {
+    expect(stopPhaseAfter("landed", true)).toBeNull();
+    expect(stopPhaseAfter("landed", false)).toBe("landed");
+    expect(stopPhaseAfter(null, true)).toBeNull();
+    expect(stopPhaseAfter(null, false)).toBeNull();
+  });
+});
 
 const request = (text: string, replace = false) => ({ draftKey: "new", text, replace });
 

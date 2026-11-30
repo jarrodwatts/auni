@@ -9,12 +9,13 @@ import { useConversationLaunch } from "@/components/app/conversation-launch-cont
 import { useCloseMobileThreadMenu } from "@/components/app/mobile-thread-menu";
 import { useThreads } from "@/components/app/use-threads";
 import { startFailure } from "@/components/app/thread-failure";
-import { forgetStartIds, startIdsFor } from "@/components/app/start-ids";
+import { forgetStartIds, spendsAsAsked, startIdsFor } from "@/components/app/start-ids";
 import { startInOrder } from "@/components/app/start-in-order";
 import { useWelcome } from "@/components/first-run/finish";
 import { isModifiedClick } from "@/components/places/open-place";
 import { startChat, threadHref, type StartChatOptions } from "@/lib/data/places";
 import { threadSession } from "@/lib/data/thread-session";
+import { updateThread } from "@/lib/data/threads";
 import type { CarriedTake } from "@/lib/first-message";
 
 /**
@@ -44,7 +45,7 @@ export function useStartConversation() {
           : null;
       // Chosen here, so this tab hears the chat's first turn from before core makes it; the same
       // words sent again after an answer that never came keep them, so core gives that chat back.
-      const ids = startIdsFor(content);
+      const ids = startIdsFor(content, options?.spending);
       const started = begin(content, ids.messageId, carried, composerFromTop);
       if (!started) return;
 
@@ -56,6 +57,20 @@ export function useStartConversation() {
             () => startChat({ id: ids.threadId, messageId: ids.messageId, text: content }, options),
           );
           forgetStartIds(ids);
+          // Sent again, a start opens the chat its first try may have made, as it was made: it
+          // then spends what the box says now, which is what the owner chose for this send.
+          const asked = options?.spending;
+          if (asked && !spendsAsAsked(made.thread, asked))
+            return updateThread(made.thread.id, {
+              actMode: asked.actMode,
+              ...(asked.actMode === "within_limits" ? { budgetUsd: asked.budgetUsd } : {}),
+            }).catch(() => {
+              // It opens as it was made; the owner is told, never left to think otherwise.
+              toast.error("This take started earlier, and its Spending couldn't be changed.", {
+                description: "Check Spending in the chat before you go on.",
+              });
+              return made.thread;
+            });
           return made.thread;
         },
         welcome,

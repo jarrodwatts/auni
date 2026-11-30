@@ -4,8 +4,6 @@ import type { MessageId, ThreadId } from "@auni/shared";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { toast } from "sonner";
-
 import { Composer, requestComposerFocus } from "@/components/app/composer";
 import { COMPOSER_DOCK_CLASS_NAME } from "@/components/app/composer-shell";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
@@ -13,8 +11,8 @@ import { TRANSCRIPT_COLUMN_CLASS_NAME } from "@/components/app/conversation-hist
 import { ConversationMessage } from "@/components/app/conversation-message";
 import { DayRule, dayLabel } from "@/components/app/day-rule";
 import { EmptyThread } from "@/components/app/empty-thread";
-import { ModelPicker } from "@/components/app/model-picker";
-import { useChangeThread, useThreads } from "@/components/app/use-threads";
+import { ChatComposerControls } from "@/components/app/composer-controls";
+import { useThreads } from "@/components/app/use-threads";
 import { dismissable, failsOnTheBox } from "@/components/app/thread-failure";
 import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
@@ -58,7 +56,6 @@ export function ThreadPane({
   const linkedCard = search.get("status") ?? search.get("card");
   const { launch, settle: settleLaunch } = useConversationLaunch();
   const { readThread, refreshThreads, threads } = useThreads();
-  const changeThread = useChangeThread();
   const thread = threads.find(({ id }) => id === threadId);
   const money = moneyProgress(thread?.moving ?? null);
   const {
@@ -360,17 +357,10 @@ export function ThreadPane({
                 />
               ) : undefined
             }
-            inlineControl={
-              <ModelPicker
-                value={thread?.modelSelection}
-                onChange={(modelSelection) =>
-                  void changeThread(threadId, { modelSelection }).catch(() =>
-                    toast.error("Couldn't save that model choice. Try again."),
-                  )
-                }
-                disabled={!historyReady || historyFailed}
-              />
+            controls={
+              <ChatComposerControls threadId={threadId} disabled={!historyReady || historyFailed} />
             }
+            collapsible
             onStop={() => void stop()}
             onSubmit={async (content) => {
               setEditing(null);

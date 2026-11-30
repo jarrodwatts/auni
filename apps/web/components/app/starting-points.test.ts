@@ -10,9 +10,12 @@ vi.mock("./composer", () => ({ requestComposerFocus: vi.fn() }));
 // phone 360 wide (@auni/shared). Here the rows' layout is held to leave that room, and the
 // measure to the lines it must take and refuse.
 
-/** The narrowest phone, its page gutters, and room left over so a line never touches the edge. */
+/**
+ * The narrowest phone, a new take's gutters there (T3's 12px lane, TakeHero), and room left over
+ * so a line never touches the edge.
+ */
 const PHONE = 360;
-const GUTTERS = 2 * 16;
+const GUTTERS = 2 * 12;
 const MARGIN = 6;
 
 describe("a starting point's line on a 360 wide phone", () => {

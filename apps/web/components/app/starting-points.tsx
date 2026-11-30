@@ -1,26 +1,25 @@
+// The rows' look adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/
+// components/CommandPaletteResults.tsx, its items), commit 50a1a636. MIT License, Copyright (c)
+// 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { appListing, STARTING_POINTS, type FactSource } from "@auni/shared";
-import { ArrowRight } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect } from "react";
 
-import { useAppDialogs } from "@/components/app/app-dialogs";
 import { requestComposerFocus } from "@/components/app/composer";
-import { useMoney } from "@/components/money/money-provider";
 import { LogoImage, preloadLogo } from "@/components/brand/marks";
-import { useFirstRun } from "@/components/first-run/use-first-run";
-import { useMe } from "@/components/personalization/use-me";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useStartingPoints, useStartingPointsKept } from "@/lib/data/starting-points";
 import tightMascot from "@/public/brand/auni-mascot-tight.png";
 
 /** A point's picture, whether a coin, a market's own or Auni's mascot. */
-const PICTURE = 20;
-/** The row's own left inset, so its picture's left edge sits on the composer's placeholder. */
-const INSET = 20;
+const PICTURE = 16;
+/** The row's own left inset: T3's palette row, under the chip row's first chip. */
+const INSET = 8;
 /** From the picture to the words. */
-const GAP = 14;
+const GAP = 8;
 /** Where a row's words start, from the row's left edge. */
 export const WORDS_START = INSET + PICTURE + GAP;
 /**
@@ -29,109 +28,73 @@ export const WORDS_START = INSET + PICTURE + GAP;
  */
 const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
-// Each point is a bare row, no box: its picture, then one line of what's true (in ink) and what
-// to do (lighter). The picture's left edge sits on the composer's placeholder text, and the
-// words start a fixed GAP after it. Rows are 52 tall with nothing between them, so the evenness
-// comes from the rhythm. Under a pointer a row lightens and an arrow says it picks those words.
-const ROW = "group/point flex h-[52px] w-full items-center rounded-card pr-3 text-left";
-const ROW_SPACING = { paddingLeft: INSET, gap: GAP } as const;
+// Each point is a row of T3's command palette: its picture, then one line of what's true (in
+// ink) and what to do (quieter). Where a claim about the markets was read is one hover away.
+const ROW =
+  "flex min-h-8 w-full items-start gap-2 rounded-item px-2 py-1.5 text-left text-ui sm:min-h-7";
 
 /**
- * Ways into a new chat, drawn from what Auni sees of the owner (core's starting points), each
+ * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
  * wearing a picture of what it's about. Picking one puts its words in the box (pickStartingPoint).
  */
 export function StartingPoints() {
   const { points, observedAt, waiting } = useStartingPoints();
-  const { portfolio } = useMoney();
-  const me = useMe();
-  const { addMoneyHref, settingsHref } = useAppDialogs();
-  // First run asks only for the take: money and signals come after it.
-  const firstRun = useFirstRun();
-  const needsSignals = !firstRun && !me.xHandle && me.watchedWallets.length === 0;
+
+  if (waiting)
+    return (
+      <div aria-busy aria-label="Finding places to start" className="flex flex-col gap-0.5">
+        {WAITING_WIDTHS.map((width) => (
+          <div key={width} className={ROW}>
+            <span className="flex h-5 flex-none items-center">
+              <Skeleton className="size-4 rounded-full" />
+            </span>
+            <span className="flex h-5 min-w-0 items-center">
+              <Skeleton className="h-3 max-w-full" style={{ width }} />
+            </span>
+          </div>
+        ))}
+      </div>
+    );
 
   return (
-    <div className="w-full">
-      {waiting ? (
-        <div aria-busy aria-label="Finding places to start">
-          {WAITING_WIDTHS.map((width, index) => (
-            <div
-              key={width}
-              className={`${ROW} auni-loading-row`}
-              style={{ ...ROW_SPACING, animationDelay: `${index * 70}ms` }}
+    <TooltipProvider>
+      <ul aria-label="Starting points" className="flex flex-col gap-0.5">
+        {points.map((point) => {
+          const source = seenOn(point.sources, observedAt);
+          const row = (
+            <button
+              type="button"
+              onClick={() => pickStartingPoint(point)}
+              className={`${ROW} transition-colors duration-150 ease-standard hover:bg-foreground/[0.09] focus-ring-inset`}
             >
-              <span className="auni-loading-sheen size-5 flex-none rounded-full" />
-              <span className="auni-loading-sheen h-3 max-w-full rounded-full" style={{ width }} />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <ul>
-          {points.map((point, index) => (
-            <li
-              key={`${point.statement} ${point.action}`}
-              className="auni-stagger-in"
-              style={{ animationDelay: `${index * 60}ms` }}
-            >
-              <button
-                type="button"
-                onClick={() => pickStartingPoint(point)}
-                style={ROW_SPACING}
-                className={`${ROW} text-ui tracking-[-0.01em] transition-colors sm:text-reading duration-150 hover:bg-foreground/[0.04] focus-ring-inset`}
-              >
-                {/* 15px on a phone, PHONE_TEXT_PX, which core measures each line at (lineFits). */}
-                <PointImage image={point.image} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  {/* Should a line still run long, what's true shortens; what to do never does. */}
-                  <span className="flex min-w-0 items-baseline gap-[0.25em]">
-                    <span className="min-w-0 truncate text-ink">{point.statement}</span>
-                    <span className="flex-none whitespace-nowrap text-muted-foreground">
-                      {point.action}
-                    </span>
-                  </span>
-                  {/* What a claim about the markets rests on, before it becomes the owner's words. */}
-                  {seenOn(point.sources, observedAt) && (
-                    <span className="truncate text-caption text-faint">
-                      {seenOn(point.sources, observedAt)}
-                    </span>
-                  )}
+              <PointImage image={point.image} />
+              {/* Should a line still run long, what's true shortens; what to do never does. Core
+                measures each line at 15px on a 360 wide phone (PHONE_TEXT_PX); it is 14 here. */}
+              <span className="flex min-w-0 items-baseline gap-[0.25em]">
+                <span className="min-w-0 truncate text-foreground">{point.statement}</span>
+                <span className="flex-none whitespace-nowrap text-muted-foreground">
+                  {point.action}
                 </span>
-                <ArrowRight
-                  aria-hidden
-                  className="ml-2 size-4 flex-none text-faint opacity-0 transition-[opacity,translate] duration-200 ease-settle group-hover/point:translate-x-0.5 group-hover/point:opacity-100 group-focus-visible/point:opacity-100 motion-reduce:transition-none max-sm:hidden"
-                />
-              </button>
+              </span>
+            </button>
+          );
+          return (
+            <li key={`${point.statement} ${point.action}`}>
+              {source ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>{row}</TooltipTrigger>
+                  <TooltipContent side="top" align="start">
+                    {source}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                row
+              )}
             </li>
-          ))}
-        </ul>
-      )}
-      {/* Always one line tall: their money is read after the page draws, and a line arriving
-          then would push the page, which is centred, up by half of it. */}
-      <p
-        className="mt-2 flex h-5 items-center pr-2 text-caption text-muted-foreground"
-        style={{ paddingLeft: WORDS_START }}
-      >
-        {portfolio?.empty && !firstRun ? (
-          <span className="auni-stagger-in truncate">
-            Your balance is $0.{" "}
-            <Link
-              href={addMoneyHref}
-              scroll={false}
-              className="font-medium text-primary transition-opacity hover:opacity-75"
-            >
-              Add money
-            </Link>
-          </span>
-        ) : needsSignals ? (
-          <Link
-            href={settingsHref("personalization")}
-            scroll={false}
-            className="truncate transition-colors hover:text-ink"
-          >
-            Personalize ideas with your X handle or wallet
-          </Link>
-        ) : null}
-      </p>
-    </div>
+          );
+        })}
+      </ul>
+    </TooltipProvider>
   );
 }
 
@@ -166,7 +129,7 @@ function PointImage({ image }: { readonly image: string | null }) {
     <Image alt="" src={tightMascot} width={PICTURE} height={PICTURE} className="flex-none" />
   );
   return (
-    <span aria-hidden className="flex flex-none" style={{ width: PICTURE, height: PICTURE }}>
+    <span aria-hidden className="flex h-5 flex-none items-center">
       {image ? <LogoImage src={image} size={PICTURE} fallback={mascot} /> : mascot}
     </span>
   );

@@ -96,6 +96,17 @@ export function DetailsCard({
             align="end"
             sideOffset={4}
             collisionPadding={12}
+            // A press on what opens it (the toggle, a header figure) is theirs to answer, not a
+            // press outside that closes it only for that press to open it again.
+            // It takes focus itself, not its first row, so opening it rings nothing.
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+            }}
+            onInteractOutside={(event) => {
+              if (event.target instanceof Element && event.target.closest("[data-details-opener]"))
+                event.preventDefault();
+            }}
             className={cn(
               CARD_CLASS_NAME,
               "z-[130] max-h-(--radix-popover-content-available-height) shadow-popup outline-none",

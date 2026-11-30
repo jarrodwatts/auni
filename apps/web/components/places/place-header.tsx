@@ -74,6 +74,7 @@ export function PlaceHeader({
               aria-label={details.open ? "Hide details" : "Show details"}
               aria-pressed={details.open}
               aria-keyshortcuts="Shift+Meta+B Shift+Control+B"
+              data-details-opener
               onClick={details.onToggle}
               className={cn(
                 buttonVariants({ variant: "ghost-ink", size: "icon-sm" }),
@@ -138,6 +139,7 @@ export function HeaderFigure({
       <button
         type="button"
         aria-label={name}
+        data-details-opener
         onClick={onClick}
         className={cn(
           "flex h-7 flex-none items-center gap-1.5 rounded-control px-2 text-ui whitespace-nowrap tabular-nums hover:bg-accent focus-ring-inset max-md:h-8 [&>svg]:size-3.5 [&>svg]:text-icon-muted",

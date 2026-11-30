@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useMoney } from "@/components/money/money-provider";
 import { useValueHistory } from "@/components/portfolio/use-portfolio";
 
-import { chartPoints } from "./balance-chart";
+import { chartPoints } from "./chart-points";
 import { madeChange, type MadeReading } from "./made-change";
 import { chartRanges, defaultChartRange, moveLabel, type ChartRange } from "./chart-ranges";
 import { endingLive, type LiveValue } from "./live-end";

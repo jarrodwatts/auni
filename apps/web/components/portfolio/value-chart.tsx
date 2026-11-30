@@ -11,7 +11,7 @@ import type { BalanceHistoryPoint } from "@/lib/data/views";
 import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-import { chartPoints } from "./balance-chart";
+import { chartPoints } from "./chart-points";
 import type { ChartRange } from "./chart-ranges";
 import { chartTicks, clockTime, stampAt, tickLabel } from "./value-chart-scale";
 

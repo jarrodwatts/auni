@@ -200,7 +200,7 @@ export function Group({
 }
 
 /** Where a search lands: an inset ring in the focus colour, twice (T3's landing pulse). */
-export const LANDING =
+const LANDING =
   "data-landing:motion-safe:animate-[auni-landing_650ms_ease-in-out_2] data-landing:motion-reduce:outline-2 data-landing:motion-reduce:-outline-offset-2 data-landing:motion-reduce:outline-ring";
 
 /**

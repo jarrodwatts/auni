@@ -182,7 +182,7 @@ function Jump({
 }
 
 /** An icon on a small plate, as a legend line's mark: never a coloured dot. */
-export function GlyphMark({
+function GlyphMark({
   icon: Icon,
   size = 20,
   className,
@@ -206,7 +206,7 @@ export function GlyphMark({
 }
 
 /** A signed figure in its colour: green for "+", red for "−", ink otherwise. */
-export function Signed({ text }: { readonly text: string }) {
+function Signed({ text }: { readonly text: string }) {
   return (
     <span
       className={cn(

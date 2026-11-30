@@ -5,12 +5,12 @@ const STEPS = [
 ];
 
 /** The least a chart's height stands for, as a share of the value: cents never fill it. */
-const MIN_SPAN = 0.01;
+const MIN_SPAN = 0.005;
 
 /**
  * The dollar ticks a chart of values between `min` and `max` is drawn against: the smallest step
  * that needs no more than four gaps, from the step at or under `min` to the one at or over `max`.
- * A sliver of change is never stretched into drama: the span is at least 1% of the value, around
+ * A sliver of change is never stretched into drama: the span is at least 0.5% of the value, around
  * its middle, so a flat line rests mid-chart.
  */
 export function chartTicks(

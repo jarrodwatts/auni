@@ -13,6 +13,7 @@ import { FirstTake } from "@/components/first-run/first-take";
 import { useFirstRun } from "@/components/first-run/use-first-run";
 import { useMe } from "@/components/personalization/use-me";
 import { useArriving } from "@/components/places/arriving";
+import { PlaceHeader } from "@/components/places/place-header";
 
 /**
  * A new take: one question, the box, and a few places to start from what Auni sees of the owner.
@@ -30,24 +31,30 @@ export function ConversationWelcome({ preview = false }: { readonly preview?: bo
   return <NewChat preview={preview} />;
 }
 
+/** A new take under the shell's header, as every place wears one; the hero fills the rest. */
 function NewChat({ preview }: { readonly preview: boolean }) {
   const { name } = useMe();
   return (
-    <TakeHero
-      title={name ? `What's the take, ${name}?` : "What's the take?"}
-      preview={preview}
-      below={<StartingPoints />}
-    >
-      {preview ? (
-        <>
-          <ComposerStandin placeholder={NEW_TAKE_PLACEHOLDER} />
-          {/* The chip row's height, so the ideas stand where they will. */}
-          <div aria-hidden className="h-9 sm:h-8" />
-        </>
-      ) : (
-        <WelcomeComposer />
-      )}
-    </TakeHero>
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <PlaceHeader root title="New take" preview={preview} />
+      <div className="min-h-0 flex-1">
+        <TakeHero
+          title={name ? `What's the take, ${name}?` : "What's the take?"}
+          preview={preview}
+          below={<StartingPoints />}
+        >
+          {preview ? (
+            <>
+              <ComposerStandin placeholder={NEW_TAKE_PLACEHOLDER} />
+              {/* The chip row's height, so the ideas stand where they will. */}
+              <div aria-hidden className="h-9 sm:h-8" />
+            </>
+          ) : (
+            <WelcomeComposer />
+          )}
+        </TakeHero>
+      </div>
+    </div>
   );
 }
 

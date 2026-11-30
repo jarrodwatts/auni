@@ -18,27 +18,24 @@ export const EDGE_PX = 6;
 export const STEP_SCALE = 0.04;
 
 /**
- * The stack's order, front first: what it was, for the cards still in it, then any new ones in
- * the order core made them. A card the owner brought forward stays in front while it waits; one
- * that's gone lets the next come forward.
+ * The stack's order, front first: the cards the owner brought forward (`brought`, the latest
+ * first) while they wait, then the rest in the order core made them (`present`, oldest first).
+ * Drawn from those alone, never from the order the cards' reads came back in, so the front is
+ * the oldest the owner didn't pass over, the one Needs you names, and the next made comes
+ * forward once it is decided.
  */
-export function restack(previous: readonly string[], present: readonly string[]): string[] {
+export function stackOrder(brought: readonly string[], present: readonly string[]): string[] {
   const here = new Set(present);
-  const kept = previous.filter((id) => here.has(id));
-  const known = new Set(kept);
-  return [...kept, ...present.filter((id) => !known.has(id))];
+  const front = brought.filter((id) => here.has(id));
+  return [...front, ...present.filter((id) => !front.includes(id))];
 }
 
 /**
- * Brings a waiting card to the front: it comes forward while the old front drops back one slot,
- * and every other keeps its place.
+ * The cards brought forward once `id` is: it comes to the front of the stack while the old front
+ * drops back one slot, and every other keeps its place.
  */
-export function bringForward(order: readonly string[], id: string): string[] {
-  const at = order.indexOf(id);
-  if (at <= 0) return [...order];
-  const [front, ...rest] = order;
-  const others = rest.filter((other) => other !== id);
-  return front === undefined ? [...order] : [id, front, ...others];
+export function bringForward(brought: readonly string[], id: string): string[] {
+  return [id, ...brought.filter((other) => other !== id)];
 }
 
 /** Where a card sits in the stack, against the front's visible top. */

@@ -54,7 +54,7 @@ import {
   type Standing,
 } from "./settle";
 import { isSecret, sheetOf, targetOf, type SheetModel } from "./sheet-model";
-import { bringForward, restack } from "./stack";
+import { bringForward, stackOrder } from "./stack";
 
 /**
  * The dock: where a card that waits on the owner lives, directly above the composer, at the
@@ -122,8 +122,10 @@ export function MoneyDock({
   // Cards that left without the owner's hand here (allowed elsewhere, taken back, replaced)
   // sink back quietly, and their rows come in.
   const [leaving, setLeaving] = useState<ReadonlyMap<string, "fold" | "sink">>(new Map());
-  // The docked cards, front first.
-  const [order, setOrder] = useState<readonly string[]>([]);
+  // The cards docked as last drawn, in core's order.
+  const [present, setPresent] = useState<readonly string[]>([]);
+  // The cards the owner (or a link) brought to the front of the stack, the latest first.
+  const [brought, setBrought] = useState<readonly string[]>([]);
 
   // Every card the dock was handed, in the order it first saw them (dockCardsKept).
   const [known, setKnown] = useState<ReadonlyMap<string, DockCard>>(new Map());
@@ -132,7 +134,7 @@ export function MoneyDock({
   const cards = dockCardsKept(
     known,
     given,
-    (id) => order.includes(id) || session.has(id) || leaving.has(id),
+    (id) => present.includes(id) || session.has(id) || leaving.has(id),
   );
 
   // ---------------------------------------------------------------- where each card stands
@@ -257,11 +259,10 @@ export function MoneyDock({
     })
     .map((card): string => card.id);
 
-  // Front first: what it was for the cards still here, then new ones in core's order.
-  const nextOrder = restack(order, presentIds);
-  if (!same(nextOrder, order)) setOrder(nextOrder);
+  // Front first: any the owner brought forward, then the rest in core's order, however their
+  // reads came back.
+  const order = stackOrder(brought, presentIds);
 
-  const [present, setPresent] = useState<readonly string[]>([]);
   if (!same(present, presentIds)) {
     const gone = present.filter((id) => !presentIds.includes(id) && !leaving.has(id));
     setPresent(presentIds);
@@ -291,15 +292,12 @@ export function MoneyDock({
   }, [pane, stage, thread]);
 
   useLayoutEffect(() => {
-    board?.hold(nextOrder);
-    onDocked(nextOrder.length > 0);
+    board?.hold(order);
+    onDocked(order.length > 0);
   });
 
-  const orderKey = nextOrder.join(" ");
-  const shown = [
-    ...nextOrder.slice(0, 3),
-    ...[...leaving.keys()].filter((id) => !nextOrder.includes(id)),
-  ];
+  const orderKey = order.join(" ");
+  const shown = [...order.slice(0, 3), ...[...leaving.keys()].filter((id) => !order.includes(id))];
   const shownKey = shown.join(" ");
   const instant = useRef(true);
   useLayoutEffect(() => {
@@ -337,7 +335,7 @@ export function MoneyDock({
   }, [queryClient, threadId]);
 
   // The sound a move may earn is made ready while a sheet waits, never inside its hold.
-  const docking = nextOrder.length > 0;
+  const docking = order.length > 0;
   useEffect(() => {
     if (docking) prepareAudio();
   }, [docking]);
@@ -345,9 +343,9 @@ export function MoneyDock({
   // A link that named a waiting card (by its move, its plan or itself) brings it to the front.
   const [linkedDone, setLinkedDone] = useState(false);
   const linkedId = cards.find((card) => card.id === linked || targetOf(card) === linked)?.id;
-  if (linkedId && !linkedDone && nextOrder.includes(linkedId)) {
+  if (linkedId && !linkedDone && order.includes(linkedId)) {
     setLinkedDone(true);
-    if (nextOrder[0] !== linkedId) setOrder(bringForward(nextOrder, linkedId));
+    setBrought((was) => bringForward(was, linkedId));
   }
 
   // A phone reading far back folds the sheet to one line; back near the end, it opens again.
@@ -362,7 +360,7 @@ export function MoneyDock({
     viewport.addEventListener("scroll", look, { passive: true });
     return () => viewport.removeEventListener("scroll", look);
   }, [thread]);
-  const shrunk = compact && nextOrder.length > 0;
+  const shrunk = compact && order.length > 0;
   const [wasShrunk, setWasShrunk] = useState(shrunk);
   if (wasShrunk !== shrunk) setWasShrunk(shrunk);
   useLayoutEffect(() => {
@@ -395,7 +393,7 @@ export function MoneyDock({
     begin(
       id,
       mode,
-      nextOrder.filter((each) => each !== id),
+      order.filter((each) => each !== id),
       clock(),
     );
     setLeaving((map) => new Map(map).set(id, mode));
@@ -536,10 +534,10 @@ export function MoneyDock({
   };
 
   const forward = (id: string) => {
-    const front = nextOrder[0];
+    const front = order[0];
     if (!front || front === id) return;
     stage.motionOf(front)?.setReview(false);
-    setOrder(bringForward(nextOrder, id));
+    setBrought((was) => bringForward(was, id));
     const model = models.get(id);
     if (model) say(model.aria);
   };
@@ -559,7 +557,7 @@ export function MoneyDock({
           const model = models.get(id);
           const standing = standings.get(id);
           if (!card || !model || !standing) return null;
-          const index = nextOrder.indexOf(id);
+          const index = order.indexOf(id);
           const out = leaving.has(id) || index < 0;
           const front = index === 0 && !out;
           if (isSecret(card))
@@ -575,7 +573,7 @@ export function MoneyDock({
                   onMotion={(motion) => stage.motion(id, motion)}
                   onDecline={() => decline(card)}
                   onSaved={() => saved(card)}
-                  onResize={() => stage.settle(nextOrder, { compact: shrunk, instant: false })}
+                  onResize={() => stage.settle(order, { compact: shrunk, instant: false })}
                   onBringForward={() => forward(id)}
                   onExpand={() => setCompact(false)}
                 />
@@ -613,7 +611,7 @@ export function MoneyDock({
                 onDecline={() => decline(card)}
                 onClose={() => close(card)}
                 onEnd={(how) => end(card, how)}
-                onResize={() => stage.settle(nextOrder, { compact: shrunk, instant: false })}
+                onResize={() => stage.settle(order, { compact: shrunk, instant: false })}
                 onBringForward={() => forward(id)}
                 onExpand={() => setCompact(false)}
                 say={say}

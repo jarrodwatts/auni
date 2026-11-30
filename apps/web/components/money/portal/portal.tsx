@@ -5,28 +5,23 @@ import "./portal.css";
 import "./add-money.css";
 
 import { isCash, NETWORKS, type DepositWire, type NetworkKey } from "@auni/shared";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, LoaderCircle } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 
 import { MascotArt } from "@/components/brand/mascot-art";
-import { FullAddress } from "@/components/cards/money/full-address";
-import { SpotlightShimmer } from "@/components/motion/spotlight-shimmer";
-import {
-  auniDialogOutlineButtonClass,
-  auniDialogPrimaryButtonClass,
-} from "@/components/ui/auni-dialog";
+import { Tip } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
-import { DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import type { FundingNeed } from "@/lib/app-links";
 import type { DepositNetwork } from "@/lib/data/portfolio";
 import { dollarsToBaseUnits } from "@/lib/data/usdc";
 import { formatUsd, formatUsdcBalance } from "@/lib/money";
 import { QR_COLORS } from "@/lib/qr";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
-import { cn } from "@/lib/utils";
 
 import { landedTotal, stillNeeded } from "../deposit-watch";
+import { AddressBlock, MoneySheetBody, MoneySheetHead } from "../money-sheet";
 import { NetworkPicker, type PickedNetwork } from "../network-picker";
 import {
   depositAddresses,
@@ -34,6 +29,7 @@ import {
   PLACEHOLDERS,
   type DepositAddress,
 } from "./deposit-addresses";
+import { NetworkMark } from "./network-mark";
 import {
   ARRIVE_MS,
   COUNT_DELAY_MS,
@@ -154,138 +150,163 @@ export function Portal({
       data-counting={done && counted !== null ? "" : undefined}
       data-landed={done ? "" : undefined}
     >
-      <div className="auni-add-money-fold" inert={done}>
-        <div className="auni-add-money-head">
-          <DialogTitle className="pr-10 text-title text-ink">
-            {need ? `Add ${formatUsd(need.usd)}` : "Add money"}
-          </DialogTitle>
-          <DialogDescription className="mt-1.5 text-ui text-muted-foreground">
-            {need
-              ? forTheCard(need, left, landed.length > 0 ? what : null)
-              : "Send from an exchange or another wallet."}
-          </DialogDescription>
-          {need ? (
-            <button
-              type="button"
-              className="mt-3 text-caption font-medium text-primary transition-opacity hover:opacity-75 focus-ring rounded-control"
-              onClick={() => setOther(true)}
-            >
-              Add other money
-            </button>
-          ) : (
+      <MoneySheetHead
+        title={need ? `Add ${formatUsd(need.usd)}` : "Add money"}
+        description={
+          need
+            ? forTheCard(need, left, landed.length > 0 ? what : null)
+            : "Send from an exchange or another wallet."
+        }
+        quiet={!need}
+      >
+        {need ? (
+          <button
+            type="button"
+            className="w-fit rounded-compact text-caption font-medium text-link transition-opacity hover:opacity-75 focus-ring"
+            onClick={() => setOther(true)}
+          >
+            Add other money
+          </button>
+        ) : null}
+      </MoneySheetHead>
+
+      <MoneySheetBody>
+        {need ? null : (
+          <div className="auni-add-money-fold" inert={done}>
             <NetworkPicker
-              className="mt-5"
               label="Network to send on"
               networks={chips.filter(({ key }) => isCash(key))}
               more={chips.filter(({ key }) => !isCash(key))}
               value={network.key}
               onChange={setPicked}
             />
-          )}
-        </div>
-      </div>
+          </div>
+        )}
 
-      <PortalHero
-        body={body}
-        className="mt-5 self-center"
-        coin={newest?.symbol ?? null}
-        hero={hero}
-        ringed={false}
-        orbit={{ networks: promised, lit: need ? [network] : null, arriving }}
-      >
-        <QrCard addresses={ready ? addresses : []} shown={entry} />
-      </PortalHero>
+        <PortalHero
+          body={body}
+          className="self-center"
+          coin={newest?.symbol ?? null}
+          hero={hero}
+          ringed={false}
+          orbit={{ networks: promised, lit: need ? [network] : null, arriving }}
+        >
+          <QrCard addresses={ready ? addresses : []} shown={entry} />
+        </PortalHero>
 
-      <div className="auni-add-money-swap mt-5">
-        <div className="auni-add-money-fold auni-add-money-before" inert={done}>
-          <div className="flex flex-col items-center">
-            <p className="min-h-12 text-center text-ui leading-6">
+        <div className="auni-add-money-swap">
+          <div className="auni-add-money-fold auni-add-money-before" inert={done}>
+            <div className="flex flex-col gap-4">
               {ready && entry ? (
-                <FullAddress address={entry.address} />
+                <AddressBlock address={entry.address} />
               ) : (
-                <span
-                  aria-hidden
-                  className="auni-loading-sheen inline-block h-4 w-56 rounded-full"
-                />
+                <p className="rounded-control border border-border/70 px-3 py-2.5">
+                  <span
+                    aria-hidden
+                    className="auni-loading-sheen mx-auto block h-4 w-56 rounded-full"
+                  />
+                </p>
               )}
+              {/* The one thing that loses money: sending on a network this address isn't for. */}
+              <p className="flex items-center justify-center gap-1.5 text-ui text-ink">
+                Send on <NetworkMark network={network} size={16} />
+                <span className="font-medium">{network.networkName}</span>
+              </p>
+              <Tip tip={need ? undefined : whatToSend(network.key)}>
+                <p className="mx-auto w-fit text-center text-caption text-muted-foreground">
+                  {need ? "USDC" : coinsToSend(network.key)}
+                  <span className="sr-only">
+                    . {need ? `Send USDC on ${network.networkName}.` : whatToSend(network.key)}
+                  </span>
+                </p>
+              </Tip>
+              {/* Only where the wallet can't pay a fee yet (see feesPayable in core's fee-coin.ts). */}
+              {feesPayable && !feesPayable.includes(network.key) ? (
+                <p className="text-center text-caption text-muted-foreground">
+                  {network.key === "solana"
+                    ? "Also send a little SOL for Solana's network fees."
+                    : `Also send a little ${coin.asset.symbol} for the first network fee.`}
+                </p>
+              ) : null}
+              {clipboard.blocked ? (
+                <p role="alert" className="text-center text-caption text-muted-foreground">
+                  Your browser blocked copying. Select the address above to copy it.
+                </p>
+              ) : null}
+              <p
+                role="status"
+                className="flex items-center justify-center gap-2 rounded-control border border-border/70 bg-background/55 px-3 py-3 text-caption text-muted-foreground"
+              >
+                <LoaderCircle
+                  aria-hidden
+                  className="size-3.5 animate-spin motion-reduce:animate-none"
+                />
+                <span aria-hidden>
+                  {!ready ? "Preparing" : watching ? "Watching" : "Getting ready"}
+                </span>
+                <span className="sr-only">
+                  {!ready
+                    ? "Preparing your wallet address"
+                    : watching
+                      ? `Watching for your transfer on ${network.networkName}`
+                      : `Getting ready to watch for your transfer on ${network.networkName}`}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div
+            aria-hidden={!done}
+            className="auni-add-money-after flex flex-col items-center"
+            inert={!done}
+          >
+            <p className="min-h-12 text-card-money text-ink">
+              {done && counted !== null ? formatUsdcBalance(counted) : null}
             </p>
-            {/* The one thing that loses money: sending on a network this address isn't for. */}
-            <p className="mt-3 text-center text-ui text-ink">
-              Choose <span className="font-semibold">{network.networkName}</span> as the network
-              when you send.
+            <p className="min-h-6 text-center text-ui text-muted-foreground">
+              {done ? `${what} arrived` : null}
             </p>
+          </div>
+        </div>
+      </MoneySheetBody>
+
+      <DialogFooter>
+        {done ? (
+          <>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setAddingAfter(landed.length);
+                // Done goes inert as the code comes back; the address is what's wanted next.
+                requestAnimationFrame(() => copyButton.current?.focus());
+              }}
+            >
+              Add more
+            </Button>
+            <DialogClose asChild>
+              <Button ref={doneButton}>Done</Button>
+            </DialogClose>
+          </>
+        ) : (
+          <>
+            <DialogClose asChild>
+              <Button variant="outline">Done</Button>
+            </DialogClose>
             <Button
               ref={copyButton}
-              className={cn(auniDialogPrimaryButtonClass, "mt-4")}
               disabled={!ready || !entry}
               onClick={() => {
                 if (!entry) return;
                 clipboard.copy(entry.address);
                 play(body.current, NOD, 700);
               }}
-              type="button"
             >
               {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
               {copied ? "Copied" : "Copy address"}
             </Button>
-            {clipboard.blocked ? (
-              <p role="alert" className="mt-2 text-center text-caption text-muted-foreground">
-                Your browser blocked copying. Select the address above to copy it.
-              </p>
-            ) : null}
-            <p className="mt-3 text-center text-caption text-muted-foreground">
-              {need ? `Send USDC on ${network.networkName}.` : whatToSend(network.key)}
-              {/* Only where the wallet can't pay a fee yet (see feesPayable in core's fee-coin.ts). */}
-              {feesPayable && !feesPayable.includes(network.key)
-                ? network.key === "solana"
-                  ? " Also send a little SOL. It pays Solana's network fees."
-                  : ` Also send a little ${coin.asset.symbol}. It pays the first network fee, and after that Auni buys fees with your USDC.`
-                : null}
-            </p>
-            <p className="mt-5 text-center text-caption text-muted-foreground">
-              <SpotlightShimmer active={ready}>
-                {!ready
-                  ? "Preparing your wallet address"
-                  : watching
-                    ? `Watching for your transfer on ${network.networkName}`
-                    : `Getting ready to watch for your transfer on ${network.networkName}`}
-              </SpotlightShimmer>
-            </p>
-          </div>
-        </div>
-
-        <div
-          aria-hidden={!done}
-          className="auni-add-money-after flex flex-col items-center"
-          inert={!done}
-        >
-          <p className="min-h-12 text-hero-money text-ink">
-            {done && counted !== null ? formatUsdcBalance(counted) : null}
-          </p>
-          <p className="mt-1 min-h-6 text-center text-ui text-muted-foreground">
-            {done ? `${what} arrived.` : null}
-          </p>
-          <div className="mt-6 grid w-full grid-cols-[auto_1fr] gap-3">
-            <Button
-              className={cn(auniDialogOutlineButtonClass, "px-6")}
-              onClick={() => {
-                setAddingAfter(landed.length);
-                // Done goes inert as the code comes back; the address is what's wanted next.
-                requestAnimationFrame(() => copyButton.current?.focus());
-              }}
-              type="button"
-              variant="secondary"
-            >
-              Add more
-            </Button>
-            <DialogClose asChild>
-              <Button ref={doneButton} className={auniDialogPrimaryButtonClass} type="button">
-                Done
-              </Button>
-            </DialogClose>
-          </div>
-        </div>
-      </div>
+          </>
+        )}
+      </DialogFooter>
 
       {/* Copies and landings are said apart, so neither cuts the other off. */}
       <span aria-live="polite" className="sr-only">
@@ -296,6 +317,12 @@ export function Portal({
       </span>
     </div>
   );
+}
+
+/** The coins Auni always recognises on a network, in brief: "USDC, USDT, MON". */
+function coinsToSend(key: NetworkKey): string {
+  const { usdc, usdt, coin } = NETWORKS[key];
+  return [usdc && "USDC", usdt && "USDT", coin.asset.symbol].filter(Boolean).join(", ");
 }
 
 /**

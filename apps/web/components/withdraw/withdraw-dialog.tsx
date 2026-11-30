@@ -5,15 +5,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, LoaderCircle, Plus } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
+import { Mascot } from "@/components/brand/mascot";
+import { MoneySheet, MoneySheetBody, MoneySheetHead } from "@/components/money/money-sheet";
 import { NetworkPicker } from "@/components/money/network-picker";
-import { MoneySheet } from "@/components/money/money-sheet";
 import { shortAddress } from "@/components/money/portal/deposit-addresses";
+import { IconTile, Tip } from "@/components/page/page";
 import { useRefreshMoney } from "@/components/portfolio/use-portfolio";
-import { AuniDialogMascot, auniDialogPrimaryButtonClass } from "@/components/ui/auni-dialog";
 import { Button } from "@/components/ui/button";
-import { DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { ChoicePills } from "@/components/ui/choice-pills";
+import { DialogClose, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Row, Rows } from "@/components/ui/row";
 import { CoreApiError } from "@/lib/core";
 import { decideAction, useLiveAction } from "@/lib/data/actions";
 import {
@@ -162,20 +163,21 @@ export function WithdrawDialog({
   return (
     <MoneySheet open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       {sentNow ? (
-        <AuniDialogMascot state={sentNow.status === "failed" ? "sad" : "celebrating"} />
-      ) : null}
-      <DialogTitle className={cn("pr-10 text-title text-ink", sentNow && "mt-4 text-center")}>
-        {heading.title}
-      </DialogTitle>
-      <DialogDescription
-        className={cn("mt-1.5 text-ui text-muted-foreground", sentNow && "text-center")}
-      >
-        {heading.lede}
-      </DialogDescription>
+        <div className="flex flex-col items-center gap-2 px-6 pt-7 pb-6 text-center">
+          <Mascot alt="" size={56} state={sentNow.status === "failed" ? "sad" : "celebrating"} />
+          <DialogTitle className="mt-2 text-heading text-ink">{heading.title}</DialogTitle>
+          <DialogDescription>{heading.lede}</DialogDescription>
+        </div>
+      ) : (
+        <MoneySheetHead
+          title={heading.title}
+          description={heading.lede}
+          quiet={step.kind === "form"}
+        />
+      )}
 
       {step.kind === "review" ? (
         <WithdrawReview
-          className="mt-6"
           withdrawal={step.withdrawal}
           onBack={() => {
             void decideAction(step.withdrawal.action.id, "decline").catch(() => {});
@@ -184,162 +186,145 @@ export function WithdrawDialog({
           onSent={(action) => setStep({ kind: "sent", withdrawal: { ...step.withdrawal, action } })}
         />
       ) : step.kind === "sent" ? (
-        <DialogClose asChild>
-          <Button className={cn(auniDialogPrimaryButtonClass, "mt-7")} type="button">
-            Done
-          </Button>
-        </DialogClose>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>Done</Button>
+          </DialogClose>
+        </DialogFooter>
       ) : (
-        <form className="mt-6 flex flex-col" onSubmit={(event) => void review(event)}>
-          <label className="block">
-            <span className="sr-only">Amount in dollars</span>
-            <span className="flex items-center gap-1 rounded-card border border-border px-4 py-3 transition-[border-color,box-shadow] focus-within:border-ink/40 focus-within:ring-[3px] focus-within:ring-ring/20">
-              <span aria-hidden className="text-card-money text-faint">
-                $
-              </span>
-              <input
-                name="amount"
-                autoComplete="off"
-                inputMode="decimal"
-                placeholder="0"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-card-money text-ink tabular-nums outline-none placeholder:text-faint"
-              />
-              <Button
-                disabled={!max || Number(max) <= 0}
-                onClick={() => max && setAmount(max)}
-                size="sm"
-                type="button"
-                variant="secondary"
-              >
-                Max
-              </Button>
-            </span>
-          </label>
-          <p
-            aria-live="polite"
-            className={cn(
-              "mt-2 text-caption",
-              cashLine?.over ? "text-negative" : "text-muted-foreground",
-            )}
-          >
-            {cashLine
-              ? cashLine.words
-              : cash.isError
-                ? "Couldn't load your balance. You can still enter an amount."
-                : "Checking your cash"}
-          </p>
-
-          <p className="mt-6 text-caption font-semibold text-muted-foreground">To</p>
-          {recent.length > 0 ? (
-            <Rows role="radiogroup" aria-label="Where it goes" className="mt-1">
-              {recent.map((place) => (
-                <li key={`${place.network}:${place.address}`}>
-                  <PlaceRow
-                    on={chosen.kind === "recent" && samePlace(chosen.place, place)}
-                    onPick={() => setTo({ kind: "recent", place })}
-                    place={place}
+        <form className="flex min-w-0 flex-col" onSubmit={(event) => void review(event)}>
+          <MoneySheetBody>
+            <div className="flex flex-col gap-1.5">
+              <label className="block">
+                <span className="sr-only">Amount in dollars</span>
+                <span className="focus-field flex h-14 items-center gap-1 rounded-card border border-field-edge bg-field ps-3.5 pe-2 shadow-control">
+                  <span aria-hidden className="text-card-money text-muted-foreground">
+                    $
+                  </span>
+                  <input
+                    name="amount"
+                    autoComplete="off"
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                    className="min-w-0 flex-1 bg-transparent text-card-money text-ink tabular-nums outline-none placeholder:text-muted-foreground"
                   />
-                </li>
-              ))}
-              <li>
-                <Pick
-                  on={chosen.kind === "new"}
-                  onPick={() => setTo(NEW)}
-                  mark={
-                    <span className="grid size-8 place-items-center rounded-full bg-foreground/[0.06] text-muted-foreground">
-                      <Plus aria-hidden className="size-4" />
-                    </span>
-                  }
-                  title="New address"
-                />
-              </li>
-            </Rows>
-          ) : null}
-
-          {chosen.kind === "new" ? (
-            <div className={cn("flex flex-col", recent.length > 0 ? "mt-4" : "mt-2")}>
-              <NetworkPicker
-                label="Network to send on"
-                networks={CHIPS}
-                value={network}
-                onChange={(key) => {
-                  setTo(NEW);
-                  setNetwork(key as WithdrawNetwork);
-                }}
-              />
-              <label className="mt-3 block">
-                <span className="sr-only">Address on {networkName(network)}</span>
-                <Input
-                  name="address"
-                  autoCapitalize="off"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder={`Paste ${networkName(network)} address`}
-                  value={address}
-                  onChange={(event) => {
-                    setTo(NEW);
-                    setAddress(event.target.value);
-                  }}
-                  className="h-12 px-3.5 font-mono placeholder:font-sans"
-                />
-              </label>
-              <div
-                role="radiogroup"
-                aria-label="Whose address it is"
-                className="mt-3 grid grid-cols-2 gap-1 rounded-control bg-foreground/[0.05] p-1"
-              >
-                {(
-                  [
-                    ["exchange", "My exchange"],
-                    ["wallet", "My other wallet"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
+                  <Button
+                    disabled={!max || Number(max) <= 0}
+                    onClick={() => max && setAmount(max)}
+                    size="xs"
                     type="button"
-                    role="radio"
-                    aria-checked={destination === id}
-                    onClick={() => {
-                      setTo(NEW);
-                      setDestination(id);
-                    }}
-                    className={cn(
-                      "h-9 rounded-control text-ui font-medium transition-colors",
-                      destination === id
-                        ? "bg-popover text-ink ring-1 ring-border"
-                        : "text-muted-foreground hover:text-ink",
-                    )}
+                    variant="outline"
                   >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {destination === "exchange" ? (
-                <p className="mt-2 text-caption text-muted-foreground">
-                  {network === "base" ? "Coinbase takes USDC on Base. " : null}Copy your
-                  exchange&apos;s USDC deposit address for {networkName(network)}.
-                </p>
+                    Max
+                  </Button>
+                </span>
+              </label>
+              <p
+                aria-live="polite"
+                className={cn(
+                  "text-caption",
+                  cashLine?.over ? "text-negative" : "text-muted-foreground",
+                )}
+              >
+                {cashLine
+                  ? cashLine.words
+                  : cash.isError
+                    ? "Couldn't load your balance. You can still enter an amount."
+                    : "Checking your cash"}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <p className="pb-1 text-caption font-medium text-muted-foreground">To</p>
+              {recent.length > 0 ? (
+                <ul role="radiogroup" aria-label="Where it goes" className="flex flex-col">
+                  {recent.map((place) => (
+                    <li key={`${place.network}:${place.address}`}>
+                      <PlaceRow
+                        on={chosen.kind === "recent" && samePlace(chosen.place, place)}
+                        onPick={() => setTo({ kind: "recent", place })}
+                        place={place}
+                      />
+                    </li>
+                  ))}
+                  <li>
+                    <Pick
+                      on={chosen.kind === "new"}
+                      onPick={() => setTo(NEW)}
+                      mark={
+                        <IconTile>
+                          <Plus />
+                        </IconTile>
+                      }
+                      title="New address"
+                    />
+                  </li>
+                </ul>
               ) : null}
             </div>
-          ) : null}
 
-          {error ? (
-            <p role="alert" className="mt-4 text-caption text-negative">
-              {error}
-            </p>
-          ) : null}
+            {chosen.kind === "new" ? (
+              <div className="flex flex-col gap-2.5">
+                <NetworkPicker
+                  label="Network to send on"
+                  networks={CHIPS}
+                  value={network}
+                  onChange={(key) => {
+                    setTo(NEW);
+                    setNetwork(key as WithdrawNetwork);
+                  }}
+                />
+                <label className="block">
+                  <span className="sr-only">Address on {networkName(network)}</span>
+                  <Input
+                    name="address"
+                    autoCapitalize="off"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder={`Paste ${networkName(network)} address`}
+                    value={address}
+                    onChange={(event) => {
+                      setTo(NEW);
+                      setAddress(event.target.value);
+                    }}
+                    className="font-mono placeholder:font-mono"
+                  />
+                </label>
+                <ChoicePills
+                  label="Whose address it is"
+                  options={[
+                    { value: "exchange", name: "My exchange" },
+                    { value: "wallet", name: "My other wallet" },
+                  ]}
+                  value={destination}
+                  onChange={(id) => {
+                    setTo(NEW);
+                    setDestination(id);
+                  }}
+                  className="flex"
+                />
+              </div>
+            ) : null}
 
-          <Button
-            className={cn(auniDialogPrimaryButtonClass, "mt-6")}
-            disabled={busy}
-            type="submit"
-          >
-            {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-            Review
-          </Button>
+            {error ? (
+              <p role="alert" className="text-caption text-negative">
+                {error}
+              </p>
+            ) : null}
+          </MoneySheetBody>
+
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button disabled={busy} type="submit">
+              {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+              Review
+            </Button>
+          </DialogFooter>
         </form>
       )}
     </MoneySheet>
@@ -350,31 +335,45 @@ function networkName(network: WithdrawNetwork): string {
   return NETWORKS[network].name;
 }
 
-/** One choice of where it goes, as a row: a tick ends the one picked. */
+/** One choice of where it goes, as a row: the one picked filled, with a tick at its end. */
 function Pick({
   on,
   onPick,
   mark,
   title,
   meta,
+  tip,
 }: {
   readonly on: boolean;
   readonly onPick: () => void;
   readonly mark: ReactNode;
   readonly title: ReactNode;
   readonly meta?: ReactNode;
+  readonly tip?: string;
 }) {
-  return (
-    <Row
-      asChild
-      mark={mark}
-      title={title}
-      meta={meta}
-      end={on ? <Check aria-hidden className="size-4 text-ink" /> : null}
+  const row = (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      onClick={onPick}
+      className={cn(
+        "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-control p-2 text-left transition-colors duration-150 ease-standard focus-ring-inset",
+        on ? "bg-foreground/6" : "hover:bg-accent/60",
+      )}
     >
-      <button type="button" role="radio" aria-checked={on} onClick={onPick} />
-    </Row>
+      <span className="flex flex-none">{mark}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-ui text-ink">{title}</span>
+        {meta ? <span className="truncate text-caption text-muted-foreground">{meta}</span> : null}
+      </span>
+      <Check
+        aria-hidden
+        className={cn("size-4 flex-none text-ink", on ? "visible" : "invisible")}
+      />
+    </button>
   );
+  return tip ? <Tip tip={tip}>{row}</Tip> : row;
 }
 
 /** A place money went before: whose it is and on which network, its ends, and when. */
@@ -391,18 +390,23 @@ function PlaceRow({
   const whose = named
     ? `${named.charAt(0).toUpperCase()}${named.slice(1)}`
     : shortAddress(place.address);
+  const last = `Last sent ${DATE.format(new Date(place.at))}`;
   return (
     <Pick
       on={on}
       onPick={onPick}
-      mark={<PlaceMark destination={place.destination} network={place.network} size={32} />}
-      title={`${whose} on ${networkName(place.network)}`}
+      tip={last}
+      mark={<PlaceMark destination={place.destination} network={place.network} size={40} />}
+      title={
+        <>
+          {whose}
+          <span className="sr-only"> on {networkName(place.network)}</span>
+        </>
+      }
       meta={
         <>
-          {place.destination ? (
-            <span className="font-mono">{shortAddress(place.address)} </span>
-          ) : null}
-          Last sent {DATE.format(new Date(place.at))}
+          <span className="font-mono">{shortAddress(place.address)}</span>
+          <span className="sr-only">. {last}</span>
         </>
       }
     />

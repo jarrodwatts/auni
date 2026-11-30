@@ -242,16 +242,25 @@ async function openQuestions(threadIds: readonly string[]): Promise<Set<string>>
  * Each thread's money in motion, its cards' legs counted together: every
  * allowed card (a proposal, or a lone action) with a leg still running, and
  * every one that started since the person last read the thread, so how it
- * went stays on the row until they have read Auni's word on it.
+ * went stays on the row until they have read Auni's word on it. A leg held
+ * for the owner is theirs to read on its own card, and one they closed while
+ * it was held (closedByOwner) is counted as neither done nor failed: nothing
+ * confirmed it went or didn't. Once nothing of its card runs, the card stays
+ * on the row only for a leg of it that didn't go through, so what landed
+ * beside a closed leg never reads as all of it.
  */
 async function movingMoney(threadIds: readonly string[]): Promise<Map<string, Moving>> {
   if (threadIds.length === 0) return new Map();
+  const closed = sql`coalesce(${actions.run} ->> 'settledBy' = 'owner', false)`;
+  const running = sql`bool_or(${actions.status} = 'running')`;
+  const unread = sql`(${threads.readAt} is null or max(${actions.startedAt}) > ${threads.readAt})`;
+  const anyFailed = sql`bool_or(${actions.status} = 'failed' and not ${closed})`;
   const cards = await db
     .select({
       threadId: sql<string>`${actions.threadId}`,
-      done: sql<number>`(count(*) filter (where ${actions.status} = 'done'))::int`,
-      failed: sql<number>`(count(*) filter (where ${actions.status} = 'failed'))::int`,
-      total: sql<number>`count(*)::int`,
+      done: sql<number>`(count(*) filter (where ${actions.status} = 'done' and not ${closed}))::int`,
+      failed: sql<number>`(count(*) filter (where ${actions.status} = 'failed' and not ${closed}))::int`,
+      total: sql<number>`(count(*) filter (where not ${closed}))::int`,
     })
     .from(actions)
     .innerJoin(threads, eq(threads.id, actions.threadId))
@@ -263,9 +272,7 @@ async function movingMoney(threadIds: readonly string[]): Promise<Map<string, Mo
       ),
     )
     .groupBy(actions.threadId, threads.readAt, sql`coalesce(${actions.proposalId}, ${actions.id})`)
-    .having(
-      sql`bool_or(${actions.status} = 'running') or ${threads.readAt} is null or max(${actions.startedAt}) > ${threads.readAt}`,
-    );
+    .having(sql`${running} or (${unread} and (not bool_or(${closed}) or ${anyFailed}))`);
   const moving = new Map<string, Moving>();
   for (const { threadId, done, failed, total } of cards) {
     const sum = moving.get(threadId) ?? { done: 0, failed: 0, total: 0 };

@@ -128,6 +128,9 @@ export function closedByOwner(run: MoveRun): boolean {
   return run.settledBy === "owner";
 }
 
+/** What a move the owner closed while it was held says beside its name, wherever it is read. */
+export const NOT_CONFIRMED = "Closed, not confirmed";
+
 /**
  * What a move that filled really moved, as its run recorded it: what a sale brought back, or
  * what a buy spent; null until then, and for anything else.

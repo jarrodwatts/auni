@@ -7,6 +7,7 @@ import {
   type ActionStatus,
   type ActionWire,
   type MoneyFlow,
+  NOT_CONFIRMED,
   SUMMARY_VERBS,
 } from "@auni/shared";
 
@@ -28,9 +29,6 @@ import { amountLabel, closeResult, perpLine, perpTag } from "./pick-money";
  * Closed, it says its plain name, as nothing says what it did.
  */
 export type Words = Readonly<Record<Exclude<Status, "closed">, string>>;
-
-/** What a closed row says under its name. */
-const NOT_CONFIRMED = "Closed, not confirmed";
 
 /** The words a row's status picks: held or closed, its plain name. */
 const said = (status: Status, held: boolean) => (held || status === "closed" ? "waiting" : status);

@@ -12,6 +12,7 @@ export {
   closedByOwner,
   HELD,
   HELD_SAFE,
+  NOT_CONFIRMED,
   RETRACTED,
   type HeldWhy,
   type MovePhase,

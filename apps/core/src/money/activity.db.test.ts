@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { activityWireSchema, NETWORKS } from "@auni/shared";
+import { activityWireSchema, CLOSED, NETWORKS } from "@auni/shared";
 
 import express from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -622,6 +622,120 @@ describe("GET /activity", () => {
         .items.map((item) => item.title)
         .sort(),
     ).toEqual(["Move $4 of USDC from Base to Optimism", "Move $5 of USDC from Optimism to Base"]);
+  });
+
+  // Dismissed while held once its money had moved, a move is recorded done, and only its run
+  // says the owner closed it: Recent read "Bought Tether Gold" at what it cost, and a bridge
+  // "Arrived", as though either went (2026-12-01 review).
+  it("never says a move the owner closed while it was held went", async () => {
+    const closedBy = { held: "unrecorded", settledBy: "owner" } as const;
+    await insertAction({
+      tool: "evm_swap",
+      venue: "evm-swap",
+      status: "done",
+      startedAt: started,
+      summary: "Buy about $3 of Tether Gold",
+      input: { chain: "monad", sellToken: "USDC", buyToken: TETHER_GOLD, amountUsd: 3 },
+      details: {
+        chain: "monad",
+        sellToken: NETWORKS.monad.usdc,
+        buyToken: TETHER_GOLD,
+        mint: TETHER_GOLD,
+        token: "XAUt0",
+        sell: "3 USDC",
+      },
+      run: { ...closedBy, through: "KyberSwap" },
+      error: CLOSED.moved,
+      txs: [{ chain: "monad", hash: "0xb0" }],
+      amountUsd: "3.00",
+    });
+    await insertAction({
+      tool: "bridge_usdc",
+      venue: "across",
+      status: "done",
+      startedAt: new Date(started.getTime() + 60_000),
+      summary: "Move $1 of USDC from Monad to Polygon",
+      input: { from_chain: "monad", to_chain: "polygon", amount: "1" },
+      run: closedBy,
+      error: CLOSED.moved,
+      amountUsd: "1.00",
+    });
+
+    const [bridge, gold] = activityWireSchema.parse((await activity()).body).items;
+    expect(gold).toMatchObject({
+      title: "Buy about $3 of Tether Gold",
+      amount: null,
+      unconfirmed: "Closed, not confirmed",
+      receipt: {
+        story: {
+          gave: null,
+          got: null,
+          facts: [{ label: "Through", value: "KyberSwap" }],
+          links: [{ label: "See it on Monadscan", url: "https://monadscan.com/tx/0xb0" }],
+        },
+      },
+    });
+    expect(bridge).toMatchObject({
+      title: "Move $1 of USDC from Monad to Polygon",
+      amount: null,
+      unconfirmed: "Closed, not confirmed",
+      receipt: { story: { gave: null, got: null } },
+    });
+  });
+
+  // Closed before anything showed it went, a move is recorded failed, and activity read only done
+  // ones: it was missing from Recent, and a plan whose other leg landed read as though all of it
+  // had, where its receipt in the thread says the closed leg isn't confirmed (codex on #31).
+  it("lists a move closed before anything showed it went, and never an ordinary failure", async () => {
+    const closedBy = { settledBy: "owner" } as const;
+    const unsure = { status: "failed", failureKind: "sent", error: CLOSED.unknown } as const;
+    await insertAction({
+      ...unsure,
+      startedAt: started,
+      summary: "Buy about $10 of Nvidia stock",
+      run: closedBy,
+    });
+    await insertAction({
+      status: "failed",
+      failureKind: "funds",
+      startedAt: started,
+      summary: "Buy about $5 of Tesla stock",
+    });
+    const proposalId = randomUUID();
+    const later = new Date(started.getTime() + 60_000);
+    await insertAction({
+      proposalId,
+      status: "done",
+      startedAt: later,
+      tool: "polymarket_order",
+      venue: "polymarket",
+      input: { side: "buy" },
+      run: { spentUsd: "1.51" },
+      amountUsd: "1.58",
+    });
+    await insertAction({
+      ...unsure,
+      proposalId,
+      startedAt: later,
+      tool: "polymarket_order",
+      venue: "polymarket",
+      input: { side: "buy" },
+      summary: "Buy about $2 of Yes",
+      run: closedBy,
+      amountUsd: "2.00",
+    });
+
+    const items = activityWireSchema.parse((await activity()).body).items;
+    expect(
+      items.map(({ title, amount, ...item }) => [
+        title,
+        amount?.usd ?? null,
+        item.kind === "move" ? item.unconfirmed : null,
+      ]),
+    ).toEqual([
+      ["Bought prediction shares", "1.51", "Prediction shares not confirmed"],
+      ["Buy about $10 of Nvidia stock", null, "Closed, not confirmed"],
+    ]);
   });
 
   it("finds no thread by what isn't an id", async () => {

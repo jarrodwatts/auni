@@ -1,6 +1,7 @@
 import {
   closedByOwner,
   formatExactUsd,
+  NOT_CONFIRMED,
   type ActionStatus,
   type ActionWire,
   type FailureKind,
@@ -246,7 +247,7 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
         ...base,
         icon: "none",
         title: model.asked,
-        status: "Closed, not confirmed",
+        status: NOT_CONFIRMED,
         amount: null,
         muted: true,
       };

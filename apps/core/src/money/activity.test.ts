@@ -28,6 +28,7 @@ function leg(does: Leg["does"], fields: Partial<Leg> = {}): Leg {
     at: new Date("2026-10-20T08:30:00Z"),
     does,
     story: null,
+    closed: null,
     ...fields,
   };
 }
@@ -105,6 +106,7 @@ describe("folding moves", () => {
       logo: { src: "https://app.hyperliquid.xyz/coins/Pearl.svg", name: "Pearl" },
       at: "2026-10-20T08:30:00.000Z",
       unread: false,
+      unconfirmed: null,
       receipt: {
         steps: [
           { text: "Sold 4 other holdings", amountUsd: "18.70", logoUrl: null },
@@ -236,6 +238,67 @@ describe("folding moves", () => {
       category: "transfer",
       amount: { usd: "40.00", direction: "out", tone: "neutral" },
     });
+  });
+});
+
+// Dismissed while held, a move is recorded done when its money moved, with only its run saying
+// the owner closed it: Money's Recent read it "Bought Nvidia" with what it cost, as though it
+// went, where its receipt in the thread says "Closed, not confirmed" (2026-12-01 review).
+describe("a move the owner closed while it was held", () => {
+  const closed = (verb: string, name: string, usd: string, asked: string, fields = {}) =>
+    pick(verb, name, `${verb} ${name}`, usd, { closed: asked, ...fields });
+
+  it("is named as it was asked, says it isn't confirmed, and counts nothing as moved", () => {
+    const [item] = activityOf(
+      facts({
+        legs: [
+          closed("Bought", "Nvidia", "250.00", "Buy about $250 of Nvidia", { proposalId: null }),
+        ],
+      }),
+      null,
+    ).items;
+    expect(item).toMatchObject({
+      title: "Buy about $250 of Nvidia",
+      amount: null,
+      unconfirmed: "Closed, not confirmed",
+      receipt: {
+        steps: [
+          {
+            text: "Buy about $250 of Nvidia",
+            amountUsd: null,
+            logoUrl: "https://app.hyperliquid.xyz/coins/Nvidia.svg",
+          },
+        ],
+      },
+    });
+  });
+
+  it("totals a card by its moves that landed, and names the one closed", () => {
+    const [item] = activityOf(
+      facts({
+        legs: [
+          pick("Bought", "Pearl", "Bought Pearl", "1800.00"),
+          closed("Bought", "Tesla", "900.00", "Buy about $900 of Tesla"),
+        ],
+      }),
+      null,
+    ).items;
+    expect(item).toMatchObject({
+      title: "Bought Pearl",
+      amount: { usd: "1800.00", direction: null, tone: "neutral" },
+      unconfirmed: "Tesla not confirmed",
+      receipt: {
+        steps: [
+          { text: "Bought Pearl", amountUsd: "1800.00" },
+          { text: "Buy about $900 of Tesla", amountUsd: null },
+        ],
+      },
+    });
+  });
+
+  it("says nothing of one that wasn't closed", () => {
+    const [item] = activityOf(facts({ legs: pearlCard() }), null).items;
+    expect(item).toMatchObject({ unconfirmed: null });
   });
 });
 

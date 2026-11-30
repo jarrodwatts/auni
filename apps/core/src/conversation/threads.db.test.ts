@@ -125,6 +125,58 @@ describe("listThreads", () => {
     expect(await moving()).toBeNull();
   });
 
+  // Closed by the owner while held, a move is recorded done or failed with only its run saying
+  // so: its chat's row read "Went through" or "Didn't go through", where nothing confirmed either
+  // (2026-12-01 review). It is the owner's own card, as a held one is.
+  it("leaves out a move the owner closed while it was held, as it does one still held", async () => {
+    const thread = await insertThread();
+    await say(thread.id, "assistant", [{ type: "text", text: "Done." }], 1);
+    await insertAction({
+      threadId: thread.id,
+      status: "done",
+      startedAt: at(3),
+      run: { held: "unrecorded", settledBy: "owner" },
+    });
+    await insertAction({
+      threadId: thread.id,
+      status: "failed",
+      failureKind: "sent",
+      startedAt: at(4),
+      run: { settledBy: "owner" },
+    });
+
+    expect(await moving()).toBeNull();
+  });
+
+  // One leg of a card landed and the owner closed the other: the row said "Went through" in green
+  // for the whole card, as though all of it had (codex on #31, 2026-12-01).
+  it("never says a card with a move the owner closed went through", async () => {
+    const thread = await insertThread();
+    await say(thread.id, "assistant", [{ type: "text", text: "Done." }], 1);
+    const proposalId = randomUUID();
+    const leg = (fields: Parameters<typeof insertAction>[0]) =>
+      insertAction({ threadId: thread.id, proposalId, startedAt: at(3), ...fields });
+    await leg({ status: "done" });
+    await leg({ status: "done", run: { held: "unrecorded", settledBy: "owner" } });
+    expect(await moving()).toBeNull();
+    // While another of its legs runs, it is money moving, and the closed one is counted as neither.
+    await leg({ status: "running" });
+    expect(await moving()).toEqual({ done: 1, failed: 0, total: 2 });
+  });
+
+  // A plan with one leg failed and another the owner closed dropped off the row whole, the
+  // failure the owner hadn't read with it (codex on #31, 2026-12-01).
+  it("still says a card's leg that didn't go through beside one the owner closed", async () => {
+    const thread = await insertThread();
+    await say(thread.id, "assistant", [{ type: "text", text: "Done." }], 1);
+    const proposalId = randomUUID();
+    const leg = (fields: Parameters<typeof insertAction>[0]) =>
+      insertAction({ threadId: thread.id, proposalId, startedAt: at(3), ...fields });
+    await leg({ status: "failed", failureKind: "funds" });
+    await leg({ status: "failed", failureKind: "sent", run: { settledBy: "owner" } });
+    expect(await moving()).toEqual({ done: 0, failed: 1, total: 1 });
+  });
+
   it("says what a waiting card asks as its button does, with its money", async () => {
     const sell = await insertThread();
     const buy = await insertThread();

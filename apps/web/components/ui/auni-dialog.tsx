@@ -11,17 +11,20 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
+import { DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-export const auniDialogOverlayClass = "bg-veil backdrop-blur-[2px]";
+/** The frost under a dialog (the primitives wear it already; kept for a hand-built one). */
+export const auniDialogOverlayClass = "bg-veil backdrop-blur-xs";
 
-export const auniDialogCardClass =
-  "gap-0 rounded-sheet border-border bg-popover p-6 shadow-float sm:max-w-[400px] sm:p-6";
+/** A dialog of Auni's own: T3 Code's glass card, 448px wide, its words padded 24px in. */
+export const auniDialogCardClass = "gap-0 rounded-sheet p-6 sm:max-w-md";
 
-export const auniDialogTitleClass = "text-section text-ink";
+export const auniDialogTitleClass = "text-heading text-ink";
 
-export const auniDialogDescriptionClass = "mt-2.5 text-body leading-[1.5] text-muted-foreground";
+export const auniDialogDescriptionClass = "mt-2 text-ui text-muted-foreground";
 
+/** A dialog's full-width action, where a form ends in one (Review, Show keys). */
 export const auniDialogPrimaryButtonClass = buttonVariants({
   variant: "primary",
   size: "lg",
@@ -39,6 +42,9 @@ export const auniDialogOutlineButtonClass = buttonVariants({
   size: "lg",
   className: "w-full",
 });
+
+/** A confirm's or a notice's card: no padding of its own, so its footer band runs edge to edge. */
+const bandedDialogClass = "gap-0 p-0 sm:max-w-lg";
 
 /**
  * The mascot leads a popup where Auni itself waits on the owner (a withdrawal, a report). The
@@ -79,32 +85,26 @@ export function ConfirmDialog({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent
-        className={cn(auniDialogCardClass, "max-w-[calc(100%-2rem)]")}
-        overlayClassName={auniDialogOverlayClass}
+        sheetOnPhone
+        className={bandedDialogClass}
         onCloseAutoFocus={(event) => {
           if (!returnFocus) return;
           event.preventDefault();
           returnFocus.current?.focus();
         }}
       >
-        <AlertDialogHeader className="gap-0 sm:place-items-center sm:text-center">
+        <AlertDialogHeader className="p-6">
           <AlertDialogTitle className={cn(auniDialogTitleClass, "line-clamp-2 break-words")}>
             {title}
           </AlertDialogTitle>
-          <AlertDialogDescription className={auniDialogDescriptionClass}>
-            {body}
-          </AlertDialogDescription>
+          <AlertDialogDescription>{body}</AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="mt-7 grid grid-cols-2 gap-3">
-          <AlertDialogCancel className={auniDialogOutlineButtonClass}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            className={auniDialogDestructiveButtonClass}
-            onClick={onConfirm}
-          >
+        <DialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>
             {verb}
           </AlertDialogAction>
-        </div>
+        </DialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -127,21 +127,16 @@ export function NoticeDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent
-        className={cn(auniDialogCardClass, "max-w-[calc(100%-2rem)]")}
-        overlayClassName={auniDialogOverlayClass}
-      >
-        <AlertDialogHeader className="gap-0 sm:place-items-center sm:text-center">
+      <AlertDialogContent sheetOnPhone className={bandedDialogClass}>
+        <AlertDialogHeader className="p-6">
           <AlertDialogTitle className={cn(auniDialogTitleClass, "line-clamp-2 break-words")}>
             {title}
           </AlertDialogTitle>
-          <AlertDialogDescription className={auniDialogDescriptionClass}>
-            {body}
-          </AlertDialogDescription>
+          <AlertDialogDescription>{body}</AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogAction className={cn(auniDialogPrimaryButtonClass, "mt-7")}>
-          Got it
-        </AlertDialogAction>
+        <DialogFooter>
+          <AlertDialogAction>Got it</AlertDialogAction>
+        </DialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );

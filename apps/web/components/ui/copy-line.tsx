@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +10,8 @@ import { cn } from "@/lib/utils";
  * Something the owner copies: a command they run themselves in their terminal (`command`, shown
  * after a `$`), or an address, under its `label`. The whole of it always shows, wrapping where
  * it must, since the owner reads what they're told to run or send to; Copy keeps its own column.
- * Auni never runs a command for them: a login, or a fresh pairing link, is theirs to make.
+ * Auni never runs a command for them: a login, or a fresh pairing link, is theirs to make. T3
+ * Code's command block: a hairline box on a faint fill, mono words, and Copy at its end.
  */
 export function CopyLine({
   value,
@@ -29,14 +31,14 @@ export function CopyLine({
   const copied = clipboard.copiedValue === value;
   return (
     <div className={cn("min-w-0", className)}>
-      <div className="flex items-center gap-2 rounded-control bg-surface py-1.5 pr-1.5 pl-3.5 text-left">
+      <div className="flex items-center gap-3 rounded-control border bg-muted/50 py-1.5 pr-1.5 pl-3 text-left">
         <span className="min-w-0 flex-1 py-1">
           {label ? (
             <span className="block text-caption font-medium text-muted-foreground">{label}</span>
           ) : null}
-          <span className="flex gap-2 font-mono text-meta leading-[20px]">
+          <span className="flex gap-2 font-mono text-code">
             {command ? (
-              <span aria-hidden className="text-faint select-none">
+              <span aria-hidden className="text-muted-foreground select-none">
                 $
               </span>
             ) : null}
@@ -45,23 +47,21 @@ export function CopyLine({
             </code>
           </span>
         </span>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="xs"
           autoFocus={focused}
           onClick={() => clipboard.copy(value)}
           aria-label={copied ? "Copied" : `Copy ${label ?? value}`}
-          className="flex h-8 flex-none items-center gap-1.5 self-center rounded-control px-2.5 text-meta font-medium text-muted-foreground transition-colors hover:bg-card hover:text-ink focus-ring"
+          className="flex-none self-center"
         >
-          {copied ? (
-            <Check aria-hidden className="size-3.5 text-ink" />
-          ) : (
-            <Copy aria-hidden className="size-3.5" />
-          )}
+          {copied ? <Check aria-hidden className="text-ink" /> : <Copy aria-hidden />}
           <span aria-hidden>{copied ? "Copied" : "Copy"}</span>
-        </button>
+        </Button>
       </div>
       {clipboard.blocked ? (
-        <p role="alert" className="mt-1.5 text-meta text-muted-foreground">
+        <p role="alert" className="mt-1.5 text-caption text-muted-foreground">
           Copying was blocked. Select it to copy it.
         </p>
       ) : null}

@@ -1,3 +1,5 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/menu.tsx,
+// commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import * as React from "react";
@@ -15,6 +17,10 @@ function DropdownMenuTrigger({
   return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 }
 
+/**
+ * T3 Code's menu: a glass card at a control's corner, opening at once with no motion (a menu is
+ * there to be used, not watched), rows 28px (32px on a phone).
+ */
 function DropdownMenuContent({
   className,
   sideOffset = 4,
@@ -26,7 +32,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-control border bg-popover p-1 text-popover-foreground shadow-float data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "glass-dropdown relative z-[130] max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-2rem)] min-w-[min(10rem,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-control p-1 text-popover-foreground shadow-popup outline-none",
           className,
         )}
         {...props}
@@ -37,13 +43,20 @@ function DropdownMenuContent({
 
 function DropdownMenuItem({
   className,
+  variant = "default",
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Item>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
+  /** `destructive` sets the row's words and icon in red: Delete, Disconnect. */
+  readonly variant?: "default" | "destructive";
+}) {
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
+      data-variant={variant}
       className={cn(
-        "relative flex cursor-default items-center gap-2 rounded-control px-2 py-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+        "relative flex min-h-8 cursor-pointer items-center gap-2 rounded-item px-2 py-1 text-touch text-foreground outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-64 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground sm:min-h-7 sm:text-ui [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg:not([class*='text-'])]:opacity-80",
+        variant === "destructive" &&
+          "text-negative data-[highlighted]:text-negative [&_svg:not([class*='text-'])]:text-negative",
         className,
       )}
       {...props}
@@ -58,7 +71,21 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
+      className={cn("mx-2 my-1 h-px bg-border", className)}
+      {...props}
+    />
+  );
+}
+
+/** A small heading over a group of rows. */
+function DropdownMenuLabel({
+  className,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Label>) {
+  return (
+    <DropdownMenuPrimitive.Label
+      data-slot="dropdown-menu-label"
+      className={cn("px-2 py-1.5 text-caption font-medium text-muted-foreground", className)}
       {...props}
     />
   );
@@ -69,5 +96,6 @@ export {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
 };

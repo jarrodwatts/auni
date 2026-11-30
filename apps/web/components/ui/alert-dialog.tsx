@@ -1,10 +1,17 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
+// alert-dialog.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
+// THIRD_PARTY_NOTICES.md.
 "use client";
 
 import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
-import { dialogViewportFitClass } from "@/components/ui/dialog";
+import {
+  dialogOverlayClass,
+  dialogPhoneSheetClass,
+  dialogViewportFitClass,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 function AlertDialog({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
@@ -22,10 +29,7 @@ function AlertDialogOverlay({
   return (
     <AlertDialogPrimitive.Overlay
       data-slot="alert-dialog-overlay"
-      className={cn(
-        "fixed inset-0 z-50 bg-scrim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
-        className,
-      )}
+      className={cn(dialogOverlayClass, className)}
       {...props}
     />
   );
@@ -34,9 +38,12 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   overlayClassName,
+  sheetOnPhone = false,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   overlayClassName?: string;
+  /** Up from the bottom edge on a phone, as T3 Code's dialogs are. */
+  sheetOnPhone?: boolean;
 }) {
   return (
     <AlertDialogPortal>
@@ -44,9 +51,10 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid translate-x-[-50%] translate-y-[-50%] gap-4 rounded-sheet border bg-popover p-6 shadow-float duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "glass-dialog fixed top-[50%] left-[50%] z-50 grid translate-x-[-50%] translate-y-[-50%] gap-4 rounded-sheet p-6 text-popover-foreground outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 motion-reduce:animate-none",
           dialogViewportFitClass,
           "sm:max-w-lg",
+          sheetOnPhone && dialogPhoneSheetClass,
           className,
         )}
         {...props}
@@ -59,10 +67,7 @@ function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">)
   return (
     <div
       data-slot="alert-dialog-header"
-      className={cn(
-        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center sm:place-items-start sm:text-left",
-        className,
-      )}
+      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
       {...props}
     />
   );
@@ -75,7 +80,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn("text-section", className)}
+      className={cn("text-heading wrap-anywhere", className)}
       {...props}
     />
   );
@@ -97,7 +102,7 @@ function AlertDialogDescription({
 function AlertDialogAction({
   className,
   variant = "primary",
-  size = "lg",
+  size = "md",
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
@@ -112,7 +117,7 @@ function AlertDialogAction({
 function AlertDialogCancel({
   className,
   variant = "secondary",
-  size = "lg",
+  size = "md",
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {

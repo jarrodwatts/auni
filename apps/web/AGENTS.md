@@ -59,15 +59,24 @@ network on purpose, as a later `-H` wins.
   (`apps-screen.tsx`) and each app's sheet (`app-sheet.tsx`): what is held there, its keys
   (`app-keys.tsx`, each a `SecretInput` to its private field), its switch, and for one Auni
   itself runs on, the job it does as a scene (`app-jobs.tsx`).
-- The look is tokens (`app/tokens.css`), each colour `light-dark(light, dark)`: ink is the
-  strong action, blue is Auni (links, focus), amber only waits on the owner, green and red
-  only gain and loss; no gradients, glows or tinted tiles. Type is Inter and JetBrains Mono
-  (`app/fonts.ts`) on one role scale (`text-caption` ... `text-hero-money`); corners are
-  `rounded-control`, `-card`, `-sheet` or `-full`; one shadow, `shadow-float`, for what floats.
-  `app/tokens.test.ts` fails a colour, a font size or a radius written into a component.
-- Primitives (`components/ui/`): `Button`/`buttonVariants`, `Input`/`inputClass`, `Badge`,
-  `Card`/`CardSection`, `Row`/`Rows`, `Section`/`Eyebrow`, `AuniSheet`, `ConfirmDialog`. Build
-  from them; a logo with no mark is `NoMark`/`AppMark`'s neutral glyph, never initials.
+- The look is T3 Code's (MIT, credited in `THIRD_PARTY_NOTICES.md`), as tokens
+  (`app/tokens.css`), each colour `light-dark(light, dark)`: blue is the strong action, focus
+  and links, amber only waits on the owner, green and red only gain or landed and loss or
+  failed, Stop is ink; no gradients, glows or tinted tiles. Type is SF on Apple, else Inter
+  (`app/fonts.ts`), mono the system's, on one role scale (`text-micro` ... `text-hero-money`;
+  a control `text-touch sm:text-ui`); corners `rounded-item`, `-compact`, `-control`, `-card`,
+  `-sheet`, `-full`; shadows by role (`shadow-control`, `-popup`, `-dialog`...); glass, `lip`
+  and focus (`focus-ring`, `-inset`, `-control`, `focus-field`) are utilities there.
+  `app/tokens.test.ts` fails a colour, a size or a radius written into a component, and a
+  pair under AA. Motion (`lib/motion.ts`): what the owner can grab or interrupt rides
+  `springTo` on the `settle` or `quick` spring; no curve overshoots.
+- Primitives (`components/ui/`), T3's: `Button` (`primary` blue, `secondary`/`outline`,
+  `ghost`, `ghost-ink`, `destructive`, `link`; `micro` to `lg`, a step bigger on a phone, a
+  44px hit area on touch), `Input`/`inputClass`, `Badge`, `Card`/`CardSection`, `Row`/`Rows`,
+  `Section`/`Eyebrow`, `Tooltip`, `DropdownMenu`, `Dialog` (`DialogFooter`, `sheetOnPhone`),
+  `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton`, `CopyLine`, the toaster
+  (`sonner.tsx`). Build from them; a logo with no mark is `NoMark`/`AppMark`'s neutral glyph,
+  never initials.
 - The look: light, unless the owner picks another in Settings (Dark, or
   one an app brings, its theme, copied by `pnpm gen` into `app/app-themes.generated.css`).
   `lib/look.tsx` keeps the choice on the device and wears it as `data-theme`;

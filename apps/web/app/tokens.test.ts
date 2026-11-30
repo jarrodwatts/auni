@@ -38,10 +38,6 @@ const WRITTEN_IN: Readonly<Record<string, { readonly why: string; readonly colou
     why: "black inside a CSS mask cuts the arc to a ring; nobody sees it as a colour",
     colours: ["#000"],
   },
-  "components/ui/auni-sheet.tsx": {
-    why: "black inside a CSS mask fades the sheet's handle; nobody sees it as a colour",
-    colours: ["#000"],
-  },
   "lib/qr.ts": {
     why: "a canvas takes colours, not classes, and a camera reads a QR code as ink on white",
     colours: ["#18181b", "#ffffff"],

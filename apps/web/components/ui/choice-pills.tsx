@@ -1,10 +1,14 @@
+// The look adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
+// toggle-group.tsx and toggle.tsx, segmented), commit 50a1a636. MIT License, Copyright (c) 2026
+// T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { cn } from "@/lib/utils";
 
 /**
- * One choice of a few, as a row of pills with the chosen one filled: a chart's period, the look
- * Auni wears. The app's own control wherever a browser would draw a dropdown.
+ * One choice of a few, as T3 Code's segmented control: a quiet track with the chosen segment
+ * raised on it. A chart's period, the look Auni wears; the app's own control wherever a browser
+ * would draw a dropdown.
  */
 export function ChoicePills<Value extends string>({
   label,
@@ -25,7 +29,14 @@ export function ChoicePills<Value extends string>({
   readonly pillClassName?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("flex items-center gap-1", className)}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn(
+        "inline-flex items-center gap-0.5 rounded-control bg-segment-track p-0.5",
+        className,
+      )}
+    >
       {options.map((option) => (
         <button
           key={option.value}
@@ -35,10 +46,10 @@ export function ChoicePills<Value extends string>({
           disabled={disabled}
           onClick={() => onChange(option.value)}
           className={cn(
-            "relative h-8 min-w-11 rounded-full px-3 text-meta font-medium transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1.5 focus-ring disabled:opacity-60",
+            "auni-touch-target inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-compact px-2.5 text-ui whitespace-nowrap transition-[background-color,color] duration-150 ease-standard focus-ring-inset disabled:opacity-64 sm:h-6 sm:text-caption",
             option.value === value
-              ? "bg-foreground/[0.07] text-ink"
-              : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-ink",
+              ? "bg-segment text-foreground shadow-control shadow-shade/10"
+              : "text-muted-foreground hover:bg-background/55 hover:text-foreground",
             pillClassName,
           )}
         >

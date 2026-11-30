@@ -12,7 +12,7 @@ function Rows({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
       data-slot="rows"
-      className={cn("divide-y divide-border [&>li]:list-none", className)}
+      className={cn("divide-y divide-hairline-soft [&>li]:list-none", className)}
       {...props}
     />
   );
@@ -49,13 +49,16 @@ type PressedRow = RowParts &
     readonly children: React.ReactElement<{ readonly children?: React.ReactNode }>;
   };
 
-const ROW = "flex min-h-14 min-w-0 items-center gap-3 py-3";
+const ROW = "flex min-w-0 items-center gap-3 py-3";
 
 /** Out to the list's edge by its own padding, so a pressed row's fill doesn't crowd its words. */
 const PRESSES =
-  "auni-touch-target -mx-2 w-[calc(100%+--spacing(4))] cursor-pointer rounded-control px-2 text-left transition-colors duration-150 hover:bg-foreground/[0.04] focus-ring-inset disabled:cursor-not-allowed disabled:opacity-60";
+  "auni-touch-target -mx-2 w-[calc(100%+--spacing(4))] cursor-pointer rounded-control px-2 text-left hover:bg-accent focus-ring-inset disabled:cursor-not-allowed disabled:opacity-64";
 
-/** One row: a mark (a logo, an icon), its title and a line under it, and what ends it. */
+/**
+ * One row: a mark (a logo, an icon), its title and a line under it, and what ends it. T3 Code's
+ * settings row: a 14px title in medium, a 12px line under it, 12px above and below.
+ */
 function Row(props: StillRow | PressedRow) {
   const { mark, title, meta, wrapMeta, end, className, asChild, children, ...rest } = props;
   const body = (under: React.ReactNode) => (
@@ -66,7 +69,7 @@ function Row(props: StillRow | PressedRow) {
         {meta ? (
           <span
             className={cn(
-              "block text-meta text-muted-foreground",
+              "block text-caption text-muted-foreground",
               wrapMeta ? "text-pretty" : "truncate",
             )}
           >

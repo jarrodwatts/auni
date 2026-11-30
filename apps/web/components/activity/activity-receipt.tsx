@@ -49,9 +49,47 @@ export function ItemMark({
 }
 
 /**
+ * What an item moved, where its row ends: the amount in its tone, and beside it, quietly, what of
+ * a move nothing confirmed, as core says it ("Closed, not confirmed": the owner closed it while
+ * it was held). Every place that lists a move says both, so none reads one as gone through. A
+ * long one wraps within its end of the row, never pushing the row's name out; the amount stays
+ * whole.
+ */
+export function ItemValue({
+  item,
+  className,
+}: {
+  readonly item: ActivityItemWire;
+  readonly className?: string;
+}) {
+  const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
+  if (!item.amount && !unconfirmed) return null;
+  return (
+    <span
+      className={cn(
+        "flex max-w-48 min-w-0 flex-wrap items-baseline justify-end gap-x-2 text-right",
+        className,
+      )}
+    >
+      {unconfirmed ? (
+        <span className="font-normal whitespace-normal text-pretty text-muted-foreground">
+          {unconfirmed}
+        </span>
+      ) : null}
+      {item.amount ? (
+        <span className={cn("whitespace-nowrap", TONE_CLASS_NAME[item.amount.tone])}>
+          {amountText(item.amount)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/**
  * A move's receipt, as T3's sheet: its mark, what it was and when, the amount, what left and what
  * arrived as two tiles, its facts as label and value lines, where to see it on its chain, and at
- * its foot the take it belongs to, a tap from its chat. Every fact the record holds is here.
+ * its foot the take it belongs to, a tap from its chat. Every fact the record holds is here, and
+ * what of a move nothing confirmed.
  */
 export function ActivityReceipt({
   item,
@@ -77,6 +115,9 @@ export function ActivityReceipt({
             <p className={cn("text-card-money tabular-nums", TONE_CLASS_NAME[item.amount.tone])}>
               {amountText(item.amount)}
             </p>
+          ) : null}
+          {item.kind === "move" && item.unconfirmed ? (
+            <p className="text-ui text-muted-foreground">{item.unconfirmed}</p>
           ) : null}
           {item.kind === "move" ? (
             item.receipt.story ? (

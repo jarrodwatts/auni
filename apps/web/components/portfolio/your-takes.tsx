@@ -5,8 +5,7 @@ import { MessageSquare, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { amountText, TONE_CLASS_NAME } from "@/components/activity/activity-groups";
-import { ItemMark } from "@/components/activity/activity-receipt";
+import { ItemMark, ItemValue } from "@/components/activity/activity-receipt";
 import { useActivity } from "@/components/activity/use-activity";
 import { useStartNew } from "@/components/app/use-start-conversation";
 import { AssetLogo } from "@/components/brand/marks";
@@ -263,11 +262,7 @@ function MoveLine({
       mark={<ItemMark item={move} size={20} />}
       name={move.title}
       sub={stampAt(Date.parse(move.at), "day")}
-      value={
-        move.amount ? (
-          <span className={TONE_CLASS_NAME[move.amount.tone]}>{amountText(move.amount)}</span>
-        ) : null
-      }
+      value={<ItemValue item={move} />}
       onClick={onOpen}
     />
   );

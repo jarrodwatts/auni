@@ -4,8 +4,8 @@ import type { ActivityItemWire, ActivityWire } from "@auni/shared";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { activityGroups, amountText, TONE_CLASS_NAME } from "@/components/activity/activity-groups";
-import { ItemMark } from "@/components/activity/activity-receipt";
+import { activityGroups } from "@/components/activity/activity-groups";
+import { ItemMark, ItemValue } from "@/components/activity/activity-receipt";
 import { useSeeActivity } from "@/components/activity/use-activity";
 import { PageSection } from "@/components/page/page";
 import { useMinute } from "@/components/places/use-places";
@@ -144,16 +144,7 @@ function RecentRow({
           {stampAt(Date.parse(item.at), "day-time")}
         </span>
       </span>
-      {item.amount ? (
-        <span
-          className={cn(
-            "flex-none text-ui whitespace-nowrap tabular-nums",
-            TONE_CLASS_NAME[item.amount.tone],
-          )}
-        >
-          {amountText(item.amount)}
-        </span>
-      ) : null}
+      <ItemValue item={item} className="flex-none text-ui tabular-nums" />
     </button>
   );
 }

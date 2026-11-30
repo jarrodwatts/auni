@@ -6,7 +6,7 @@
 import type { ActivityItemWire } from "@auni/shared";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 
-import { amountText, TONE_CLASS_NAME } from "@/components/activity/activity-groups";
+import { ItemValue } from "@/components/activity/activity-receipt";
 import type { BalanceHistoryPoint } from "@/lib/data/views";
 import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -255,9 +255,7 @@ function HoverCard({
           )}
         >
           <span className="truncate text-ink">{move.title}</span>
-          {move.amount ? (
-            <span className={TONE_CLASS_NAME[move.amount.tone]}>{amountText(move.amount)}</span>
-          ) : null}
+          <ItemValue item={move} className="max-w-32 flex-none" />
         </p>
       ) : null}
     </div>

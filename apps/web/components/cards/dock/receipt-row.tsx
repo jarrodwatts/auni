@@ -19,6 +19,7 @@ import { getProposal } from "@/lib/data/proposals";
 import { cn } from "@/lib/utils";
 
 import { withFilled } from "../money/action-card-content";
+import { reportable } from "../money/failed-step";
 import { FailedActions, MoveList } from "../money/move-list";
 import { failureOf, moveRows, planLeg, STAYED } from "../money/move-rows";
 import { withLive } from "../money/plan-legs";
@@ -60,7 +61,7 @@ function ActionReceipt({
 }) {
   const dock = useDockRow(card.id);
   const live = useLiveAction(card.actionReference);
-  const { openSettings } = useAppDialogs();
+  const { openSettings, openReport } = useAppDialogs();
   const action = live.data;
   // Core can't be asked now: it reads as its card said, so it isn't lost from the thread.
   const standing: Standing | null = action
@@ -94,6 +95,9 @@ function ActionReceipt({
   if (standing.kind === "waiting" && dock.inDock) return null;
   const spec = rowOf(model, standing, auto(card));
   const step = failed.steps.get(card.actionReference);
+  // Written up for Auni's maintainers, which the owner posts themselves: only a failure that may
+  // be Auni's fault or an app's.
+  const report = action?.status === "failed" && !closed && reportable(action.failureKind);
   const filled = action?.run.filled;
   // Closed, core's own words say what is known of it: that its money moved, or not even that.
   const detail =
@@ -135,11 +139,22 @@ function ActionReceipt({
             <p className="text-caption text-pretty text-muted-foreground">
               {failed.problem ?? step.reason}
             </p>
-            <FailedActions
-              actions={step.actions.filter((action) => spec.action !== action)}
-              busy={failed.busy}
-              onAct={onAct}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <FailedActions
+                actions={step.actions.filter((action) => spec.action !== action)}
+                busy={failed.busy}
+                onAct={onAct}
+              />
+              {report ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => openReport({ action: card.actionReference })}
+                >
+                  Report a problem
+                </Button>
+              ) : null}
+            </div>
           </div>
         ) : detail ? (
           <p className="text-caption text-muted-foreground">{detail}</p>

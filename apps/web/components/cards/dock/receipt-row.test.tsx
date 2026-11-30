@@ -26,8 +26,13 @@ vi.mock("./feedback", async (actual) => ({
   ...(await actual<typeof import("./feedback")>()),
   buzz: vi.fn(),
 }));
+const openReport = vi.hoisted(() => vi.fn());
 vi.mock("@/components/app/app-dialogs", () => ({
-  useAppDialogs: () => ({ openSettings: () => undefined, openAddMoney: () => undefined }),
+  useAppDialogs: () => ({
+    openSettings: () => undefined,
+    openAddMoney: () => undefined,
+    openReport,
+  }),
 }));
 // Read as by an owner who asked for less motion: happy-dom rejects a cancelled animation's
 // promise, which a browser marks handled.
@@ -363,5 +368,51 @@ describe("Try again on a receipt", () => {
     expect(retry.proposal).not.toHaveBeenCalled();
     hold(520);
     expect(retry.proposal).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The old card offered Report a problem on a move that failed in a way that may be Auni's fault or
+// an app's; its receipt offered only what could help, so the owner couldn't write that move up
+// from the chat (codex on #29, 2026-12-01).
+describe("a receipt for a move that failed", () => {
+  const showFailed = (failureKind: string) => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    client.setQueryData(["action", BUY.actionReference], {
+      id: BUY.actionReference,
+      status: "failed",
+      phase: null,
+      error: "The swap reverted.",
+      failureKind,
+      retryable: false,
+      attempts: 1,
+      run: {},
+      txs: [],
+    });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <MoveReceipt card={BUY} />
+        </QueryClientProvider>,
+      ),
+    );
+    act(() => row().click());
+  };
+  const report = () =>
+    [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === "Report a problem",
+    );
+
+  it("offers to report one that may be Auni's fault or an app's, about that move", () => {
+    openReport.mockClear();
+    showFailed("unknown");
+    act(() => report()!.click());
+    expect(openReport).toHaveBeenCalledWith({ action: BUY.actionReference });
+  });
+
+  it("offers no report for what is nobody's bug, a blip or a price that moved", () => {
+    showFailed("glitch");
+    expect(report()).toBeUndefined();
   });
 });

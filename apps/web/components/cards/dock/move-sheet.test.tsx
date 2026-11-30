@@ -425,6 +425,25 @@ describe("what a sheet says once it answers", () => {
   });
 });
 
+// Escape declined the sheet even while its details were open, where it should shut them: the
+// innermost thing first (2026-12-01 review).
+describe("Escape", () => {
+  it("shuts open details first, and declines only once they are shut", () => {
+    const decline = vi.fn();
+    show({ onDecline: decline });
+    wait(600);
+    const face = host.querySelector<HTMLButtonElement>('[data-part="top"] [aria-expanded]')!;
+    act(() => face.click());
+    expect(face.getAttribute("aria-expanded")).toBe("true");
+    key(face, "keydown", "Escape");
+    expect(face.getAttribute("aria-expanded")).toBe("false");
+    expect(decline).not.toHaveBeenCalled();
+    key(face, "keydown", "Escape");
+    expect(decline).toHaveBeenCalledTimes(1);
+    expect(allow).not.toHaveBeenCalled();
+  });
+});
+
 describe("the other ways a hold sends", () => {
   it("Space held on the focused pill, then let go", () => {
     show();

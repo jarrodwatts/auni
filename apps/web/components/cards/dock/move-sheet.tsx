@@ -337,7 +337,14 @@ export function MoveSheet(props: MoveSheetProps) {
         data-sheet={model.id}
         className="relative origin-top px-4 pt-5 pb-8 text-center"
         onKeyDown={(event) => {
-          if (event.key !== "Escape" || step !== "rest" || !front) return;
+          if (event.key !== "Escape" || !front) return;
+          // The innermost thing first: open details shut, and only then does Escape decline.
+          if (open) {
+            event.preventDefault();
+            toggle();
+            return;
+          }
+          if (step !== "rest") return;
           event.preventDefault();
           decline();
         }}

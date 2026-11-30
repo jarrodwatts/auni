@@ -109,7 +109,9 @@ export function SecretSheet({
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           event.preventDefault();
-          decline();
+          // The innermost thing first: open details shut, and only then does Escape decline.
+          if (open) setOpen(false);
+          else decline();
         }}
       >
         <div

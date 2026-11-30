@@ -1,3 +1,6 @@
+// @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -24,9 +27,11 @@ vi.mock("@/components/private-input/private-input", () => ({
 }));
 vi.mock("@/components/auth/pair-again", () => ({ PairAgain: () => null }));
 
-const sheet = (front = true) => {
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const docked = (front = true, onDecline = () => undefined) => {
   if (!isSecret(SECRET)) throw new Error("not a secret");
-  return renderToStaticMarkup(
+  return (
     <SecretSheet
       card={SECRET}
       model={sheetOf(SECRET)}
@@ -34,14 +39,15 @@ const sheet = (front = true) => {
       edge={false}
       linked={false}
       onMotion={() => undefined}
-      onDecline={() => undefined}
+      onDecline={onDecline}
       onSaved={() => undefined}
       onResize={() => undefined}
       onBringForward={() => undefined}
       onExpand={() => undefined}
-    />,
+    />
   );
 };
+const sheet = (front = true) => renderToStaticMarkup(docked(front));
 
 // Auni's ask for a key sat in the thread in the old card frame, the mascot peeking over its edge
 // (2026-12-01 review). It waits on the owner, so it is an ask on the dock's sheet.
@@ -63,5 +69,33 @@ describe("a secret's sheet", () => {
 
   it("can't be typed into from behind the front", () => {
     expect(sheet(false)).toMatch(/<section[^>]*inert=""/u);
+  });
+});
+
+// Escape declined the sheet even while its details were open, where it should shut them: the
+// innermost thing first (2026-12-01 review).
+describe("Escape on a secret's sheet", () => {
+  it("shuts open details first, and declines only once they are shut", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const decline = vi.fn();
+    act(() => root.render(docked(true, decline)));
+    const face = host.querySelector<HTMLButtonElement>("[aria-expanded]")!;
+    const escape = () =>
+      act(() => {
+        face.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+        );
+      });
+    act(() => face.click());
+    expect(face.getAttribute("aria-expanded")).toBe("true");
+    escape();
+    expect(face.getAttribute("aria-expanded")).toBe("false");
+    expect(decline).not.toHaveBeenCalled();
+    escape();
+    expect(decline).toHaveBeenCalledTimes(1);
+    act(() => root.unmount());
+    host.remove();
   });
 });

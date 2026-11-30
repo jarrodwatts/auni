@@ -1,0 +1,217 @@
+/*
+ * Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/index.css, the
+ * .chat-markdown rules, and components/chat/MarkdownCodeBlock.tsx and MarkdownTable.tsx, commit
+ * 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
+ *
+ * Auni's words as T3 Code's chat draws markdown, over Streamdown's own elements: 14px on 22.75,
+ * a step softer than ink, blocks 0.65rem apart, links blue with a dotted underline while pointed
+ * at, quotes on a hairline with no fill, code on a quiet card. Plain CSS, so it outranks the
+ * Tailwind classes Streamdown puts on its elements.
+ */
+.auni-chat-markdown {
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-reading);
+  line-height: var(--text-reading--line-height);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* Streamdown's root, then its blocks. */
+.auni-chat-markdown > div > * {
+  margin-block: 0;
+}
+
+.auni-chat-markdown :is(p, ul, ol, blockquote, pre, [data-streamdown="table-wrapper"]) {
+  margin-block: 0.65rem;
+}
+
+.auni-chat-markdown > div > :first-child,
+.auni-chat-markdown > div > :first-child > :first-child {
+  margin-top: 0;
+}
+
+.auni-chat-markdown > div > :last-child,
+.auni-chat-markdown > div > :last-child > :last-child {
+  margin-bottom: 0;
+}
+
+.auni-chat-markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.25rem 0 0.5rem;
+  color: var(--foreground);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.auni-chat-markdown h1 {
+  font-size: var(--text-heading);
+}
+
+.auni-chat-markdown h2 {
+  font-size: calc(var(--text-section) + 2px);
+}
+
+.auni-chat-markdown h3 {
+  font-size: var(--text-section);
+}
+
+.auni-chat-markdown :is(h4, h5, h6) {
+  font-size: var(--text-ui);
+}
+
+.auni-chat-markdown h6 {
+  color: var(--muted-foreground);
+}
+
+.auni-chat-markdown strong {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.auni-chat-markdown ul {
+  padding-inline-start: 1.25rem;
+  list-style: disc outside;
+}
+
+.auni-chat-markdown ol {
+  padding-inline-start: 1.25rem;
+  list-style: decimal outside;
+}
+
+.auni-chat-markdown ul ul {
+  list-style-type: circle;
+}
+
+.auni-chat-markdown ol ol {
+  list-style-type: lower-alpha;
+}
+
+.auni-chat-markdown li {
+  padding: 0;
+}
+
+.auni-chat-markdown li + li {
+  margin-top: 0.25rem;
+}
+
+.auni-chat-markdown li::marker {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.auni-chat-markdown :is(a, [data-streamdown="link"]) {
+  color: var(--link);
+  font-weight: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.auni-chat-markdown :is(a, [data-streamdown="link"]):is(:hover, :focus-visible) {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.auni-chat-markdown blockquote {
+  padding: 0 0 0 0.8rem;
+  border-inline-start: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  background: none;
+  color: inherit;
+  font-style: normal;
+}
+
+.auni-chat-markdown [data-streamdown="inline-code"] {
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-item);
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  /* T3's 0.85em of the words around it. */
+  font-size: calc(var(--text-reading) * 0.85);
+}
+
+.auni-chat-markdown hr {
+  margin-block: 1rem;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* A fenced block: a quiet card, its language small in mono, its buttons ghosts at the corner. */
+.auni-chat-markdown [data-streamdown="code-block"] {
+  margin-block: 0.65rem;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--code);
+  line-height: 1.375;
+}
+
+.auni-chat-markdown [data-streamdown="code-block-header"] {
+  padding: 6px 6px 0 12px;
+  background: none;
+  color: color-mix(in srgb, var(--foreground) 72%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--text-fine);
+}
+
+.auni-chat-markdown [data-streamdown="code-block-body"],
+.auni-chat-markdown [data-streamdown="code-block-body"] pre {
+  border: 0;
+  background: none;
+}
+
+.auni-chat-markdown [data-streamdown="code-block"] pre {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+}
+
+/* A table: full width, ruled by hairlines, its first and last cells flush with the words. */
+.auni-chat-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-ui);
+}
+
+.auni-chat-markdown :is(th, td) {
+  max-width: 24rem;
+  padding: 0.45rem 0.75rem;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  text-align: start;
+}
+
+.auni-chat-markdown :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.auni-chat-markdown :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.auni-chat-markdown th {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.auni-chat-markdown thead,
+.auni-chat-markdown tbody tr {
+  background: none;
+}
+
+/* Words as they stream: each new block fades in once, with no movement. */
+.auni-chat-markdown[data-streaming] > div > * {
+  transition: opacity 600ms ease-out;
+}
+
+@starting-style {
+  .auni-chat-markdown[data-streaming] > div > * {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auni-chat-markdown[data-streaming] > div > * {
+    transition: none;
+  }
+}

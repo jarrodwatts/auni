@@ -83,7 +83,7 @@ export function ConversationLaunchStage() {
         }
       />
 
-      <div className="flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pt-6 sm:pb-4 lg:px-8 lg:pb-5">
+      <div className="flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pb-4 lg:px-8 lg:pb-5">
         <ConversationHistoryPreview>
           <div className="auni-conversation-launch-message min-w-0" data-slot="conversation-turn">
             <ConversationMessage isStreaming={false} message={message} />

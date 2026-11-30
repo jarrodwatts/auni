@@ -38,11 +38,19 @@ export function toolStepStatus(state: ToolUIPart["state"], live: boolean): Statu
   return live ? "now" : null;
 }
 
-export const TOOL_INPUT_DETAIL_KEYS: Partial<Record<string, string>> = {
+const TOOL_INPUT_DETAIL_KEYS: Partial<Record<string, string>> = {
   WebFetch: "url",
   WebSearch: "query",
   watch: "description",
 } satisfies Partial<Record<ConversationToolName, string>>;
+
+/** What a step worked on, from its input: a search's words, a page's address, a watch. */
+export function toolInputDetail(toolName: string, input: unknown): string | null {
+  const key = TOOL_INPUT_DETAIL_KEYS[toolName];
+  if (!key || !input || typeof input !== "object" || Array.isArray(input)) return null;
+  const value = (input as Record<string, unknown>)[key];
+  return typeof value === "string" && value.trim().length > 0 ? value.trim().slice(0, 240) : null;
+}
 
 type ActivityIcon = ComponentType<{
   readonly "aria-hidden"?: boolean;

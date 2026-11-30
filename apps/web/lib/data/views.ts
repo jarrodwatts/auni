@@ -33,6 +33,8 @@ export interface Thread {
   readonly title: string;
   /** Whether Auni is writing in it. What waits on the person is `moneyLine` and `asking`, either way. */
   readonly state: "running" | "done";
+  /** While Auni is writing, when its turn began: what "Working for 12s" counts from. */
+  readonly runningSince: string | null;
   /** The card in it waiting on the person, in one line; it waits while Auni writes too. */
   readonly moneyLine: string | null;
   /** Auni's last answer asks the person something they haven't answered. */

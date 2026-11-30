@@ -1,6 +1,7 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import "./message.css";
+
 import { cjk } from "@streamdown/cjk";
 import { code } from "@streamdown/code";
 import { math } from "@streamdown/math";
@@ -13,14 +14,6 @@ import { Streamdown } from "streamdown";
 type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
 const streamdownPlugins = { cjk, code, math, mermaid };
-/** Soft luminous leading-edge word fade for live streamed prose. */
-const STREAM_ANIMATE = {
-  animation: "fadeIn",
-  duration: 240,
-  easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-  sep: "word",
-  stagger: 22,
-} as const;
 
 /** Whether a link in Auni's words goes to a place in this app: a path under /app, on this origin. */
 function inApp(link: string): boolean {
@@ -50,27 +43,26 @@ function useLinks(): NonNullable<MessageResponseProps["linkSafety"]> {
   );
 }
 
+/**
+ * Auni's words, as T3 Code's chat draws markdown (message.css). Words render as they arrive, with
+ * no caret and no word-by-word fade: each new block (a paragraph, a list, a table) fades in once
+ * as it first appears, while `isAnimating` says more is coming. Words already shown never fade
+ * again.
+ */
 export const MessageResponse = memo(
-  function MessageResponse({ className, ...props }: MessageResponseProps) {
+  function MessageResponse({ className, isAnimating = false, ...props }: MessageResponseProps) {
     const links = useLinks();
     return (
-      <Streamdown
-        animated={STREAM_ANIMATE}
-        linkSafety={links}
-        className={cn(
-          "w-full text-pretty [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
-          "[&_[data-streamdown=unordered-list]]:ml-1 [&_[data-streamdown=unordered-list]]:list-outside [&_[data-streamdown=unordered-list]]:pl-5",
-          "[&_[data-streamdown=ordered-list]]:ml-1 [&_[data-streamdown=ordered-list]]:list-outside [&_[data-streamdown=ordered-list]]:pl-5",
-          "[&_[data-streamdown=list-item]]:py-0.5 [&_[data-streamdown=list-item]]:pl-0.5 [&_[data-streamdown=list-item]::marker]:text-muted-foreground/70",
-          "[&_[data-streamdown=blockquote]]:rounded-r-card [&_[data-streamdown=blockquote]]:bg-muted/35 [&_[data-streamdown=blockquote]]:py-2.5 [&_[data-streamdown=blockquote]]:pr-4",
-          // A quote's paragraphs stand apart, as they do outside one.
-          "[&_[data-streamdown=blockquote]_p+p]:mt-2",
-          className,
-        )}
-        key={props.isAnimating ? "streaming" : "settled"}
-        plugins={streamdownPlugins}
-        {...props}
-      />
+      // Streamdown keeps its own root's attributes, so the words' look and their fade hang here.
+      <div className="auni-chat-markdown" data-streaming={isAnimating || undefined}>
+        <Streamdown
+          className={className}
+          isAnimating={isAnimating}
+          linkSafety={links}
+          plugins={streamdownPlugins}
+          {...props}
+        />
+      </div>
     );
   },
   (prevProps, nextProps) =>

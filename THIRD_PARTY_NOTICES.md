@@ -67,7 +67,9 @@ Copied into this repository, and adapted:
 
 - **T3 Code** (https://github.com/pingdotgg/t3code, its web app at commit 50a1a636): the web
   app's look, its colour, type, radius, shadow, glass and focus values in
-  `apps/web/app/tokens.css`, and the classes of the primitives in `apps/web/components/ui/` (each
+  `apps/web/app/tokens.css`, the classes of the primitives in `apps/web/components/ui/`, and its
+  chat timeline: the work log, the turn's line and timer, the message rows and markdown look in
+  `apps/web/components/conversation/`, `components/ai-elements/` and `components/app/` (each
   adapted file says so at its top). MIT, Copyright (c) 2026 T3 Tools Inc. Auni is not affiliated
   with or endorsed by T3 Tools Inc., and ships none of T3 Code's names, wordmark, icons or art.
   The shell in `apps/web/components/places/` (the sidebar, its rows and rail, the page header,

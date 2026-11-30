@@ -1,0 +1,39 @@
+/*
+ * Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/index.css,
+ * live-tool-shine, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
+ * THIRD_PARTY_NOTICES.md.
+ *
+ * Words Auni is at work on ("Checking your money", "Thinking"): a 4.5rem band of ink sliding
+ * across the quiet words, in 30 steps over 2.2s so it costs few frames, and paused while off
+ * screen (`--visible-animation-state`, lib/visible-animation.ts). Under reduced motion, or with
+ * forced colours, the words stand still in their quiet colour.
+ */
+@keyframes auni-shine {
+  from {
+    background-position:
+      -4.5rem 0,
+      0 0;
+  }
+  to {
+    background-position:
+      calc(100% + 4.5rem) 0,
+      0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .auni-shine {
+    color: transparent;
+    background-image:
+      linear-gradient(to right, transparent, var(--foreground), transparent),
+      linear-gradient(var(--secondary-label), var(--secondary-label));
+    background-size:
+      4.5rem 100%,
+      100% 100%;
+    background-repeat: no-repeat;
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: auni-shine 2.2s steps(30) infinite;
+    animation-play-state: var(--visible-animation-state, paused);
+  }
+}

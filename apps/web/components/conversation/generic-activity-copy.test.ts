@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toolAppId, toolStepStatus } from "./generic-activity-copy";
+import { toolAppId, toolInputDetail, toolStepStatus } from "./generic-activity-copy";
 
 describe("toolStepStatus", () => {
   it("marks a step done once its output is in, and failed when it was turned down", () => {
@@ -23,5 +23,20 @@ describe("toolAppId", () => {
     expect(toolAppId("hyperliquid_markets")).toBe("hyperliquid");
     expect(toolAppId("get_portfolio")).toBeNull();
     expect(toolAppId("WebSearch")).toBeNull();
+  });
+});
+
+describe("toolInputDetail", () => {
+  it("reads what a step worked on from its input", () => {
+    expect(toolInputDetail("WebSearch", { query: "  solana news " })).toBe("solana news");
+    expect(toolInputDetail("WebFetch", { url: "https://oanda.com/rates" })).toBe(
+      "https://oanda.com/rates",
+    );
+  });
+
+  it("says nothing for a tool it doesn't read, or an input it can't", () => {
+    expect(toolInputDetail("get_portfolio", { query: "x" })).toBeNull();
+    expect(toolInputDetail("WebSearch", ["solana"])).toBeNull();
+    expect(toolInputDetail("WebSearch", { query: " " })).toBeNull();
   });
 });

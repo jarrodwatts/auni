@@ -2,11 +2,11 @@ import { StartUnconfirmed } from "@/lib/data/places";
 import type { SendFailure } from "@/lib/data/thread-session";
 
 /**
- * Something that didn't work, as the owner reads it: what happened, then what it means for
- * their money, then the one thing to do about it.
+ * Something that didn't work, as the owner reads it: what happened, in a few words, then what it
+ * means for their money, then the one thing to do about it.
  */
 export interface ThreadFailure {
-  /** What happened, in one short sentence. */
+  /** What happened, in a few words. */
   readonly message: string;
   /** Whether their money moved, and anything else they'd ask next. */
   readonly money?: string;
@@ -26,31 +26,39 @@ export const FAILURE_ACTIONS: Record<NonNullable<ThreadFailure["action"]>, strin
   reload: "Reload",
 };
 
-/** What a send that didn't become an answer means for the person. */
+/**
+ * What a send that didn't become an answer means for the owner. One that never reached Auni, or
+ * may not have, docks on the box the words came from; a turn that stopped halfway, over the chat.
+ */
 export const SEND_FAILURES: Record<SendFailure, ThreadFailure> = {
   unsent: {
-    message: "Your message didn't reach Auni.",
-    money: "Nothing was sent, and your message is back in the box below.",
+    message: "Didn't reach Auni",
+    money: "Nothing was sent. Your words are back in the box.",
     returnsDraft: true,
   },
   unconfirmed: {
-    message: "Auni may not have heard your message.",
-    money: "If Auni did get it, any move shows up as a card here. Sending again won't run it twice.",
+    message: "Maybe not heard",
+    money: "Safe to send again: it won't run twice.",
     action: "resend",
   },
   // The turn may have started a move before it failed, maybe before its card reached the chat:
   // core tells the agent so once it ends (money/actions.ts), so it ends up told here either way.
   turn: {
-    message: "Auni stopped before finishing this answer.",
+    message: "Auni stopped mid-answer",
     money: "Any move it had started carries on, and you'll see how it ends here.",
     action: "ask_again",
   },
 };
 
 export const HISTORY_FAILURE: ThreadFailure = {
-  message: "Couldn't load this chat.",
+  message: "Couldn't load this chat",
   action: "reload",
 };
+
+/** Whether a failure is about words the owner just sent, and so belongs on the box they came from. */
+export function failsOnTheBox(failure: ThreadFailure): boolean {
+  return failure === SEND_FAILURES.unsent || failure === SEND_FAILURES.unconfirmed;
+}
 
 /**
  * Why a chat didn't start, for the line under the box its words went back to. Core refused it, or

@@ -1,6 +1,11 @@
+/* The words fade out over 24px as they scroll up under the chat's header (T3's topbar scroll
+   fade; the list opens 24px down, so nothing at rest is faded), and at the foot, while the
+   jump control shows, clear under it and easing into the words above it. */
 .auni-transcript {
   --auni-transcript-mask: linear-gradient(
     to bottom,
+    transparent 0,
+    #000 1.5rem,
     #000 calc(100% - var(--auni-transcript-fade)),
     transparent calc(100% - var(--auni-transcript-fade) * 0.6)
   );
@@ -10,5 +15,5 @@
 }
 [role="log"]:has(> [data-slot="conversation-scroll-button"][data-at-bottom="false"])
   > .auni-transcript {
-  --auni-transcript-fade: 92px;
+  --auni-transcript-fade: 64px;
 }

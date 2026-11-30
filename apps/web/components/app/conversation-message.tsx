@@ -1,10 +1,14 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
+// TimelineUserMessageRow.tsx and TimelineAssistantRows.tsx, commit 50a1a636). MIT License,
+// Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import "./conversation-message.css";
 
 import type { ThreadId } from "@auni/shared";
 import { getToolName } from "ai";
-import { OctagonPause, Pencil, RefreshCw } from "lucide-react";
+import { CornerDownRight, Pencil, RefreshCw } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { ConversationCards } from "@/components/app/conversation-cards";
 import {
@@ -12,14 +16,16 @@ import {
   MessageActionsRow,
   MessageRowAction,
   MessageTimestamp,
-  useLongPressReveal,
 } from "@/components/app/message-action-row";
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
-import { toolAppId, toolStepStatus } from "@/components/conversation/generic-activity-copy";
-import { GenericActivityTool, ToolStepIcon } from "@/components/conversation/generic-activity-tool";
-import { answerWorkingLabel } from "@/components/conversation/tool-working-status";
-import { TurnBody } from "@/components/conversation/turn-body";
-import type { TextFlowView } from "@/components/conversation/use-text-flow";
+import {
+  toolAppId,
+  toolInputDetail,
+  toolStepStatus,
+} from "@/components/conversation/generic-activity-copy";
+import { ToolStepIcon } from "@/components/conversation/step-row";
+import { TurnBody, type TurnActivity } from "@/components/conversation/turn-body";
+import { Button } from "@/components/ui/button";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent } from "@/components/ui/message";
 import {
@@ -32,12 +38,12 @@ import { useShowThinking } from "@/components/places/stored-state";
 import { FiredRule } from "@/components/watching/fired-rule";
 import { WatchingLine } from "@/components/watching/watching-line";
 import { messageTranscript } from "@/lib/message-transcript";
+import { stepSites } from "@/lib/sources";
 import { toolActivityTitle } from "@/lib/tool-copy";
+import { toolResult } from "@/lib/tool-results";
 import { cn } from "@/lib/utils";
 
 interface ConversationMessageProps {
-  /** Animate a newly sent user bubble gliding in; history messages mount statically. */
-  readonly animateEnter?: boolean;
   /** On a user message: the question Auni asked just before it, which it answers. */
   readonly answering?: AuniQuestion | null;
   /** The thread it's in, so the watches the agent set up open their sheet. */
@@ -52,14 +58,10 @@ interface ConversationMessageProps {
   readonly onRegenerate?: () => void;
   /** Sends a follow-up the user chose from a card straight into the thread. */
   readonly onAskAgent?: AskAgentHandler;
-  /** Single-cursor flow view for the live-streamed trailing message. */
-  readonly flow?: TextFlowView;
 }
 
 export function ConversationMessage({
-  animateEnter = false,
   answering,
-  flow,
   isStreaming,
   message,
   onAskAgent,
@@ -69,52 +71,42 @@ export function ConversationMessage({
   threadId,
 }: ConversationMessageProps) {
   const text = messageText(message);
-  const reveal = useLongPressReveal();
   const [showThinking] = useShowThinking();
 
   if (message.role !== "assistant") {
+    const createdAt = message.metadata?.createdAt;
     return (
-      // The owner's words and the answer under them read as one exchange: their actions show on
-      // hover in the space under the bubble rather than holding a row of their own open.
-      <Message align="end" className={cn("pb-4", animateEnter && "auni-message-enter")} {...reveal}>
-        <MessageContent>
-          {answering?.question ? (
-            // What the words answer, quiet over them; picked or typed, an answer is a message.
-            <p
-              className="-mb-1 line-clamp-2 max-w-[80%] self-end px-1 text-right text-caption leading-[17px] text-muted-foreground"
-              dir="auto"
-            >
+      // The owner's words, the only bubble in the chat, with their time and actions under it.
+      <Message align="end" className="flex-col items-end gap-1 pb-4 data-[align=end]:flex-col">
+        {answering?.question ? (
+          // What the words answer, quiet over them; picked or typed, an answer is a message.
+          <p className="me-1 flex max-w-[80%] min-w-0 items-center gap-1 text-caption text-muted-foreground">
+            <CornerDownRight aria-hidden className="size-3 shrink-0" />
+            <span className="truncate" dir="auto">
               {answering.question}
-            </p>
-          ) : null}
-          <Bubble align="end" variant="muted">
-            {text.length > 0 && (
-              <BubbleContent className="rounded-sheet rounded-br-control px-4 py-2.5 text-reading">
-                <p className="whitespace-pre-wrap" dir="auto">
-                  {text}
-                </p>
-              </BubbleContent>
-            )}
-            <ConversationCards cards={messageCards(message)} onAskAgent={onAskAgent} />
-          </Bubble>
-          <div className="absolute end-0 top-[calc(100%-12px)]">
-            <MessageActionsRow align="end">
-              {message.metadata?.createdAt ? (
-                <MessageTimestamp className="mr-1.5" createdAt={message.metadata.createdAt} />
-              ) : null}
-              {text.length > 0 ? <CopyMessageAction text={text} /> : null}
+            </span>
+          </p>
+        ) : null}
+        {text.length > 0 ? <OwnerWords text={text} /> : null}
+        <ConversationCards cards={messageCards(message)} onAskAgent={onAskAgent} />
+        {createdAt || text.length > 0 ? (
+          <MessageActionsRow align="end" className="w-full max-w-[80%] gap-2 pe-1">
+            {createdAt ? <MessageTimestamp createdAt={createdAt} /> : null}
+            <span className="flex items-center gap-0.5">
               {onEditMessage ? (
                 <MessageRowAction label="Edit message" onClick={onEditMessage}>
                   <Pencil aria-hidden />
                 </MessageRowAction>
               ) : null}
-            </MessageActionsRow>
-          </div>
-        </MessageContent>
+              {text.length > 0 ? <CopyMessageAction text={text} /> : null}
+            </span>
+          </MessageActionsRow>
+        ) : null}
       </Message>
     );
   }
 
+  const live = isStreaming || pending;
   const transcript = messageTranscript(message);
   const timeline = transcript.activities.filter(({ part }) =>
     part.type === "data-reasoning" ? showThinking : true,
@@ -124,121 +116,142 @@ export function ConversationMessage({
     ...transcript.trailingCards,
   ];
   const lastCardId = placedCards.at(-1)?.id;
-  const working = isStreaming || pending;
-  // Until its first step, a turn is thinking; after, the status reflects what it is doing.
-  const liveLabel = working
-    ? message.parts.length === 0
-      ? "Thinking"
-      : (answerWorkingLabel(message, { showThinking }) ?? "Thinking")
-    : null;
-  // The ask under an answer lands once its words have, so nothing below them ever moves.
-  const settled =
-    !working && (flow === undefined || (flow.visibleLength >= text.length && !flow.animating));
+  const { createdAt, failed, fires, stopped, workedMs } = message.metadata ?? {};
+  const began = createdAt ? Date.parse(createdAt) : Number.NaN;
 
-  const { fires } = message.metadata ?? {};
+  const activities = timeline.map(({ cards, key, madeCards, offset, part }): TurnActivity => {
+    const placed =
+      cards.length > 0 ? (
+        <ConversationCards
+          cards={cards}
+          retried={transcript.retried}
+          // A card something later followed up on offers no follow-up of its own.
+          onAskAgent={cards.some(({ id }) => id === lastCardId) ? onAskAgent : undefined}
+        />
+      ) : undefined;
+    if (part.type === "data-reasoning") return { key, offset, thought: part.data.text, cards: placed };
+    // A step that put up a card says nothing once done: the card is what it did.
+    if (madeCards && part.state === "output-available") return { key, offset, cards: placed };
+    const toolName = getToolName(part);
+    const appId = toolAppId(toolName);
+    const status = toolStepStatus(part.state, live);
+    const done = part.state === "output-available";
+    return {
+      key,
+      offset,
+      cards: placed,
+      step: {
+        key,
+        iconKey: appId ? `app:${appId}` : `tool:${toolName}`,
+        icon: <ToolStepIcon toolName={toolName} />,
+        status,
+        title: toolActivityTitle(toolName, part.state),
+        detail: status === "failed" ? null : toolInputDetail(toolName, part.input),
+        found: done ? toolResult(toolName, part.output) : null,
+        sites: done ? stepSites(toolName, part.input, part.output) : [],
+      },
+    };
+  });
 
   return (
     <>
-      {fires ? <FiredRule fires={fires} createdAt={message.metadata?.createdAt} /> : null}
-      {/* Its actions show on hover in the space under the answer, as the owner's do under their
-          words, rather than holding a row of their own open between one answer and the next. */}
-      <Message align="start" className="pb-4" {...reveal}>
-        <MessageContent className="relative">
+      {fires ? <FiredRule fires={fires} createdAt={createdAt} /> : null}
+      <Message align="start" className="flex-col pb-4">
+        <MessageContent className="gap-0">
+          <h3 className="sr-only">Auni</h3>
           <TurnBody
-            liveLabel={liveLabel}
-            activities={timeline.map(({ cards, key, madeCards, offset, part }) => {
-              const placed =
-                cards.length > 0 ? (
-                  <ConversationCards
-                    cards={cards}
-                    retried={transcript.retried}
-                    // A card something later followed up on offers no follow-up of its own.
-                    onAskAgent={cards.some(({ id }) => id === lastCardId) ? onAskAgent : undefined}
-                  />
-                ) : undefined;
-              if (part.type === "data-reasoning")
-                return { key, offset, thought: part.data.text, cards: placed };
-              // A step that put up a card says nothing once done: the card is what it did.
-              if (madeCards && part.state === "output-available")
-                return { key, offset, cards: placed };
-              const toolName = getToolName(part);
-              const appId = toolAppId(toolName);
-              return {
-                key,
-                offset,
-                cards: placed,
-                step: {
-                  key,
-                  iconKey: appId ? `app:${appId}` : `tool:${toolName}`,
-                  icon: <ToolStepIcon size={20} toolName={toolName} />,
-                  status: toolStepStatus(part.state, working),
-                  title: toolActivityTitle(toolName, part.state),
-                  node: (
-                    <GenericActivityTool
-                      input={part.input}
-                      live={working}
-                      output={part.state === "output-available" ? part.output : undefined}
-                      state={part.state}
-                      toolName={toolName}
-                    />
-                  ),
-                },
-              };
-            })}
-            finalized={!working}
-            flow={flow}
+            activities={activities}
             text={text}
+            turn={{
+              live,
+              startedAt: Number.isNaN(began) ? null : began,
+              workedMs,
+              stopped: stopped === true,
+              failed: failed === true,
+              createdAt,
+            }}
+            meta={
+              live ? null : (
+                <MessageActionsRow align="start" className="-ms-1 mt-1.5 gap-1">
+                  <CopyMessageAction text={text} />
+                  {onRegenerate ? (
+                    <MessageRowAction label="Ask again" onClick={onRegenerate}>
+                      <RefreshCw aria-hidden />
+                    </MessageRowAction>
+                  ) : null}
+                  {createdAt ? <MessageTimestamp className="ms-1" createdAt={createdAt} /> : null}
+                </MessageActionsRow>
+              )
+            }
             trailing={
-              <>
-                {settled ? (
+              live ? null : (
+                <>
+                  {/* What the answer asks of the owner lands under its words once they're in. */}
                   <ConversationCards
                     cards={transcript.trailingCards}
                     onAskAgent={onAskAgent}
                     retried={transcript.retried}
                   />
-                ) : null}
-                {settled && threadId && transcript.watches.length > 0 ? (
-                  <WatchingLine threadId={threadId} automationIds={transcript.watches} />
-                ) : null}
-                {message.metadata?.stopped ? <StoppedAnswerNotice /> : null}
-              </>
+                  {threadId && transcript.watches.length > 0 ? (
+                    <WatchingLine threadId={threadId} automationIds={transcript.watches} />
+                  ) : null}
+                </>
+              )
             }
           />
-          {text.length > 0 ? (
-            // Kept mounted while streaming so finishing reveals actions smoothly without shifting layout.
-            <div
-              aria-hidden={!settled || undefined}
-              className={cn(
-                "absolute start-0 top-[calc(100%+4px)] transition-opacity duration-240 ease-settle motion-reduce:transition-none",
-                !settled && "pointer-events-none opacity-0",
-              )}
-              inert={!settled}
-            >
-              <MessageActionsRow align="start">
-                <CopyMessageAction text={text} />
-                {onRegenerate ? (
-                  <MessageRowAction label="Ask again" onClick={onRegenerate}>
-                    <RefreshCw aria-hidden />
-                  </MessageRowAction>
-                ) : null}
-                {message.metadata?.createdAt ? (
-                  <MessageTimestamp className="ml-1.5" createdAt={message.metadata.createdAt} />
-                ) : null}
-              </MessageActionsRow>
-            </div>
-          ) : null}
         </MessageContent>
       </Message>
     </>
   );
 }
 
-/** Says this answer is short because the person stopped it. */
-function StoppedAnswerNotice() {
+/** How tall the owner's words grow before they fold, with the rest a tap away (T3's max-h-44). */
+const FOLDS_PAST_PX = 176;
+
+/**
+ * The owner's words in their bubble: 80% of the lane at most, their own line breaks kept. Words
+ * taller than 176px fold to that, fading at the foot, with "Show full message" under them.
+ */
+function OwnerWords({ text }: { readonly text: string }) {
+  const words = useRef<HTMLParagraphElement>(null);
+  const [long, setLong] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = words.current;
+    if (!element) return undefined;
+    const measure = () => setLong(element.scrollHeight > FOLDS_PAST_PX + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text]);
+
+  const folded = long && !open;
   return (
-    <p className="mt-2 flex items-center gap-1.5 text-caption text-muted-foreground/80">
-      <OctagonPause className="size-3.5" aria-hidden />
-      You stopped this answer.
-    </p>
+    <>
+      <Bubble align="end" variant="muted">
+        <BubbleContent className="text-foreground">
+          <p
+            className={cn("whitespace-pre-wrap", folded && "auni-folded-words max-h-44 overflow-hidden")}
+            dir="auto"
+            ref={words}
+          >
+            {text}
+          </p>
+        </BubbleContent>
+      </Bubble>
+      {long ? (
+        <Button
+          className="me-1"
+          onClick={() => setOpen((was) => !was)}
+          size="xs"
+          type="button"
+          variant="ghost"
+        >
+          {open ? "Show less" : "Show full message"}
+        </Button>
+      ) : null}
+    </>
   );
 }

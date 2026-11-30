@@ -6,7 +6,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { archiveChat, pinChat } from "../conversation/tidy.ts";
 import { sendMessage } from "../conversation/send.ts";
 import { db } from "../db/client.ts";
-import { actions, arrivals, owner, threads, type ThreadRow } from "../db/schema.ts";
+import { actions, arrivals, messages, owner, threads, type ThreadRow } from "../db/schema.ts";
 import { JOBS_CHANNEL } from "../jobs/queue.ts";
 import { accounts } from "../apps/registry.ts";
 import { allowAction, allowProposal } from "../money/decide.ts";
@@ -296,6 +296,35 @@ function lately(): [daysAgo: number, clock: string] {
   return [1, "17:30"];
 }
 
+/**
+ * How long each answer worked, as the story tells it. Core keeps how long a turn really took,
+ * which here is however long the seed took to play it, a little different on every run; each
+ * becomes a few seconds, more for each thing it did, so its "Worked for 14s" line reads like a
+ * real turn's and is the same every time.
+ */
+async function workedAsTold(): Promise<void> {
+  const answers = await db
+    .select({ id: messages.id, parts: messages.parts, metadata: messages.metadata })
+    .from(messages)
+    .where(eq(messages.role, "assistant"));
+  for (const { id, parts, metadata } of answers) {
+    if (metadata.workDurationMs === undefined) continue;
+    const kinds = (parts as readonly { readonly type?: unknown; readonly text?: unknown }[]).map(
+      ({ type, text }) => ({ type: String(type), text: typeof text === "string" ? text : "" }),
+    );
+    const steps = kinds.filter(({ type }) => type.startsWith("tool-")).length;
+    const thoughts = kinds.filter(({ type }) => type === "data-reasoning").length;
+    const words = kinds
+      .filter(({ type }) => type === "text")
+      .reduce((count, { text }) => count + text.split(/\s+/u).filter(Boolean).length, 0);
+    const told = 2_000 + steps * 2_600 + thoughts * 1_700 + words * 70;
+    await db
+      .update(messages)
+      .set({ metadata: { ...metadata, workDurationMs: Math.round(told / 100) * 100 } })
+      .where(eq(messages.id, id));
+  }
+}
+
 /** Makes the demo's owner. Runs once core's jobs and API are up (start.ts). */
 export async function seed(signal?: AbortSignal): Promise<void> {
   stopSignal = signal;
@@ -459,6 +488,7 @@ async function runSeed(): Promise<void> {
     await say(await newChat("I'm going to send some money"), "I'm going to send some money in.");
   });
   const tookMs = Date.now() - seedBegan;
+  await workedAsTold();
   // A demo started at a moment stands still at it from here on, so what it shows of now, today
   // and the past week is the same on every run.
   await stopClock();

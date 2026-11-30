@@ -1,143 +1,152 @@
 "use client";
 
-import "./turn-work.css";
+import { Brain, Wrench } from "lucide-react";
+import { useState } from "react";
 
-import { ChevronDown } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Mascot } from "@/components/brand/mascot";
+import { observeVisibleAnimation } from "@/lib/visible-animation";
 
-import type { Status } from "@/components/motion/status-mark";
-import { cn } from "@/lib/utils";
+import { StepRow, type TurnStep } from "./step-row";
+import { runShows, stepsSummary, thoughtPreview } from "./turn-model";
+import {
+  Shine,
+  WorkLogDetails,
+  WorkLogDisclosure,
+  WorkLogList,
+  WorkLogRow,
+} from "./work-log";
 
-import { stepsFold, stepsSummary } from "./turn-model";
+const BRAIN = <Brain className="size-4 stroke-2 text-icon-muted" />;
 
 /**
- * One of Auni's thoughts, whole, on a quiet rail beside the answer. While Auni is still thinking
- * the rail is Auni's blue and the words grow at its end; once the turn moves on it goes quiet,
- * and a long thought shows its first lines with the rest a tap away.
+ * One of Auni's thoughts. While Auni is still thinking it, its newest words wrap up to four
+ * lines; once the turn moves on it is one quiet line that opens to the whole thought.
  */
-export function ThoughtRail({ live, text }: { readonly live: boolean; readonly text: string }) {
-  const id = useId();
-  const words = useRef<HTMLParagraphElement>(null);
-  const [long, setLong] = useState(false);
+export function ThoughtRow({ live, text }: { readonly live: boolean; readonly text: string }) {
   const [open, setOpen] = useState(false);
-  const clamped = !live && !open;
-
-  // Long is what doesn't fit its lines when clamped; measured while clamped, kept while open.
-  useLayoutEffect(() => {
-    const element = words.current;
-    if (!element || !clamped) return undefined;
-    const measure = () => setLong(element.scrollHeight > element.clientHeight + 1);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [clamped, text]);
-
+  const preview = thoughtPreview(text);
+  if (live)
+    return (
+      <WorkLogRow
+        data-slot="thought"
+        icon={BRAIN}
+        label={
+          <span className="line-clamp-4" dir="auto">
+            {preview}
+          </span>
+        }
+        wrap
+      />
+    );
   return (
-    <div className="auni-thought" data-live={live || undefined} data-slot="thought">
-      <p
-        className={cn("whitespace-pre-wrap text-pretty", clamped && "line-clamp-4")}
-        dir="auto"
-        id={id}
-        ref={words}
+    <div data-slot="thought">
+      <WorkLogDisclosure
+        icon={BRAIN}
+        label={<span dir="auto">{preview}</span>}
+        open={open}
+        onOpenChange={setOpen}
       >
-        {text.trim()}
-      </p>
-      {!live && (long || open) ? (
-        <button
-          aria-controls={id}
-          aria-expanded={open}
-          className="auni-thought-more focus-ring"
-          onClick={() => setOpen((was) => !was)}
-          type="button"
-        >
-          {open ? "Show less" : "Show all"}
-        </button>
-      ) : null}
+        <WorkLogDetails>
+          <p className="text-ui whitespace-pre-wrap text-ink-soft" dir="auto">
+            {text.trim()}
+          </p>
+        </WorkLogDetails>
+      </WorkLogDisclosure>
     </div>
   );
 }
 
-/** One step in a run: what it did as words, its mark, and its row. */
-export interface TurnStep {
-  readonly key: string;
-  readonly iconKey: string;
-  readonly icon: ReactNode;
-  readonly status: Status | null;
-  /** What it did, in the owner's words, as its row says it. */
-  readonly title: string;
-  readonly node: ReactNode;
-}
-
-/** How many of a run's marks lead its folded line; the words say the rest. */
-const MAX_MARKS = 4;
-
 /**
- * A run of steps Auni took between its words. While they run, each is its own line with its
- * mark; once the run is over it folds to one line that says what was done ("Checked your money
- * and put your moves together"), led by the marks of the services it used, and opens to the
- * steps again on a tap. One that failed or never finished stays open, so the owner sees where
- * the work stopped. A run of one step is just that step.
+ * A run of steps Auni took between its words. While it is the newest thing in a live turn only
+ * its latest step shows, the rest a tap away. Once it is over, a finished run of several folds to
+ * one line saying what was done ("Checked your money and put your moves together"), worn with
+ * the mark of the one service that did them all, and opens to the steps on a tap.
  */
-export function TurnSteps({
-  over,
+export function StepRun({
+  live,
   steps,
 }: {
-  /** Something came after the run, or the turn ended. */
-  readonly over: boolean;
+  /** The newest thing in a turn still under way. */
+  readonly live: boolean;
   readonly steps: readonly TurnStep[];
 }) {
-  const bodyId = useId();
-  const folds =
-    steps.length > 1 && stepsFold({ statuses: steps.map(({ status }) => status), over });
-  const [opened, setOpened] = useState(false);
-  const open = !folds || opened;
+  const [open, setOpen] = useState(false);
+  const latest = steps.at(-1);
+  if (!latest) return null;
+  const shows = runShows({ statuses: steps.map(({ status }) => status), live });
 
-  if (steps.length === 0) return null;
-  const rows = steps.map((step) => (
-    <div key={step.key} className="min-w-0">
-      {step.node}
-    </div>
-  ));
-  if (!folds) return <div className="auni-steps">{rows}</div>;
-
-  const marks = [...new Map(steps.map((step) => [step.iconKey, step])).values()].slice(
-    0,
-    MAX_MARKS,
-  );
-  return (
-    <div className="auni-steps">
-      <button
-        aria-controls={bodyId}
-        aria-expanded={open}
-        className="auni-steps-line focus-ring"
-        data-slot="steps-line"
-        onClick={() => setOpened((was) => !was)}
-        type="button"
-      >
-        <span aria-hidden className="auni-steps-marks">
-          {marks.map((step) => (
-            <span key={step.iconKey} className="auni-steps-mark">
-              {step.icon}
-            </span>
-          ))}
-        </span>
-        {/* Wraps rather than cut off: on a phone the line is the only word of what was done. */}
-        <span className="min-w-0 text-pretty">{stepsSummary(steps.map(({ title }) => title))}</span>
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "size-3.5 flex-none transition-transform duration-200 ease-settle motion-reduce:transition-none",
-            open && "rotate-180",
-          )}
-          strokeWidth={1.6}
-        />
-      </button>
-      <div className="auni-fold" data-folded={!open} id={bodyId} inert={!open}>
-        <div className="min-w-0">
-          <div className="auni-steps-rows">{rows}</div>
-        </div>
+  if (shows === "single") return <StepRow step={latest} />;
+  if (shows === "rows")
+    return (
+      <WorkLogList>
+        {steps.map((step) => (
+          <StepRow key={step.key} step={step} />
+        ))}
+      </WorkLogList>
+    );
+  if (shows === "live") {
+    const earlier = steps.slice(0, -1);
+    return (
+      <div data-slot="steps">
+        {open ? (
+          <WorkLogList>
+            {earlier.map((step) => (
+              <StepRow key={step.key} step={step} />
+            ))}
+          </WorkLogList>
+        ) : null}
+        {earlier.length > 0 ? (
+          <button
+            aria-expanded={open}
+            aria-label={open ? "Show fewer steps" : "Show every step"}
+            className="block w-full min-w-0 cursor-pointer rounded-compact text-start focus-ring-inset"
+            onClick={() => setOpen((was) => !was)}
+            type="button"
+          >
+            <StepRow plain step={latest} />
+          </button>
+        ) : (
+          <StepRow plain step={latest} />
+        )}
       </div>
+    );
+  }
+
+  // One mark for the run: the service that did it all, or a plain wrench for several.
+  const marks = new Set(steps.map(({ iconKey }) => iconKey));
+  const icon =
+    marks.size === 1 ? latest.icon : <Wrench className="size-4 stroke-2 text-icon-muted" />;
+  return (
+    <div data-slot="steps">
+      <WorkLogDisclosure
+        icon={icon}
+        label={stepsSummary(steps.map(({ title }) => title))}
+        open={open}
+        onOpenChange={setOpen}
+      >
+        <div className="max-h-[min(18rem,50dvh)] overflow-y-auto rounded-compact">
+          <WorkLogList>
+            {steps.map((step) => (
+              <StepRow key={step.key} step={step} />
+            ))}
+          </WorkLogList>
+        </div>
+      </WorkLogDisclosure>
+    </div>
+  );
+}
+
+/**
+ * Auni at work with nothing else to show: its mascot in the icon column, and "Thinking" with the
+ * shine across it, where T3 Code shows its brain.
+ */
+export function ThinkingRow({ label = "Thinking" }: { readonly label?: string }) {
+  return (
+    <div aria-live="polite" data-slot="thinking-indicator">
+      <WorkLogRow
+        icon={<Mascot alt="" eager size={16} state="thinking" />}
+        label={<Shine ref={observeVisibleAnimation}>{label}</Shine>}
+      />
     </div>
   );
 }

@@ -15,7 +15,8 @@ import { DayRule, dayLabel } from "@/components/app/day-rule";
 import { EmptyThread } from "@/components/app/empty-thread";
 import { ModelPicker } from "@/components/app/model-picker";
 import { useChangeThread, useThreads } from "@/components/app/use-threads";
-import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
+import { failsOnTheBox } from "@/components/app/thread-failure";
+import { BoxFailureNotice, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
 import { SpareKey } from "@/components/first-run/spare-key";
@@ -27,7 +28,6 @@ import {
   ConversationViewportFollow,
 } from "@/components/ai-elements/conversation";
 import { QuestionPicker } from "@/components/conversation/question-picker";
-import { useTrailingTextFlow } from "@/components/conversation/use-text-flow";
 import { moneyProgress } from "@/components/places/attention";
 import {
   answeredQuestion,
@@ -99,24 +99,15 @@ export function ThreadPane({
         : [];
 
   const trailingMessage = visibleMessages.at(-1);
-  const reveal = useTrailingTextFlow(trailingMessage, status === "streaming");
-  const [sentMessageIds, setSentMessageIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const submitMessage = useCallback(
     async (...args: Parameters<typeof sendTranscriptMessage>) => {
-      reveal.flush();
       const [content, providedId, supersedesMessageId] = args;
-      const messageId = providedId ?? crypto.randomUUID();
-      setSentMessageIds((current) => {
-        const next = new Set(current);
-        next.add(messageId);
-        return next;
-      });
       // Sending takes the reader to the end, wherever they had scrolled.
       void conversation.current?.scrollToBottom("instant");
-      await sendTranscriptMessage(content, messageId, supersedesMessageId);
+      await sendTranscriptMessage(content, providedId ?? crypto.randomUUID(), supersedesMessageId);
     },
-    [reveal, sendTranscriptMessage],
+    [sendTranscriptMessage],
   );
 
   useEffect(() => {
@@ -136,16 +127,16 @@ export function ThreadPane({
     status === "ready" &&
       thread?.state === "running" &&
       trailingMessage?.role !== "user" &&
-      !reveal.revealing &&
       !backgroundStarting,
     1_000,
   );
+  // Its "Working for 12s" counts from the owner's send, or from when core says the turn began.
   const answerToCome =
     trailingMessage?.role === "user" && (busy || initialLaunch || thread?.state === "running")
       ? pendingAnswer(trailingMessage)
       : (status === "ready" && (backgroundStarting || joinedLate)) ||
           (busy && trailingMessage?.metadata?.posted)
-        ? pendingAnswer(null)
+        ? pendingAnswer(null, thread?.runningSince)
         : null;
   const turns = answerToCome ? [...visibleMessages, answerToCome] : visibleMessages;
   // An answer and the stand-in drawn before it share a key, so the first words land in
@@ -179,7 +170,7 @@ export function ThreadPane({
     if (!busy) return undefined;
     return () => void refreshThreads();
   }, [busy, refreshThreads]);
-  const regenerable = busy || reveal.revealing ? null : editableExchange(visibleMessages);
+  const regenerable = busy ? null : editableExchange(visibleMessages);
   // Only a message still shown may be replaced; an edit left behind is dropped.
   const editingMessageId =
     editing && visibleMessages.some(({ id }) => id === editing.userMessageId)
@@ -190,7 +181,7 @@ export function ThreadPane({
   const [closedQuestionId, setClosedQuestionId] = useState<string | null>(null);
   // An answer saying no AI could think asks for one itself (BrainNeeded), not with a docked Try again.
   const question =
-    busy || reveal.revealing || editingMessageId || trailingMessage?.metadata?.noBrain
+    busy || editingMessageId || trailingMessage?.metadata?.noBrain
       ? null
       : messageQuestion(trailingMessage);
   // Signed in, the message that found no AI goes again in its own place.
@@ -203,6 +194,14 @@ export function ThreadPane({
       );
   };
   const openQuestion = question?.id === closedQuestionId ? null : question;
+  // With no AI to think, the ask for one is the way on, not a Try again. Words that didn't, or
+  // may not have, reached Auni are told on the box they came from; anything else pins over the
+  // top of the chat, where the owner can put it away.
+  const shownFailure = failure && !trailingMessage?.metadata?.noBrain ? failure : null;
+  const boxFailure = shownFailure && failsOnTheBox(shownFailure) ? shownFailure : null;
+  const [dismissed, setDismissed] = useState<typeof failure>(null);
+  const bannerFailure =
+    shownFailure && !boxFailure && shownFailure !== dismissed ? shownFailure : null;
   const askAgent = useCallback(
     async (prompt: string) => {
       if (busy) return false;
@@ -229,7 +228,19 @@ export function ThreadPane({
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="relative flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pt-6 sm:pb-4 lg:px-8 lg:pb-5">
+      <div className="relative flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pb-4 lg:px-8 lg:pb-5">
+        {bannerFailure ? (
+          // T3's banner lane: pinned over the top of the chat, the words scrolling under it.
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 lg:px-8">
+            <div className="pointer-events-auto mx-auto w-full max-w-[46rem]">
+              <ThreadFailureNotice
+                failure={bannerFailure}
+                onDismiss={() => setDismissed(bannerFailure)}
+                onRetry={() => void retry()}
+              />
+            </div>
+          </div>
+        ) : null}
         <Conversation
           contextRef={conversation}
           // Opening a thread lands on its end at once; only a live answer glides.
@@ -281,7 +292,6 @@ export function ThreadPane({
                   ) : (
                     <ArrivedForCard value={arrivals.told.get(index) ?? NONE_ARRIVED}>
                       <ConversationMessage
-                        animateEnter={message.role === "user" && sentMessageIds.has(message.id)}
                         answering={answeredQuestion(turns, index)}
                         threadId={threadId}
                         isStreaming={
@@ -307,19 +317,14 @@ export function ThreadPane({
                                 )
                             : undefined
                         }
-                        flow={reveal.flowFor(message.id)}
                       />
                     </ArrivedForCard>
                   )}
                 </div>
               );
             })}
-            {/* With no AI to think, the ask for one is the way on, not a Try again. */}
-            {failure && !trailingMessage?.metadata?.noBrain ? (
-              <ThreadFailureNotice failure={failure} onRetry={() => void retry()} />
-            ) : null}
             {/* Money in, Auni offers the spare key here, wherever the owner is talking to it. */}
-            {historyReady && !turnLive && !reveal.revealing ? <SpareKey /> : null}
+            {historyReady && !turnLive ? <SpareKey /> : null}
           </ConversationContent>
           <ConversationViewportFollow />
           <ConversationScrollButton
@@ -349,6 +354,8 @@ export function ThreadPane({
                     requestComposerFocus(threadId);
                   }}
                 />
+              ) : boxFailure ? (
+                <BoxFailureNotice failure={boxFailure} onRetry={() => void retry()} />
               ) : undefined
             }
             inlineControl={

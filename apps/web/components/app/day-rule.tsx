@@ -1,3 +1,6 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
+// TimelineSystemDivider.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
+// THIRD_PARTY_NOTICES.md.
 import { shortDate } from "@/lib/dates";
 import type { AuniUiMessage } from "@/lib/conversation";
 
@@ -37,17 +40,20 @@ export function dayLabel(
   return shortDate(at, now);
 }
 
+/** A rule across the chat (a day, a watch that spoke up): T3's system divider. */
+export const TIMELINE_RULE_CLASS_NAME =
+  "flex min-w-0 items-center gap-2 pt-2 pb-4 text-fine text-muted-foreground";
+
+/** A day's rule across the lane: hairlines either side of the day, in small quiet words. */
 export function DayRule({ label }: { readonly label: string | null }) {
   if (!label) return null;
   return (
-    <div
-      role="separator"
-      aria-label={label}
-      className="mb-7 flex items-center gap-4 text-caption font-medium text-faint"
-    >
-      <span aria-hidden className="h-px flex-1 bg-foreground/[0.07]" />
-      {label}
-      <span aria-hidden className="h-px flex-1 bg-foreground/[0.07]" />
+    <div role="separator" aria-label={label} className={TIMELINE_RULE_CLASS_NAME}>
+      <span aria-hidden className="h-px flex-1 bg-border/70" />
+      <span aria-hidden className="rounded-full px-2 py-1 font-medium">
+        {label}
+      </span>
+      <span aria-hidden className="h-px flex-1 bg-border/70" />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import "./conversation.css";
 
-import { ArrowDownIcon } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState, type ComponentProps } from "react";
 import {
   StickToBottom,
@@ -102,8 +102,9 @@ export function ConversationContent({
       onPointerDownCapture={takeOver}
       onTouchMoveCapture={readOn}
       onWheelCapture={readOn}
-      // The bottom inset is the column's: the jump control sits over the same corner of every transcript.
-      className={cn("flex min-h-full flex-col gap-6 pb-14", className)}
+      // Rows keep their own room (T3's rhythm: tight inside a turn, 16px between turns), and the
+      // list ends 16px under the last; the jump control floats over that end when it shows.
+      className={cn("flex min-h-full flex-col pb-4", className)}
       data-slot="conversation-content"
       // The library leaves both axes to scroll; a transcript only ever scrolls down, so a
       // card's edge poking past the column can't put a sideways bar under the words. Its foot
@@ -161,9 +162,9 @@ interface MovingMoney {
 }
 
 /**
- * The jump back to the newest words. While the chat's money moves out of
- * view it says so: the round button glides wide into a pill with the money's
- * ring and words, and back once it has settled.
+ * The way back to the newest words, T3 Code's "Scroll to end": a small glass pill over the foot
+ * of the chat, shown once the owner has scrolled away from it. While the chat's money moves, it
+ * says so after its words, with the move's ring. Pressing it never takes the box's focus.
  */
 export function ConversationScrollButton({
   className,
@@ -197,21 +198,19 @@ export function ConversationScrollButton({
     };
   }, [contentRef, scrollRef, state]);
   const atEnd = isAtBottom && !more;
-  // The last count stays drawn while the pill narrows away.
-  const [shown, setShown] = useState(moving);
-  if (moving && (moving.done !== shown?.done || moving.total !== shown?.total)) setShown(moving);
 
   return (
     <button
       aria-hidden={atEnd || undefined}
       className={cn(
-        "absolute inset-s-1/2 bottom-4 flex h-9 -translate-x-1/2 items-center rounded-full border border-foreground/[0.09] bg-popover text-muted-foreground shadow-knob transition-[opacity,translate,scale] duration-200 ease-out hover:bg-surface hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 data-[at-bottom=true]:pointer-events-none data-[at-bottom=true]:translate-y-2 data-[at-bottom=true]:scale-95 data-[at-bottom=true]:opacity-0 rtl:translate-x-1/2",
-        // Include the border when extending the 36px circle's hit area to 40px.
-        "before:absolute before:-inset-[3px] before:rounded-full",
+        "auni-touch-target glass absolute inset-s-1/2 bottom-3 z-10 flex h-7 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-hairline bg-background/80 px-2.5 text-caption font-medium whitespace-nowrap text-foreground shadow-knob transition-opacity duration-150 ease-standard focus-ring rtl:translate-x-1/2",
+        "data-[at-bottom=true]:pointer-events-none data-[at-bottom=true]:opacity-0 motion-reduce:transition-none",
         className,
       )}
       data-at-bottom={atEnd}
       data-slot="conversation-scroll-button"
+      // The box keeps the keyboard: a tap here only scrolls.
+      onPointerDown={(event) => event.preventDefault()}
       onClick={() => {
         onReadOn?.();
         void scrollToBottom(reduced ? "instant" : undefined);
@@ -220,26 +219,14 @@ export function ConversationScrollButton({
       type="button"
       {...props}
     >
-      <span
-        aria-hidden={!moving || undefined}
-        className={cn(
-          "grid transition-[grid-template-columns] duration-(--motion-duration-resize) ease-settle motion-reduce:transition-none",
-          moving ? "grid-cols-[1fr]" : "grid-cols-[0fr]",
-        )}
-      >
-        <span className="min-w-0 overflow-hidden">
-          {shown ? (
-            <span className="flex items-center gap-2 ps-3 text-caption font-medium whitespace-nowrap text-ink">
-              <ProgressRing done={shown.done} total={shown.total} status="now" size={18} />
-              Moving your money
-            </span>
-          ) : null}
+      <ChevronDown aria-hidden className="size-3.5" />
+      Scroll to end
+      {moving ? (
+        <span className="flex items-center gap-1.5 font-normal text-muted-foreground">
+          <ProgressRing done={moving.done} total={moving.total} status="now" />
+          Moving your money
         </span>
-      </span>
-      <span className="flex size-[34px] flex-none items-center justify-center">
-        <ArrowDownIcon aria-hidden className="size-4" />
-      </span>
-      <span className="sr-only">Jump to latest</span>
+      ) : null}
     </button>
   );
 }

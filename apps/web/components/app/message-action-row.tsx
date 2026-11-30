@@ -1,41 +1,36 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
+// TimelineUserMessageRow.tsx, TimelineAssistantRows.tsx and MessageCopyButton.tsx, commit
+// 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
-const messageRowActionClassName =
-  "size-11 rounded-full text-muted-foreground/70 transition-[color,background-color,transform] hover:bg-muted/70 hover:text-foreground active:scale-95 sm:size-8";
-
 /**
- * A message's time and actions stay out of the timeline until they're wanted:
- * they fade in on hover, when focus reaches them, or on a long press on touch
- * screens. Focus elsewhere in the message, like typing into a card, leaves them be.
+ * A message's time and actions, under it. They stay out of the way until wanted: shown while
+ * the message is pointed at or focus is in them, and always on a touch screen, where nothing
+ * points. They keep their room either way, so showing them moves nothing.
  */
 export function MessageActionsRow({
   align,
   children,
+  className,
 }: {
   readonly align: "start" | "end";
   readonly children: React.ReactNode;
+  readonly className?: string;
 }) {
   return (
     <div
       data-slot="message-actions"
       className={cn(
-        "flex items-center gap-0.5 opacity-0 transition-opacity duration-200 ease-settle focus-within:opacity-100 group-data-revealed/message:opacity-100 motion-reduce:transition-none pointer-fine:group-hover/message:opacity-100",
-        // A phone keeps its own words clean, the way a chat app does, until a long press.
-        align === "end" && "justify-end max-sm:hidden max-sm:group-data-revealed/message:flex",
+        "flex min-h-6 items-center gap-0.5 opacity-0 transition-opacity duration-200 ease-standard group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none",
+        align === "end" && "justify-end",
+        className,
       )}
     >
       {children}
@@ -43,6 +38,9 @@ export function MessageActionsRow({
   );
 }
 
+const FULL_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeStyle: "short" });
+
+/** When a message was sent, as a time; the whole date while pointed at. */
 export function MessageTimestamp({
   createdAt,
   className,
@@ -54,64 +52,26 @@ export function MessageTimestamp({
   if (Number.isNaN(sent.getTime())) return null;
 
   return (
-    // The server renders in its own time zone; only the browser knows the
-    // person's. The mismatch is expected, so hydration must not warn about it.
-    <time
-      className={cn("text-caption text-muted-foreground/70 tabular-nums", className)}
-      dateTime={createdAt}
-      suppressHydrationWarning
-    >
-      {sent.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
-    </time>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {/* The server renders in its own time zone; only the browser knows the owner's. The
+              mismatch is expected, so hydration must not warn about it. */}
+          <time
+            className={cn("text-caption text-muted-foreground tabular-nums", className)}
+            dateTime={createdAt}
+            suppressHydrationWarning
+          >
+            {sent.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+          </time>
+        </TooltipTrigger>
+        <TooltipContent>{FULL_DATE.format(sent)}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
-const LONG_PRESS_MS = 450;
-
-/**
- * A long press on a message reveals its actions row on touch screens, where
- * it otherwise stays out of the way. Spread the result onto the message.
- */
-export function useLongPressReveal() {
-  const [revealed, setRevealed] = useState(false);
-  const timer = useRef<number | null>(null);
-  const start = useRef({ x: 0, y: 0 });
-  const node = useRef<HTMLDivElement | null>(null);
-  const cancel = useCallback(() => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-  }, []);
-
-  // A tap anywhere else puts it away again.
-  useEffect(() => {
-    if (!revealed) return;
-    const away = (event: PointerEvent) => {
-      if (!node.current?.contains(event.target as Node)) setRevealed(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [revealed]);
-  useEffect(() => cancel, [cancel]);
-
-  return {
-    ref: node,
-    "data-revealed": revealed || undefined,
-    onPointerDown: (event: ReactPointerEvent) => {
-      if (event.pointerType !== "touch") return;
-      cancel();
-      start.current = { x: event.clientX, y: event.clientY };
-      timer.current = window.setTimeout(() => setRevealed(true), LONG_PRESS_MS);
-    },
-    // A scroll is not a press.
-    onPointerMove: (event: ReactPointerEvent) => {
-      const { x, y } = start.current;
-      if (Math.hypot(event.clientX - x, event.clientY - y) > 8) cancel();
-    },
-    onPointerUp: cancel,
-    onPointerCancel: cancel,
-  };
-}
-
+/** Copies a message's words; a tick says it did, for a second. */
 export function CopyMessageAction({ text }: { readonly text: string }) {
   const { blocked, copiedValue, copy } = useClipboardCopy();
   const copied = copiedValue === text;
@@ -120,11 +80,12 @@ export function CopyMessageAction({ text }: { readonly text: string }) {
       label={copied ? "Copied" : blocked ? "This browser won't copy" : "Copy message"}
       onClick={() => copy(text)}
     >
-      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      {copied ? <Check aria-hidden className="text-foreground" /> : <Copy aria-hidden />}
     </MessageRowAction>
   );
 }
 
+/** One small quiet button under a message, named by its tooltip. */
 export function MessageRowAction({
   children,
   label,
@@ -140,18 +101,16 @@ export function MessageRowAction({
         <TooltipTrigger asChild>
           <Button
             aria-label={label}
-            className={messageRowActionClassName}
+            className="[&_svg:not([class*='size-'])]:size-3 sm:[&_svg:not([class*='size-'])]:size-3"
             onClick={onClick}
-            size="icon-sm"
+            size="icon-xs"
             type="button"
             variant="ghost"
           >
             {children}
           </Button>
         </TooltipTrigger>
-        <TooltipContent>
-          <p>{label}</p>
-        </TooltipContent>
+        <TooltipContent>{label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

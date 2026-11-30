@@ -395,7 +395,7 @@ describe("figures", () => {
   // timer changed width each second, and amounts stopped lining up (2026-11-25 council).
   it("stay tabular where they tick or stand in a column", () => {
     for (const file of [
-      "components/conversation/activity-row.tsx",
+      "components/conversation/step-row.tsx",
       "components/places/pane-holdings.tsx",
       "components/withdraw/withdraw-review.tsx",
       "components/cards/money/pick-detail.tsx",

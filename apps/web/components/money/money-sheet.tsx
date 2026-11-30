@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { FullAddress } from "@/components/cards/money/full-address";
 import {
   Dialog,
   DialogContent,
@@ -86,8 +87,9 @@ export function MoneySheetBody({
 }
 
 /**
- * An address whole, as T3's info block draws one: mono, the first and last characters people
- * check it by in ink, the middle quieter, wrapping anywhere so none of it is ever hidden.
+ * An address whole, in T3's info block, drawn as every address money goes to is (FullAddress):
+ * every character in groups of four, wrapping only between them, so none of it is ever hidden
+ * or broken mid-group.
  */
 export function AddressBlock({
   address,
@@ -96,17 +98,14 @@ export function AddressBlock({
   readonly address: string;
   readonly className?: string;
 }) {
-  const head = address.startsWith("0x") ? 6 : 4;
   return (
     <p
       className={cn(
-        "rounded-control border border-border/70 bg-background/55 px-3 py-2.5 text-center font-mono text-caption leading-[18px] wrap-anywhere text-foreground/70",
+        "rounded-control border border-border/70 bg-background/55 px-3 py-2.5 text-center text-caption leading-[18px] text-foreground",
         className,
       )}
     >
-      <b className="font-semibold text-foreground">{address.slice(0, head)}</b>
-      {address.slice(head, -4)}
-      <b className="font-semibold text-foreground">{address.slice(-4)}</b>
+      <FullAddress address={address} />
     </p>
   );
 }

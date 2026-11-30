@@ -45,7 +45,7 @@ function refusal(error: unknown): string {
 /**
  * The confirm step every withdrawal passes, from Withdraw or from chat, as T3's dialog body and
  * its footer band: the route as a scene (the owner's wallet, the amount, whose place it lands in
- * with its network on the corner), the address whole with the parts people check in ink, what
+ * with its network on the corner), the address whole in groups of four, what
  * moves on which network and when (and any fee) as marks in a row, a plain warning when it looks
  * like an address they used before, the question an exchange must answer yes to, and the proof
  * a new address takes, that the owner is at the computer. Sending is the hold every money card

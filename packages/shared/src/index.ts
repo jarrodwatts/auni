@@ -259,6 +259,7 @@ export {
   type ThreadStateWire,
   threadStateWireSchema,
   type ThreadStreamEvent,
+  threadWaitingSchema,
   type ThreadWire,
   type TurnProgressStage,
   threadWireSchema,

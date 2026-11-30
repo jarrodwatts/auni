@@ -1,16 +1,22 @@
 "use client";
 
 import { appListing, type ModelSelectionWire } from "@auni/shared";
-import { ChartPie, MessageSquare } from "lucide-react";
+import { ChartPie, MessageCircleQuestion, MessageSquare } from "lucide-react";
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 import { AssetLogo, Change } from "@/components/brand/marks";
+import { SheetMarkFace } from "@/components/cards/dock/move-sheet";
+import type { SheetMark } from "@/components/cards/dock/sheet-model";
 import { useMe } from "@/components/personalization/use-me";
 import { useFallbackBrain } from "@/lib/data/brains";
 import { changePercent, formatUsdcBalance } from "@/lib/money";
+import type { Thread } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
+import { Hint } from "./sidebar-rows";
 import type { TakeValue } from "./use-takes";
+import { waitingFace } from "./waiting-face";
 
 /**
  * What a chat holds, as its row's mark: one holding's logo, or the two largest sharing the
@@ -37,10 +43,59 @@ export function RowMarks({
         <MessageSquare style={{ width: size - 4, height: size - 4 }} />
       </span>
     );
+  return (
+    <SharedSquare
+      size={size}
+      className={className}
+      first={(side) => <AssetLogo holding={first} size={side} />}
+      second={second ? (side) => <AssetLogo holding={second} size={side} /> : null}
+    />
+  );
+}
+
+/**
+ * What a waiting card wears, in its chat's row: the logos its sheet shows, the first two sharing
+ * the square as a chat's holdings do. With none, what the chat holds.
+ */
+export function WaitingMarks({
+  marks,
+  holds,
+  size = 18,
+  className,
+}: {
+  readonly marks: readonly SheetMark[];
+  readonly holds: TakeValue["holds"];
+  readonly size?: number;
+  readonly className?: string;
+}) {
+  const [first, second] = marks;
+  if (!first) return <RowMarks holds={holds} size={size} className={className} />;
+  return (
+    <SharedSquare
+      size={size}
+      className={className}
+      first={(side) => <SheetMarkFace mark={first} size={side} />}
+      second={second ? (side) => <SheetMarkFace mark={second} size={side} /> : null}
+    />
+  );
+}
+
+/** One mark filling the square, or two sharing it, the second tucked under the first. */
+function SharedSquare({
+  first,
+  second,
+  size,
+  className,
+}: {
+  readonly first: (size: number) => ReactNode;
+  readonly second: ((size: number) => ReactNode) | null;
+  readonly size: number;
+  readonly className?: string | undefined;
+}) {
   if (!second)
     return (
       <span aria-hidden className={cn("flex flex-none", className)}>
-        <AssetLogo holding={first} size={size} />
+        {first(size)}
       </span>
     );
   const small = Math.round(size * 0.72);
@@ -50,13 +105,38 @@ export function RowMarks({
       className={cn("relative flex-none", className)}
       style={{ width: size, height: size }}
     >
-      <AssetLogo holding={first} size={small} className="absolute top-0 left-0" />
-      <AssetLogo
-        holding={second}
-        size={small}
-        className="absolute right-0 bottom-0 ring-1 ring-sidebar"
-      />
+      <span className="absolute top-0 left-0 flex">{first(small)}</span>
+      <span className="absolute right-0 bottom-0 flex rounded-full ring-1 ring-sidebar">
+        {second(small)}
+      </span>
     </span>
+  );
+}
+
+/**
+ * What a chat waits on the owner for, in one figure: the waiting card's big number as its sheet
+ * says it ("about $573.34"), core's whole sentence one hover away and read aloud. A question
+ * with no card reads "Asks you".
+ */
+export function WaitingLine({ thread }: { readonly thread: Thread }) {
+  if (!thread.waiting)
+    return (
+      <span className="flex min-w-0 items-center gap-1">
+        <MessageCircleQuestion aria-hidden className="size-3.5 flex-none text-icon" />
+        <span className="truncate">Asks you</span>
+      </span>
+    );
+  const face = waitingFace(thread.waiting);
+  return (
+    <Hint label={face.says}>
+      <span data-waiting-figure="" className="flex min-w-0 items-baseline gap-1 tabular-nums">
+        <span aria-hidden className="flex min-w-0 items-baseline gap-1">
+          {face.qualifier ? <span className="flex-none">{face.qualifier}</span> : null}
+          <span className="truncate font-medium text-ink">{face.figure}</span>
+        </span>
+        <span className="sr-only">{face.says}</span>
+      </span>
+    </Hint>
   );
 }
 
@@ -106,26 +186,6 @@ export function TakeFigures({
         <Change pct={changePercent(take.change, take.value)} period="today" />
       )}
     </span>
-  );
-}
-
-/**
- * A line of core's words about money with its dollar figures in ink, so the numbers read first:
- * "Sell Yes, about **$201** back". Never cut short: a floor without its condition misleads.
- */
-export function MoneyWords({ line }: { readonly line: string }) {
-  return (
-    <>
-      {line.split(/(\$[\d,]+(?:\.\d+)?)/u).map((part, at) =>
-        at % 2 === 1 ? (
-          <span key={at} className="font-medium text-ink tabular-nums">
-            {part}
-          </span>
-        ) : (
-          part
-        ),
-      )}
-    </>
   );
 }
 

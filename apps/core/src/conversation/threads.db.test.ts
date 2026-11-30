@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { db } from "../db/client.ts";
-import { messages, threads } from "../db/schema.ts";
+import { actions, messages, threads } from "../db/schema.ts";
 import { insertAction, insertThread, wipe } from "../test/db.ts";
 import { listThreads } from "./threads.ts";
 
@@ -34,6 +34,39 @@ async function say(threadId: string, role: "user" | "assistant", parts: unknown[
     createdAt: at(minute),
   });
 }
+
+/** A money card as a tool's result seals it into the thread. */
+function cardOf(actionReference: string, name: string) {
+  return {
+    id: actionReference,
+    kind: "action",
+    title: `Buy about $250 of ${name}`,
+    updatedAt: at(1).toISOString(),
+    actionReference,
+    tool: "stock_trade",
+    venue: "stocks",
+    logoUrl: `https://example.com/${name}.png`,
+    logoName: name,
+    summary: `Buy about $250 of ${name}`,
+    lines: [],
+    details: {},
+    card: {
+      title: `Buy ${name} for {amount}`,
+      action: "Buy {amount}",
+      working: `Buying ${name}`,
+      context: null,
+      figures: [],
+      finePrint: null,
+      receipt: { title: `Bought ${name}`, detail: null, amount: "spent" },
+    },
+    amount: { currency: { code: "USDC", decimals: 6 }, baseUnits: "250000000" },
+    flow: "in",
+    status: "awaiting_permission",
+    error: null,
+  } as const;
+}
+
+const cardsPart = (cards: readonly unknown[]) => ({ type: "data-cards", id: "m", data: { cards } });
 
 describe("listThreads", () => {
   it("says which threads end on Auni's question, until the person answers it", async () => {
@@ -132,13 +165,74 @@ describe("listThreads", () => {
     });
 
     const lines = Object.fromEntries(
-      (await listThreads()).map(({ id, moneyLine }) => [id, moneyLine]),
+      (await listThreads()).map(({ id, waiting }) => [id, waiting?.says]),
     );
     expect(lines).toEqual({
       [sell.id]: "Sell Yes, about $201.50 back",
       [buy.id]: "Buy $250",
       [key.id]: "Paste your Elfa key",
     });
+  });
+
+  it("carries the waiting card as its thread holds it, so a row draws what its sheet does", async () => {
+    const single = await insertThread();
+    const planned = await insertThread();
+    const unseen = await insertThread();
+    const buy = await insertAction({
+      threadId: single.id,
+      status: "awaiting_permission",
+      amountUsd: "250",
+    });
+    const proposalId = randomUUID();
+    const legs = await Promise.all(
+      ["Nvidia", "Tesla"].map((name) =>
+        insertAction({
+          threadId: planned.id,
+          proposalId,
+          status: "running",
+          summary: `Buy about $900 of ${name}`,
+          amountUsd: "900",
+        }),
+      ),
+    );
+    // One leg of the plan was sent and never heard back: it waits on the owner alone.
+    await db.update(actions).set({ phase: "needs_owner" }).where(eq(actions.id, legs[1]!.id));
+    await insertAction({ threadId: unseen.id, status: "awaiting_permission", amountUsd: "40" });
+    const card = cardOf(buy.id, "Nvidia");
+    await say(single.id, "assistant", [cardsPart([card])], 1);
+    // A second card asked after it waits behind it in the dock: the row is the one in front.
+    const later = await insertAction({ threadId: single.id, status: "awaiting_permission" });
+    await say(single.id, "assistant", [cardsPart([cardOf(later.id, "Tesla")])], 2);
+    const plan = {
+      id: proposalId,
+      kind: "action_plan",
+      title: "AI buildout picks",
+      updatedAt: at(1).toISOString(),
+      proposalId,
+      action: "Buy both for {amount}",
+      moves: [],
+      legs: legs.map((leg, index) => {
+        const { id: _id, kind: _kind, title: _title, updatedAt: _at, error: _error, ...rest } =
+          cardOf(leg.id, index === 0 ? "Nvidia" : "Tesla");
+        return { ...rest, line: null };
+      }),
+    };
+    await say(planned.id, "assistant", [cardsPart([plan])], 1);
+    await say(unseen.id, "assistant", [{ type: "text", text: "Cut off." }], 1);
+
+    const waiting = Object.fromEntries(
+      (await listThreads()).map(({ id, waiting }) => [id, waiting?.card ?? null]),
+    );
+    expect(waiting[single.id]).toEqual(card);
+    // The held leg is its own card, drawn from what the plan's card said of it.
+    expect(waiting[planned.id]).toMatchObject({
+      kind: "action",
+      id: legs[1]!.id,
+      logoName: "Tesla",
+      summary: "Buy about $250 of Tesla",
+    });
+    // A move whose card no message holds (a turn cut off as it recorded it) has none to draw.
+    expect(waiting[unseen.id]).toBeNull();
   });
 
   it("leaves out a card that was declined, waits, or started before the person last read", async () => {

@@ -721,7 +721,8 @@ export function Marks({
   );
 }
 
-function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size: number }) {
+/** One mark a sheet wears: a money card's, an app's, or one of Auni's own glyphs. */
+export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size: number }) {
   if (mark.kind === "app") return <AppMark id={mark.app} name={mark.name} size={size} />;
   if (mark.kind === "glyph") {
     const Icon = mark.glyph === "auto" ? Zap : NotebookPen;

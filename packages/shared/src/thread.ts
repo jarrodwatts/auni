@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { actionCardSchema } from "./action-card.ts";
+import { actionPlanCardSchema } from "./action-plan-card.ts";
+import { askCardSchema } from "./ask-card.ts";
 import { dollarsSchema } from "./money.ts";
 import { holdingWireSchema } from "./portfolio.ts";
 import { modelSelectionSchema } from "./setup.ts";
@@ -24,6 +27,22 @@ export type ThreadActMode = z.infer<typeof threadActModeSchema>;
 
 /** Working notes kept by Auni for an ongoing thread. */
 export const threadNotesSchema = z.string().trim().min(1).max(4_000);
+
+/**
+ * What a thread waits on the owner for: the newest card still waiting there (or a move that may
+ * have gone, to check), in core's one sentence, and the card itself as core sealed it into the
+ * thread, so a row draws its logos and its one figure as the card's own sheet does.
+ */
+export const threadWaitingSchema = z.object({
+  /** The card's move with its money: "Sell up to 310 shares, at least $191.68 back if all 310 sell". */
+  says: z.string(),
+  /**
+   * The card as the thread holds it; a move held from a plan is that leg as its own card. Null
+   * when the thread holds none core can read, as for a move a turn recorded just before it was
+   * cut off.
+   */
+  card: z.discriminatedUnion("kind", [actionCardSchema, actionPlanCardSchema, askCardSchema]).nullable(),
+});
 
 /** A conversation as core serves it: the sidebar row, and the thread a route lands in. */
 export const threadWireSchema = z.object({
@@ -53,8 +72,8 @@ export const threadWireSchema = z.object({
   pinnedAt: timestampSchema.nullable().default(null),
   /** When the owner archived it out of the sidebar; null while it is listed. */
   archivedAt: timestampSchema.nullable(),
-  /** What the thread waits on the person for, in one line: "Sell $80 of Lilly". */
-  moneyLine: z.string().nullable(),
+  /** What waits on the owner here, if anything (see threadWaitingSchema). */
+  waiting: threadWaitingSchema.nullable(),
   /** Auni's last answer asks the person something they haven't answered. */
   asking: z.boolean().default(false),
   /** Auni answered since the person last read the thread. */

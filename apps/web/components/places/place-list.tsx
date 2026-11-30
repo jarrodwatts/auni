@@ -21,7 +21,7 @@ const RECENT_CHATS = 10;
 
 /** What a chat answers to in the list's own search: its title, what it holds, what it asks. */
 function placeNames({ thread, take }: ChatPlace): readonly (string | null)[] {
-  return [thread.title, thread.moneyLine, ...(take?.holds.map(({ name }) => name) ?? [])];
+  return [thread.title, thread.waiting?.says ?? null, ...(take?.holds.map(({ name }) => name) ?? [])];
 }
 
 /**

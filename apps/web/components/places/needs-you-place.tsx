@@ -8,19 +8,15 @@ import { chatHref } from "@/lib/app-links";
 
 import { PlaceLink } from "./open-place";
 import { PlaceHeader } from "./place-header";
-import { MoneyWords, RowMarks } from "./place-marks";
-import { type ChatPlace, usePlaces } from "./use-places";
-
-/** What a waiting chat asks of the owner, whole: a sale's floor comes with its condition. */
-function askOf({ thread }: Pick<ChatPlace, "thread">): string {
-  return thread.moneyLine ?? "Waits for your answer";
-}
+import { WaitingLine, WaitingMarks } from "./place-marks";
+import { usePlaces } from "./use-places";
+import { waitingFace } from "./waiting-face";
 
 /**
  * Everything waiting on the owner, in one list: each chat with a card or a question for them,
- * what it holds, and what it asks, its figures first. A tap opens the chat with its card docked;
- * allowing happens there, beside Auni's reasons. A phone's Needs you tab; on a wide screen the
- * sidebar's group says the same.
+ * the card's logos and its one figure as its sheet says it, core's whole sentence a hover away.
+ * A tap opens the chat with its card docked; allowing happens there, beside Auni's reasons. A
+ * phone's Needs you tab; on a wide screen the sidebar's group says the same.
  */
 export function NeedsYouPlace() {
   const { pinned, needsYou } = usePlaces();
@@ -39,14 +35,17 @@ export function NeedsYouPlace() {
                   <li key={place.thread.id}>
                     <Row
                       asChild
-                      mark={<RowMarks holds={place.take?.holds ?? []} size={20} />}
-                      title={place.thread.title}
-                      meta={
-                        <span data-money-line>
-                          <MoneyWords line={askOf(place)} />
-                        </span>
+                      mark={
+                        <WaitingMarks
+                          marks={
+                            place.thread.waiting ? waitingFace(place.thread.waiting).marks : []
+                          }
+                          holds={place.take?.holds ?? []}
+                          size={20}
+                        />
                       }
-                      wrapMeta
+                      title={place.thread.title}
+                      meta={<WaitingLine thread={place.thread} />}
                       end={<ChevronRight aria-hidden className="size-4 text-icon" />}
                     >
                       <PlaceLink href={chatHref(place.thread.id)} thread={place.thread.id} />

@@ -1,5 +1,11 @@
-import { ASK_TOOL_NAMES, isAsk, type messageWireSchema, type threadWireSchema } from "@auni/shared";
-import { and, asc, desc, eq, exists, inArray, notInArray, or, sql } from "drizzle-orm";
+import {
+  ASK_TOOL_NAMES,
+  isAsk,
+  threadWaitingSchema,
+  type messageWireSchema,
+  type threadWireSchema,
+} from "@auni/shared";
+import { and, asc, desc, eq, exists, inArray, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 
 import { db } from "../db/client.ts";
@@ -34,10 +40,12 @@ type MessageWire = z.input<typeof messageWireSchema>;
 /** Money allowed in a thread, by legs: how many went through and how many didn't, of all of them. */
 type Moving = NonNullable<ThreadWire["moving"]>;
 
+type Waiting = NonNullable<ThreadWire["waiting"]>;
+
 /** What a thread's row says beyond the thread itself: what waits on the person, what moves, and counts. */
 interface RowFacts {
-  /** The newest card still waiting on them, in one line. */
-  readonly money?: string | null;
+  /** The newest card still waiting on them: its sentence, and the card. */
+  readonly waiting?: Waiting | null;
   /** Auni's last answer ends on a question nobody has answered. */
   readonly question?: boolean;
   readonly moving?: Moving | null;
@@ -48,11 +56,11 @@ interface RowFacts {
 /** A thread with a card still waiting on the person needs them. */
 export function threadWire(thread: ThreadRow, facts: RowFacts = {}): ThreadWire {
   const running = turnRunning(thread);
-  const money = facts.money ?? null;
+  const waiting = facts.waiting ?? null;
   return {
     id: thread.id,
     title: thread.title,
-    status: running ? "running" : money ? "needs_user" : "idle",
+    status: running ? "running" : waiting ? "needs_user" : "idle",
     runningSince: running ? (thread.turnStartedAt?.toISOString() ?? null) : null,
     actMode: thread.actMode,
     budgetUsd: thread.budgetUsd,
@@ -62,7 +70,7 @@ export function threadWire(thread: ThreadRow, facts: RowFacts = {}): ThreadWire 
     moveCount: facts.moveCount ?? 0,
     pinnedAt: thread.pinnedAt?.toISOString() ?? null,
     archivedAt: thread.archivedAt?.toISOString() ?? null,
-    moneyLine: money,
+    waiting,
     asking: !running && (facts.question ?? false),
     unread: !running && threadUnread(thread),
     moving: facts.moving ?? null,
@@ -84,11 +92,12 @@ function waitingWords(row: ActionRow): string {
 }
 
 /**
- * Each thread's newest card still waiting on the person, in one line: one to allow, or a held
- * move to check or close (see money/held.ts), said as its tap is with its money. Older cards to
- * allow never linger here: a newer plan replaces them when it is recorded.
+ * Each thread's card waiting on the person: the one in front of its dock, the oldest still to
+ * allow (as the dock stacks them, in core's order), else a held move to check or close (see
+ * money/held.ts). Said in one line as its tap is with its money, with the card itself as the
+ * thread holds it.
  */
-async function waitingAsks(threadIds: readonly string[]): Promise<Map<string, string>> {
+async function waitingCards(threadIds: readonly string[]): Promise<Map<string, Waiting>> {
   if (threadIds.length === 0) return new Map();
   const waiting = await db
     .select()
@@ -99,9 +108,10 @@ async function waitingAsks(threadIds: readonly string[]): Promise<Map<string, st
         or(eq(actions.status, "awaiting_permission"), eq(actions.phase, "needs_owner")),
       ),
     )
-    .orderBy(desc(actions.seq));
-  const asks = new Map<string, string>();
-  for (const action of waiting) {
+    .orderBy(asc(actions.seq));
+  const asks = new Map<string, { says: string; card: string; leg: string | null }>();
+  const toAllow = waiting.filter(({ status }) => status === "awaiting_permission");
+  for (const action of [...toAllow, ...waiting.filter((action) => !toAllow.includes(action))]) {
     if (!action.threadId || asks.has(action.threadId)) continue;
     const held = action.phase === "needs_owner";
     const legs =
@@ -112,9 +122,81 @@ async function waitingAsks(threadIds: readonly string[]): Promise<Map<string, st
     const line = askLine(
       legs.map((leg, index) => ({ says: waitingWords(leg), money: moneys[index]! })),
     );
-    if (line) asks.set(action.threadId, held ? `Status unknown: ${line}` : line);
+    if (!line) continue;
+    asks.set(action.threadId, {
+      says: held ? `Status unknown: ${line}` : line,
+      card: action.proposalId ?? action.id,
+      // A move held from a plan is the leg alone, not the plan it was on.
+      leg: held && action.proposalId ? action.id : null,
+    });
   }
-  return asks;
+  const cards = await keptCards(
+    [...asks.keys()],
+    [...asks.values()].map(({ card }) => card),
+  );
+  return new Map(
+    [...asks].map(([threadId, { says, card, leg }]) => {
+      const kept = cards.get(card);
+      return [threadId, { says, card: (leg ? legCard(kept, leg) : kept) ?? null }];
+    }),
+  );
+}
+
+type WaitingCard = NonNullable<Waiting["card"]>;
+
+/**
+ * The cards `ids` names as their threads hold them: kept in a message, or on the answer a turn is
+ * still giving. Only core's sealed cards reach either, so a row drawn from one says what its
+ * sheet says. One that no longer reads as a card is left out.
+ */
+async function keptCards(
+  threadIds: readonly string[],
+  ids: readonly string[],
+): Promise<Map<string, WaitingCard>> {
+  if (ids.length === 0) return new Map();
+  const cardsIn = (parts: SQL) =>
+    sql`jsonb_path_query(${parts}, '$[*] ? (@.type == "data-cards").data.cards[*]')`;
+  const kept = await db.execute<{ card: unknown }>(sql`
+    select card from ${messages}, ${cardsIn(sql`${messages.parts}`)} as card
+    where ${inArray(messages.threadId, [...threadIds])} and card->>'id' in ${[...ids]}
+    union all
+    select card from ${threads}, ${cardsIn(sql`${threads.answerSoFar} -> 'parts'`)} as card
+    where ${inArray(threads.id, [...threadIds])} and card->>'id' in ${[...ids]}
+  `);
+  const cards = new Map<string, WaitingCard>();
+  for (const { card } of kept) {
+    const read = threadWaitingSchema.shape.card.safeParse(card);
+    if (read.success && read.data) cards.set(read.data.id, read.data);
+  }
+  return cards;
+}
+
+/** One leg of a plan's card as a card of its own, from what the plan's card says of it. */
+function legCard(plan: WaitingCard | undefined, leg: string): WaitingCard | null {
+  if (plan?.kind !== "action_plan") return null;
+  const found = plan.legs.find(({ actionReference }) => actionReference === leg);
+  if (!found) return null;
+  const { actionReference, tool, venue, logoUrl, logoName, summary } = found;
+  const { lines, details, card, amount, flow, status } = found;
+  return {
+    id: actionReference,
+    kind: "action",
+    title: summary.slice(0, 160),
+    updatedAt: plan.updatedAt,
+    actionReference,
+    tool,
+    venue,
+    logoUrl,
+    logoName,
+    summary,
+    lines,
+    details,
+    card,
+    amount,
+    flow,
+    status,
+    error: null,
+  };
 }
 
 /** The parts of a message that say whether it ends on a question, in order. */
@@ -231,15 +313,15 @@ async function moneyMoveCounts(threadIds: readonly string[]): Promise<Map<string
 }
 
 async function rowFacts(threadIds: readonly string[]) {
-  const [money, questions, moving, watches, moves] = await Promise.all([
-    waitingAsks(threadIds),
+  const [waiting, questions, moving, watches, moves] = await Promise.all([
+    waitingCards(threadIds),
     openQuestions(threadIds),
     movingMoney(threadIds),
     activeWatchCounts(threadIds),
     moneyMoveCounts(threadIds),
   ]);
   return (id: string): RowFacts => ({
-    money: money.get(id) ?? null,
+    waiting: waiting.get(id) ?? null,
     question: questions.has(id),
     moving: moving.get(id) ?? null,
     watchCount: watches.get(id) ?? 0,

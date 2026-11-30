@@ -17,12 +17,13 @@ import { searchThreads } from "@/lib/data/threads";
 import type { ThreadSearchResult } from "@/lib/data/views";
 import { formatUsdcBalance } from "@/lib/money";
 
-import { MoneyWords, RowMarks, TakeFigures } from "./place-marks";
+import { RowMarks, TakeFigures, WaitingLine, WaitingMarks } from "./place-marks";
 import { matchScore } from "./search-match";
 import { useSearchActions } from "./search-pages";
 import { chatAge } from "./sidebar-rows";
 import { useRecentPlaces } from "./stored-state";
 import { type ChatPlace, useMinute, usePlaces } from "./use-places";
+import { waitingFace } from "./waiting-face";
 
 /**
  * One result, in T3's palette row: a mark, its title (and a muted word beside it), a second line
@@ -104,12 +105,16 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
       const { thread, take } = place;
       return {
         key: thread.id,
-        mark: <RowMarks holds={take?.holds ?? []} size={16} />,
+        mark: (
+          <WaitingMarks
+            marks={thread.waiting ? waitingFace(thread.waiting).marks : []}
+            holds={take?.holds ?? []}
+            size={16}
+          />
+        ),
         title: highlight(thread.title, needle),
-        sub: thread.moneyLine ? (
-          <span className="text-pretty">
-            <MoneyWords line={thread.moneyLine} />
-          </span>
+        sub: thread.waiting ? (
+          <WaitingLine thread={thread} />
         ) : take ? (
           <TakeFigures take={take} />
         ) : undefined,
@@ -182,7 +187,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         items: best(
           chats.map((place) => ({
             item: chatItem(place),
-            score: matchScore(needle, [place.thread.title, place.thread.moneyLine]),
+            score: matchScore(needle, [place.thread.title, place.thread.waiting?.says ?? null]),
           })),
         ),
       },

@@ -36,11 +36,16 @@ import {
 import { readWithdrawal } from "@/lib/data/withdrawals";
 import { formatUsd } from "@/lib/money";
 
+import { listenLive } from "@/lib/data/live";
+
 import { useDockBoard } from "./dock-board";
+import { allowCameTo, dockCardsKept } from "./dock-cards";
 import { DockStage, type DockThread } from "./dock-stage";
-import { MoveSheet, type AllowResult, type SheetEnd } from "./move-sheet";
+import { prepareAudio } from "./feedback";
+import { MoveSheet, type AllowResult, type Instead, type SheetEnd } from "./move-sheet";
+import { SecretSheet } from "./secret-sheet";
 import { docked, planStanding, standingOf, type SessionStep, type Standing } from "./settle";
-import { sheetOf, targetOf, type SheetModel } from "./sheet-model";
+import { isSecret, sheetOf, targetOf, type SheetModel } from "./sheet-model";
 import { bringForward, restack } from "./stack";
 
 /**
@@ -67,11 +72,15 @@ const FUNDING_POLL_MS = 3_000;
 /** The phone's width, under which a sheet folds to one line when the owner reads far back. */
 const PHONE = "(max-width: 639px)";
 
+/** Now, on the document's timeline. */
+const clock = () => performance.now();
+
 const same = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((id, index) => b[index] === id);
 
 export function MoneyDock({
-  cards,
+  cards: given,
+  threadId,
   pane,
   thread,
   linked,
@@ -79,6 +88,8 @@ export function MoneyDock({
 }: {
   /** Every card the chat has that a dock could hold, in the order core made them. */
   readonly cards: readonly DockCard[];
+  /** Its chat: when core says the chat's row changed, the cards waiting here are read again. */
+  readonly threadId: string;
   /** Where the dock says how much room it takes (`--money-dock`), for the thread's foot. */
   readonly pane: HTMLElement | null;
   readonly thread: () => DockThread;
@@ -100,6 +111,21 @@ export function MoneyDock({
   /** How often a card is read again: fast while the owner watches it go, else as it runs. */
   const pace = (id: string, running: boolean) =>
     running ? (session.get(id) === "committed" ? WATCHED_POLL_MS : RUNNING_POLL_MS) : false;
+  // Cards that left without the owner's hand here (allowed elsewhere, taken back, replaced)
+  // sink back quietly, and their rows come in.
+  const [leaving, setLeaving] = useState<ReadonlyMap<string, "fold" | "sink">>(new Map());
+  // The docked cards, front first.
+  const [order, setOrder] = useState<readonly string[]>([]);
+
+  // Every card the dock was handed, in the order it first saw them (dockCardsKept).
+  const [known, setKnown] = useState<ReadonlyMap<string, DockCard>>(new Map());
+  if (given.some((card) => known.get(card.id) !== card))
+    setKnown((was) => new Map([...was, ...given.map((card) => [card.id, card] as const)]));
+  const cards = dockCardsKept(
+    known,
+    given,
+    (id) => order.includes(id) || session.has(id) || leaving.has(id),
+  );
 
   // ---------------------------------------------------------------- where each card stands
 
@@ -134,11 +160,13 @@ export function MoneyDock({
     plans.map((card, index) => [card.id, proposals[index]?.data]),
   );
   // A withdrawal's sheet waits for its review: the whole address, and whether it's new.
+  // Read for every withdrawal that may still wait, so one whose own read failed (and stands as its
+  // card said) still docks only once its review is read: never a hold with no review.
   const withdraws = singles.filter(
     (card): card is ActionCardWire =>
       card.kind === "action" &&
       card.tool === "withdraw_usdc" &&
-      live.get(card.id)?.status === "awaiting_permission",
+      (live.get(card.id)?.status ?? card.status) === "awaiting_permission",
   );
   const reviews = useQueries({
     queries: withdraws.map((card) => ({
@@ -148,9 +176,16 @@ export function MoneyDock({
     })),
   });
   const reviewed = new Map(withdraws.map((card, index) => [card.id, reviews[index]?.data?.review]));
-  // A review that can't be read leaves the sheet with what the card itself says.
+  // It docks once its review is read. One that couldn't be read can't be held: the review is
+  // what warns of a new or lookalike address, so the way on is to check it again.
   const reviewing = new Set(
     withdraws.flatMap((card, index) => (reviews[index]?.isPending ? [card.id] : [])),
+  );
+  const unreviewed = new Map<string, () => void>(
+    withdraws.flatMap((card, index) => {
+      const review = reviews[index];
+      return review?.isError && !review.data ? [[card.id, () => void review.refetch()]] : [];
+    }),
   );
   const reviewKey = withdraws.map((card) => `${card.id}:${reviewed.get(card.id) ? 1 : 0}`).join();
   // A card is sealed, so its sheet changes only when a withdrawal's review reads in.
@@ -185,6 +220,7 @@ export function MoneyDock({
                 failureKind: read?.failureKind ?? null,
                 retryable: read?.retryable ?? false,
                 name: model.legs[index]?.name ?? leg.summary,
+                key: leg.actionReference,
               };
             }),
             model,
@@ -216,13 +252,9 @@ export function MoneyDock({
     .map((card): string => card.id);
 
   // Front first: what it was for the cards still here, then new ones in core's order.
-  const [order, setOrder] = useState<readonly string[]>([]);
   const nextOrder = restack(order, presentIds);
   if (!same(nextOrder, order)) setOrder(nextOrder);
 
-  // Cards that left without the owner's hand here (allowed elsewhere, taken back, replaced)
-  // sink back quietly, and their rows come in.
-  const [leaving, setLeaving] = useState<ReadonlyMap<string, "fold" | "sink">>(new Map());
   const [present, setPresent] = useState<readonly string[]>([]);
   if (!same(present, presentIds)) {
     const gone = present.filter((id) => !presentIds.includes(id) && !leaving.has(id));
@@ -230,8 +262,6 @@ export function MoneyDock({
     if (gone.length > 0)
       setLeaving((map) => new Map([...map, ...gone.map((id) => [id, "sink"] as const)]));
   }
-  const leave = (id: string, mode: "fold" | "sink") =>
-    setLeaving((map) => new Map(map).set(id, mode));
 
   // What was waiting as the chat opened is simply there; anything later arrives.
   const read = cards.every((card) => standings.get(card.id) !== null);
@@ -273,28 +303,38 @@ export function MoneyDock({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [orderKey, shownKey, opened, stage]);
 
-  const started = useRef(new Set<string>());
+  // Core tells every tab when a chat's row changes, as a card in it is decided anywhere (another
+  // device, a channel), taken back or replaced: the cards waiting here are read again then, so a
+  // press on one that is gone ends unsent (direction.md 7.8), and its sheet sinks.
+  const waitingKeys = useRef<readonly (readonly unknown[])[]>([]);
   useLayoutEffect(() => {
-    for (const [id, mode] of leaving) {
-      if (started.current.has(id)) continue;
-      started.current.add(id);
-      const next = orderKey ? orderKey.split(" ") : [];
-      // Once this commit is done, still before the frame is drawn: the row it leaves for is
-      // drawn into the thread there and then, which React can't do from inside a commit.
-      void Promise.resolve()
-        .then(() => stage.leave(id, mode, next, { compact, flush: (change) => flushSync(change) }))
-        .then(() => {
-          started.current.delete(id);
-          setLeaving((map) => {
-            const after = new Map(map);
-            after.delete(id);
-            return after;
-          });
-          step(id, null);
-        });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a card's leaving starts once
-  }, [leaving, stage]);
+    waitingKeys.current = cards.flatMap((card) => {
+      const standing = standings.get(card.id);
+      if (standing?.kind !== "waiting") return [];
+      return [
+        card.kind === "action_plan"
+          ? ["proposal", card.proposalId]
+          : actionKey(card.actionReference),
+      ];
+    });
+  });
+  useEffect(() => {
+    const again = () => {
+      for (const queryKey of waitingKeys.current) void queryClient.invalidateQueries({ queryKey });
+    };
+    const live = listenLive((message) => {
+      if (message.topic !== "row") return;
+      const row = message.thread as { readonly id?: unknown } | null;
+      if (row?.id === threadId) again();
+    }, again);
+    return live.close;
+  }, [queryClient, threadId]);
+
+  // The sound a move may earn is made ready while a sheet waits, never inside its hold.
+  const docking = nextOrder.length > 0;
+  useEffect(() => {
+    if (docking) prepareAudio();
+  }, [docking]);
 
   // A link that named a waiting card (by its move, its plan or itself) brings it to the front.
   const [linkedDone, setLinkedDone] = useState(false);
@@ -323,6 +363,50 @@ export function MoneyDock({
     stage.compact(orderKey ? orderKey.split(" ") : [], wasShrunk);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of form moves it
   }, [wasShrunk, stage]);
+
+  const started = useRef(new Set<string>());
+  /**
+   * A card leaves the dock: its motion starts at once, from `at` (the owner's tap, or the moment
+   * its fold was due), before React draws anything for it, so a render can't hold it back
+   * (direction.md 7.5, looks done in 310ms).
+   */
+  const begin = (id: string, mode: "fold" | "sink", next: readonly string[], at: number) => {
+    if (started.current.has(id)) return;
+    started.current.add(id);
+    void stage
+      .leave(id, mode, next, { compact: shrunk, flush: (change) => flushSync(change), at })
+      .then(() => {
+        started.current.delete(id);
+        setLeaving((map) => {
+          const after = new Map(map);
+          after.delete(id);
+          return after;
+        });
+        step(id, null);
+      });
+  };
+  const leave = (id: string, mode: "fold" | "sink") => {
+    begin(
+      id,
+      mode,
+      nextOrder.filter((each) => each !== id),
+      clock(),
+    );
+    setLeaving((map) => new Map(map).set(id, mode));
+  };
+
+  // A card that left without the owner's hand here starts its leave once this commit is done,
+  // still before the frame is drawn: the row it leaves for is drawn into the thread there and
+  // then, which React can't do from inside a commit.
+  useLayoutEffect(() => {
+    const at = clock();
+    for (const [id, mode] of leaving) {
+      if (started.current.has(id)) continue;
+      const next = orderKey ? orderKey.split(" ") : [];
+      void Promise.resolve().then(() => begin(id, mode, next, at));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a card's leaving starts once
+  }, [leaving, stage]);
 
   // ---------------------------------------------------------------- the owner's answers
 
@@ -370,11 +454,10 @@ export function MoneyDock({
         : await readAction(target as ActionRecordId).catch(() => null);
     if (after) {
       queryClient.setQueryData(key, after);
-      const moved =
-        "legs" in after
-          ? after.legs.some((leg) => leg.status !== "awaiting_permission")
-          : after.status !== "awaiting_permission";
-      if (moved) return { kind: "sent" };
+      const came = allowCameTo(
+        "legs" in after ? after.legs.map((leg) => leg.status) : [after.status],
+      );
+      if (came) return { kind: came };
     }
     step(card.id, null);
     return { kind: "refused", reason: "Couldn't reach Auni. It won't send twice." };
@@ -428,6 +511,13 @@ export function MoneyDock({
       });
   };
 
+  /** A secret saved in its field: core settled its ask, which a read brings in. */
+  const saved = (card: DockCard) => {
+    if (card.kind === "action_plan") return;
+    void queryClient.invalidateQueries({ queryKey: actionKey(card.actionReference) });
+    void refreshApps().catch(() => undefined);
+  };
+
   const close = (card: DockCard) => {
     step(card.id, "leaving");
     leave(card.id, "sink");
@@ -466,6 +556,25 @@ export function MoneyDock({
           const index = nextOrder.indexOf(id);
           const out = leaving.has(id) || index < 0;
           const front = index === 0 && !out;
+          if (isSecret(card))
+            return (
+              <DockSlot key={id} id={id} stage={stage}>
+                <SecretSheet
+                  card={card}
+                  model={model}
+                  front={front}
+                  edge={index > 0 && !out}
+                  compact={front && shrunk}
+                  linked={linkedId === id}
+                  onMotion={(motion) => stage.motion(id, motion)}
+                  onDecline={() => decline(card)}
+                  onSaved={() => saved(card)}
+                  onResize={() => stage.settle(nextOrder, { compact: shrunk, instant: false })}
+                  onBringForward={() => forward(id)}
+                  onExpand={() => setCompact(false)}
+                />
+              </DockSlot>
+            );
           return (
             <DockSlot key={id} id={id} stage={stage}>
               <MoveSheet
@@ -474,17 +583,24 @@ export function MoneyDock({
                 front={front}
                 edge={index > 0 && !out}
                 compact={front && shrunk}
-                short={shortOf(proposal.get(id))}
+                instead={
+                  unreviewed.has(id)
+                    ? {
+                        label: "Check again",
+                        reason: "Couldn't check this address",
+                        act: unreviewed.get(id)!,
+                      }
+                    : shortOf(proposal.get(id), () => {
+                        const funding = proposal.get(id)?.funding;
+                        if (!funding) return;
+                        setWatching((was) => new Set(was).add(id));
+                        openAddMoney({
+                          usd: String(wholeDollars(funding.needUsd)),
+                          chain: funding.chain,
+                        });
+                      })
+                }
                 legsDone={legsDone(proposal.get(id))}
-                onAddMoney={() => {
-                  const funding = proposal.get(id)?.funding;
-                  if (!funding) return;
-                  setWatching((was) => new Set(was).add(id));
-                  openAddMoney({
-                    usd: String(wholeDollars(funding.needUsd)),
-                    chain: funding.chain,
-                  });
-                }}
                 onMotion={(motion) => stage.motion(id, motion)}
                 onAllow={() => allow(card)}
                 onRetry={() => retry(card)}
@@ -541,15 +657,15 @@ function asCarded(card: ActionCardWire | AskCardWire) {
   };
 }
 
-/** How short a waiting plan is of cash where its buys run, as its sheet says it. */
-function shortOf(
-  live: LiveProposal | undefined,
-): { readonly usd: string; readonly network: string } | null {
+/** A waiting plan short of cash where its buys run: Add what's missing, and how much. */
+function shortOf(live: LiveProposal | undefined, add: () => void): Instead | null {
   const funding = live?.funding;
   if (!funding) return null;
+  const usd = formatUsd(String(wholeDollars(funding.needUsd)));
   return {
-    usd: formatUsd(String(wholeDollars(funding.needUsd))),
-    network: NETWORKS[funding.chain].name,
+    label: `Add ${usd}`,
+    reason: `${usd} short on ${NETWORKS[funding.chain].name}`,
+    act: add,
   };
 }
 

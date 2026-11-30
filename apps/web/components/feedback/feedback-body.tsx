@@ -18,11 +18,8 @@ import { cn } from "@/lib/utils";
  */
 export function FeedbackBody({
   feedback,
-  onOpened,
 }: {
   readonly feedback: Feedback;
-  /** Told once GitHub's form has been opened in the browser. */
-  readonly onOpened?: () => void;
 }) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
@@ -149,7 +146,6 @@ export function FeedbackBody({
           onClick={() => {
             open(post.url);
             setOpened(true);
-            onOpened?.();
           }}
         >
           {opened ? "Open it again" : "Open on GitHub"}

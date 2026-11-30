@@ -365,6 +365,7 @@ export function ThreadPane({
               dock={
                 <MoneyDock
                   cards={dockCards}
+                  threadId={threadId}
                   pane={pane}
                   thread={dockThread}
                   linked={linkedCard}

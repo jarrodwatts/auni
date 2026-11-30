@@ -212,9 +212,13 @@ describe("listThreads", () => {
       action: "Buy both for {amount}",
       moves: [],
       legs: legs.map((leg, index) => {
-        const { id: _id, kind: _kind, title: _title, updatedAt: _at, error: _error, ...rest } =
-          cardOf(leg.id, index === 0 ? "Nvidia" : "Tesla");
-        return { ...rest, line: null };
+        const card = cardOf(leg.id, index === 0 ? "Nvidia" : "Tesla");
+        const { actionReference, tool, venue, logoUrl, logoName, summary, lines } = card;
+        const { details, card: face, amount, flow, status } = card;
+        return {
+          ...{ actionReference, tool, venue, logoUrl, logoName, summary, lines, details },
+          ...{ card: face, amount, flow, status, line: null },
+        };
       }),
     };
     await say(planned.id, "assistant", [cardsPart([plan])], 1);

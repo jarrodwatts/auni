@@ -55,7 +55,7 @@ let unlocked = false;
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
-/** Makes the audio context, once, after a press has painted: never ahead of one. */
+/** Makes the audio context, once. Its first making blocks the page for tens of ms. */
 function makeContext(): AudioContext | null {
   if (context) return context;
   try {
@@ -73,10 +73,15 @@ function makeContext(): AudioContext | null {
   return context;
 }
 
-/** Made a frame after the press, so nothing costly runs before the press shows. */
-export function audioSoon(): void {
-  if (context || typeof window === "undefined") return;
-  requestAnimationFrame(() => setTimeout(makeContext, 0));
+/**
+ * Makes the audio context while a sheet waits, when the page is idle: made inside a hold, it
+ * blocked the page for 25 to 60ms (once over a second) and held the release back (2026-12-01
+ * e2e). It is made quiet; the release that sends a move resumes it (unlockAudio).
+ */
+export function prepareAudio(): void {
+  if (context || typeof window === "undefined" || !on(SOUND_KEY)) return;
+  const idle = window.requestIdleCallback ?? ((then: () => void) => window.setTimeout(then, 200));
+  idle(() => void makeContext(), { timeout: 2_000 });
 }
 
 /**

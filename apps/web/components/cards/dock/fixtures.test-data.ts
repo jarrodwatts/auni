@@ -213,6 +213,63 @@ export const PLAN = {
   costFigures: [{ label: "Price impact", value: "$2.70" }],
 } as unknown as ActionPlanCardWire;
 
+/** A plan that sells one thing and buys another, as core names it: "Sell and buy". */
+export const MIXED = {
+  ...PLAN,
+  id: "card-mixed",
+  proposalId: "plan-mixed",
+  title: "Rotate Tesla into Nvidia",
+  action: "Sell and buy",
+  legs: [
+    {
+      ...leg("Tesla", 500, "leg-sell"),
+      flow: "back",
+      summary: "Sell about $500 of Tesla xStock on Monad",
+      lines: [
+        { label: "You give", value: "2 TSLA" },
+        { label: "You get", value: "at least $352.80" },
+      ],
+      card: face({
+        title: "Sell Tesla",
+        action: "Sell 2 TSLA",
+        figures: [
+          { role: "pays", label: "You sell", value: "2 TSLA" },
+          { role: "gets", label: "You get, at least", value: "{amount}" },
+        ],
+        receipt: { title: "Sold Tesla", detail: null, amount: "back" },
+      }),
+    },
+    leg("Nvidia", 500, "leg-buy"),
+  ],
+  costFigures: [],
+} as unknown as ActionPlanCardWire;
+
+/** A send to an address nobody can spend from: core says the loss on the card. */
+export const LOSS = action({
+  id: "card-burn",
+  actionReference: "act-burn",
+  tool: "send_evm_transaction",
+  venue: "auni",
+  amount: usdc(1),
+  details: { network: "Monad" },
+  lines: [
+    { label: "You send", value: "1 USDC ($1.00)" },
+    { label: "To", value: "0x000000000000000000000000000000000000dEaD" },
+  ],
+  card: face({
+    title: "Send 1 USDC to the burn address",
+    action: "Send {amount}",
+    context: null,
+    figures: [
+      { label: "You send", value: "1 USDC ($1.00)" },
+      { label: "To", value: "0x000000000000000000000000000000000000dEaD" },
+    ],
+    warning:
+      "Nobody can ever spend from 0x0000…dEaD, so whatever is sent there is gone for good, and no one can send it back.",
+    receipt: { title: "Sent 1 USDC to the burn address", detail: null, amount: "spent" },
+  }),
+});
+
 export const AUTONOMY = {
   id: "card-auto",
   kind: "ask",
@@ -237,4 +294,18 @@ export const ROUTINE = {
   summary: "Save a routine: Friday check",
   lines: [{ label: "When to use it", value: "On Fridays" }],
   action: "Save Friday check",
+} as unknown as AskCardWire;
+
+export const SECRET = {
+  ...AUTONOMY,
+  id: "card-secret",
+  actionReference: "act-secret",
+  ask: "request_secret",
+  summary: "Elfa API key",
+  lines: [
+    { label: "Auni says", value: "I could show you the week's stories pinned to the price." },
+  ],
+  action: "Save",
+  app: "elfa",
+  field: "keys:elfa",
 } as unknown as AskCardWire;

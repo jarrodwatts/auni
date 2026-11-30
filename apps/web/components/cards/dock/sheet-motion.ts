@@ -36,7 +36,8 @@ export const ringFrom = (deg: number) =>
 /** The spin's length, in ms: one turn. */
 const SPIN_MS = 800;
 
-export type StatusWord = "doing" | "done" | "later" | "failed" | "checking";
+export type StatusWord =
+  "doing" | "done" | "later" | "failed" | "partly" | "checking" | "unconfirmed";
 
 /** What the dock moves a docked sheet by, whatever the sheet holds. */
 export interface DockedSheet {
@@ -105,7 +106,7 @@ export class SheetMotion implements DockedSheet {
   private readonly press: Channel;
   private readonly declinePress: Channel;
   private readonly fill: Channel;
-  private review: Channel;
+  private readonly review: Channel;
   private grow: Channel | null = null;
   private barPress: Channel | null = null;
   /** The details' height, by which the sheet grows upward when they open. */
@@ -197,11 +198,20 @@ export class SheetMotion implements DockedSheet {
     ]);
   }
 
-  /** Measures the details again (their words changed): the sheet's open height follows. */
+  /**
+   * Measures the details again (their words changed): the sheet's open height follows. A move
+   * under way carries on from where it is, toward the same end, at the new height; it is never
+   * thrown back to either end (direction.md 7.2).
+   */
   measureDetails(): void {
-    this.detailsHeight = Math.round(this.details.offsetHeight + 14);
-    this.root.style.setProperty("--details", `${this.detailsHeight}px`);
-    this.review = this.reviewChannel(this.reviewOpen ? 1 : 0);
+    const height = Math.round(this.details.offsetHeight + 14);
+    if (height === this.detailsHeight) return;
+    const now = this.review.halt();
+    this.detailsHeight = height;
+    this.root.style.setProperty("--details", `${height}px`);
+    const end = this.reviewOpen ? 1 : 0;
+    if (now.value === end || this.reduced) this.review.set(now.value);
+    else void this.review.spring(end, "settle", { velocity: now.velocity });
   }
 
   get open(): boolean {
@@ -379,9 +389,16 @@ export class SheetMotion implements DockedSheet {
 
   /**
    * After a failure: the bar shrinks back to its half, and the pill returns empty in its place
-   * ("Hold to retry"), with Decline's slot back as Close.
+   * ("Hold to retry"), with Decline's slot back as Close. With no retry, Close alone takes the
+   * whole row, so the bar fades where it is rather than shrinking to a half nothing comes back to.
    */
-  async shrinkBack(): Promise<void> {
+  async shrinkBack(retry = true): Promise<void> {
+    if (!retry) {
+      void fade(this.unit, 0, 150);
+      void fade(this.bar, 0, 150);
+      void fade(this.decline, 1, 150);
+      return;
+    }
     if (this.reduced) this.grow?.set(0);
     else void this.grow?.spring(0, "settle");
     void fade(this.unit, 0, 150);
@@ -422,10 +439,12 @@ export class SheetMotion implements DockedSheet {
     this.resetMark();
   }
 
-  /** The sheet's own words fade as it folds, and make way for the amount. */
+  /**
+   * The sheet's own words fade as it folds, and make way for the amount; its status bar
+   * ("Bought") sinks with it, the surface it is part of (direction.md 2, Landed).
+   */
   fadeWords(ms = 120): void {
     void fade(this.top, 0, ms);
-    void fade(this.acts, 0, ms);
     void fade(this.details, 0, ms);
   }
 }

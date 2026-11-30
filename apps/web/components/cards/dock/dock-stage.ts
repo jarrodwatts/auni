@@ -1,6 +1,6 @@
 import type { DockBoard } from "./dock-board";
 import { Channel, fade, opaque } from "./motion";
-import { reducedMotion, type SheetMotion } from "./sheet-motion";
+import { reducedMotion, type DockedSheet } from "./sheet-motion";
 import { dockHeight, placeOf } from "./stack";
 
 /**
@@ -30,7 +30,9 @@ interface Slot {
 export class DockStage {
   private readonly slots = new Map<string, Slot>();
   private readonly placed = new WeakMap<HTMLElement, Slot>();
-  private readonly motions = new Map<string, SheetMotion>();
+  private readonly motions = new Map<string, DockedSheet>();
+  /** Under reduced motion, the latest fade each card is moving by, so a newer one wins. */
+  private readonly fading = new WeakMap<Slot, number>();
   private content: { readonly el: HTMLElement; readonly channel: Channel } | null = null;
   private rise: Channel | null = null;
   /** The room the dock takes above the composer now, in px. */
@@ -82,12 +84,12 @@ export class DockStage {
     this.slots.set(id, held);
   }
 
-  motion(id: string, motion: SheetMotion | null): void {
+  motion(id: string, motion: DockedSheet | null): void {
     if (motion) this.motions.set(id, motion);
     else this.motions.delete(id);
   }
 
-  motionOf(id: string): SheetMotion | undefined {
+  motionOf(id: string): DockedSheet | undefined {
     return this.motions.get(id);
   }
 
@@ -160,15 +162,34 @@ export class DockStage {
       const motion = this.motions.get(id);
       if (!held || !motion) return;
       held.el.style.zIndex = String(3 - index);
+      // A card back in the stack (a decline core never heard) is whole and live again.
+      held.el.inert = false;
       const at = placeOf(index, motion.restHeight(), frontHeight);
       const y = index === 0 && compact ? motion.restHeight() - COMPACT_PX : at.y;
-      held.el.style.visibility = at.shown ? "" : "hidden";
-      if (animate && !reducedMotion()) {
-        void held.py.spring(y, "settle");
-        void held.ps.spring(at.scale, "settle");
-      } else {
+      const there = () => {
+        held.el.style.visibility = at.shown ? "" : "hidden";
         held.py.set(y);
         held.ps.set(at.scale);
+      };
+      if (!animate) there();
+      else if (reducedMotion()) {
+        // Nothing travels or scales: a card that moves fades out, takes its place, and fades back
+        // in, 200ms in all (direction.md 7.10).
+        if (Math.abs(held.py.value - y) < 0.5 && Math.abs(held.ps.value - at.scale) < 1e-3) {
+          there();
+          return;
+        }
+        const step = (this.fading.get(held) ?? 0) + 1;
+        this.fading.set(held, step);
+        void fade(held.el, 0, 100).then(() => {
+          if (this.fading.get(held) !== step) return;
+          there();
+          void fade(held.el, 1, 100);
+        });
+      } else {
+        held.el.style.visibility = at.shown ? "" : "hidden";
+        void held.py.spring(y, "settle");
+        void held.ps.spring(at.scale, "settle");
       }
     });
   }
@@ -233,7 +254,16 @@ export class DockStage {
     id: string,
     mode: "fold" | "sink",
     next: readonly string[],
-    { compact, flush }: { compact: boolean; flush: (change: () => void) => void },
+    {
+      compact,
+      flush,
+      at,
+    }: {
+      compact: boolean;
+      flush: (change: () => void) => void;
+      /** When it was asked to leave (the owner's tap, its fold falling due). */
+      at: number;
+    },
   ): Promise<void> {
     const held = this.slots.get(id);
     const motion = this.motions.get(id);
@@ -246,7 +276,16 @@ export class DockStage {
     held.el.inert = true;
     const sinkTo = motion.visibleHeight() + SINK_PX;
     const reduced = reducedMotion();
+    // The sheet moves first, from the moment it was asked to, within the last two frames; the
+    // thread and its row follow from the next frame. Drawing the row is a render, which must
+    // never hold the sheet still (direction.md 7.5: fold and decline look done in 310ms).
+    const startTime = Math.min(performance.now(), Math.max(at, performance.now() - 32));
+    const nextFrame = () => new Promise<void>((then) => requestAnimationFrame(() => then()));
     if (mode === "sink" || reduced) {
+      const gone = reduced
+        ? fade(held.el, 0, 200)
+        : held.py.spring(sinkTo, "settle", { startTime });
+      await nextFrame();
       this.relayout(this.roomFor(next, compact), () => flush(() => board.land(id)));
       const row = await board.whenRow(id, 0);
       if (row) {
@@ -254,7 +293,7 @@ export class DockStage {
         board.landed(id);
         void fade(row, 1, reduced ? 200 : 150, reduced ? 0 : 140);
       } else board.landed(id);
-      await (reduced ? fade(held.el, 0, 200) : held.py.spring(sinkTo, "settle"));
+      await gone;
       return;
     }
     const first = motion.hero.getBoundingClientRect();
@@ -266,9 +305,10 @@ export class DockStage {
     carrier.append(flyer);
     this.fly?.append(carrier);
     motion.hero.style.visibility = "hidden";
-    const shift = this.relayout(this.roomFor(next, compact), () => flush(() => board.land(id)));
     motion.fadeWords(120);
-    const sunk = held.py.spring(sinkTo, "settle");
+    const sunk = held.py.spring(sinkTo, "settle", { startTime });
+    await nextFrame();
+    const shift = this.relayout(this.roomFor(next, compact), () => flush(() => board.land(id)));
     const row = await board.whenRow(id, 0);
     const amount = row?.querySelector<HTMLElement>('[data-part="amount"]');
     if (row) row.style.opacity = "0";

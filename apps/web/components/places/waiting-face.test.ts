@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { AUTONOMY, BUY, CLOSE, PLAN, SELL, STAKE } from "@/components/cards/dock/fixtures.test-data";
+import {
+  AUTONOMY,
+  BUY,
+  CLOSE,
+  PLAN,
+  SECRET,
+  SELL,
+  STAKE,
+} from "@/components/cards/dock/fixtures.test-data";
 import { sheetOf } from "@/components/cards/dock/sheet-model";
 
 import { waitingFace } from "./waiting-face";
@@ -31,6 +39,11 @@ describe("a waiting card as its chat's row says it", () => {
     expect(figure(CLOSE)).toBe("about $573.34");
     expect(figure(PLAN)).toBe("$2,700");
     expect(figure(AUTONOMY)).toBe("$4,000");
+    // A secret's one thing is the key it asks for, under its app's mark.
+    expect(figure(SECRET)).toBe("Elfa key");
+    expect(waitingFace({ says: "", card: SECRET }).marks).toEqual([
+      { kind: "app", app: "elfa", name: "Elfa" },
+    ]);
   });
 
   it("wears every leg's logo for a plan", () => {

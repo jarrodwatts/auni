@@ -139,19 +139,6 @@ export function MascotArt({
   );
 }
 
-/** The fold alone, drawn where it sits on Auni, for the moment it flies off. */
-export function MascotCap() {
-  const id = useId();
-  return (
-    <svg aria-hidden viewBox="0 0 256 256" className="size-full overflow-visible" fill="none">
-      <defs>
-        <FoldGradient id={id} />
-      </defs>
-      <path d={FOLD} fill={`url(#${id})`} />
-    </svg>
-  );
-}
-
 function FoldGradient({ id }: { readonly id: string }) {
   return (
     <linearGradient id={id} x1="141" y1="39" x2="191" y2="99" gradientUnits="userSpaceOnUse">

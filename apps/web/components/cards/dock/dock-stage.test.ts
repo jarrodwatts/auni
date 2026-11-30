@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DockBoard } from "./dock-board";
 import { DockStage } from "./dock-stage";
@@ -79,10 +79,15 @@ describe("the fold", () => {
     const leaving = stage.leave("a", "fold", ["b"], {
       compact: false,
       flush: (change) => change(),
+      at: performance.now(),
     });
     // The amount leaves the sheet for a layer of its own, and the sheet's words fade.
     expect(fly.childElementCount).toBe(1);
     expect((front as unknown as { faded: boolean }).faded).toBe(true);
+    // The sheet moves before anything is drawn for it: its row is drawn from the next frame,
+    // so that render never holds the sheet still (direction.md 7.5).
+    expect(board.isLanding("a")).toBe(false);
+    await new Promise((then) => requestAnimationFrame(then));
     // The dock's room is now the next card's: the thread rides down to it.
     expect(pane.style.getPropertyValue("--money-dock")).toBe("260px");
     expect(board.holds("a")).toBe(false);
@@ -98,7 +103,11 @@ describe("the fold", () => {
     board.hold(["a"]);
     stage.slot("a", element('<section data-sheet=""></section>'));
     stage.motion("a", sheet(300));
-    await stage.leave("a", "sink", [], { compact: false, flush: (change) => change() });
+    await stage.leave("a", "sink", [], {
+      compact: false,
+      flush: (change) => change(),
+      at: performance.now(),
+    });
     expect(pane.style.getPropertyValue("--money-dock")).toBe("0px");
     expect(board.isLanding("a")).toBe(false);
     expect(board.holds("a")).toBe(false);
@@ -108,8 +117,60 @@ describe("the fold", () => {
     const { board, stage } = dock({});
     board.hold(["a"]);
     board.land("a");
-    await stage.leave("a", "fold", [], { compact: false, flush: (change) => change() });
+    await stage.leave("a", "fold", [], {
+      compact: false,
+      flush: (change) => change(),
+      at: performance.now(),
+    });
     expect(board.isLanding("a")).toBe(false);
+  });
+});
+
+describe("a card that comes back", () => {
+  // A decline core never heard brings its card back to the dock, in the very slot it was sinking
+  // from, which leaving had made inert: it couldn't be held or declined (2026-12-01 codex).
+  it("is live again once it is back in the stack", async () => {
+    const { board, stage } = dock({ a: "Buy Nvidia Declined" });
+    board.hold(["a"]);
+    const a = element('<section data-sheet=""></section>');
+    stage.slot("a", a);
+    stage.motion("a", sheet(300));
+    void stage.leave("a", "sink", [], {
+      compact: false,
+      flush: (change) => change(),
+      at: performance.now(),
+    });
+    expect(a.inert).toBe(true);
+    stage.place(["a"], { animate: false, compact: false });
+    expect(a.inert).toBe(false);
+  });
+});
+
+describe("the stack under reduced motion", () => {
+  // A card brought forward jumped from 0.96 and 6px to its place in one frame (2026-12-01 e2e).
+  it("fades a card that moves out and back in its new place, rather than jumping", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce") }));
+    try {
+      const { stage } = dock({});
+      const a = element('<section data-sheet=""></section>');
+      const b = element('<section data-sheet=""></section>');
+      stage.slot("a", a);
+      stage.slot("b", b);
+      stage.motion("a", sheet(300));
+      stage.motion("b", sheet(260));
+      stage.place(["a", "b"], { animate: false, compact: false });
+      const behind = b.style.transform;
+      stage.place(["b", "a"], { animate: true, compact: false });
+      // Out first, still where it was...
+      expect(b.style.opacity).toBe("0");
+      expect(b.style.transform).toBe(behind);
+      await new Promise((then) => setTimeout(then, 250));
+      // ...then in its new place, coming back in.
+      expect(b.style.transform).not.toBe(behind);
+      expect(b.style.opacity).toBe("1");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -61,10 +61,11 @@ network on purpose, as a later `-H` wins.
   (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
   move money. Once answered it folds into its row (`receipt-row.tsx`, `settle.ts`), which the
   thread draws (`agent-card.tsx`); `dock-board.tsx` keeps a card in exactly one of the two.
-  Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for is typed
-  in the thread (`secret-card.tsx`). What the owner can post to Auni's GitHub themselves:
-  `components/feedback/` (`feedback-body.tsx`, shared by `feedback-card.tsx` and the report a
-  failed card or an app's sheet opens, `report-dialog.tsx`).
+  Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for docks too,
+  as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act, an
+  offer to post feedback) is a quiet row in the thread (`QuietRow`, `receipt-row.tsx`). What
+  the owner can post to Auni's GitHub: `components/feedback/` (`feedback-body.tsx`, shared by
+  `feedback-card.tsx` and the report a failed card or an app's sheet opens).
 - Tool names the web knows: `packages/shared/src/tools.ts` (an app's from `apps.generated.ts`).
 - The shell (`components/places/`, T3 Code's): from 768px the sidebar (`sidebar.tsx`), off-canvas
   behind a fixed toggle (Mod+B) and dragged to resize: search (finds chats in place), the New take

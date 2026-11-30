@@ -4,9 +4,12 @@ import {
   AUTONOMY,
   BUY,
   CLOSE,
+  LOSS,
+  MIXED,
   NEW_ADDRESS,
   PLAN,
   ROUTINE,
+  SECRET,
   SELL,
   SEND,
   STAKE,
@@ -15,6 +18,7 @@ import {
 import {
   captionOf,
   docksIn,
+  isSecret,
   sheetOf,
   shortQuantity,
   subOf,
@@ -53,7 +57,7 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   it("keeps every line the tap agrees to in its details, core's own first", () => {
     const labels = sheetOf(BUY).details.map((row) => row.label);
     expect(labels.slice(0, 3)).toEqual(["You give", "You get", "Costs"]);
-    expect(labels).toEqual(expect.arrayContaining(["Price", "Price impact", "Via"]));
+    expect(labels).toEqual(expect.arrayContaining(["Price", "Via"]));
     // The dry run's floor is core's own line, read whole.
     expect(sheetOf(BUY).details[1]?.value).toContain("at least 1.4154 NVDAx");
   });
@@ -63,7 +67,8 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
     // "Up to" is a bound, which the details keep: at rest it is the shares it gives.
     expect(sheet.sub).toBe("310 shares");
-    expect(sheet.caption).toBe("Sell Yes: Fed cut rates in December");
+    // Its market cut to the words the sheet has room for, its side after (direction.md 5).
+    expect(sheet.caption).toBe("Sell Fed cut…, Yes");
     expect(sheet.verb).toBe("sell");
     expect(sheet.details[0]).toMatchObject({ label: "Market" });
   });
@@ -121,6 +126,64 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect(sheet.details.map((row) => row.label)).toEqual(["Nvidia", "Tesla", "Price impact"]);
   });
 
+  // A plan that sells Tesla and buys Nvidia once read "Sell Tesla and Nvidia", with Hold to sell,
+  // and allowing it bought Nvidia (2026-12-01 review, P0).
+  it("says one verb for a plan only when every leg does that", () => {
+    const sheet = sheetOf(MIXED);
+    expect(sheet.caption).toBe("Rotate Tesla into Nvidia");
+    expect([sheet.verb, sheet.doing, sheet.done]).toEqual(["allow", "Working", "Done"]);
+    expect(sheet.legs.map((leg) => [leg.verb, leg.name, leg.amount])).toEqual([
+      ["Sell", "Tesla", "+$500"],
+      ["Buy", "Nvidia", "$500"],
+    ]);
+    expect(sheet.details.filter((row) => row.mark).map((row) => [row.label, row.value])).toEqual([
+      ["Sell Tesla", "+$500, 2 TSLA"],
+      ["Buy Nvidia", "$500, about 2 shares"],
+    ]);
+    expect(sheet.aria).toContain("Sell Tesla +$500, Buy Nvidia $500");
+    expect(sheet.receipt.title).toBe("Rotate Tesla into Nvidia");
+    // Two sales are one verb again.
+    const sales = sheetOf({
+      ...MIXED,
+      legs: [MIXED.legs[0]!, { ...MIXED.legs[0]!, actionReference: "leg-3", name: "Apple" }],
+    } as typeof MIXED);
+    expect([sales.caption, sales.verb]).toEqual(["Sell Tesla and Apple", "sell"]);
+  });
+
+  it("keeps each plan leg's own terms in the details, the least a sale may bring back too", () => {
+    const rows = sheetOf(MIXED).details.map((row) => `${row.label}: ${row.value}`);
+    expect(rows).toEqual(expect.arrayContaining(["You get: at least $352.80", "You give: 2 TSLA"]));
+    expect(rows.indexOf("You get: at least $352.80")).toBeGreaterThan(
+      rows.indexOf("Sell Tesla: +$500, 2 TSLA"),
+    );
+  });
+
+  it("captions a send by where it goes, and says what leaves on which network", () => {
+    const sheet = sheetOf(LOSS);
+    expect(sheet.caption).toBe("Send to 0x0000…dEaD");
+    expect(sheet.sub).toBe("USDC on Monad");
+    const two = sheetOf({
+      ...LOSS,
+      lines: [{ label: "You send", value: "2.5 USDC ($2.50), 1 MON ($0.40)" }, LOSS.lines[1]!],
+    });
+    expect(two.sub).toBe("USDC, MON on Monad");
+  });
+
+  it("says a loss for good in three words at rest, and whole in the details", () => {
+    const sheet = sheetOf(LOSS);
+    expect(sheet.warning).toEqual({ icon: "alert", text: "Lost for good" });
+    expect(sheet.details.find((row) => row.label === "Warning")?.value).toBe(LOSS.card.warning);
+  });
+
+  it("draws an address in core's lines to be checked, and says a figure once", () => {
+    const sheet = sheetOf(LOSS);
+    expect(sheet.details.find((row) => row.label === "To")).toMatchObject({ address: true });
+    // "Costs: $0.25 price impact" already says it.
+    expect(
+      sheetOf(BUY).details.filter((row) => /price impact/iu.test(`${row.label} ${row.value}`)),
+    ).toHaveLength(1);
+  });
+
   it("holds an ask that lets money move unasked, and taps any other", () => {
     const auto = sheetOf(AUTONOMY);
     expect(auto.commit).toBe("hold");
@@ -135,15 +198,16 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   });
 
   it("says at most 12 words at rest, plus 3 for its one warning (direction.md 7.7)", () => {
-    // A bet is named by its market's question, and a move no app covers by the agent's own title
-    // ("Stake 60 MON with Kintsu"), which core sends whole: each says more by just that.
-    const bet = wordsAtRest(sheetOf(SELL));
-    expect(bet.rest - "Fed cut rates in December".split(" ").length).toBeLessThanOrEqual(12);
+    // A move no app covers is named by the agent's own title ("Stake 60 MON with Kintsu"), which
+    // core sends whole: it says more by just that.
     const stake = wordsAtRest(sheetOf(STAKE));
     expect(stake.rest - "60 MON with Kintsu".split(" ").length).toBeLessThanOrEqual(12);
     expect(stake.warning).toBeLessThanOrEqual(3);
     for (const sheet of [
       sheetOf(BUY),
+      sheetOf(SELL),
+      sheetOf(LOSS),
+      sheetOf(MIXED),
       sheetOf(CLOSE),
       sheetOf(STOPS),
       sheetOf(SEND, NEW_ADDRESS),
@@ -209,10 +273,25 @@ describe("the words a sheet is made of", () => {
     expect(shortQuantity("a $800 position")).toBe("a $800 position");
   });
 
-  it("docks moves, plans and asks with a tap, never a secret", () => {
+  // A secret waits on the owner as any ask does, so it docks on its own sheet: the private field
+  // it is typed into (direction.md 5, "Asks use the same sheet").
+  it("docks moves, plans, asks, and a secret that names its field", () => {
     expect(docksIn(BUY)).toBe(true);
     expect(docksIn(PLAN)).toBe(true);
     expect(docksIn(AUTONOMY)).toBe(true);
-    expect(docksIn({ ...AUTONOMY, ask: "request_secret" } as typeof AUTONOMY)).toBe(false);
+    expect(docksIn(SECRET)).toBe(true);
+    expect(isSecret(SECRET)).toBe(true);
+    expect(isSecret(AUTONOMY)).toBe(false);
+    // One that names no field has nothing to type into.
+    expect(docksIn({ ...SECRET, field: undefined } as typeof SECRET)).toBe(false);
+  });
+
+  it("captions a secret by Auni's ask, the app's mark, and the key as its one thing", () => {
+    const sheet = sheetOf(SECRET);
+    expect(sheet.caption).toBe("Paste your Elfa key");
+    expect(sheet.marks).toEqual([{ kind: "app", app: "elfa", name: "Elfa" }]);
+    expect(sheet.hero).toEqual({ value: "Elfa key", qualifier: null, money: false });
+    expect(sheet.context).toBe("I could show you the week's stories pinned to the price.");
+    expect(sheet.receipt).toEqual({ title: "Saved your Elfa key", amount: null });
   });
 });

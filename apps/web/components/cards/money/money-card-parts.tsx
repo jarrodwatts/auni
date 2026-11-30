@@ -1,8 +1,8 @@
 import { LogoImage, NoMark } from "@/components/brand/marks";
 import { IntegrationMark } from "@/components/integrations/integration-mark";
+import { FieldButton } from "@/components/private-input/field-button";
 import { cn } from "@/lib/utils";
 
-import { CardButton } from "../card-parts";
 import type { MoneyCardMark } from "./action-card-content";
 import styles from "./money-card.module.css";
 
@@ -35,8 +35,5 @@ export function Late() {
   );
 }
 
-/**
- * A card's button, as screens outside the conversation (an app's sheet, first run, Settings)
- * borrow it; a card itself uses CardButton and CardActions.
- */
-export const MoneyButton = CardButton;
+/** A private field's button, as screens outside the conversation (an app's sheet) borrow it. */
+export const MoneyButton = FieldButton;

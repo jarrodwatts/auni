@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import { audioSoon, buzz, unlockAudio } from "./feedback";
+import { buzz, unlockAudio } from "./feedback";
 import { HoldGate } from "./hold";
 import type { PillMotion } from "./pill-motion";
 
@@ -51,8 +51,11 @@ export function useHold({
   /** Sent by a hand on this device: the only send its sound and taps may follow. */
   const gestured = useRef(false);
 
+  /** Stops listening for what lets go of a press (a wheel, the page losing the owner). */
+  const offWheel = useRef<(() => void) | null>(null);
   const drain = useCallback((at?: number) => {
     window.clearTimeout(armTimer.current);
+    offWheel.current?.();
     holder.current = null;
     latest.current.pill()?.release(at);
   }, []);
@@ -60,6 +63,7 @@ export function useHold({
   const send = () => {
     window.clearTimeout(armTimer.current);
     window.clearTimeout(assistTimer.current);
+    offWheel.current?.();
     gestured.current = true;
     holder.current = null;
     latest.current.onSend();
@@ -72,7 +76,6 @@ export function useHold({
     if (!press) return false;
     holder.current = who;
     motion.pressDown(press.armAt - press.startedAt, at);
-    audioSoon();
     window.clearTimeout(armTimer.current);
     armTimer.current = window.setTimeout(
       () => {
@@ -80,6 +83,26 @@ export function useHold({
       },
       Math.max(0, press.armAt - now()),
     );
+    // A scroll while it is held lets go of it, the wheel's too: a touch's scroll cancels the
+    // pointer by itself, but a mouse's wheel scrolls under a pointer that stays down. So does the
+    // page losing the owner (another tab, another window): a press they left can't send when they
+    // come back and let go.
+    offWheel.current?.();
+    const letGo = () => {
+      if (gate.cancel().kind === "drain") drain();
+    };
+    const hidden = () => {
+      if (document.visibilityState === "hidden") letGo();
+    };
+    window.addEventListener("wheel", letGo, { capture: true, passive: true });
+    window.addEventListener("blur", letGo);
+    document.addEventListener("visibilitychange", hidden);
+    offWheel.current = () => {
+      window.removeEventListener("wheel", letGo, { capture: true });
+      window.removeEventListener("blur", letGo);
+      document.removeEventListener("visibilitychange", hidden);
+      offWheel.current = null;
+    };
     return true;
   };
 
@@ -96,9 +119,10 @@ export function useHold({
 
   const handlers = {
     onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      // No focus and no text selection: the pill never takes the keyboard from the composer.
+      // No focus and no text selection, by any button: the pill never takes the keyboard from the
+      // composer, so a right-click can't leave it focused for an Escape to decline.
       event.preventDefault();
+      if (event.pointerType === "mouse" && event.button !== 0) return;
       if (!pressDown("pointer", event.pointerId, eventTime(event.timeStamp))) return;
       try {
         event.currentTarget.setPointerCapture(event.pointerId);

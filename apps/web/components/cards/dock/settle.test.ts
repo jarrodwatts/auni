@@ -93,6 +93,40 @@ describe("where a move stands", () => {
       how: "declined",
     });
   });
+
+  // $1,800 of Nvidia was bought and its row said "Not sent", with no amount (2026-12-01 review).
+  it("says what landed of a plan that partly went: its legs, its money, and what didn't", () => {
+    const sheet = sheetOf(PLAN);
+    const standing = planStanding(
+      [
+        { ...move({ status: "done" }), name: "Nvidia", key: "leg-1" },
+        { ...move({ status: "failed", failureKind: "price" }), name: "Tesla", key: "leg-2" },
+      ],
+      sheet,
+    );
+    expect(standing).toMatchObject({
+      kind: "failed",
+      reason: "Tesla not bought.",
+      landed: ["leg-1"],
+    });
+    expect(rowOf(sheet, standing)).toMatchObject({
+      icon: "check",
+      title: "Bought Nvidia",
+      status: "Tesla not bought.",
+      amount: "$1,800",
+      muted: false,
+    });
+  });
+
+  it("never says Not sent of a move core says may have partly gone out", () => {
+    const standing = standingOf(move({ status: "failed", failureKind: "sent" }));
+    expect(standing).toMatchObject({ kind: "failed", maybe: true, retry: false });
+    expect(rowOf(sheetOf(BUY), standing)).toMatchObject({
+      icon: "clock",
+      status: "Not confirmed",
+      action: null,
+    });
+  });
 });
 
 describe("the fold: what a card leaves in the thread", () => {

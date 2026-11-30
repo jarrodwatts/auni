@@ -10,14 +10,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { PairAgain } from "@/components/auth/pair-again";
@@ -49,7 +42,9 @@ import { useHold } from "./use-hold";
 
 export type AllowResult =
   | { readonly kind: "sent" }
-  | { readonly kind: "refused"; readonly reason: string; readonly pairAgain?: boolean };
+  | { readonly kind: "refused"; readonly reason: string; readonly pairAgain?: boolean }
+  /** It was decided elsewhere, replaced or taken back before the allow got there: nothing went. */
+  | { readonly kind: "gone" };
 
 /** How the owner's moment with a sheet ended, for the dock to fold it. */
 export type SheetEnd = "landed" | "later" | "unsure" | "gone";
@@ -67,11 +62,11 @@ export interface MoveSheetProps {
   /** Shrunk to one line (a phone scrolled far up): it can't be allowed in that form. */
   readonly compact?: boolean;
   /**
-   * A plan short of cash where its buys run: the pill is Add money for what's missing until
-   * enough lands, and the reason line says how much.
+   * It can't be allowed yet, and this is the way on, in place of the pill: Add money for what a
+   * plan is short of, or Check again for a withdrawal's address that couldn't be checked. The
+   * reason line says why.
    */
-  readonly short?: { readonly usd: string; readonly network: string } | null;
-  readonly onAddMoney?: () => void;
+  readonly instead?: Instead | null;
   /** A plan's legs that have finished, by their moves: each logo takes its check or cross. */
   readonly legsDone?: ReadonlyMap<string, "done" | "failed">;
   readonly onMotion: (motion: SheetMotion | null) => void;
@@ -86,6 +81,13 @@ export interface MoveSheetProps {
   readonly onExpand: () => void;
   /** Says something to a screen reader. */
   readonly say: (words: string) => void;
+}
+
+/** What a sheet offers in place of its hold while it can't be allowed, and why. */
+export interface Instead {
+  readonly label: string;
+  readonly reason: string;
+  readonly act: () => void;
 }
 
 const now = () => performance.now();
@@ -126,9 +128,12 @@ export function MoveSheet(props: MoveSheetProps) {
     motion.current?.measureDetails();
   }, [model, pairAgain]);
 
+  // It can't go yet: the way on stands in the pill's place, and the pill can't be held.
+  const instead = step === "rest" && !reason ? (props.instead ?? null) : null;
+
   const { gate, gestured, drain, handlers } = useHold({
     pill: () => motion.current?.pill ?? null,
-    live: step === "rest" || step === "retry",
+    live: (step === "rest" || step === "retry") && !instead,
     onSend: () => void send(step === "retry"),
     onAssist: () => props.say(`Activate again to ${model.verb} ${model.hero.value}`),
   });
@@ -137,9 +142,12 @@ export function MoveSheet(props: MoveSheetProps) {
   // A sheet comes to the front built and measured, and rises from the next frame, so the
   // earliest allow is a little over a second after it starts to arrive.
   useLayoutEffect(() => {
-    if (step !== "rest") return;
-    if (front && !compact) gate.arrive(now());
-    else if (gate.close()) drain();
+    if (step !== "rest") return undefined;
+    if (gate.close()) drain();
+    if (!front || compact) return undefined;
+    // The 500ms count from the frame it starts to rise in, never from the commit a frame before.
+    const frame = requestAnimationFrame((time) => gate.arrive(time));
+    return () => cancelAnimationFrame(frame);
   }, [compact, drain, front, gate, step]);
 
   // Core took it back or replaced it mid-press: the press ends, and nothing is sent.
@@ -149,29 +157,44 @@ export function MoveSheet(props: MoveSheetProps) {
 
   // ------------------------------------------------------------------ the hold
 
-  const send = useCallback(async (retry: boolean) => {
-    const sheet = motion.current;
-    if (!sheet) return;
-    releasedAt.current = now();
-    setReason(null);
-    setPairAgain(false);
-    setClosing(false);
-    setStep("flight");
-    sheet.flight();
-    sheet.setWord("doing");
-    latest.current.say(latest.current.model.doing);
-    if (gestured.current) buzz(10);
-    const answer = await (retry ? latest.current.onRetry() : latest.current.onAllow());
-    if (answer.kind === "sent") return;
-    // Core refused the allow itself: back to the full pill, which drains, and why.
-    await sheet.refused();
-    setReason(answer.reason);
-    setPairAgain(answer.pairAgain === true);
-    setClosing(retry);
-    setStep(retry ? "retry" : "rest");
-    latest.current.say(answer.reason);
-    gate.reopen(now());
-  }, [gate, gestured]);
+  // Until core answers the allow (or the retry), where the card stood is the attempt before:
+  // a retry's old failure is never drawn again for the attempt still on its way.
+  const asking = useRef(false);
+  const [answers, setAnswers] = useState(0);
+  const send = useCallback(
+    async (retry: boolean) => {
+      const sheet = motion.current;
+      if (!sheet) return;
+      releasedAt.current = now();
+      setReason(null);
+      setPairAgain(false);
+      setClosing(false);
+      setStep("flight");
+      sheet.flight();
+      sheet.setWord("doing");
+      latest.current.say(latest.current.model.doing);
+      if (gestured.current) buzz(10);
+      asking.current = true;
+      const answer = await (retry ? latest.current.onRetry() : latest.current.onAllow());
+      asking.current = false;
+      setAnswers((count) => count + 1);
+      if (answer.kind === "sent") return;
+      // Decided elsewhere before the allow got there: nothing went, and it sinks as it came.
+      if (answer.kind === "gone") {
+        latest.current.onEnd("gone");
+        return;
+      }
+      // Core refused the allow itself: back to the full pill, which drains, and why.
+      await sheet.refused();
+      setReason(answer.reason);
+      setPairAgain(answer.pairAgain === true);
+      setClosing(retry);
+      setStep(retry ? "retry" : "rest");
+      latest.current.say(answer.reason);
+      gate.reopen(now());
+    },
+    [gate, gestured],
+  );
 
   // ------------------------------------------------------------------ after the release
 
@@ -184,6 +207,7 @@ export function MoveSheet(props: MoveSheetProps) {
       return undefined;
     }
     const kind = standing.kind;
+    if (asking.current) return undefined;
     if (kind === "waiting" || kind === "sending" || answered.current === kind) return undefined;
     answered.current = kind;
     const sheet = motion.current;
@@ -234,17 +258,28 @@ export function MoveSheet(props: MoveSheetProps) {
         sheet.setWord("checking");
         latest.current.say("Checking");
         later(1_500, () => end("unsure"));
+      } else if (kind === "failed" && said.kind === "failed" && said.maybe) {
+        // Core gave up, but part of it may have gone out: never "Not sent". Its row says so.
+        sheet.setWord("unconfirmed");
+        latest.current.say("Not confirmed");
+        later(1_500, () => end("unsure"));
       } else if (kind === "failed") {
         const why = said.kind === "failed" ? said.reason : null;
-        sheet.quietBar();
-        const drawn = sheet.drawMark("cross", "failed");
+        // A plan that partly went says so: some of its money moved.
+        const partly = said.kind === "failed" && (said.landed?.length ?? 0) > 0;
+        const drawn = sheet.drawMark("cross", partly ? "partly" : "failed");
+        // The bar turns quiet on the frame its word does, when the ring closes.
+        later(sheet.reduced ? 0 : RING_MS, () => sheet.quietBar());
         later(drawn / 2, () => setReason(why));
-        latest.current.say(`Not sent. ${why ?? ""}`);
-        setCanRetry(said.kind === "failed" && said.retry);
+        latest.current.say(
+          `${partly ? partlyWord(latest.current.model) : "Not sent"}. ${why ?? ""}`,
+        );
+        const retry = said.kind === "failed" && said.retry;
+        setCanRetry(retry);
         // It stays a moment, then the bar shrinks back to its half and Decline returns as Close.
         later(drawn + FAILED_HOLD_MS, () => {
           setClosing(true);
-          void sheet.shrinkBack().then(() => {
+          void sheet.shrinkBack(retry).then(() => {
             if (!live) return;
             gate.reopen(now());
             setStep("retry");
@@ -259,7 +294,7 @@ export function MoveSheet(props: MoveSheetProps) {
       for (const timer of timers) window.clearTimeout(timer);
       for (const off of offs) off();
     };
-  }, [gate, gestured, standing.kind, step]);
+  }, [answers, gate, gestured, standing.kind, step]);
 
   // ------------------------------------------------------------------ the rest of the sheet
 
@@ -288,8 +323,6 @@ export function MoveSheet(props: MoveSheetProps) {
   const holds = model.commit === "hold" || closing;
   const pillWords = closing ? "Hold to retry" : holds ? `Hold to ${model.verb}` : model.tapLabel;
   const onlyClose = closing && !canRetry;
-  // Short of cash, it can't go yet: the way on is adding what's missing.
-  const short = step === "rest" && !reason ? (props.short ?? null) : null;
 
   return (
     <>
@@ -391,9 +424,20 @@ export function MoveSheet(props: MoveSheetProps) {
             aria-live="polite"
             className="-mx-2 mt-2 flex h-[18px] items-center justify-center text-caption text-ink/80"
           >
-            <span className="min-w-0 truncate">
-              {reason ?? (short ? `${short.usd} short on ${short.network}` : null)}
-            </span>
+            {pairAgain && reason ? (
+              // The steps to pair again are long, so they wait one tap away, under this.
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={detailsId}
+                onClick={toggle}
+                className="min-w-0 truncate rounded-item text-link underline-offset-2 hover:underline focus-ring"
+              >
+                {reason}
+              </button>
+            ) : (
+              <span className="min-w-0 truncate">{reason ?? instead?.reason ?? null}</span>
+            )}
           </p>
         </div>
 
@@ -404,7 +448,10 @@ export function MoveSheet(props: MoveSheetProps) {
           aria-hidden={!open}
           className="invisible absolute inset-x-0 bottom-[94px] z-[1] mx-auto w-[min(456px,calc(100%-32px))] overflow-hidden text-left"
         >
-          <div data-part="details-in" className="border-t border-hairline pt-1.5 opacity-0">
+          <div
+            data-part="details-in"
+            className="max-h-[min(22rem,45dvh)] overflow-y-auto overscroll-contain border-t border-hairline pt-1.5 opacity-0"
+          >
             {pairAgain ? (
               <PairAgain className="my-2" then="Then hold again. Nothing was sent." />
             ) : null}
@@ -457,18 +504,18 @@ export function MoveSheet(props: MoveSheetProps) {
             <i className="absolute inset-y-0 right-6 left-6 block origin-right bg-primary" />
             <i className="absolute top-0 right-0 block h-full w-12 rounded-full bg-primary" />
           </div>
-          {short ? (
+          {instead ? (
             <button
               type="button"
-              onClick={props.onAddMoney}
+              onClick={instead.act}
               className="relative z-[3] h-12 rounded-full bg-primary text-touch font-semibold text-primary-foreground hover:bg-primary/90 focus-ring sm:text-ui"
             >
-              Add {short.usd}
+              {instead.label}
             </button>
           ) : null}
           <div
             data-part="hold"
-            className={cn("relative z-[2] h-12", (onlyClose || short) && "hidden")}
+            className={cn("relative z-[2] h-12", (onlyClose || instead) && "hidden")}
           >
             <button
               type="button"
@@ -498,13 +545,12 @@ export function MoveSheet(props: MoveSheetProps) {
                 {pillWords}
               </span>
               <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
-                <span
-                  data-part="fill"
-                  className="absolute inset-0 -translate-x-full overflow-hidden bg-primary"
-                >
+                {/* Where the fill and its label start is PillMotion's alone: a translate class
+                    here would add to the transform it writes, and hide the fill for good. */}
+                <span data-part="fill" className="absolute inset-0 overflow-hidden bg-primary">
                   <span
                     data-part="fill-label"
-                    className="absolute inset-0 flex translate-x-full items-center justify-center whitespace-nowrap text-primary-foreground"
+                    className="absolute inset-0 flex items-center justify-center whitespace-nowrap text-primary-foreground"
                   >
                     {pillWords}
                   </span>
@@ -537,7 +583,9 @@ export function MoveSheet(props: MoveSheetProps) {
                     ["done", model.done],
                     ["later", "Sent"],
                     ["failed", "Not sent"],
+                    ["partly", partlyWord(model)],
                     ["checking", "Checking"],
+                    ["unconfirmed", "Not confirmed"],
                   ] as const
                 ).map(([word, said]) => (
                   <span key={word} data-word={word} className="invisible col-start-1 row-start-1">
@@ -564,7 +612,12 @@ export function MoveSheet(props: MoveSheetProps) {
       >
         <Marks marks={model.marks} size={22} />
         <span className="min-w-0 flex-1 truncate">{model.caption}</span>
-        <span className="font-semibold tabular-nums">{model.hero.value}</span>
+        <span className="font-semibold tabular-nums">
+          {model.hero.qualifier ? (
+            <span className="font-medium text-muted-foreground">{model.hero.qualifier} </span>
+          ) : null}
+          {model.hero.value}
+        </span>
         <ChevronDown aria-hidden className="size-4 rotate-180 text-muted-foreground" />
       </button>
 
@@ -579,6 +632,11 @@ export function MoveSheet(props: MoveSheetProps) {
       ) : null}
     </>
   );
+}
+
+/** What a plan that partly went says on its bar: "Partly bought", or of a mix, "Partly done". */
+function partlyWord(model: SheetModel): string {
+  return `Partly ${model.done.toLowerCase()}`;
 }
 
 /** Logos side by side, each tucked under the one before it. */

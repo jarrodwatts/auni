@@ -68,9 +68,7 @@
   .auni-pick-card,
   .auni-pick-swap,
   .auni-pick-settle,
-  .auni-pick-fact,
-  .auni-note-mascot,
-  .auni-note {
+  .auni-pick-fact {
     animation: none;
   }
   .auni-pick-card[data-gliding],

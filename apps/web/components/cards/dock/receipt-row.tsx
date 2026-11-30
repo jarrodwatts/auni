@@ -2,14 +2,16 @@
 
 import {
   filledUsd,
+  SOLANA_BRING_FIELD,
   type ActionCardWire,
   type ActionPlanCardWire,
   type AskCardWire,
 } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, Clock3, X, Zap } from "lucide-react";
+import { Check, ChevronRight, Clock3, TriangleAlert, X, Zap } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
+import { useAppDialogs } from "@/components/app/app-dialogs";
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
 import { Button } from "@/components/ui/button";
 import { actionKey, retryAction, RUNNING_POLL_MS, useLiveAction } from "@/lib/data/actions";
@@ -58,6 +60,7 @@ function ActionReceipt({
 }) {
   const dock = useDockRow(card.id);
   const live = useLiveAction(card.actionReference);
+  const { openSettings } = useAppDialogs();
   const action = live.data;
   // Core can't be asked now: it reads as its card said, so it isn't lost from the thread.
   const standing: Standing | null = action
@@ -93,6 +96,9 @@ function ActionReceipt({
     standing.kind === "landed" && card.kind === "action"
       ? (filled ?? card.card.receipt.detail)
       : null;
+  // A key brought into the wallet isn't in the backup the owner saved before it.
+  const backUp =
+    standing.kind === "landed" && card.kind === "ask" && card.field === SOLANA_BRING_FIELD;
   const onAct = failed.act({
     key: card.actionReference,
     label: model.asked,
@@ -111,8 +117,11 @@ function ActionReceipt({
               label: "Check again",
               busy: failed.busy === "check",
               onClick: () => onAct("check"),
+              checks: true,
             }
-          : null
+          : backUp
+            ? { label: "Back up", onClick: () => openSettings("wallet") }
+            : null
       }
       more={
         step ? (
@@ -128,6 +137,10 @@ function ActionReceipt({
           </div>
         ) : detail ? (
           <p className="text-caption text-muted-foreground">{detail}</p>
+        ) : backUp ? (
+          <p className="text-caption text-muted-foreground">
+            Your last backup doesn&apos;t have this key.
+          </p>
         ) : null
       }
     />
@@ -162,6 +175,7 @@ function PlanReceipt({
     card.legs.map((leg, index) => ({
       ...legs[index]!,
       name: model.legs[index]?.name ?? leg.summary,
+      key: leg.actionReference,
     })),
     model,
   );
@@ -191,56 +205,113 @@ function auto(card: ActionCardWire | AskCardWire): boolean {
   return card.kind === "action" && card.status !== "awaiting_permission";
 }
 
-/** The row itself: what it is, where it stands, its amount, and what opens under it. */
+/** A move's row: its marks, greyed once it ended without moving anything. */
 function ReceiptRow({
-  act = null,
-  id,
-  landing,
   model,
-  more,
-  rowRef,
   spec,
-}: {
-  /** The one thing to do from the row itself: a held move's Check again. */
-  readonly act?: {
-    readonly label: string;
-    readonly busy: boolean;
-    readonly onClick: () => void;
-  } | null;
-  readonly id: string;
-  /** Folding in: drawn unseen until the amount lands on it. */
-  readonly landing: boolean;
+  ...row
+}: Omit<QuietRowProps, "mark" | "title" | "status" | "amount" | "icon" | "muted" | "auto"> & {
   readonly model: SheetModel;
-  readonly more: ReactNode;
-  readonly rowRef: (element: HTMLElement | null) => void;
   readonly spec: RowSpec;
 }) {
-  const [open, setOpen] = useState(false);
+  return (
+    <QuietRow
+      {...row}
+      icon={spec.icon}
+      mark={
+        <span className={cn("flex", spec.muted && "opacity-55 grayscale")}>
+          <Marks marks={model.marks} size={18} />
+        </span>
+      }
+      title={spec.title}
+      status={spec.status}
+      amount={spec.amount}
+      muted={spec.muted}
+      auto={spec.auto}
+    />
+  );
+}
+
+interface QuietRowProps {
+  /** The one thing to do from the row itself: a held move's Check again, Back up. */
+  readonly act?: {
+    readonly label: string;
+    readonly busy?: boolean;
+    readonly onClick: () => void;
+    /** Checks a held move's status: a link to the move's status lands on it. */
+    readonly checks?: boolean;
+  } | null;
+  readonly id?: string;
+  /** Folding in: drawn unseen until the amount lands on it. */
+  readonly landing?: boolean;
+  readonly icon: RowIcon;
+  /** What it is about: a logo, or the glyph of what kind of thing it is. */
+  readonly mark: ReactNode;
+  readonly title: ReactNode;
+  /** Where it stands, said quietly beside it: "Arriving", "Declined". */
+  readonly status?: ReactNode;
+  readonly amount?: ReactNode;
+  /** Quiet: it ended without moving anything. */
+  readonly muted?: boolean;
+  /** Auto ran it within the take's budget. */
+  readonly auto?: boolean;
+  /** What opens under it, one tap away; null for nothing. */
+  readonly more: ReactNode;
+  /** Open from the first draw: what it holds is what the owner came for. */
+  readonly startOpen?: boolean;
+  readonly rowRef?: (element: HTMLElement | null) => void;
+}
+
+/** What a row's icon says: done, still going, waiting on a check, didn't go, worth a look. */
+type RowIcon = RowSpec["icon"] | "alert";
+
+/**
+ * One line in the thread for something that happened, as T3 reads a finished step: an icon,
+ * its mark, what it is and where it stands, its amount, and its details one tap away. A move's
+ * receipt is one; so is money that came in, a venue's own act, or Auni's offer to pass something
+ * on.
+ *
+ *   ✓ (N) Bought Nvidia                        $1,500  ›
+ */
+export function QuietRow({
+  act = null,
+  id,
+  landing = false,
+  icon,
+  mark,
+  title,
+  status = null,
+  amount = null,
+  muted = false,
+  auto = false,
+  more,
+  startOpen = false,
+  rowRef,
+}: QuietRowProps) {
+  const [open, setOpen] = useState(startOpen);
   const moreId = useId();
   const opens = more !== null;
   const words = (
     <>
-      <RowIcon icon={spec.icon} />
-      <span className={cn("flex", spec.muted && "opacity-55 grayscale")}>
-        <Marks marks={model.marks} size={18} />
-      </span>
-      <span className="min-w-0 truncate">{spec.title}</span>
-      {spec.auto ? (
+      <RowIcon icon={icon} />
+      {mark}
+      <span className="min-w-0 truncate">{title}</span>
+      {auto ? (
         <span title="Auto" className="flex flex-none text-muted-foreground">
           <Zap aria-hidden className="size-3.5" />
           <span className="sr-only">Auto</span>
         </span>
       ) : null}
-      {spec.status ? (
-        <span className="flex-none whitespace-nowrap text-muted-foreground">{spec.status}</span>
+      {status ? (
+        <span className="flex-none whitespace-nowrap text-muted-foreground">{status}</span>
       ) : null}
       <span className="ms-auto flex flex-none items-center gap-2.5">
-        {spec.amount ? (
+        {amount ? (
           <span
             data-part="amount"
             className={cn("font-semibold tabular-nums", landing && "invisible")}
           >
-            {spec.amount}
+            {amount}
           </span>
         ) : null}
         {opens ? (
@@ -257,7 +328,7 @@ function ReceiptRow({
   );
   const line = cn(
     "flex min-h-8 w-full min-w-0 items-center gap-2 rounded-control px-1 text-reading text-ink",
-    spec.muted && "text-muted-foreground",
+    muted && "text-muted-foreground",
   );
   return (
     <div ref={rowRef} data-receipt={id} className={cn("my-1 min-w-0", landing && "opacity-0")}>
@@ -282,10 +353,10 @@ function ReceiptRow({
             pill
             disabled={act.busy}
             onClick={act.onClick}
-            data-check-status=""
+            data-check-status={act.checks ? "" : undefined}
             className="flex-none"
           >
-            {act.busy ? "Checking" : act.label}
+            {act.busy && act.checks ? "Checking" : act.label}
           </Button>
         ) : null}
       </div>
@@ -298,8 +369,10 @@ function ReceiptRow({
   );
 }
 
-function RowIcon({ icon }: { readonly icon: RowSpec["icon"] }) {
+function RowIcon({ icon }: { readonly icon: RowIcon }) {
   if (icon === "none") return null;
+  if (icon === "alert")
+    return <TriangleAlert aria-hidden className="size-4 flex-none text-ink" strokeWidth={2.2} />;
   if (icon === "check")
     return <Check aria-hidden className="size-4 flex-none text-success" strokeWidth={2.4} />;
   if (icon === "cross")

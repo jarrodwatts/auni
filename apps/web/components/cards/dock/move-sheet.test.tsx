@@ -173,6 +173,30 @@ describe("no accidental allow", () => {
     expect(allow).not.toHaveBeenCalled();
   });
 
+  // A hold left down while the owner went to another tab or window could send on their return
+  // (2026-12-01 codex review).
+  it("a press left down while the page lost the owner", () => {
+    show();
+    wait(600);
+    press();
+    wait(200);
+    act(() => window.dispatchEvent(new Event("blur")));
+    wait(500);
+    release();
+    expect(allow).not.toHaveBeenCalled();
+  });
+
+  it("a mouse wheel turned while it is held", () => {
+    show();
+    wait(600);
+    press();
+    wait(200);
+    act(() => window.dispatchEvent(new WheelEvent("wheel", { deltaY: 40 })));
+    wait(500);
+    release();
+    expect(allow).not.toHaveBeenCalled();
+  });
+
   it("sliding more than 10px off before release", () => {
     show();
     wait(600);
@@ -246,6 +270,99 @@ describe("what the sheet shows", () => {
   it("has no middle dots or em dashes, and no audio element", () => {
     show();
     expect(host.innerHTML).not.toMatch(/[·—]|<audio/u);
+  });
+});
+
+describe("what a sheet says once it answers", () => {
+  /** Lets the sheet's timers and core's answers run for `ms`. */
+  const run = async (ms: number) => {
+    for (let left = ms; left > 0; left -= 100) {
+      wait(100);
+      await act(async () => {
+        await Promise.resolve();
+      });
+    }
+  };
+  const failed: Standing = { kind: "failed", reason: "A network blip stopped it.", retry: true };
+
+  // A slow retry drew "Not sent" again for the attempt still on its way, then offered Hold to
+  // retry again, and a second request went (2026-12-01 review).
+  it("never draws the last failure again while a retry is on its way", async () => {
+    show();
+    wait(600);
+    hold(520);
+    await run(200);
+    show({ standing: failed });
+    await run(4_000);
+    expect(pill().textContent).toContain("Hold to retry");
+    let answer: (result: AllowResult) => void = () => undefined;
+    const retry = vi.fn(() => new Promise<AllowResult>((resolve) => (answer = resolve)));
+    show({ standing: failed, onRetry: retry });
+    hold(520);
+    expect(retry).toHaveBeenCalledTimes(1);
+    await run(4_000);
+    // Still on its way: no cross, no reason, no Hold to retry.
+    expect(host.querySelector('[data-word="failed"]')?.getAttribute("style") ?? "").not.toContain(
+      "visible",
+    );
+    hold(520);
+    expect(retry).toHaveBeenCalledTimes(1);
+    answer({ kind: "sent" });
+    await run(100);
+    show({ standing: { kind: "sending" }, onRetry: retry });
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  // "Pair this device again" sat in the reason line while its steps were in the hidden details.
+  it("puts the way to pair again where the owner can reach it", async () => {
+    allow.mockResolvedValue({
+      kind: "refused",
+      reason: "Pair this device again to allow this.",
+      pairAgain: true,
+    });
+    show();
+    wait(600);
+    hold(520);
+    await run(1_000);
+    const way = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === "Pair this device again to allow this.",
+    );
+    expect(way).toBeDefined();
+    expect(way!.closest("[aria-hidden=true]")).toBeNull();
+    act(() => way!.click());
+    expect(way!.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("sinks at once when core says it was decided elsewhere before the allow got there", async () => {
+    const end = vi.fn();
+    allow.mockResolvedValue({ kind: "gone" });
+    show({ onEnd: end });
+    wait(600);
+    hold(520);
+    await run(100);
+    expect(end).toHaveBeenCalledWith("gone");
+  });
+
+  it("offers its way on in place of the hold while it can't be allowed", () => {
+    const act_ = vi.fn();
+    show({ instead: { label: "Check again", reason: "Couldn't check this address", act: act_ } });
+    expect(pill().closest('[data-part="hold"]')?.className).toContain("hidden");
+    const way = [...host.querySelectorAll("button")].find((b) => b.textContent === "Check again");
+    act(() => way!.click());
+    expect(act_).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toContain("Couldn't check this address");
+    wait(600);
+    hold(600);
+    expect(allow).not.toHaveBeenCalled();
+  });
+
+  // The fill carried Tailwind's translate classes, which add to the transform the motion writes,
+  // so it sat a pill's width off for the whole hold (2026-12-01 e2e, F1). jsdom has no CSS, so
+  // the classes themselves are what this can see.
+  it("leaves where the fill starts to its motion alone", () => {
+    show();
+    for (const part of ["fill", "fill-label"])
+      expect(host.querySelector(`[data-part="${part}"]`)?.className).not.toMatch(/translate/u);
   });
 });
 

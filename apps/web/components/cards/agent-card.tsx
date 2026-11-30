@@ -5,14 +5,15 @@ import { ArrivalCard } from "./arrival-card";
 import type { AskAgentHandler } from "./ask-agent";
 import { DepositCard } from "./deposit-card";
 import { MoveReceipt } from "./dock/receipt-row";
+import { docksIn } from "./dock/sheet-model";
 import { FeedbackCard } from "./feedback-card";
-import { SecretCard } from "./secret-card";
 import { VenueEventCard } from "./venue-event-card";
 
 /**
- * A card in the thread. A money move, a plan or an ask waits on the owner in the dock above the
- * composer, never here; once answered, its receipt row is here (dock/receipt-row.tsx). A secret
- * is typed into its own field where Auni asked for it.
+ * A card in the thread. Anything waiting on the owner (a money move, a plan, an ask, a secret to
+ * type) is never here: it docks above the composer, and once answered its receipt row is here
+ * (dock/receipt-row.tsx). Anything that only reports (money in, a venue's own act, an offer to
+ * pass something on) is a quiet row here too.
  */
 export function AgentCard({
   card,
@@ -26,12 +27,9 @@ export function AgentCard({
     case "action":
     case "action_plan":
       return <MoveReceipt card={card} onAskAgent={onAskAgent} />;
-    case "ask": {
-      const { app, field } = card;
-      if (card.ask !== "request_secret") return <MoveReceipt card={card} onAskAgent={onAskAgent} />;
-      // A secret goes only into the private field it names; without one there's nothing to type in.
-      return app && field ? <SecretCard card={{ ...card, app, field }} /> : null;
-    }
+    case "ask":
+      // A secret's card that names no field had nothing to type into, and never waited.
+      return docksIn(card) ? <MoveReceipt card={card} onAskAgent={onAskAgent} /> : null;
     case "automation":
       // One line under the answer stands for every watch it set up (see WatchingLine).
       return null;

@@ -1,4 +1,4 @@
-import type { ActionStatus, FailureKind, MovePhase } from "@auni/shared";
+import { formatExactUsd, type ActionStatus, type FailureKind, type MovePhase } from "@auni/shared";
 
 import { failedStep, type FailedAction } from "../money/failed-step";
 import { failureOf, STAYED } from "../money/move-rows";
@@ -38,6 +38,10 @@ export type Standing =
       readonly reason: string;
       /** Whether the sheet offers Hold to retry: core would run it again as it is. */
       readonly retry: boolean;
+      /** A plan's legs (by their moves) that landed all the same: it partly went. */
+      readonly landed?: readonly string[];
+      /** Core gave up on it, but part of it may have gone out: nobody can say it wasn't sent. */
+      readonly maybe?: boolean;
     }
   /** It ended without the owner's tap here: declined elsewhere, replaced, taken back. */
   | { readonly kind: "gone"; readonly how: "declined" | "replaced" | "retracted" };
@@ -80,6 +84,7 @@ export function standingOf(move: LiveMove): Standing {
         kind: "failed",
         reason: SHORT_REASONS[move.failureKind ?? "none"],
         retry: move.retryable && offers(move).includes("retry"),
+        ...(move.failureKind === "sent" ? { maybe: true } : {}),
       };
     case "cancelled":
       return { kind: "gone", how: "declined" };
@@ -96,7 +101,7 @@ export function standingOf(move: LiveMove): Standing {
  * on its way.
  */
 export function planStanding(
-  legs: readonly (LiveMove & { readonly name: string })[],
+  legs: readonly (LiveMove & { readonly name: string; readonly key?: string })[],
   verbs: Pick<SheetModel, "done">,
 ): Standing & { readonly failedLegs?: readonly string[] } {
   if (legs.length === 0) return { kind: "sending" };
@@ -113,6 +118,9 @@ export function planStanding(
   if (failed.length > 0) {
     const first = each.find((s) => s.kind === "failed");
     const not = verbs.done === "Bought" ? "not bought" : "didn't go";
+    const landed = legs.flatMap((leg, i) =>
+      each[i]?.kind === "landed" && leg.key ? [leg.key] : [],
+    );
     return {
       kind: "failed",
       reason:
@@ -123,6 +131,8 @@ export function planStanding(
           : `${failed.map((leg) => leg.name).join(" and ")} ${not}.`,
       retry: failed.every((leg) => leg.retryable && offers(leg).includes("retry")),
       failedLegs: failed.map((leg) => leg.name),
+      ...(landed.length > 0 ? { landed } : {}),
+      ...(each.some((s) => s.kind === "failed" && s.maybe) ? { maybe: true } : {}),
     };
   }
   if (each.some((s) => s.kind === "later")) return { kind: "later" };
@@ -161,8 +171,31 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
       return standing.held
         ? { ...base, icon: "clock", title: model.asked, status: "Not confirmed", action: "check" }
         : { ...base, icon: "clock", title: model.asked, status: "Checking" };
-    case "failed":
+    case "failed": {
+      // Part of it may have gone out: nobody can say it wasn't sent, so it isn't said.
+      if (standing.maybe)
+        return {
+          ...base,
+          icon: "clock",
+          title: model.asked,
+          status: "Not confirmed",
+          amount: null,
+        };
+      // A plan that partly went: what landed, its money, and what didn't go.
+      const landed = model.legs.filter((leg) => standing.landed?.includes(leg.key));
+      if (landed.length > 0)
+        return {
+          ...base,
+          icon: "check",
+          title:
+            model.verb === "allow"
+              ? model.asked
+              : `${model.done} ${listed(landed.map((leg) => leg.name))}`,
+          status: standing.reason,
+          amount: moneyOf(landed),
+        };
       return { ...base, icon: "cross", title: model.asked, status: "Not sent", amount: null };
+    }
     case "gone":
       return {
         ...base,
@@ -181,6 +214,22 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
       // Only ever drawn where no dock holds it: it still waits on the owner.
       return { ...base, icon: "none", title: model.asked, status: "Needs you", amount: null };
   }
+}
+
+/** "Nvidia and Tesla". */
+function listed(names: readonly string[]): string {
+  return names.length <= 1
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/** What some of a plan's legs moved, one way: what went in, else what came back. */
+function moneyOf(legs: SheetModel["legs"]): string | null {
+  const decimals = legs[0]?.decimals ?? 6;
+  const total = (flow: string) =>
+    legs.reduce((sum, leg) => (leg.flow === flow ? sum + BigInt(leg.units) : sum), 0n);
+  const units = total("in") > 0n ? total("in") : total("back");
+  return units > 0n ? formatExactUsd(units.toString(), decimals) : null;
 }
 
 /**

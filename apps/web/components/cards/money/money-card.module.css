@@ -1,17 +1,3 @@
-/* A card's new state fades in where it stands; nothing overshoots. */
-@keyframes money-card-enter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.enter {
-  animation: money-card-enter 200ms var(--motion-standard) both;
-}
-
 /* Said only once the wait is long enough to wonder about. */
 .late {
   animation: money-card-late 480ms var(--motion-settle) 10s both;
@@ -56,10 +42,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter {
-    animation: none;
-  }
-
   .shimmer {
     animation: none;
     background: none;

@@ -95,6 +95,42 @@ describe("where a move stands", () => {
     });
   });
 
+  // A bridge before the buys held for the owner left the buys queued behind it, which read as on
+  // their way: the sheet said "Buying" for good, and its receipt offered no Check status or
+  // Dismiss card for the bridge (codex on #29).
+  it("waits on the owner once a move that funds the legs is held, not on the legs behind it", () => {
+    const sheet = sheetOf(PLAN);
+    const queued = { status: "running", phase: "queued" } as const;
+    const legs = [
+      { ...move(queued), name: "Nvidia", key: "leg-1" },
+      { ...move(queued), name: "Tesla", key: "leg-2" },
+    ];
+    const bridge = (over: Partial<LiveMove>) => [{ ...move(over), name: "Move $2,700 to Monad" }];
+    expect(planStanding(legs, sheet, bridge({ status: "running", phase: "needs_owner" }))).toEqual({
+      kind: "unsure",
+      held: true,
+    });
+    // Still on its way, or closed and the buys about to start: they are on their way too.
+    expect(planStanding(legs, sheet, bridge({ status: "running", phase: "unsure" })).kind).toBe(
+      "sending",
+    );
+    expect(planStanding(legs, sheet, bridge({ status: "done", closed: true })).kind).toBe(
+      "sending",
+    );
+    // Closed with nothing to say it went, it stopped the buys: nobody can say nothing was sent.
+    const stopped = { status: "failed", failureKind: "stopped" } as const;
+    expect(
+      planStanding(
+        [
+          { ...move(stopped), name: "Nvidia", key: "leg-1" },
+          { ...move(stopped), name: "Tesla", key: "leg-2" },
+        ],
+        sheet,
+        bridge({ status: "failed", failureKind: "sent", closed: true }),
+      ),
+    ).toMatchObject({ kind: "failed", maybe: true });
+  });
+
   // A leg still arriving (a bridge on its way) while another failed or was closed read as the
   // plan's end: "Not sent", and a retry core refuses while the bridge runs (codex on #29).
   it("waits on a leg still arriving before it says how a plan ended", () => {

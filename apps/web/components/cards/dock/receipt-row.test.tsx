@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LiveLeg } from "@/lib/data/proposals";
 
 import { buzz } from "./feedback";
-import { BUY, PLAN } from "./fixtures.test-data";
+import { BUY, FUNDED, PLAN } from "./fixtures.test-data";
 import { MoveReceipt } from "./receipt-row";
 
 const retry = vi.hoisted(() => ({
@@ -107,6 +107,44 @@ describe("a plan with a leg held for the owner", () => {
     expect(row().textContent).toContain("Not confirmed");
     act(() => row().click());
     expect(host.querySelector("[data-check-status]")?.textContent).toBe("Check status");
+  });
+});
+
+// A bridge before the buys held for the owner left the buys queued behind it: the receipt said
+// "Buying", and opened, offered nothing to do for the bridge, so the plan could never end
+// (codex on #29).
+describe("a plan whose funding move is held for the owner", () => {
+  it("says it isn't confirmed, and offers the move's check and dismiss when opened", () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    const queued = { status: "running", phase: "queued", started: false } as const;
+    client.setQueryData(["proposal", FUNDED.proposalId], {
+      legs: [
+        leg("move-1", {
+          status: "running",
+          phase: "needs_owner",
+          held: true,
+          error: "The bridge never answered.",
+        }),
+        leg("leg-1", queued),
+        leg("leg-2", queued),
+      ],
+      funding: null,
+      runs: 3,
+    });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <MoveReceipt card={FUNDED} />
+        </QueryClientProvider>,
+      ),
+    );
+    expect(row().textContent).toContain("Not confirmed");
+    act(() => row().click());
+    const bridge = host.querySelector('[data-row="move-1"]')!;
+    expect(bridge.textContent).toContain("Check status");
+    expect(bridge.textContent).toContain("Dismiss card");
   });
 });
 

@@ -225,6 +225,7 @@ export function MoneyDock({
               key: leg.actionReference,
             })),
             model,
+            card.moves.map((move) => withLive(move, data.legs)),
           ),
         ];
       }

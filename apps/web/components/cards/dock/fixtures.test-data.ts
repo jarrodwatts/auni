@@ -213,6 +213,22 @@ export const PLAN = {
   costFigures: [{ label: "Price impact", value: "$2.70" }],
 } as unknown as ActionPlanCardWire;
 
+/** PLAN, paid for by a bridge that runs before its buys: its funding move. */
+export const FUNDED = {
+  ...PLAN,
+  id: "card-funded",
+  proposalId: "plan-funded",
+  moves: [
+    {
+      actionReference: "move-1",
+      name: "Move $2,700 to Monad",
+      from: "your Base wallet",
+      lands: "monad",
+      status: "awaiting_permission",
+    },
+  ],
+} as unknown as ActionPlanCardWire;
+
 /** A plan that sells one thing and buys another, as core names it: "Sell and buy". */
 export const MIXED = {
   ...PLAN,

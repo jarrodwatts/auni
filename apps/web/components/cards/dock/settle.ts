@@ -121,55 +121,69 @@ export function standingOf(move: LiveMove): Standing {
   }
 }
 
+/** One of a plan's moves, by name: a leg (a pick, by its move as `key`), or a move funding them. */
+type PlanPart = LiveMove & { readonly name: string; readonly key?: string };
+
 /**
- * Where a plan stands, by its legs: waiting while any waits, landed once all are done, arriving
- * while any lands later, failed once every leg has stopped and one didn't go (it names the first:
- * "Tesla not bought"; with a leg the owner closed beside it, not confirmed), closed once every leg
- * has stopped and the owner closed one held, else on its way.
+ * Where a plan stands, by every move it makes: its legs, and the moves that ready their money
+ * first (`funding`, a bridge before the buys). Waiting while any waits; landed once all are done;
+ * on its way while any is, but for what is queued behind a funding move held for the owner,
+ * which starts only once they check it again or close it, so the plan waits on them; arriving
+ * while any lands later; failed once every move has stopped and one didn't go (it names the legs
+ * that didn't: "Tesla not bought"; with a move the owner closed beside it, not confirmed); closed
+ * once every move has stopped and the owner closed one held.
  */
 export function planStanding(
-  legs: readonly (LiveMove & { readonly name: string; readonly key?: string })[],
+  legs: readonly PlanPart[],
   verbs: Pick<SheetModel, "done">,
-): Standing & { readonly failedLegs?: readonly string[] } {
+  funding: readonly PlanPart[] = [],
+): Standing {
   if (legs.length === 0) return { kind: "sending" };
-  if (legs.some((leg) => leg.status === "awaiting_permission")) return { kind: "waiting" };
-  if (legs.every((leg) => leg.status === "cancelled")) return { kind: "gone", how: "declined" };
-  if (legs.some((leg) => leg.status === "replaced")) return { kind: "gone", how: "replaced" };
-  if (legs.some((leg) => leg.status === "retracted")) return { kind: "gone", how: "retracted" };
-  const each = legs.map(standingOf);
+  const moves = [...funding, ...legs];
+  if (moves.some((move) => move.status === "awaiting_permission")) return { kind: "waiting" };
+  if (moves.every((move) => move.status === "cancelled")) return { kind: "gone", how: "declined" };
+  if (moves.some((move) => move.status === "replaced")) return { kind: "gone", how: "replaced" };
+  if (moves.some((move) => move.status === "retracted")) return { kind: "gone", how: "retracted" };
+  const each = moves.map(standingOf);
+  const ofLegs = each.slice(funding.length);
+  const held = (s: Standing) => s.kind === "unsure" && s.held;
   if (each.every((s) => s.kind === "landed")) return { kind: "landed" };
-  if (each.some((s) => s.kind === "sending")) return { kind: "sending" };
-  if (each.some((s) => s.kind === "unsure"))
-    return { kind: "unsure", held: each.some((s) => s.kind === "unsure" && s.held) };
-  // A leg still arriving was sent: how the plan ended waits for it.
+  // Nothing queued starts while a move that funds it is held (core's proposal-order.ts).
+  const stuck = each.slice(0, funding.length).some(held);
+  if (moves.some((move, i) => each[i]?.kind === "sending" && !(stuck && move.phase === "queued")))
+    return { kind: "sending" };
+  if (each.some((s) => s.kind === "unsure")) return { kind: "unsure", held: each.some(held) };
+  // A move still arriving was sent: how the plan ended waits for it.
   if (each.some((s) => s.kind === "later")) return { kind: "later" };
-  const failed = legs.filter((_, i) => each[i]?.kind === "failed");
-  const landed = legs.flatMap((leg, i) => (each[i]?.kind === "landed" && leg.key ? [leg.key] : []));
+  const failed = moves.filter((_, i) => each[i]?.kind === "failed");
+  const failedLegs = legs.filter((_, i) => ofLegs[i]?.kind === "failed");
+  const landed = legs.flatMap((leg, i) =>
+    ofLegs[i]?.kind === "landed" && leg.key ? [leg.key] : [],
+  );
   if (failed.length > 0) {
     const first = each.find((s) => s.kind === "failed");
     const not = verbs.done === "Bought" ? "not bought" : "didn't go";
     return {
       kind: "failed",
       reason:
-        failed.length === legs.length
-          ? first?.kind === "failed"
+        failedLegs.length > 0 && failedLegs.length < legs.length
+          ? `${failedLegs.map((leg) => leg.name).join(" and ")} ${not}.`
+          : first?.kind === "failed"
             ? first.reason
-            : SHORT_REASONS.none
-          : `${failed.map((leg) => leg.name).join(" and ")} ${not}.`,
-      retry: failed.every((leg) => leg.retryable && offers(leg).includes("retry")),
-      failedLegs: failed.map((leg) => leg.name),
+            : SHORT_REASONS.none,
+      retry: failed.every((move) => move.retryable && offers(move).includes("retry")),
       ...(landed.length > 0 ? { landed } : {}),
-      // A leg the owner closed beside it may have moved money: nobody can say the plan wasn't sent.
+      // A move the owner closed beside it may have moved money: nobody can say the plan wasn't sent.
       ...(each.some((s) => (s.kind === "failed" && s.maybe) || s.kind === "closed")
         ? { maybe: true }
         : {}),
     };
   }
-  const closed = legs.filter((_, i) => each[i]?.kind === "closed");
+  const closed = moves.filter((_, i) => each[i]?.kind === "closed");
   if (closed.length > 0)
     return {
       kind: "closed",
-      names: closed.map((leg) => leg.name),
+      names: closed.map((move) => move.name),
       ...(landed.length > 0 ? { landed } : {}),
     };
   return { kind: "sending" };

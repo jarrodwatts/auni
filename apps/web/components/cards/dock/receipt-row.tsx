@@ -200,6 +200,7 @@ function PlanReceipt({
       key: leg.actionReference,
     })),
     model,
+    moves,
   );
   if (standing.kind === "waiting" && dock.inDock) return null;
   const spec = rowOf(

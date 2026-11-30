@@ -1,3 +1,6 @@
+// The page's layout adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/
+// components/onboarding/WelcomePage.tsx), commit 50a1a636. MIT License, Copyright (c) 2026 T3
+// Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import type { BrainsWire } from "@auni/shared";
@@ -9,9 +12,10 @@ import { BrainRow } from "@/components/brains/brain-row";
 import { Mascot } from "@/components/brand/mascot";
 
 /**
- * First run when no AI can think yet, the one thing that stops it: what Auni thinks with, a tiny
- * scene of where the owner's login goes (into their own AI, on the machine Auni runs on, and no
- * further), and each AI made ready from here. The moment one is, first run moves on to the take.
+ * First run when no AI can think yet, the one thing that stops it, laid out as T3's welcome page:
+ * Auni and the question, then a band of the owner's AIs, each made ready from here, and a band
+ * with a tiny scene of where their login goes (into their own AI, on the machine Auni runs on,
+ * and no further). The moment one is ready, first run moves on to the take.
  */
 export function PickYourAi({
   brains,
@@ -21,29 +25,47 @@ export function PickYourAi({
   readonly machine: string;
 }) {
   return (
-    <div className="flex w-full max-w-[480px] flex-col items-center">
-      <Mascot alt="" priority size={80} state="listening" className="auni-onb-mascot" />
-      <h1 className="mt-4 text-center text-title text-ink">Pick your AI</h1>
-      <p className="mt-2 max-w-[400px] text-center text-ui text-pretty text-muted-foreground">
-        Auni uses the Claude or ChatGPT login you already have. Its work counts toward that plan,
-        like your own chats.
-      </p>
-      <LoginStaysHere ids={brains.rows.map(({ row }) => row.id)} machine={machine} />
-      {brains.blocked ? (
-        <p
-          role="alert"
-          className="mt-6 w-full rounded-card border border-border px-4 py-3.5 text-caption text-ink-soft"
-        >
-          {brains.blocked}
+    <section className="h-full min-h-0 overflow-y-auto bg-background">
+      <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-10 sm:pt-20">
+        <Mascot alt="" priority size={40} state="listening" className="auni-onb-mascot mb-4" />
+        <h1 className="text-title text-foreground">Pick your AI</h1>
+        <p className="mt-1.5 text-ui text-pretty text-muted-foreground">
+          Auni thinks with your own Claude or ChatGPT login, on{" "}
+          <span className="text-foreground">{machine}</span>. It counts toward that plan.
         </p>
-      ) : (
-        <ul className="mt-6 flex w-full flex-col gap-2.5">
-          {brains.rows.map((item) => (
-            <BrainRow key={item.row.id} item={item} machine={machine} />
-          ))}
-        </ul>
-      )}
-    </div>
+        <div className="mt-10 border-t border-hairline">
+          <Band label="Your AI">
+            {brains.blocked ? (
+              <p role="alert" className="py-2.5 text-ui text-ink-soft">
+                {brains.blocked}
+              </p>
+            ) : (
+              <ul className="flex flex-col">
+                {brains.rows.map((item) => (
+                  <BrainRow key={item.row.id} item={item} machine={machine} />
+                ))}
+              </ul>
+            )}
+          </Band>
+          <Band label="Your login">
+            <LoginStaysHere ids={brains.rows.map(({ row }) => row.id)} machine={machine} />
+          </Band>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** One of T3's bands: its name in a narrow column at the left, what it holds beside it. */
+function Band({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+  return (
+    <section
+      aria-label={label}
+      className="grid gap-x-10 border-b border-hairline py-4 sm:grid-cols-[6rem_minmax(0,1fr)]"
+    >
+      <h2 className="text-ui leading-10 text-muted-foreground">{label}</h2>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }
 
@@ -59,13 +81,13 @@ function LoginStaysHere({
   readonly machine: string;
 }) {
   return (
-    <figure className="mt-7 w-full">
-      <ol className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-start">
+    <figure className="py-2">
+      <ol className="grid max-w-md grid-cols-[1fr_auto_1fr_auto_1fr] items-start">
         <Frame at={0} label="You sign in">
-          <span className="flex -space-x-2">
+          <span className="flex -space-x-1.5">
             {ids.slice(0, 2).map((id) => (
-              <span key={id} className="rounded-control ring-2 ring-background">
-                <AppMark id={id} size={36} />
+              <span key={id} className="rounded-compact ring-2 ring-background">
+                <AppMark id={id} size={24} />
               </span>
             ))}
           </span>
@@ -73,21 +95,19 @@ function LoginStaysHere({
         <Arrow at={1} />
         <Frame at={2} label={`It stays on ${machine}`}>
           <span className="relative">
-            <Laptop aria-hidden className="size-10 text-ink" strokeWidth={1.4} />
+            <Laptop aria-hidden className="size-6 text-foreground" />
             <LockKeyhole
               aria-hidden
-              className="absolute -right-1 -bottom-0.5 size-4 rounded-full bg-background text-ink"
-              strokeWidth={2.2}
+              className="absolute -right-1 -bottom-0.5 size-3 rounded-full bg-background text-foreground"
             />
           </span>
         </Frame>
         <Arrow at={3} />
         <Frame at={4} label="Auni asks it to think">
-          {/* Auni is the one above the title: the scene shows it at work, not a second time. */}
-          <MessageSquareText aria-hidden className="size-10 text-ink" strokeWidth={1.4} />
+          <MessageSquareText aria-hidden className="size-6 text-foreground" />
         </Frame>
       </ol>
-      <figcaption className="mt-3 text-center text-caption text-muted-foreground">
+      <figcaption className="mt-3 text-caption text-muted-foreground">
         Auni never keeps a copy of your login.
       </figcaption>
     </figure>
@@ -108,10 +128,10 @@ function Frame({
 }) {
   return (
     <li
-      className="auni-stagger-in flex min-w-0 flex-col items-center gap-2 text-center"
+      className="auni-stagger-in flex min-w-0 flex-col items-center gap-1.5 text-center"
       style={{ animationDelay: `${200 + at * STEP_MS}ms` }}
     >
-      <span className="grid h-12 place-items-center">{children}</span>
+      <span className="grid h-7 place-items-center">{children}</span>
       <span className="text-caption text-pretty text-ink-soft">{label}</span>
     </li>
   );
@@ -121,7 +141,7 @@ function Arrow({ at }: { readonly at: number }) {
   return (
     <li
       aria-hidden
-      className="auni-stagger-in mt-4 px-1 text-faint sm:px-2"
+      className="auni-stagger-in mt-1.5 px-1 text-icon-muted sm:px-2"
       style={{ animationDelay: `${200 + at * STEP_MS}ms` }}
     >
       <ArrowRight className="size-4" />

@@ -257,11 +257,10 @@
 }
 
 .brainTitle {
-  color: var(--color-ink);
-  font-size: var(--text-title);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  color: var(--color-foreground);
+  font-size: var(--text-heading);
+  font-weight: 600;
+  line-height: var(--text-heading--line-height);
 }
 
 .brainLine {
@@ -272,11 +271,11 @@
   line-height: 1.5;
 }
 
+/* The AIs as T3's agent rows, plain under the words. */
 .brainRows {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 18px;
+  margin-top: 12px;
 }
 
 @keyframes thought-bob {

@@ -22,10 +22,10 @@ it("becomes the button or link it's given, with its parts inside and a focus rin
 
   const link = renderToStaticMarkup(
     <Row asChild title="Money">
-      <a href="/app" />
+      <a href="#money" />
     </Row>,
   );
-  expect(link).toMatch(/^<a href="\/app" data-slot="row"/u);
+  expect(link).toMatch(/^<a href="#money" data-slot="row"/u);
 });
 
 it("stays a quiet div when it only says something, and can't be given a click", () => {

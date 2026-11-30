@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CornerDownLeft, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useComposerLead } from "@/components/app/composer";
@@ -82,21 +82,20 @@ export function QuestionPicker({
     );
 
   return (
-    <div className="auni-stagger-in" role="group" aria-label={question.question}>
-      <div className="flex items-start gap-3 px-3.5 pt-2.5 pb-2">
-        <div className="min-w-0 flex-1 pt-1">
-          <p className="text-ui leading-[21px] font-semibold tracking-[-0.01em] text-ink">
+    <div role="group" aria-label={question.question}>
+      <div className="flex items-start gap-2 ps-3 pe-1.5 pt-2 pb-1">
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="text-reading text-foreground/85" dir="auto">
             {question.question}
           </p>
           {question.multiple ? (
-            <p className="mt-0.5 text-caption leading-[18px] text-muted-foreground">
-              Pick any that fit
-            </p>
+            <p className="text-fine text-secondary-label">Pick any that fit</p>
           ) : null}
         </div>
         {question.multiple ? (
           <Button
             type="button"
+            size="xs"
             disabled={checked.length === 0 || disabled || sent !== null}
             onClick={() => answer(checked)}
           >
@@ -106,77 +105,92 @@ export function QuestionPicker({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-xs"
           aria-label="Close question"
           title="Close (Esc)"
           disabled={sent !== null}
           onClick={onClose}
-          className="-mr-1.5"
         >
-          <X aria-hidden className="size-4" strokeWidth={2} />
+          <X aria-hidden />
         </Button>
       </div>
       {/* Capped, so on a phone the answer it asks about stays readable above. */}
-      <ul className="flex max-h-[34dvh] flex-col overflow-y-auto overscroll-contain px-0.5">
+      <ul className="flex max-h-[min(24rem,34dvh)] flex-col overflow-y-auto overscroll-contain px-1 pb-1">
         {question.options.map((option, index) => {
           const on = (question.multiple ? checked : (sent ?? [])).includes(option.label);
           return (
-            <li
-              key={option.label}
-              className="auni-stagger-in"
-              style={{ animationDelay: `${60 + index * 40}ms` }}
-            >
+            <li key={option.label}>
               <button
                 type="button"
                 aria-pressed={question.multiple ? on : undefined}
                 disabled={disabled || sent !== null}
                 onClick={() => choose(option.label)}
                 className={cn(
-                  "group/option flex min-h-12 w-full items-center gap-3 rounded-card px-3 py-2 text-left transition-[background-color,opacity] duration-200 ease-settle focus-ring-inset hover:bg-foreground/[0.035] active:bg-foreground/[0.06] disabled:hover:bg-transparent",
-                  sent !== null && !on && "opacity-40",
+                  "group/option flex w-full items-start gap-2.5 rounded-compact py-1.5 ps-2 pe-1 text-start transition-colors duration-150 focus-ring-inset",
+                  on ? "text-foreground" : "text-foreground/70 hover:bg-accent",
+                  disabled || sent !== null ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+                  sent !== null && on && "opacity-100",
                 )}
               >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "flex size-[22px] flex-none items-center justify-center rounded-control text-caption font-medium transition-colors duration-150 tabular-nums",
-                    on
-                      ? "bg-foreground text-background"
-                      : question.multiple
-                        ? "border border-foreground/[0.16] bg-background"
-                        : "bg-foreground/[0.05] text-muted-foreground group-hover/option:bg-foreground/[0.08] group-hover/option:text-ink",
-                  )}
-                >
-                  {on ? (
-                    <Check className="size-3.5" strokeWidth={2.5} />
-                  ) : question.multiple ? null : (
-                    index + 1
-                  )}
+                <span aria-hidden className="flex h-5 shrink-0 items-center">
+                  {question.multiple ? <CheckMark on={on} /> : <RadioMark on={on} />}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-ui leading-[21px] font-medium tracking-[-0.005em] text-ink">
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-ui font-medium" dir="auto">
                     {option.label}
                   </span>
                   {option.hint ? (
-                    <span className="text-caption leading-[18px] text-muted-foreground">
+                    <span className="text-fine text-secondary-label" dir="auto">
                       {option.hint}
                     </span>
                   ) : null}
                 </span>
-                {question.multiple ? null : (
-                  <CornerDownLeft
+                {index < 9 ? (
+                  <span
                     aria-hidden
-                    className="size-4 flex-none text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/option:opacity-100 pointer-coarse:hidden"
-                    strokeWidth={1.75}
-                  />
-                )}
+                    className="flex h-5 w-7 shrink-0 items-center justify-center pointer-coarse:hidden sm:w-6"
+                  >
+                    <kbd className="flex h-5 min-w-5 items-center justify-center rounded-item bg-foreground/[0.07] px-1 font-sans text-caption font-medium text-muted-foreground">
+                      {index + 1}
+                    </kbd>
+                  </span>
+                ) : null}
               </button>
             </li>
           );
         })}
       </ul>
-      <div aria-hidden className="mx-3.5 mt-1.5 mb-0.5 h-px bg-foreground/[0.06]" />
     </div>
+  );
+}
+
+/** T3's radio, drawn: an edge, filled blue with a white dot once picked. */
+function RadioMark({ on }: { readonly on: boolean }) {
+  return (
+    <span
+      className={cn(
+        "flex size-4.5 items-center justify-center rounded-full border sm:size-4",
+        on ? "border-primary bg-primary" : "border-foreground/55 bg-background",
+      )}
+    >
+      {on ? <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
+    </span>
+  );
+}
+
+/** T3's checkbox, drawn: an edge, filled blue with a white tick once picked. */
+function CheckMark({ on }: { readonly on: boolean }) {
+  return (
+    <span
+      className={cn(
+        "flex size-4.5 items-center justify-center rounded-item border sm:size-4",
+        on
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-foreground/55 bg-background",
+      )}
+    >
+      {on ? <Check className="size-3" strokeWidth={2.5} /> : null}
+    </span>
   );
 }
 
@@ -199,7 +213,7 @@ function NextReplies({
 }) {
   return (
     <div
-      className="auni-stagger-in flex flex-wrap items-center gap-x-0.5 gap-y-1.5 px-1.5 pt-1.5 pb-1"
+      className="flex flex-wrap items-center gap-1 px-2 pt-2 pb-1"
       role="group"
       aria-label="Suggested replies"
     >
@@ -207,12 +221,12 @@ function NextReplies({
         <Button
           key={label}
           type="button"
+          size="xs"
           variant={index === 0 ? "primary" : "ghost"}
           disabled={disabled || sent !== null}
           onClick={() => onPick(label)}
           className={cn(
             "max-w-full min-w-0 shrink",
-            index === 0 ? "font-semibold" : "px-3",
             // The one picked stays as it was; the rest step back.
             sent !== null && (sent === label ? "disabled:opacity-100" : "disabled:opacity-40"),
           )}

@@ -69,7 +69,9 @@ export function TurnBody({
 }) {
   const { live, stopped, failed } = turn;
   const segments = layOut(activities, text);
-  const worked = activities.some(({ step, thought }) => step !== undefined || thought !== undefined);
+  const worked = activities.some(
+    ({ step, thought }) => step !== undefined || thought !== undefined,
+  );
   // A turn that folds starts folded; one that ended short starts open, so a tap swaps either.
   const [swapped, setSwapped] = useState(false);
   const shut = worked && !live && turnFolds({ live, worked, stopped, failed }) !== swapped;

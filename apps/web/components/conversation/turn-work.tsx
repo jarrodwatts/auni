@@ -8,13 +8,7 @@ import { observeVisibleAnimation } from "@/lib/visible-animation";
 
 import { StepRow, type TurnStep } from "./step-row";
 import { runShows, stepsSummary, thoughtPreview } from "./turn-model";
-import {
-  Shine,
-  WorkLogDetails,
-  WorkLogDisclosure,
-  WorkLogList,
-  WorkLogRow,
-} from "./work-log";
+import { Shine, WorkLogDetails, WorkLogDisclosure, WorkLogList, WorkLogRow } from "./work-log";
 
 const BRAIN = <Brain className="size-4 stroke-2 text-icon-muted" />;
 

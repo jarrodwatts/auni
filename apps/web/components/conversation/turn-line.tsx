@@ -91,9 +91,7 @@ export function TurnLine({
           <Chevron aria-hidden className="size-3.5 shrink-0" />
         </button>
       ) : (
-        <span
-          className="min-w-0 truncate px-1 text-reading text-muted-foreground tabular-nums select-none"
-        >
+        <span className="min-w-0 truncate px-1 text-reading text-muted-foreground tabular-nums select-none">
           {words}
         </span>
       )}

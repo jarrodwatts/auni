@@ -55,6 +55,14 @@ export const HISTORY_FAILURE: ThreadFailure = {
   action: "reload",
 };
 
+/**
+ * Whether the owner can put a failure's notice away. A chat whose history couldn't be read has
+ * nothing to show and its box is shut: Reload is its only way on, so that notice never goes.
+ */
+export function dismissable(failure: ThreadFailure): boolean {
+  return failure !== HISTORY_FAILURE;
+}
+
 /** Whether a failure is about words the owner just sent, and so belongs on the box they came from. */
 export function failsOnTheBox(failure: ThreadFailure): boolean {
   return failure === SEND_FAILURES.unsent || failure === SEND_FAILURES.unconfirmed;

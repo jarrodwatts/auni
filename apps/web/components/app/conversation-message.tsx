@@ -129,7 +129,8 @@ export function ConversationMessage({
           onAskAgent={cards.some(({ id }) => id === lastCardId) ? onAskAgent : undefined}
         />
       ) : undefined;
-    if (part.type === "data-reasoning") return { key, offset, thought: part.data.text, cards: placed };
+    if (part.type === "data-reasoning")
+      return { key, offset, thought: part.data.text, cards: placed };
     // A step that put up a card says nothing once done: the card is what it did.
     if (madeCards && part.state === "output-available") return { key, offset, cards: placed };
     const toolName = getToolName(part);
@@ -233,7 +234,10 @@ function OwnerWords({ text }: { readonly text: string }) {
       <Bubble align="end" variant="muted">
         <BubbleContent className="text-foreground">
           <p
-            className={cn("whitespace-pre-wrap", folded && "auni-folded-words max-h-44 overflow-hidden")}
+            className={cn(
+              "whitespace-pre-wrap",
+              folded && "auni-folded-words max-h-44 overflow-hidden",
+            )}
             dir="auto"
             ref={words}
           >

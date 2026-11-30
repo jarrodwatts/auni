@@ -758,9 +758,17 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     // shine, held there. Late, as it adds a turn to that chat and moves its row.
     if (looked && (!ONLY || ONLY.test("chat-working"))) {
       await page.beforeEachPage(HOLD_AT_FIRST_RESULT);
-      await take(page, out, "chat-working", `${origin}/app/chat/${looked.id}`, "end", ASK_ABOUT_SOL, {
-        once: true,
-      });
+      await take(
+        page,
+        out,
+        "chat-working",
+        `${origin}/app/chat/${looked.id}`,
+        "end",
+        ASK_ABOUT_SOL,
+        {
+          once: true,
+        },
+      );
     }
     if (busiest) {
       const chat = `${origin}/app/chat/${busiest.id}`;

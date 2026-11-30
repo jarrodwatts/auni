@@ -15,7 +15,7 @@ import { DayRule, dayLabel } from "@/components/app/day-rule";
 import { EmptyThread } from "@/components/app/empty-thread";
 import { ModelPicker } from "@/components/app/model-picker";
 import { useChangeThread, useThreads } from "@/components/app/use-threads";
-import { failsOnTheBox } from "@/components/app/thread-failure";
+import { dismissable, failsOnTheBox } from "@/components/app/thread-failure";
 import { BoxFailureNotice, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
@@ -199,9 +199,11 @@ export function ThreadPane({
   // top of the chat, where the owner can put it away.
   const shownFailure = failure && !trailingMessage?.metadata?.noBrain ? failure : null;
   const boxFailure = shownFailure && failsOnTheBox(shownFailure) ? shownFailure : null;
-  const [dismissed, setDismissed] = useState<typeof failure>(null);
+  // Put away, it stays away for this failure only: the next one, after the next message, shows.
+  const failureKey = shownFailure ? `${shownFailure.message}:${trailingMessage?.id ?? ""}` : null;
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const bannerFailure =
-    shownFailure && !boxFailure && shownFailure !== dismissed ? shownFailure : null;
+    shownFailure && !boxFailure && failureKey !== dismissed ? shownFailure : null;
   const askAgent = useCallback(
     async (prompt: string) => {
       if (busy) return false;
@@ -235,7 +237,7 @@ export function ThreadPane({
             <div className="pointer-events-auto mx-auto w-full max-w-[46rem]">
               <ThreadFailureNotice
                 failure={bannerFailure}
-                onDismiss={() => setDismissed(bannerFailure)}
+                onDismiss={dismissable(bannerFailure) ? () => setDismissed(failureKey) : undefined}
                 onRetry={() => void retry()}
               />
             </div>

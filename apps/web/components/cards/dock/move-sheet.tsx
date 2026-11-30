@@ -14,6 +14,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 
 import { AppMark } from "@/components/apps/app-mark";
 import { PairAgain } from "@/components/auth/pair-again";
+import { NetworkQuestion } from "@/components/withdraw/network-question";
 import { cn } from "@/lib/utils";
 
 import { FullAddress } from "../money/full-address";
@@ -431,7 +432,9 @@ export function MoveSheet(props: MoveSheetProps) {
               ))}
             </p>
           ) : null}
-          {model.warning ? (
+          {model.warning?.icon === "network" ? (
+            <NetworkQuestion aria-hidden text={model.warning.text} className="mx-auto mt-2" />
+          ) : model.warning ? (
             <p
               aria-hidden
               className="mt-2 flex min-h-[18px] items-center justify-center gap-1.5 text-caption font-medium text-balance text-ink"

@@ -99,13 +99,40 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect(sheet.details.some((row) => row.label === "Leaves an order")).toBe(true);
   });
 
-  it("says a send's network at rest, and New address always for a first one", () => {
+  it("says a send's network at rest, and that a first one checks it's you", () => {
     const sheet = sheetOf(SEND, NEW_ADDRESS);
     expect(sheet.sub).toBe("USDC on Base");
-    expect(sheet.warning).toEqual({ icon: "key", text: "New address" });
     expect(sheet.details[0]).toEqual({ label: "To", value: NEW_ADDRESS.address, address: true });
+    // Its one warning at rest is the network's question (below): that it's new is said here.
+    expect(sheet.details).toContainEqual(expect.objectContaining({ label: "Proof" }));
     expect(sheet.takesProof).toBe(true);
     expect(sheet.verb).toBe("withdraw");
+  });
+
+  // Before the money sheet, a withdrawal from chat went through Withdraw's review, which asked
+  // whether the exchange takes USDC on that network; the sheet only named the network, though
+  // money sent on one the other side doesn't take is lost (codex on #29).
+  it("asks at rest, as Withdraw does, whether the other side takes it on that network", () => {
+    expect(sheetOf(SEND, NEW_ADDRESS).warning).toEqual({
+      icon: "network",
+      text: "Your exchange takes USDC on Base? If not, it's lost.",
+    });
+    expect(sheetOf(SEND, { ...NEW_ADDRESS, destination: "wallet" }).warning?.text).toBe(
+      "That wallet holds USDC on Base? If not, it's lost.",
+    );
+    // A send to an address nothing names: whatever is there.
+    const send = sheetOf({ ...LOSS, card: { ...LOSS.card, warning: null } });
+    expect(send.warning).toEqual({
+      icon: "network",
+      text: "That address takes USDC on Monad? If not, it's lost.",
+    });
+    // An address planted to look like one used before, or money lost for good, says that instead.
+    expect(sheetOf(SEND, { ...NEW_ADDRESS, lookalike: "0x7a3F00009c2E" }).warning?.icon).toBe(
+      "alert",
+    );
+    expect(sheetOf(LOSS).warning?.text).toBe("Lost for good");
+    // Money moving within the owner's own wallets asks nothing.
+    expect(sheetOf(BUY).warning).toBeNull();
   });
 
   // A send showed only "Send to 0x97C5…0b91" at rest, the whole address a tap away: an address
@@ -317,7 +344,10 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     ]) {
       const { rest, warning } = wordsAtRest(sheet);
       expect(rest, sheet.caption).toBeLessThanOrEqual(12);
-      expect(warning, sheet.caption).toBeLessThanOrEqual(3);
+      // Withdraw's question is ten words, and no shorter on the sheet than in Withdraw.
+      expect(warning, sheet.caption).toBeLessThanOrEqual(
+        sheet.warning?.icon === "network" ? 10 : 3,
+      );
     }
     expect(wordsAtRest(sheetOf(BUY)).rest).toBeLessThanOrEqual(10);
   });

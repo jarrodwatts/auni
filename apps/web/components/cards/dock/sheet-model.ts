@@ -15,7 +15,7 @@ import {
   type WithdrawalWire,
 } from "@auni/shared";
 
-import { withdrawalDetails } from "@/lib/data/withdrawals";
+import { networkQuestion, withdrawalDetails } from "@/lib/data/withdrawals";
 
 import { cardMark, planPermissions, type MoneyCardMark } from "../money/action-card-content";
 import { isAddress } from "../money/full-address";
@@ -25,8 +25,8 @@ import { doneTitle } from "../ask-face";
 /**
  * What a waiting card's sheet says, read from the card core sealed (direction.md 1 and 5): one
  * caption (what happens, to what), one big number, one line of the other side in its own unit,
- * the whole address any money leaves to, at most one warning core flagged, and everything else
- * one tap away in its details. Every word
+ * the whole address any money leaves to, at most one warning, and everything else one tap away
+ * in its details. Every word
  * and number is the card's own; this only picks where each goes, and leaves nothing out of the
  * details that the card says the tap agrees to.
  */
@@ -93,8 +93,12 @@ export interface SheetModel {
    */
   readonly to: readonly string[];
   readonly legs: readonly SheetLeg[];
-  /** The one thing core flags that stays at rest, for the card's whole life. */
-  readonly warning: { readonly icon: "key" | "alert" | "shield"; readonly text: string } | null;
+  /** The one warning that stays at rest, for the card's whole life (see warningOf). */
+  readonly warning:
+    | { readonly icon: "key" | "alert" | "shield"; readonly text: string }
+    /** Money sent out to an address: Withdraw's question, drawn as Withdraw draws it. */
+    | { readonly icon: "network"; readonly text: string }
+    | null;
   /** The line atop the details: where it runs, or the question a bet is on. */
   readonly context: string | null;
   readonly details: readonly DetailRow[];
@@ -250,15 +254,22 @@ function qualifierOf(flow: ActionCardWire["flow"]): string | null {
 }
 
 /**
- * The one warning a sheet keeps at rest, most serious first: money the move would lose for good,
- * a lasting permission it leaves, a move nothing vouches for but its simulation, or one that
- * takes proof the owner is here.
+ * The one warning a sheet keeps at rest, most serious first: an address planted to look like one
+ * the owner sent to before, money the move would lose for good, a lasting permission it leaves;
+ * then, for money sent out to an address, whether the other side takes it on that network, as
+ * Withdraw asks (networkQuestion); then a move nothing vouches for but its simulation, or one
+ * that takes proof the owner is here.
  */
-function warningOf(card: ActionCardWire): SheetModel["warning"] {
+function warningOf(
+  card: ActionCardWire,
+  out: { readonly question: string | null; readonly lookalike: boolean },
+): SheetModel["warning"] {
   const face = card.card;
+  if (out.lookalike) return { icon: "alert", text: "Looks like an address you used before" };
   // Core's whole sentence of the loss is the details' first warning; at rest, three words.
   if (face.warning) return { icon: "alert", text: "Lost for good" };
   if (face.leaves?.some((left) => !left.order)) return { icon: "key", text: "Leaves a permission" };
+  if (out.question) return { icon: "network", text: out.question };
   if (face.checks) return { icon: "shield", text: face.checks.checked };
   if (card.takesProof) return { icon: "key", text: "Checks it's you" };
   return null;
@@ -268,7 +279,7 @@ function warningOf(card: ActionCardWire): SheetModel["warning"] {
  * Everything else the tap agrees to, each whole: core's own lines (what it gives, gets, costs
  * and lets), then every figure the hero and sub line don't already say, and the face's notes.
  */
-function detailsOf(card: ActionCardWire, amount: string): DetailRow[] {
+function detailsOf(card: ActionCardWire, amount: string, takesProof: boolean): DetailRow[] {
   const face = card.card;
   // Money moved between networks says both: which network's money it spends, and where it lands.
   const route = face.scene?.kind === "route" ? face.scene : null;
@@ -287,7 +298,7 @@ function detailsOf(card: ActionCardWire, amount: string): DetailRow[] {
   said(face.finePrint, "Note");
   said(face.checks?.why, face.checks?.checked ?? "Checked");
   if (face.checks?.unchecked) said(face.checks.unchecked.says, face.checks.unchecked.heading);
-  if (card.takesProof) said(card.proofWhy ?? "Allowing this checks it's you first.", "Proof");
+  if (takesProof) said(card.proofWhy ?? "Allowing this checks it's you first.", "Proof");
   return rows;
 }
 
@@ -374,10 +385,15 @@ const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.sl
 /**
  * Money sent to an address with nothing back (direction.md 5, "Send to a new address"): captioned
  * by where it goes, "Send to 0x3dF4…cFF3", with what leaves and its network on the sub line,
- * since money sent on the wrong network is lost: "USDC, MON on Monad". Read from core's own
- * lines (You send, To) and the network its run is pinned to; null for any other move.
+ * since money sent on the wrong network is lost: "USDC, MON on Monad", and Withdraw's question of
+ * whether the other side takes it there. Read from core's own lines (You send, To) and the
+ * network its run is pinned to; null for any other move.
  */
-function sendOf(card: ActionCardWire): { readonly caption: string; readonly sub: string } | null {
+function sendOf(card: ActionCardWire): {
+  readonly caption: string;
+  readonly sub: string;
+  readonly question: string | null;
+} | null {
   if (card.flow === "back" || card.card.figures.some((figure) => figure.role === "gets"))
     return null;
   const to = card.lines.find(({ label, value }) => label === "To" && isAddress(value))?.value;
@@ -398,6 +414,7 @@ function sendOf(card: ActionCardWire): { readonly caption: string; readonly sub:
   return {
     caption: `${verb} to ${shortAddress(to)}`,
     sub: `${coins.join(", ")}${network ? ` on ${network}` : ""}`,
+    question: network ? networkQuestion(null, coins.join(", "), network) : null,
   };
 }
 
@@ -427,15 +444,19 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
           wordCount(hero.qualifier) + 1 + wordCount(sub),
         )
       : captionOf(face.title);
-  let warning = warningOf(card);
-  const details = detailsOf(card, amount);
-  if (withdrawal) {
-    const network = NETWORKS[withdrawal.network].name;
+  const network = withdrawal ? NETWORKS[withdrawal.network].name : null;
+  const warning = warningOf(card, {
+    question:
+      withdrawal && network
+        ? networkQuestion(withdrawal.destination, "USDC", network)
+        : (send?.question ?? null),
+    lookalike: Boolean(withdrawal?.lookalike),
+  });
+  const takesProof = card.takesProof === true || withdrawal?.newAddress === true;
+  const details = detailsOf(card, amount, takesProof);
+  if (withdrawal && network) {
     // The network sits at rest: money sent on the wrong one is lost.
     sub = `USDC on ${network}`;
-    if (withdrawal.lookalike)
-      warning = { icon: "alert", text: "Looks like an address you used before" };
-    else if (withdrawal.newAddress) warning = { icon: "key", text: "New address" };
     // Moved between networks, it lands less the bridge's fee, as the bridge quoted it.
     const { lands } = withdrawalDetails(card);
     details.unshift(
@@ -485,7 +506,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     ]
       .filter(Boolean)
       .join(", "),
-    takesProof: card.takesProof === true || withdrawal?.newAddress === true,
+    takesProof,
     proofWhy: card.proofWhy ?? null,
   };
 }

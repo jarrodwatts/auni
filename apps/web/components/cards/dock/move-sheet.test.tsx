@@ -310,6 +310,17 @@ describe("what the sheet shows", () => {
     expect(host.querySelector('[data-part="top"] [data-group]')).toBeNull();
   });
 
+  // A withdrawal from chat named its network but no longer asked, as Withdraw does, whether the
+  // other side takes it there, though money sent on one it doesn't is lost (codex on #29).
+  it("asks at rest whether the other side takes the money on that network", () => {
+    show({ model: sheetOf(SEND, NEW_ADDRESS) });
+    const top = host.querySelector('[data-part="top"]')!;
+    expect(top.textContent).toContain("Your exchange takes USDC on Base? If not, it's lost.");
+    expect(host.querySelector("section")?.getAttribute("aria-label")).toContain(
+      "Your exchange takes USDC on Base?",
+    );
+  });
+
   it("reads to a screen reader as what it is, then how to hold it", () => {
     show();
     expect(host.querySelector("section")?.getAttribute("aria-label")).toBe(

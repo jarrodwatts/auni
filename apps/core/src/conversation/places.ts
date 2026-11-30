@@ -5,7 +5,7 @@ import { lockOwner } from "../auth/owner.ts";
 import { db, type Tx } from "../db/client.ts";
 import { messages, owner, threads, type ThreadRow } from "../db/schema.ts";
 import { refreshStartingPoints } from "../jobs/kinds.ts";
-import { normalizeUsd } from "../money/usd.ts";
+import { normalizeUsd, usdToCents } from "../money/usd.ts";
 import { messageText } from "./history.ts";
 import { keepKeyOut, pastedKey } from "./pasted-key.ts";
 import { storeOwnerMessage } from "./send.ts";
@@ -45,7 +45,9 @@ interface NewChat {
  * send, is kept out and answered in its place: see sendMessage) and carries any model selection
  * and autonomy budget picked in the composer. The owner's first chat ends first run in the same
  * transaction: from then they're welcomed, and their starting points are on their way. A retried
- * start (the same id) makes nothing twice.
+ * start (the same id) makes nothing twice, but spends what it says when that is less: its first
+ * try's answer was lost, the chat it made may be running its first turn, and the box is what the
+ * owner chose for it now (see spendsAsSaid).
  */
 export async function startChat(
   chat: NewChat,
@@ -70,7 +72,7 @@ export async function startChat(
       })
       .onConflictDoNothing()
       .returning();
-    const row = made ?? (await tx.select().from(threads).where(eq(threads.id, chat.id)))[0];
+    const row = made ?? (await spendsAsSaid(tx, chat.id, options));
     if (!row) throw new Error("Failed to start the chat.");
     if (!key) await storeOwnerMessage(tx, row.id, firstMessage);
     // Remember an explicit choice as the default for the next new thread.
@@ -85,6 +87,38 @@ export async function startChat(
   if (key) await keepKeyOut(thread, { id: firstMessage.id }, key);
   else void publishThread(thread.id);
   return { thread, keyKeptOut: key !== null };
+}
+
+/**
+ * A chat a start made before, as a retry of that start finds it, spending no more than the retry
+ * says, in the start's own transaction, so nothing its turn proposes from then on is weighed
+ * against more than the box now allows. A retry never spends more than the chat now may: it can
+ * be stale, the chat set to spend less from another device since. Ask first keeps the budget
+ * Auto had, for next time, as Spending's own switch does.
+ */
+async function spendsAsSaid(
+  tx: Tx,
+  id: string,
+  { actMode, budgetUsd }: StartChatOptions,
+): Promise<ThreadRow | undefined> {
+  const mine = eq(threads.id, id);
+  const [row] = await tx.select().from(threads).where(mine).for("update");
+  const less = row ? lessSpending(row, { actMode, budgetUsd }) : null;
+  if (!less) return row;
+  const [lowered] = await tx.update(threads).set(less).where(mine).returning();
+  return lowered;
+}
+
+/** What a retried start changes of its chat's Spending: only what makes it less, else nothing. */
+function lessSpending(
+  chat: Pick<ThreadRow, "actMode" | "budgetUsd">,
+  { actMode, budgetUsd }: StartChatOptions,
+): Partial<Pick<ThreadRow, "actMode" | "budgetUsd">> | null {
+  if (actMode === "ask_first") return chat.actMode === "ask_first" ? null : { actMode };
+  if (actMode !== "within_limits" || chat.actMode !== "within_limits" || budgetUsd === undefined)
+    return null;
+  const budget = normalizeUsd(budgetUsd);
+  return usdToCents(budget) < usdToCents(chat.budgetUsd) ? { budgetUsd: budget } : null;
 }
 
 /**

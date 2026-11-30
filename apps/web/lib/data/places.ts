@@ -45,15 +45,17 @@ export async function startChat(
   start: { readonly id: ThreadId; readonly messageId: string; readonly text: string },
   options?: StartChatOptions,
 ): Promise<{ readonly thread: Thread; readonly keyKeptOut: boolean }> {
+  // A start that names none (search's Ask Auni) is Ask first.
+  const spending = options?.spending ?? { actMode: "ask_first", budgetUsd: "0" };
   const body: StartChatRequest = {
     id: start.id,
     messageId: start.messageId as StartChatRequest["messageId"],
     text: start.text,
     ...(options?.modelSelection ? { modelSelection: options.modelSelection } : {}),
-    // Only Auto rides along: core starts every chat on Ask first, which needs no word.
-    ...(options?.spending?.actMode === "within_limits"
-      ? { actMode: "within_limits", budgetUsd: options.spending.budgetUsd }
-      : {}),
+    // Said always: a start sent again finds the chat its first try made, which core then
+    // lowers to what this one says, Ask first or a lower budget, and never raises.
+    actMode: spending.actMode,
+    ...(spending.actMode === "within_limits" ? { budgetUsd: spending.budgetUsd } : {}),
   };
   const ask = () => requestCore("places/chat", { method: "POST", body: JSON.stringify(body) });
   const answer = await ask().catch((error: unknown) => {

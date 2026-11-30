@@ -21,8 +21,8 @@ const storageKey = "auni:composer-draft:new:start";
  * The ids to start a chat from these words with. A start whose answer never came may still have
  * made its chat, so its ids stay in this tab (through a reload, beside the draft its words went
  * back to) until one with them is answered: sending the same words again gets that chat back
- * from core, never a second one, whatever the box now says it may spend (the start makes the
- * chat say that once it opens). Other words start a chat of their own. What a start was sent
+ * from core, never a second one, whatever the box now says it may spend (core lowers the chat to
+ * that as it gives it back, never raises it). Other words start a chat of their own. What a start was sent
  * with is kept beside its ids, for the box to show with its words.
  */
 export function startIdsFor(text: string, spending: StartSpending = ASK_FIRST): StartIds {
@@ -57,18 +57,6 @@ function keep(kept: StartIds & { readonly text: string; readonly spending: Start
 export function keptStartSpending(draft: string): StartSpending | null {
   const kept = readKept();
   return kept && kept.text === draft.trim() ? kept.spending : null;
-}
-
-/** Whether a chat may spend what a start asked for, as core says it now. */
-export function spendsAsAsked(
-  chat: { readonly actMode: ThreadActMode; readonly budgetUsd: string },
-  asked: StartSpending,
-): boolean {
-  const want = plain(asked);
-  return (
-    chat.actMode === want.actMode &&
-    (want.actMode !== "within_limits" || Number(chat.budgetUsd) === Number(want.budgetUsd))
-  );
 }
 
 /** Core answered with the chat: these words' next start is a new chat. */

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { eq } from "drizzle-orm";
 import express from "express";
 import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,11 +64,12 @@ afterEach(() => vi.restoreAllMocks());
 const startChat = (
   text = "AI power demand keeps climbing",
   ids = { id: randomUUID(), messageId: randomUUID() },
+  spending: { readonly actMode: string; readonly budgetUsd?: string } | null = null,
 ) =>
   fetch(url("/places/chat"), {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...ids, text }),
+    body: JSON.stringify({ ...ids, text, ...spending }),
   });
 const welcomedAt = async () => (await db.select().from(owner))[0]!.welcomedAt;
 
@@ -192,6 +194,55 @@ describe("a new chat", () => {
     expect(await db.select().from(threads)).toHaveLength(1);
     expect(await db.select().from(messages)).toHaveLength(1);
     expect(await queued("turn")).toHaveLength(1);
+  });
+
+  // Review, 2026-12-01: a start whose answer was lost may have made the chat on Auto, its first
+  // turn queued. Sent again from a box now saying less, core gave the chat back as it was made,
+  // and the web changed it only in a second request after the answer, which could fail, while
+  // that turn could already spend under the budget the owner had just lowered.
+  it("spends what the box says when its start is sent again, lower included", async () => {
+    const ids = { id: randomUUID(), messageId: randomUUID() };
+    const auto = { actMode: "within_limits", budgetUsd: "1000" };
+    expect((await startChat("AI power demand keeps climbing", ids, auto)).status).toBe(200);
+    const lower = await startChat("AI power demand keeps climbing", ids, {
+      actMode: "within_limits",
+      budgetUsd: "100",
+    });
+    expect(await lower.json()).toMatchObject({
+      thread: { actMode: "within_limits", budgetUsd: "100.00" },
+    });
+    const askFirst = await startChat("AI power demand keeps climbing", ids, {
+      actMode: "ask_first",
+    });
+    // Ask first keeps the budget Auto had, for next time, as Spending's own switch does.
+    expect(await askFirst.json()).toMatchObject({
+      thread: { actMode: "ask_first", budgetUsd: "100.00" },
+    });
+    expect(await queued("turn")).toHaveLength(1);
+  });
+
+  // A start sent again can be stale: its chat may since have been set to spend less from another
+  // device. The retry restored Auto the owner had turned off (codex on #28, 2026-12-01).
+  it("never spends more when a start is sent again than the chat now may", async () => {
+    const ids = { id: randomUUID(), messageId: randomUUID() };
+    const auto = { actMode: "within_limits", budgetUsd: "1000" };
+    expect((await startChat("AI power demand keeps climbing", ids, auto)).status).toBe(200);
+    // Turned off on the owner's phone while this tab waited.
+    await db.update(threads).set({ actMode: "ask_first" }).where(eq(threads.id, ids.id));
+    const stale = await startChat("AI power demand keeps climbing", ids, auto);
+    expect(await stale.json()).toMatchObject({ thread: { actMode: "ask_first" } });
+    // Lowered there to $300: a retry asking for more leaves it, one asking for less lowers it.
+    await db
+      .update(threads)
+      .set({ actMode: "within_limits", budgetUsd: "300.00" })
+      .where(eq(threads.id, ids.id));
+    const more = await startChat("AI power demand keeps climbing", ids, auto);
+    expect(await more.json()).toMatchObject({ thread: { budgetUsd: "300.00" } });
+    const less = await startChat("AI power demand keeps climbing", ids, {
+      actMode: "within_limits",
+      budgetUsd: "50",
+    });
+    expect(await less.json()).toMatchObject({ thread: { budgetUsd: "50.00" } });
   });
 
   it("isn't there at all when its message couldn't be stored, and first run goes on", async () => {

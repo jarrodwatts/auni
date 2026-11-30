@@ -166,7 +166,7 @@ type Moving = {
 
 const MOVING = new WeakMap<Element, Moving>();
 
-// Lane 5 (the money moment): its press, fill and fold ride these same springs on values springTo
+// The money moment: its press, fill and fold ride these same springs on values springTo
 // can't name (a fill's sweep, a sheet's rise), so it bakes its own keyframes from them.
 export { curve as springCurve, restsAt as springRestsAt, type Curve as SpringCurve };
 

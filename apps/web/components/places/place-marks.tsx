@@ -3,7 +3,6 @@
 import { appListing, type ModelSelectionWire } from "@auni/shared";
 import { ChartPie, MessageSquare } from "lucide-react";
 import Image from "next/image";
-import type { ReactNode } from "react";
 
 import { AssetLogo, Change } from "@/components/brand/marks";
 import { useMe } from "@/components/personalization/use-me";

@@ -578,7 +578,7 @@ function Look() {
           onCheckedChange={setThinking}
         />
       </Setting>
-      {/* Lane 5 (the money moment): its one sound, and its taps where the device vibrates. */}
+      {/* The money moment: its one sound, and its taps where the device vibrates. */}
       <MoneyFeedback />
     </SettingsGroup>
   );

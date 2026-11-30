@@ -80,7 +80,8 @@ network on purpose, as a later `-H` wins.
   Mod+K opens the command palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`) is T3's: glass
   card, `controls` before Send (blue; Stop is ink), `below` it a new take's chips, and a `dock`
-  slot on its top edge, out of its flow and behind it, where a money sheet rises from. A chat's
+  slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
+  (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
   controls (`composer-controls.tsx`): Spending (`autonomy-picker.tsx`, also in its inspector)
   and the AI picker (`model-picker.tsx`, T3's: rail, search, stars, Effort).
 - Apps (`/app/apps`): `components/apps/`, on core's `GET /apps` (`lib/data/apps.ts`): the list

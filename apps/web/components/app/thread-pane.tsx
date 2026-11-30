@@ -338,10 +338,13 @@ export function ThreadPane({
               })}
               {/* Money in, Auni offers the spare key here, wherever the owner is talking to it. */}
               {historyReady && !turnLive ? <SpareKey /> : null}
-              {/* Room at the thread's foot for the dock, so its last line stays in view. */}
+              {/* Room at the thread's foot for the whole dock, less the list's own 16px end: at
+                  the end of the thread its last turn sits clear above the sheet, however it ends
+                  and however tall the sheet grows, so opening its details pushes the thread up. */}
               <div
                 aria-hidden
-                className="-mt-6 h-[max(0px,calc(var(--money-dock,0px)-44px))] flex-none"
+                data-dock-room=""
+                className="h-[max(0px,calc(var(--money-dock,0px)-16px))] flex-none"
               />
             </ConversationContent>
             <ConversationViewportFollow />

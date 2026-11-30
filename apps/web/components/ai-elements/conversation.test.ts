@@ -15,11 +15,13 @@ const transcript = (
   start: number | null,
   windowHeight = 650,
   own: readonly [number, number] | null = null,
+  room: readonly [number, number] | null = null,
 ) => {
   const turn = start === null ? null : at(start);
+  const dock = room ? at(...room) : null;
   return {
     contentElement: {
-      querySelector: () => turn,
+      querySelector: (selector: string) => (selector === "[data-dock-room]" ? dock : turn),
       querySelectorAll: () => (own ? [at(0, 10), at(...own)] : []),
       getBoundingClientRect: () => ({ top: 100 }),
     },
@@ -48,4 +50,18 @@ it("keeps the owner's newest message in view whole, or follows past all of it", 
   // Short of it, or past all of it, the end it is.
   expect(followTo(40, transcript(null, 650, [80, 130]))).toBe(40);
   expect(followTo(140, transcript(null, 650, [80, 130]))).toBe(140);
+});
+
+// Opening a docked sheet's details on a short chat covered Auni's last words: the follow held the
+// owner's message whole, so the thread stayed where it was while the sheet grew up over it
+// (2026-12-01). The sheet's room moves the stop up by itself.
+it("moves its stop up by a docked sheet's room, so the sheet pushes the thread up", () => {
+  const docked = (end: number) => followTo(end, transcript(null, 650, [80, 130], [180, 580]));
+  // With no sheet the follow would stop at 56 to keep their message whole: the sheet's 400px
+  // moves that stop up by 400.
+  expect(docked(512)).toBe(56 + 400);
+  // Past all of their message, the end it is.
+  expect(docked(540)).toBe(540);
+  // A stop never goes past the end.
+  expect(docked(440)).toBe(440);
 });

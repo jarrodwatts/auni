@@ -143,6 +143,21 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect(sheetOf(SEND, NEW_ADDRESS).details.some(({ label }) => label === "Lands")).toBe(false);
   });
 
+  // A bridge's card drew both networks; its sheet named only where it lands, so the owner
+  // couldn't check which network's money it spends (codex on #29, 2026-12-01).
+  it("says both networks of a move between them", () => {
+    const bridge = {
+      ...BUY,
+      card: {
+        ...BUY.card,
+        title: "Move $29 to Arbitrum",
+        figures: [],
+        scene: { kind: "route", from: "Monad", sends: "$29 of USDC", to: "Arbitrum" },
+      },
+    } as typeof BUY;
+    expect(sheetOf(bridge).details).toContainEqual({ label: "Route", value: "Monad to Arbitrum" });
+  });
+
   it("puts a lookalike address ahead of everything", () => {
     const sheet = sheetOf(SEND, { ...NEW_ADDRESS, lookalike: "0x7a3F…9c2F" });
     expect(sheet.warning?.icon).toBe("alert");

@@ -270,7 +270,12 @@ function warningOf(card: ActionCardWire): SheetModel["warning"] {
  */
 function detailsOf(card: ActionCardWire, amount: string): DetailRow[] {
   const face = card.card;
-  const rows: DetailRow[] = card.lines.map(lineRow);
+  // Money moved between networks says both: which network's money it spends, and where it lands.
+  const route = face.scene?.kind === "route" ? face.scene : null;
+  const rows: DetailRow[] = [
+    ...(route ? [{ label: "Route", value: `${route.from} to ${route.to}` }] : []),
+    ...card.lines.map(lineRow),
+  ];
   for (const figure of face.figures) {
     if (figure.role) continue;
     const value = figure.value.replaceAll(AMOUNT, amount);

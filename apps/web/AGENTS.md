@@ -41,7 +41,7 @@ network on purpose, as a later `-H` wins.
   thoughts and steps, T3's work log (`work-log.tsx`, `step-row.tsx`, `turn-work.tsx`), fold
   behind that line when it ends; its words and cards never fold (`turn-body.tsx`,
   `turn-model.ts`). Words render as they stream, each new block fading in once
-  (`ai-elements/message.tsx`). The owner's words are the only bubble; copy and time sit under
+  (`components/ai-elements/message.tsx`). The owner's words are the only bubble; copy and time sit under
   each message, shown on hover and always on touch (`components/app/conversation-message.tsx`). A
   failed turn pins T3's error banner over the chat; words that may not have reached Auni say so on
   the box (`thread-failure-notice.tsx`).

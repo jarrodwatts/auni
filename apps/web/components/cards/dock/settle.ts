@@ -124,8 +124,8 @@ export function standingOf(move: LiveMove): Standing {
 /**
  * Where a plan stands, by its legs: waiting while any waits, landed once all are done, arriving
  * while any lands later, failed once every leg has stopped and one didn't go (it names the first:
- * "Tesla not bought"), closed once every leg has stopped and the owner closed one held, else on
- * its way.
+ * "Tesla not bought"; with a leg the owner closed beside it, not confirmed), closed once every leg
+ * has stopped and the owner closed one held, else on its way.
  */
 export function planStanding(
   legs: readonly (LiveMove & { readonly name: string; readonly key?: string })[],
@@ -159,7 +159,10 @@ export function planStanding(
       retry: failed.every((leg) => leg.retryable && offers(leg).includes("retry")),
       failedLegs: failed.map((leg) => leg.name),
       ...(landed.length > 0 ? { landed } : {}),
-      ...(each.some((s) => s.kind === "failed" && s.maybe) ? { maybe: true } : {}),
+      // A leg the owner closed beside it may have moved money: nobody can say the plan wasn't sent.
+      ...(each.some((s) => (s.kind === "failed" && s.maybe) || s.kind === "closed")
+        ? { maybe: true }
+        : {}),
     };
   }
   const closed = legs.filter((_, i) => each[i]?.kind === "closed");

@@ -192,6 +192,22 @@ describe("a move the owner closed while it was held", () => {
       amount: "$1,800",
     });
   });
+
+  // One leg failed before it sent and the owner closed the other while it was held: the failure
+  // won, and the receipt said "Not sent" for the whole plan, though the closed leg may have moved
+  // money (codex on #29, 2026-12-01).
+  it("never says Not sent of a plan with a leg closed beside one that failed", () => {
+    const sheet = sheetOf(PLAN);
+    const standing = planStanding(
+      [
+        { ...move({ status: "failed", failureKind: "funds" }), name: "Nvidia", key: "leg-1" },
+        { ...move({ status: "done", closed: true }), name: "Tesla", key: "leg-2" },
+      ],
+      sheet,
+    );
+    expect(standing).toMatchObject({ kind: "failed", maybe: true });
+    expect(rowOf(sheet, standing)).toMatchObject({ status: "Not confirmed", amount: null });
+  });
 });
 
 describe("the fold: what a card leaves in the thread", () => {

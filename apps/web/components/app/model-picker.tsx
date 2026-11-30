@@ -248,11 +248,15 @@ function PickerBody({
   const [view, setView] = useState(active.brain.id);
   const [query, setQuery] = useState("");
   const [favourites, setFavourites] = useState(readFavourites);
-  const [highlight, setHighlight] = useState(0);
+  // The row the keys are on: none until an arrow or a search lights one.
+  const [highlight, setHighlight] = useState<number | null>(null);
   const search = useRef<HTMLInputElement>(null);
   const effortColumn = useRef<HTMLDivElement>(null);
   const rows = shownModels(brains, view, query, favourites);
-  const lit = Math.min(highlight, Math.max(rows.length - 1, 0));
+  const lit = highlight === null ? null : Math.min(highlight, Math.max(rows.length - 1, 0));
+  const picked = rows.findIndex(
+    ({ brain, model }) => brain.id === active.brain.id && model.id === active.model.id,
+  );
   const efforts = active.model.efforts;
 
   // The search takes the keys at once, except on touch, where the keyboard would cover the list.
@@ -288,10 +292,12 @@ function PickerBody({
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setHighlight(Math.max(0, Math.min(rows.length - 1, lit + step)));
+      // The first press lights the picked model, or the first.
+      const from = lit ?? (picked >= 0 ? picked - step : -step);
+      setHighlight(Math.max(0, Math.min(rows.length - 1, from + step)));
     } else if (event.key === "Enter") {
       event.preventDefault();
-      const entry = rows[lit];
+      const entry = lit === null ? undefined : rows[lit];
       if (entry) pickModel(entry);
     } else if (event.key === "ArrowRight" && event.currentTarget.selectionStart === query.length) {
       const target =
@@ -367,12 +373,13 @@ function PickerBody({
               placeholder="Search"
               aria-label="Search models"
               aria-controls="auni-model-list"
-              aria-activedescendant={rows[lit] ? `auni-model-${lit}` : undefined}
+              aria-activedescendant={lit !== null && rows[lit] ? `auni-model-${lit}` : undefined}
               autoComplete="off"
               spellCheck={false}
               onChange={(event) => {
                 setQuery(event.target.value);
-                setHighlight(0);
+                // A search lights its first match, for Enter to take.
+                setHighlight(event.target.value.trim() ? 0 : null);
               }}
               onKeyDown={onSearchKey}
               className="min-w-0 flex-1 bg-transparent text-touch text-foreground outline-none placeholder:text-muted-foreground sm:text-ui"
@@ -398,7 +405,7 @@ function PickerBody({
                     id={`auni-model-${index}`}
                     role="option"
                     aria-selected={on}
-                    data-highlighted={index === lit && query.trim() ? "" : undefined}
+                    data-highlighted={index === lit ? "" : undefined}
                     onClick={() => pickModel(entry)}
                     onPointerMove={() => setHighlight(index)}
                     className={cn(

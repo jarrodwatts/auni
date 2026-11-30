@@ -29,8 +29,6 @@ export function ComposerPopoverContent({
         align={align}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
-        // The box keeps the caret: closing never throws focus back onto the chip.
-        onCloseAutoFocus={(event) => event.preventDefault()}
         className={cn(
           "glass relative z-[130] origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-control border border-glass-edge bg-popover/84 text-popover-foreground shadow-popup outline-none",
           ease &&

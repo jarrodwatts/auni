@@ -99,3 +99,34 @@ describe("Escape on a secret's sheet", () => {
     host.remove();
   });
 });
+
+// Declined, a secret's sheet sinks; when core can't be told, the dock brings the same sheet back
+// to the front, still waiting. It came back saying "Declining", and neither Decline nor Escape
+// did anything (codex on #29, 2026-12-01).
+describe("a secret's sheet back in front after a decline core never heard", () => {
+  it("can be declined again", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const decline = vi.fn();
+    act(() => root.render(docked(true, decline)));
+    const escape = () =>
+      act(() => {
+        host
+          .querySelector("section")!
+          .dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+          );
+      });
+    escape();
+    expect(decline).toHaveBeenCalledTimes(1);
+    // It sinks behind the composer, then comes back in front.
+    act(() => root.render(docked(false, decline)));
+    act(() => root.render(docked(true, decline)));
+    expect(host.textContent).not.toContain("Declining");
+    escape();
+    expect(decline).toHaveBeenCalledTimes(2);
+    act(() => root.unmount());
+    host.remove();
+  });
+});

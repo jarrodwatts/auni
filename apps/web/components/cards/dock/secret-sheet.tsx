@@ -59,6 +59,12 @@ export function SecretSheet({
   const loaded = usePrivateField(card.field);
   const [open, setOpen] = useState(false);
   const [declining, setDeclining] = useState(false);
+  // Back in front after a decline core couldn't be told of, it waits again: Decline is ready.
+  const [wasFront, setWasFront] = useState(front);
+  if (front !== wasFront) {
+    setWasFront(front);
+    if (front) setDeclining(false);
+  }
   const detailsId = useId();
 
   useLayoutEffect(() => {

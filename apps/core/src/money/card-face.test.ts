@@ -58,15 +58,16 @@ describe("a trade's face", () => {
     expect(content.context).toBe("NVDA, a tokenized stock");
     expect(content.figures).toEqual([
       { label: "You pay", value: "$50", role: "pays" },
-      { label: "You get, about", value: "0.27 shares", role: "gets" },
+      { label: "You get, about", value: "0.27 NVDA", role: "gets" },
       { label: "Price", value: "$184.20" },
     ]);
     expect(content.price).toBe("$184.20");
   });
 
-  it("says a stock sell's money comes back", () => {
+  it("says a stock sell's money comes back, and what it sells in the stock's own ticker", () => {
     const content = fillFace(tradeFace(stockSell, MOVES), usdc("990000"));
     expect(content.action).toBe("Sell $0.99");
+    expect(content.figures[0]).toEqual({ label: "You sell", value: "0.0054 NVDA", role: "pays" });
     expect(content.receipt).toMatchObject({ title: "Sold Nvidia", amount: "$0.99 back" });
   });
 

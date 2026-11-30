@@ -252,6 +252,21 @@ const PRESS = (label: string) => `(() => {
   return Boolean(button);
 })()`;
 
+/**
+ * Holds the docked sheet's pill as an owner does, past the moment its fill is full, and lets go:
+ * the one act that allows a money move (the dock's hold.ts).
+ */
+const HOLD = `(async () => {
+  const pill = document.querySelector("[data-money-dock] [data-pill]");
+  if (!pill) return false;
+  const box = pill.getBoundingClientRect();
+  const at = { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", button: 0, isPrimary: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+  pill.dispatchEvent(new PointerEvent("pointerdown", at));
+  await new Promise((done) => setTimeout(done, 700));
+  pill.dispatchEvent(new PointerEvent("pointerup", at));
+  return true;
+})()`;
+
 /** Opens the receipt of the latest move on Money. */
 const OPEN_RECEIPT: Opener = {
   does: `(() => {
@@ -799,15 +814,40 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       ],
     ];
     for (const [name, url, opener] of shots) await take(page, out, name, url, "top", opener, once);
-    // The README's one take, from its card to Money: Double down on AI waits on its card (its
-    // chat-... picture); the owner taps it, it settles in place, and Money holds it as a take.
-    // Late, as it changes Money for every picture after it.
+    // A waiting card's details, opened from its caption, as the sheet grows upward to show them.
+    const closing = threads.find((thread) => /close my bitcoin long/iu.test(thread.title ?? ""));
+    if (closing)
+      await take(
+        page,
+        out,
+        "chat-details-open",
+        `${origin}/app/chat/${closing.id}`,
+        "end",
+        {
+          does: `(() => {
+          const face = document.querySelector('[data-money-dock] [data-sheet] button[aria-expanded="false"]');
+          face?.click();
+          return face !== null;
+        })()`,
+          shows: `document.querySelector('[data-money-dock] [data-sheet] button[aria-expanded="true"]')`,
+        },
+        { once: true },
+      );
+    // The README's one take, from its card to Money: Double down on AI waits on its sheet (its
+    // chat-... picture); the owner holds it until it fills and lets go, it folds into its receipt,
+    // and Money holds it as a take. Late, as it changes Money for every picture after it.
     const story = threads.find((thread) => /double down on ai/iu.test(thread.title ?? ""));
     if (story && (!ONLY || ONLY.test("readme"))) {
       const chat = `${origin}/app/chat/${story.id}`;
       await page.open(chat);
-      await page.until(PRESS("Buy both"), 10_000);
-      await page.until(`document.body.innerText.includes("Both went through")`, 60_000);
+      await page.until(`document.querySelector("[data-money-dock] [data-pill]")`, 10_000);
+      // A sheet takes no press for its first half second.
+      await sleep(800);
+      await page.evaluate(HOLD);
+      await page.until(
+        `document.querySelector("[data-receipt]")?.textContent.includes("Bought Nvidia and Tesla")`,
+        60_000,
+      );
       await take(page, out, "readme-allowed", chat, "end");
       await take(page, out, "readme-money", `${origin}/app?take=${story.id}`, "top");
     }

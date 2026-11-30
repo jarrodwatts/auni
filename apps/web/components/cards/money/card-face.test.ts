@@ -86,8 +86,10 @@ describe("a plan's row for a bet", () => {
         {
           ...plan,
           status: "running",
+          phase: "sending",
           started: true,
           held: false,
+          closed: false,
           error: null,
           failureKind: null,
           retryable: false,

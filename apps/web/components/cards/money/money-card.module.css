@@ -1,19 +1,3 @@
-/* Each state settles in with the app's drift curve; the rule above never moves. */
-@keyframes money-card-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.enter {
-  animation: money-card-enter 420ms var(--motion-drift) both;
-}
-
 /* Said only once the wait is long enough to wonder about. */
 .late {
   animation: money-card-late 480ms var(--motion-settle) 10s both;
@@ -28,77 +12,13 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .enter {
-    animation: none;
-  }
-}
-
-/* A card's footer settles into each new step. */
-@keyframes money-card-step {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.step {
-  animation: money-card-step 260ms var(--motion-settle) both;
-}
-
 /* What only the conversation's newest turn offers (see onlyWhileNewest in failed-step.ts), and
    the count of steps waiting on the person: anything later has moved the conversation on. */
 :global([data-slot="conversation-turn"]:has(~ [data-slot="conversation-turn"])) .whileNewest {
   display: none;
 }
 
-/* A ghost button left alone once those go: its words line up with the text above (-ml-3). */
-:global([data-slot="conversation-turn"]:has(~ [data-slot="conversation-turn"])) .aloneOnceMovedOn {
-  margin-left: calc(var(--spacing) * -3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .step {
-    animation: none;
-  }
-}
-
-/* While money moves, the turning arc circles the mark, 5px off it. */
-.ring {
-  composes: arc from "../../motion/status-mark.module.css";
-  position: absolute;
-  inset: -5px;
-  pointer-events: none;
-}
-
-/* Landed: the arc runs on round to a full ring, then gives way to the tick. */
-.ring[data-landed] {
-  --arc-length: 100%;
-  --arc-tail: var(--color-ink);
-  opacity: 0;
-  transition:
-    --arc-length 520ms var(--motion-settle),
-    --arc-tail 520ms var(--motion-settle),
-    opacity 360ms ease 640ms;
-}
-
-/* The tick lands with a little give. */
-.badge {
-  animation: money-card-tick 480ms var(--motion-settle) 420ms both;
-}
-
-@keyframes money-card-tick {
-  from {
-    opacity: 0;
-    transform: scale(0.4) rotate(-20deg);
-  }
-}
-
-/* The words of the step a card is on catch a slow sheen. */
+/* The words of the step a plan is on catch a slow sheen, T3's sign of work under way. */
 .shimmer {
   background: linear-gradient(
       100deg,
@@ -122,14 +42,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ring[data-landed] {
-    transition: none;
-  }
-
-  .badge {
-    animation: none;
-  }
-
   .shimmer {
     animation: none;
     background: none;

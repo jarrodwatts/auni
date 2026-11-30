@@ -27,7 +27,7 @@ export const MAX_TITLE_CHARS = 160;
 
 /** What keeps a chat from being archived or deleted just now, and why; null when nothing does. */
 export function heldBy(thread: Thread): { archive: boolean; delete: boolean; why: string } | null {
-  if (thread.moneyLine)
+  if (thread.waiting)
     return {
       archive: true,
       delete: true,

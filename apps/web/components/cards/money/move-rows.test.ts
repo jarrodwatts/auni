@@ -34,11 +34,13 @@ function leg(name: string, changes: Partial<Leg> = {}): Leg {
     amount: usdc(50),
     flow: "in",
     status: "awaiting_permission",
+    phase: null,
     error: null,
     failureKind: null,
     retryable: false,
     started: false,
     held: false,
+    closed: false,
     ...changes,
   };
 }
@@ -50,11 +52,13 @@ function move(name: string, changes: Partial<Move> = {}): Move {
     from: "your Monad wallet",
     lands: "polygon",
     status: "awaiting_permission",
+    phase: null,
     error: null,
     failureKind: null,
     retryable: false,
     started: false,
     held: false,
+    closed: false,
     ...changes,
   };
 }
@@ -193,11 +197,13 @@ describe("moveRows", () => {
       actionReference: id("unlanded"),
       name: "Move $5 to Solana",
       status: "done",
+      phase: null,
       error: null,
       failureKind: null,
       retryable: false,
       started: true,
       held: false,
+      closed: false,
     };
     expect(moveRows([unlanded], [])[0]!.badge).toBeNull();
   });
@@ -353,8 +359,10 @@ describe("planLeg", () => {
           {
             ...plan,
             status,
+            phase: null,
             started,
             held: false,
+            closed: false,
             error: null,
             failureKind: null,
             retryable: false,
@@ -389,8 +397,10 @@ describe("planLeg", () => {
         {
           ...plan,
           status: "running",
+          phase: "sending",
           started: true,
           held: false,
+          closed: false,
           error: null,
           failureKind: null,
           retryable: false,

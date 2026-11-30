@@ -166,6 +166,10 @@ type Moving = {
 
 const MOVING = new WeakMap<Element, Moving>();
 
+// The money moment: its press, fill and fold ride these same springs on values springTo
+// can't name (a fill's sweep, a sheet's rise), so it bakes its own keyframes from them.
+export { curve as springCurve, restsAt as springRestsAt, type Curve as SpringCurve };
+
 /** The transform for these values, every part written, so each keyframe lists the same parts. */
 function transform(values: Partial<Record<Channel, number>>): string {
   const v = { ...AT_REST, ...values };

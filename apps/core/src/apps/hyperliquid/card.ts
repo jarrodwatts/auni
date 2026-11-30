@@ -129,6 +129,8 @@ interface CloseWords {
   readonly percent: number;
   /** The coins it closes: "0.01627". */
   readonly size: string;
+  /** The position's leverage: 3 for 3x. */
+  readonly leverage: number;
   /** The worst price it closes at: "$97,416". */
   readonly worst: string;
   /** What the part it closes has made so far, below zero for a loss. */
@@ -153,7 +155,8 @@ export function closeFace(close: CloseWords): CardFace {
     working: `Closing ${closed}`,
     context: about.name,
     figures: figures(
-      { label: "Closes", value: `${close.size} ${coin}` },
+      // The other side of what comes back: the coins it gives up, and at what leverage.
+      { label: "Closes", value: `${close.size} ${coin}, ${close.leverage}x`, role: "pays" },
       made === 0
         ? null
         : made > 0

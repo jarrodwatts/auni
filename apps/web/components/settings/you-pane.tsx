@@ -12,6 +12,7 @@ import {
   useRemoveWatchedWallet,
   useUpdateMe,
 } from "@/components/personalization/use-me";
+import { MoneyFeedback } from "@/components/cards/dock/feedback-settings";
 import { useShowThinking } from "@/components/places/stored-state";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { Switch } from "@/components/ui/switch";
@@ -577,6 +578,8 @@ function Look() {
           onCheckedChange={setThinking}
         />
       </Setting>
+      {/* The money moment: its one sound, and its taps where the device vibrates. */}
+      <MoneyFeedback />
     </SettingsGroup>
   );
 }

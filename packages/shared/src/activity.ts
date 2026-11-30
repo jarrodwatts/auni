@@ -106,6 +106,12 @@ const activityStorySchema = z.object({
 export const activityItemWireSchema = z.discriminatedUnion("kind", [
   activityBaseSchema.extend({
     kind: z.literal("move"),
+    /**
+     * What of it the owner closed while it was held, which nothing ever confirmed (see
+     * closedByOwner), said beside it: NOT_CONFIRMED when none of it landed, else what didn't,
+     * "Tesla not confirmed". Null when none of it was closed.
+     */
+    unconfirmed: z.string().nullable(),
     receipt: z.object({
       /** What it did, in the order it ran, at most four lines. */
       steps: z.array(activityStepSchema).max(4),

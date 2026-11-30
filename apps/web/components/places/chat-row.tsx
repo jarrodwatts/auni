@@ -3,17 +3,7 @@
 // chats. MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import {
-  Archive,
-  CircleAlert,
-  CircleCheck,
-  Eye,
-  Hand,
-  LoaderCircle,
-  MessageCircleQuestion,
-  Pin,
-  Zap,
-} from "lucide-react";
+import { Archive, CircleAlert, CircleCheck, Eye, Hand, LoaderCircle, Pin, Zap } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -26,9 +16,10 @@ import { rowStatus, type RowStatus, type RowStatusKind } from "./attention";
 import { ChatMenu, heldBy, MAX_TITLE_CHARS, useTidyChat } from "./chat-menu";
 import { useLongPress } from "./long-press";
 import { PlaceLink } from "./open-place";
-import { BrainMark, MoneyWords, RowMarks, TakeFigures } from "./place-marks";
+import { BrainMark, TakeFigures, WaitingLine, WaitingMarks } from "./place-marks";
 import { chatAge, Hint } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
+import { waitingFace } from "./waiting-face";
 
 const STATUS_ICON: Record<RowStatusKind, ReactNode> = {
   waiting: <Hand aria-hidden />,
@@ -47,10 +38,11 @@ const STATUS_TONE: Record<RowStatusKind, string> = {
 };
 
 /**
- * One chat in T3's two-line row. First line: what it holds (its logos), its title, and when it
- * last moved, or in that place its status as an icon whose words are its tooltip. Second line:
- * one figure, the money a card waits on, the take's value and its day, or what it watches, then
- * its pin, Auto and the AI it thinks with. A chat with nothing new recedes. Pointed at, the time
+ * One chat in T3's two-line row. First line: what it holds (its logos), or the logos of a card
+ * waiting on the owner, its title, and when it last moved, or in that place its status as an icon
+ * whose words are its tooltip. Second line: one figure, the waiting card's big number as its
+ * sheet says it, the take's value and its day, or what it watches, then its pin, Auto and the AI
+ * it thinks with. A chat with nothing new recedes. Pointed at, the time
  * gives way to Archive; a right click or a long press opens its menu.
  */
 export function ChatRow({
@@ -118,7 +110,11 @@ export function ChatRow({
             "focus-ring-inset",
           )}
         >
-          <RowMarks holds={take?.holds ?? []} className="col-start-1 row-start-1" />
+          <WaitingMarks
+            marks={thread.waiting ? waitingFace(thread.waiting).marks : []}
+            holds={take?.holds ?? []}
+            className="col-start-1 row-start-1"
+          />
           <span
             className={cn(
               "col-start-2 row-start-1 truncate text-touch md:text-ui",
@@ -233,25 +229,13 @@ function RowIcon({ label, children }: { readonly label: string; readonly childre
 
 /** Whether the row has a figure to say on its second line. */
 function hasLine({ thread, take }: ChatPlace): boolean {
-  return Boolean(thread.moneyLine || thread.asking || take || thread.watchCount > 0);
+  return Boolean(thread.waiting || thread.asking || take || thread.watchCount > 0);
 }
 
-/** The row's one figure: what a card waits on, a take's worth, a question, or a watch. */
+/** The row's one figure: what a card waits on, a question, a take's worth, or a watch. */
 function RowLine({ place }: { readonly place: ChatPlace }) {
   const { thread, take } = place;
-  if (thread.moneyLine)
-    return (
-      <span data-money-line className="min-w-0 text-pretty">
-        <MoneyWords line={thread.moneyLine} />
-      </span>
-    );
-  if (thread.asking)
-    return (
-      <span className="flex min-w-0 items-center gap-1">
-        <MessageCircleQuestion aria-hidden className="size-3.5 flex-none text-icon" />
-        <span className="truncate">Asks you</span>
-      </span>
-    );
+  if (thread.waiting || thread.asking) return <WaitingLine thread={thread} />;
   if (take) return <TakeFigures take={take} className="min-w-0" />;
   if (thread.watchCount > 0)
     return (

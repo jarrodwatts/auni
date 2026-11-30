@@ -1,0 +1,94 @@
+import { springCurve, springRestsAt, springs } from "@/lib/motion";
+
+import { FILL_MS, MIN_LEFT_MS } from "./hold";
+import { animate, Channel, fade, FILL } from "./motion";
+
+/**
+ * The hold pill's own motion (direction.md 2, Commit), on the parts its component draws: the
+ * pill itself, its fill and the fill's white label, and the shade reduced motion darkens with.
+ * A press shows in the frame the finger lands: down to 0.97, the fill pouring in from the leading
+ * edge, and at the arming instant a spring back up to 1 under the finger (the detent). Every
+ * money-out commit in Auni moves through this one: a card's sheet, a receipt's Try again, and
+ * Withdraw.
+ */
+export class PillMotion {
+  readonly press: Channel;
+  readonly fill: Channel;
+
+  constructor(
+    readonly hold: HTMLElement,
+    fill: HTMLElement,
+    fillLabel: HTMLElement,
+    readonly dark: HTMLElement,
+    private readonly reduced: () => boolean,
+  ) {
+    this.press = new Channel(1, [{ el: hold, style: (s) => ({ transform: `scale(${s})` }) }]);
+    // A full-width layer slid in from the left, carrying a white copy of the label slid the
+    // other way, so the label shows white wherever the fill has passed.
+    this.fill = new Channel(0, [
+      { el: fill, style: (p) => ({ transform: `translateX(${(p - 1) * 100}%)` }) },
+      { el: fillLabel, style: (p) => ({ transform: `translateX(${(1 - p) * 100}%)` }) },
+    ]);
+  }
+
+  /** How full the fill is now, 0 to 1: a press caught mid-drain starts from here. */
+  filled(): number {
+    return this.fill.state().value;
+  }
+
+  /**
+   * The press, arming `armMs` after `startTime`. Reduced motion darkens it instead, lifting at
+   * the same instant.
+   */
+  pressDown(armMs: number, startTime: number): void {
+    this.hold.dataset.pressed = "";
+    this.fill.tween(0, 1, FILL_MS, FILL, { startTime, minLeftMs: MIN_LEFT_MS });
+    if (this.reduced()) return this.darken(armMs);
+    const now = this.press.halt();
+    const arm = armMs / 1000;
+    const down = springCurve(now.value - 0.97, now.velocity, springs.quick.duration / 1000, 0);
+    const atArm = 0.97 + down.at(arm);
+    const speedAtArm = down.speed(arm);
+    const up = springCurve(atArm - 1, speedAtArm, springs.quick.duration / 1000, 0);
+    const rest = springRestsAt(up, atArm - 1, speedAtArm, springs.quick.duration / 1000);
+    this.press.path(
+      (t) => (t < arm ? 0.97 + down.at(t) : 1 + up.at(t - arm)),
+      (t) => (t < arm ? down.speed(t) : up.speed(t - arm)),
+      arm + rest,
+      1,
+      { startTime, marks: [arm] },
+    );
+  }
+
+  private darken(armMs: number): void {
+    const length = armMs + 90;
+    this.dark.style.opacity = "0";
+    if (typeof this.dark.animate !== "function") return;
+    animate(
+      this.dark,
+      [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 60 / length },
+        { opacity: 1, offset: armMs / length },
+        { opacity: 0, offset: 1 },
+      ],
+      { duration: length },
+    );
+  }
+
+  /** Let go before arming, slid off or cancelled: the press lifts and the fill drains back. */
+  release(startTime?: number): void {
+    delete this.hold.dataset.pressed;
+    if (this.reduced()) void fade(this.dark, 0, 120);
+    else this.press.spring(1, "quick", startTime === undefined ? {} : { startTime });
+    this.fill.spring(0, "quick", {
+      velocity: 0,
+      ...(startTime === undefined ? {} : { startTime }),
+    });
+  }
+
+  /** A screen reader's first activation: the pill fills in 200ms and waits for a second. */
+  assistFill(): void {
+    this.fill.tween(0, 1, 200, FILL);
+  }
+}

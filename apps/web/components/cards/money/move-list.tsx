@@ -12,6 +12,8 @@ import { durations, easings, reducedMotion } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/use-viewport";
 import { cn } from "@/lib/utils";
 
+import { HoldPill } from "../dock/hold-pill";
+
 import type { Leg } from "./plan-legs";
 import {
   failedStep,
@@ -198,7 +200,7 @@ function Row({
 }) {
   const [open, setOpen] = useState(false);
   const rowRef = useRef<HTMLLIElement>(null);
-  const quiet = begun && row.status === "waiting";
+  const quiet = begun && (row.status === "waiting" || row.status === "closed");
   const { pick } = row;
   const words = (
     <>
@@ -331,8 +333,8 @@ interface FailedLine {
   readonly problem: string | null;
 }
 
-const ACTION_LABEL: Record<FailedAction, string> = {
-  retry: "Try again",
+/** What each tap says; Try again is a hold, which says "Hold to retry". */
+const ACTION_LABEL: Record<Exclude<FailedAction, "retry">, string> = {
   add_money: "Add money",
   ask: "Ask Auni",
   check: "Check status",
@@ -341,12 +343,14 @@ const ACTION_LABEL: Record<FailedAction, string> = {
 };
 /** What a button says while core answers its tap. */
 const BUSY_LABEL: Partial<Record<FailedAction, string>> = {
-  retry: "Trying again",
   check: "Checking",
   close: "Dismissing",
 };
 
-/** What can help a step that didn't go through, most helpful first: the first one in ink. */
+/**
+ * What can help a step that didn't go through, most helpful first: the first one in ink. Try
+ * again sends money, so it is the hold every money act in Auni is (HoldPill); the rest are taps.
+ */
 export function FailedActions({
   actions,
   onAct,
@@ -365,25 +369,37 @@ export function FailedActions({
         actions.every(onlyWhileNewest) && styles.whileNewest,
       )}
     >
-      {actions.map((action, index) => (
-        <button
-          key={action}
-          type="button"
-          disabled={busy !== null}
-          onClick={() => onAct(action)}
-          data-testid={`step-${action}`}
-          data-check-status={action === "check" ? "" : undefined}
-          className={cn(
-            onlyWhileNewest(action) && styles.whileNewest,
-            buttonVariants({ size: "sm", variant: index === 0 ? "primary" : "secondary" }),
-            "font-semibold disabled:opacity-60",
-          )}
-        >
-          <TextSwap
-            text={(busy === action ? BUSY_LABEL[action] : undefined) ?? ACTION_LABEL[action]}
+      {actions.map((action, index) =>
+        action === "retry" ? (
+          <HoldPill
+            key={action}
+            verb="retry"
+            doing="Trying again"
+            busy={busy === "retry"}
+            disabled={busy !== null && busy !== "retry"}
+            onSend={() => onAct("retry")}
+            className="h-8 min-w-36 sm:h-7"
           />
-        </button>
-      ))}
+        ) : (
+          <button
+            key={action}
+            type="button"
+            disabled={busy !== null}
+            onClick={() => onAct(action)}
+            data-testid={`step-${action}`}
+            data-check-status={action === "check" ? "" : undefined}
+            className={cn(
+              onlyWhileNewest(action) && styles.whileNewest,
+              buttonVariants({ size: "sm", variant: index === 0 ? "primary" : "secondary" }),
+              "font-semibold disabled:opacity-60",
+            )}
+          >
+            <TextSwap
+              text={(busy === action ? BUSY_LABEL[action] : undefined) ?? ACTION_LABEL[action]}
+            />
+          </button>
+        ),
+      )}
     </span>
   );
 }

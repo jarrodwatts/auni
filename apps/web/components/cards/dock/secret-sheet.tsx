@@ -1,0 +1,227 @@
+"use client";
+
+import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+
+import { PairAgain } from "@/components/auth/pair-again";
+import { FieldButton } from "@/components/private-input/field-button";
+import { PrivateInput } from "@/components/private-input/private-input";
+import { usePrivateField } from "@/components/private-input/use-private-field";
+import { cn } from "@/lib/utils";
+
+import { Marks } from "./move-sheet";
+import type { SecretAsk, SheetModel } from "./sheet-model";
+import { PlainSheet, type DockedSheet } from "./sheet-motion";
+
+/**
+ * Auni asking for a secret, docked above the composer as every ask is (direction.md 5, "Asks
+ * use the same sheet"): the app's mark and Auni's ask as its caption, then the private field the
+ * secret is typed into, Decline beside its one button. Auni's sentence on why, and where to get
+ * a key, are one tap away under the caption. What is typed goes only to core's `/private/:id`
+ * (see PrivateInput), which saves it and settles the ask; the sheet then sinks, and the thread
+ * keeps its row.
+ */
+export function SecretSheet({
+  card,
+  model,
+  front,
+  edge,
+  compact = false,
+  linked,
+  onMotion,
+  onDecline,
+  onSaved,
+  onResize,
+  onBringForward,
+  onExpand,
+}: {
+  readonly card: SecretAsk;
+  readonly model: SheetModel;
+  readonly front: boolean;
+  readonly edge: boolean;
+  readonly compact?: boolean;
+  /** A chat app's link opened the chat for this card: the cursor goes in its field. */
+  readonly linked: boolean;
+  readonly onMotion: (motion: DockedSheet | null) => void;
+  readonly onDecline: () => void;
+  readonly onSaved: () => void;
+  readonly onResize: () => void;
+  readonly onBringForward: () => void;
+  readonly onExpand: () => void;
+}) {
+  const root = useRef<HTMLElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const latest = useRef({ onMotion, onResize });
+  useLayoutEffect(() => {
+    latest.current = { onMotion, onResize };
+  });
+  const loaded = usePrivateField(card.field);
+  const [open, setOpen] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  // Back in front after a decline core couldn't be told of, it waits again: Decline is ready.
+  const [wasFront, setWasFront] = useState(front);
+  if (front !== wasFront) {
+    setWasFront(front);
+    if (front) setDeclining(false);
+  }
+  const detailsId = useId();
+
+  useLayoutEffect(() => {
+    if (!root.current || !top.current) return undefined;
+    latest.current.onMotion(new PlainSheet(root.current, top.current));
+    return () => latest.current.onMotion(null);
+  }, []);
+
+  // Its field can grow (a key checked, a refusal said): the dock gives it the room.
+  useEffect(() => {
+    const sheet = root.current;
+    if (!sheet) return undefined;
+    let height = sheet.offsetHeight;
+    const watch = new ResizeObserver(() => {
+      if (sheet.offsetHeight === height) return;
+      height = sheet.offsetHeight;
+      latest.current.onResize();
+    });
+    watch.observe(sheet);
+    return () => watch.disconnect();
+  }, []);
+
+  // Opened from a chat app's link to it: the cursor in its field, once it is in front.
+  const ready = loaded.kind === "ready";
+  useEffect(() => {
+    if (linked && front && ready) input.current?.focus({ preventScroll: true });
+  }, [front, linked, ready]);
+
+  const decline = () => {
+    if (!front || declining) return;
+    setDeclining(true);
+    onDecline();
+  };
+  const link = ready ? loaded.field.link : null;
+  const wallet = ready && loaded.field.confirms;
+
+  return (
+    <>
+      <section
+        ref={root}
+        role="group"
+        aria-label={model.aria}
+        aria-hidden={!front || compact || undefined}
+        inert={!front || compact}
+        data-sheet={model.id}
+        data-secret=""
+        className="relative origin-top px-4 pt-5 pb-8 text-center"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !front) return;
+          event.preventDefault();
+          // The innermost thing first: open details shut, and only then does Escape decline.
+          if (open) setOpen(false);
+          else decline();
+        }}
+      >
+        <div
+          aria-hidden
+          className="absolute inset-0 rounded-t-sheet bg-card shadow-(--dock-lift) ring-1 ring-border"
+        />
+        <div ref={top} className="relative">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={detailsId}
+            onClick={() => setOpen(!open)}
+            className="group/face mx-auto flex h-6 max-w-full items-center justify-center gap-2 rounded-card text-ui font-medium text-ink focus-ring"
+          >
+            <Marks marks={model.marks} size={20} />
+            <span className="min-w-0 truncate">{model.caption}</span>
+            <ChevronDown
+              aria-hidden
+              strokeWidth={2.25}
+              className={cn(
+                "size-3.5 flex-none text-muted-foreground transition-transform duration-150 group-hover/face:text-ink",
+                open && "rotate-180",
+              )}
+            />
+          </button>
+          <div
+            id={detailsId}
+            hidden={!open}
+            className="mx-auto mt-2 w-full max-w-[456px] text-caption text-pretty text-muted-foreground"
+          >
+            {model.context ? <p>{model.context}</p> : null}
+            {link ? (
+              <a
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 font-medium text-link hover:underline focus-ring"
+              >
+                Get a key
+                <ArrowUpRight aria-hidden className="size-3.5" strokeWidth={2.4} />
+              </a>
+            ) : null}
+          </div>
+          <div className="mx-auto mt-4 w-full max-w-[456px] text-left">
+            {loaded.kind === "ready" ? (
+              <PrivateInput
+                named
+                field={loaded.field}
+                words={{
+                  check: "Check key",
+                  preview: "This key signs for",
+                  confirm: wallet ? "Add to wallet" : card.action,
+                }}
+                secondary={{ label: "Decline", busy: declining, onClick: decline }}
+                inputRef={input}
+                onDone={onSaved}
+              />
+            ) : loaded.kind === "loading" ? (
+              <div aria-hidden className="h-[124px]" />
+            ) : (
+              <div className="flex flex-col gap-3">
+                {loaded.kind === "pair_again" ? (
+                  <PairAgain then="Then paste it here." />
+                ) : (
+                  <p className="text-caption text-muted-foreground">
+                    {loaded.kind === "gone"
+                      ? "There's nothing to paste here anymore."
+                      : "Couldn't reach Auni. Try again."}
+                  </p>
+                )}
+                <FieldButton tone="quiet" busy={declining} busyLabel="Declining" onClick={decline}>
+                  Decline
+                </FieldButton>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Phone, scrolled far up: one line, which opens the sheet again. */}
+      <button
+        type="button"
+        tabIndex={compact ? 0 : -1}
+        aria-hidden={!compact}
+        onClick={onExpand}
+        className={cn(
+          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 px-4 text-left text-touch font-medium text-ink transition-opacity duration-150",
+          compact ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      >
+        <Marks marks={model.marks} size={22} />
+        <span className="min-w-0 flex-1 truncate">{model.caption}</span>
+        <ChevronDown aria-hidden className="size-4 rotate-180 text-muted-foreground" />
+      </button>
+
+      {/* Behind the front: a 6px edge to see, a button to bring it forward. */}
+      {edge ? (
+        <button
+          type="button"
+          aria-label={`Bring forward: ${model.aria}`}
+          onClick={onBringForward}
+          className="auni-touch-target absolute inset-x-0 -top-2.5 z-[4] h-4 rounded-t-sheet focus-ring-inset"
+        />
+      ) : null}
+    </>
+  );
+}

@@ -7,6 +7,7 @@ import {
   type ActionStatus,
   type ActionWire,
   type MoneyFlow,
+  NOT_CONFIRMED,
   SUMMARY_VERBS,
 } from "@auni/shared";
 
@@ -23,8 +24,14 @@ import { amountLabel, closeResult, perpLine, perpTag } from "./pick-money";
  * through. This turns a card's moves and picks, read live, into those rows.
  */
 
-/** What a row says at each status: its plain name, then present while it runs and past once done. */
-export type Words = Readonly<Record<Status, string>>;
+/**
+ * What a row says at each status: its plain name, then present while it runs and past once done.
+ * Closed, it says its plain name, as nothing says what it did.
+ */
+export type Words = Readonly<Record<Exclude<Status, "closed">, string>>;
+
+/** The words a row's status picks: held or closed, its plain name. */
+const said = (status: Status, held: boolean) => (held || status === "closed" ? "waiting" : status);
 
 /** A small word beside a row's name: a prediction's side, a perp's bet, or on a mixed card what it does. */
 interface Tag {
@@ -66,17 +73,21 @@ const STEP: Omit<MoveRow, "key" | "label" | "status"> = {
 
 /**
  * Allowed legs wait their turn: a leg is happening only once core has started it. A held one
- * has stopped and waits on the person, so it is marked as a step that needs them.
+ * has stopped and waits on the person, so it is marked as a step that needs them; one they
+ * closed is neither done nor failed, whatever core recorded.
  */
 function rowStatus({
   status,
   started,
   held,
+  closed,
 }: {
   readonly status: ActionStatus;
   readonly started: boolean;
   readonly held: boolean;
+  readonly closed: boolean;
 }): Status {
+  if (closed) return "closed";
   if (status === "done" || status === "failed") return status;
   if (held) return "failed";
   return status === "running" && started ? "now" : "waiting";
@@ -100,8 +111,9 @@ function moveRow(move: Move): MoveRow {
     key: move.actionReference,
     logo: USDC,
     badge: move.lands ? placeLogo(move.lands) : null,
-    // A held move is named as it was asked: nothing says yet whether it went.
-    label: sentenceWords(move.name)[move.held ? "waiting" : status],
+    // A held or closed move is named as it was asked: nothing says whether it went.
+    label: sentenceWords(move.name)[said(status, move.held)],
+    line: status === "closed" ? NOT_CONFIRMED : null,
     status,
     failure:
       status === "failed"
@@ -121,6 +133,7 @@ function pickRow(leg: Leg): MoveRow {
   const status = rowStatus(leg);
   const { name, side } = splitSide(leg.name);
   const failed = status === "failed";
+  const closed = status === "closed";
   // A close says the bet it lets go of in its line, so its tag never reads as one it opens.
   const bet = leg.perp && !leg.perp.closes ? perpTag(leg.perp) : side;
   // Once it runs its label says what it does, so the word for that goes.
@@ -131,7 +144,7 @@ function pickRow(leg: Leg): MoveRow {
     ...STEP,
     key: leg.actionReference,
     logo: cardMark(leg),
-    label: (leg.words ?? pickWords(leg, name))[leg.held ? "waiting" : status],
+    label: (leg.words ?? pickWords(leg, name))[said(status, leg.held)],
     tags: [
       ...(verb ? [{ text: verb, tone: leg.flow === "back" ? "back" : "in" } as const] : []),
       ...(bet ? [{ text: bet, tone: "plain" } as const] : []),
@@ -140,11 +153,13 @@ function pickRow(leg: Leg): MoveRow {
         ? [{ text: `Costs ${leg.cost}`, tone: "plain" } as const]
         : []),
     ],
-    line: failed ? null : reason,
-    result: failed || !leg.perp ? null : closeResult(leg.perp),
-    meta: failed
-      ? null
-      : amountLabel(BigInt(leg.amount.baseUnits), leg.amount.currency.decimals, leg.flow),
+    line: failed ? null : closed ? NOT_CONFIRMED : reason,
+    result: failed || closed || !leg.perp ? null : closeResult(leg.perp),
+    // What a closed one moved, nobody can say.
+    meta:
+      failed || closed
+        ? null
+        : amountLabel(BigInt(leg.amount.baseUnits), leg.amount.currency.decimals, leg.flow),
     status,
     failure: failed ? failureOf(leg, STAYED) : null,
     pick: leg,
@@ -213,7 +228,7 @@ function sentenceWords(sentence: string): Words {
 }
 
 /** "Buy Nvidia for $50" that didn't go through: "Didn't buy Nvidia for $50". */
-export function didnt(title: string): string {
+function didnt(title: string): string {
   return `Didn't ${title.charAt(0).toLowerCase()}${title.slice(1)}`;
 }
 
@@ -236,7 +251,7 @@ function splitSide(name: string): { readonly name: string; readonly side: string
  */
 export function planLeg(
   leg: ActionPlanLeg,
-): Omit<Leg, "error" | "failureKind" | "retryable" | "started" | "held"> {
+): Omit<Leg, "phase" | "error" | "failureKind" | "retryable" | "started" | "held" | "closed"> {
   const content = actionCardContent(leg);
   const { pick } = content;
   const named = leg.name !== undefined;

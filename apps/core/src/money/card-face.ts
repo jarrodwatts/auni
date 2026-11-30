@@ -110,6 +110,12 @@ export function tradeFace(terms: TradeTerms, said: Pick<Said, "moves">): CardFac
   const price = terms.price;
   const via = terms.through ? { label: "Via", value: terms.through } : null;
   const costs = costFigures(terms.costs);
+  // A stock is counted in its own ticker ("1.43 NVDA"), as a person owns it, never its token's.
+  const unit = terms.stock?.ticker ?? terms.symbol;
+  const selling =
+    terms.selling && terms.stock && terms.selling.endsWith(` ${terms.symbol}`)
+      ? `${terms.selling.slice(0, -terms.symbol.length)}${unit}`
+      : terms.selling;
   if (terms.side === "sell") {
     return {
       title: `Sell ${name}`,
@@ -118,7 +124,7 @@ export function tradeFace(terms: TradeTerms, said: Pick<Said, "moves">): CardFac
       working: `Selling ${name}`,
       context,
       figures: figures(
-        terms.selling ? { label: "You sell", value: terms.selling, role: "pays" } : null,
+        selling ? { label: "You sell", value: selling, role: "pays" } : null,
         terms.atLeast
           ? { label: "You get, at least", value: terms.atLeast, role: "gets" }
           : terms.receive
@@ -133,11 +139,7 @@ export function tradeFace(terms: TradeTerms, said: Pick<Said, "moves">): CardFac
       receipt: { title: `Sold ${name}`, detail: context, amount: "back" },
     };
   }
-  const receive = terms.receive
-    ? terms.stock
-      ? `${terms.receive} shares`
-      : `${terms.receive} ${terms.symbol}`
-    : null;
+  const receive = terms.receive ? `${terms.receive} ${unit}` : null;
   return {
     title: `Buy ${name} for ${AMOUNT}`,
     action: `Buy ${AMOUNT}`,
@@ -145,7 +147,7 @@ export function tradeFace(terms: TradeTerms, said: Pick<Said, "moves">): CardFac
     context,
     figures: figures(
       // A trade of one token for another pays in the token, not dollars.
-      { label: "You pay", value: terms.selling ?? AMOUNT, role: "pays" },
+      { label: "You pay", value: selling ?? AMOUNT, role: "pays" },
       receive ? { label: "You get, about", value: receive, role: "gets" } : null,
       price ? { label: "Price", value: price } : null,
       ...costs,

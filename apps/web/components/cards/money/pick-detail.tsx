@@ -1,7 +1,5 @@
 "use client";
 
-import "../auni-note.css";
-
 import "./pick-detail.css";
 
 import type { ActionRecordId, PickDetailWire } from "@auni/shared";

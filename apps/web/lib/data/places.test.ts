@@ -26,7 +26,7 @@ const made = {
     modelSelection: null,
     notes: null,
     archivedAt: null,
-    moneyLine: null,
+    waiting: null,
     lastActivityAt: "2026-11-25T09:00:00.000Z",
     createdAt: "2026-11-25T09:00:00.000Z",
   },

@@ -11,14 +11,12 @@ import {
   PLACEHOLDERS,
   watchedTokens,
 } from "@/components/money/portal/deposit-addresses";
-import { NetworkChip } from "@/components/money/portal/network-chip";
 import {
   addressRowsClass,
   AddressRow,
-  COUNT_UP_MS,
   RowSkeleton,
 } from "@/components/money/portal/portal-parts";
-import { useCountUp } from "@/components/money/portal/use-count-up";
+import { LogoImage, NoMark } from "@/components/brand/marks";
 import { buttonVariants } from "@/components/ui/button";
 import { QrCodeCanvas } from "@/components/ui/qr-code";
 import type { DepositNetwork } from "@/lib/data/portfolio";
@@ -28,16 +26,18 @@ import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
 import { movedLine } from "./arrival-card";
-import { CardFrame, CardHead } from "./card-parts";
+import { QuietRow } from "./dock/receipt-row";
+import { EventMark } from "./event-mark";
 import { FullAddress } from "./money/full-address";
 
 /**
- * Where to send money in, as wait_for_deposit shows it: a card like every other, led by what the
- * owner needs to send it. On one network that is its code and its whole address, side by side;
- * on several, a row for each address, each with its code a tap away. Auni peeks over its edge
- * while it waits on their transfer. Once core lands it, the same card says what came in, and
- * Auni's reply under it says what's next. A day on, its wait is over (core tells later money in
- * their main chat), so it still shows their addresses but watches for nothing.
+ * Where to send money in, as wait_for_deposit shows it: a quiet row in the thread, the network's
+ * logo and "Add money", waiting until it lands, with the owner's own address (its code, and one
+ * tap to copy) open under it while it waits, since that is what they came for. On several
+ * networks, a row for each address. Once core lands it, the same row says what came in ("$750
+ * arrived"), and Auni's reply under it says what's next. A day on, its wait is over (core tells
+ * later money in their main chat): it still holds their addresses, folded, and watches for
+ * nothing.
  */
 export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   const { depositNetworks, watchDeposits } = useMoney();
@@ -53,134 +53,113 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   // Several addresses: the one whose code is open, as Add money draws it.
   const [opened, setOpened] = useState<string | null>(null);
   const qr = find(opened);
-  // One network is named once, in the head, and its one address leads with its code.
+  // One network is named once, by its logo, and its one address leads with its code.
   const one = network !== null && promised.length === 1 ? (addresses[0] ?? null) : null;
 
-  const isLanded = landed !== null;
   const [shownAt] = useState(Date.now);
-  const watching = !isLanded && shownAt - Date.parse(card.updatedAt) < DEPOSIT_WAIT_MS;
-  // A card drawn from history already landed is simply there; one landing on screen counts up.
-  const [drawnLanded] = useState(isLanded);
+  const watching = landed === null && shownAt - Date.parse(card.updatedAt) < DEPOSIT_WAIT_MS;
+  // A row drawn from history already landed is simply there; one landing on screen is said.
+  const [drawnLanded] = useState(landed !== null);
   // Read the money more often while it waits on screen, so what lands shows sooner.
   useEffect(() => (watching ? watchDeposits() : undefined), [watching, watchDeposits]);
 
-  const total = landed ? dollarsToBaseUnits(landed.usdValue) : null;
-  const counted = useCountUp(drawnLanded ? null : total, COUNT_UP_MS, 0);
-  const them = card.tokens.length > 1 ? "them" : "it";
+  if (landed) {
+    const total = `${formatUsdcBalance(dollarsToBaseUnits(landed.usdValue))} arrived`;
+    return (
+      <>
+        <QuietRow
+          icon="check"
+          mark={<EventMark coin={landed.moved[0]?.symbol ?? null} network={landed.network} />}
+          title={total}
+          more={
+            <p className="text-caption text-muted-foreground tabular-nums">{movedLine(landed)}</p>
+          }
+        />
+        <span aria-live="polite" className="sr-only">
+          {drawnLanded ? "" : `${total}: ${movedLine(landed)}.`}
+        </span>
+      </>
+    );
+  }
 
   return (
-    <CardFrame
-      // Auni keeps them company while it waits on their transfer, and cheers when it lands.
-      auni={watching ? { kind: "funding" } : isLanded && !drawnLanded ? { kind: "landed" } : null}
-      label={total !== null ? `${formatUsdcBalance(total)} arrived` : card.title}
-      phase="open"
-      // Amber while it waits on the owner's transfer; once it lands, a plain edge.
-      tone={watching ? "waiting" : null}
-    >
-      <CardHead
-        // Where the money goes: Auni itself is already here, peeking over the card's edge.
+    <>
+      <QuietRow
+        icon={watching ? "ring" : "none"}
         mark={
-          <span className="flex size-11 flex-none items-center justify-center rounded-full bg-glyph-plate text-glyph-ink">
-            <Wallet aria-hidden className="size-5" strokeWidth={2} />
-          </span>
-        }
-        title={card.title}
-        line={
-          landed ? (
-            movedLine(landed)
-          ) : network && promised[0] ? (
-            <span className="text-ui">
-              {watching ? "Send it on" : "Your address on"}
-              <NetworkChip network={promised[0]} />
-            </span>
-          ) : watching ? (
-            `Watching your addresses for ${them}`
+          promised[0] && network ? (
+            <LogoImage fallback={<NoMark size={18} />} size={18} src={promised[0].logo} />
           ) : (
-            "Your addresses"
+            <span className="flex size-[18px] flex-none items-center justify-center rounded-full bg-glyph-plate text-glyph-ink">
+              <Wallet aria-hidden className="size-3" strokeWidth={2.25} />
+            </span>
           )
         }
-        figure={
-          total !== null
-            ? {
-                value: formatUsdcBalance(drawnLanded ? total : (counted ?? total)),
-                note: "arrived",
-              }
-            : null
+        title={card.title}
+        status={watching ? "Waiting" : null}
+        startOpen={watching}
+        more={
+          <div className="flex flex-col gap-3">
+            {one && ready ? (
+              <OneAddress
+                address={one.address}
+                copied={copied === one}
+                names={networkNames(one.networks)}
+                onCopy={() => clipboard.copy(one.address)}
+              />
+            ) : (
+              <>
+                <div className={addressRowsClass}>
+                  {ready
+                    ? addresses.map((entry) => (
+                        <AddressRow
+                          key={entry.address}
+                          blocked={clipboard.blocked}
+                          copied={copied === entry}
+                          entry={entry}
+                          on={qr === entry}
+                          onToggleQr={() =>
+                            setOpened(opened === entry.address ? null : entry.address)
+                          }
+                          onCopy={() => clipboard.copy(entry.address)}
+                        />
+                      ))
+                    : addresses.map((entry) => <RowSkeleton key={entry.address} />)}
+                </div>
+                {qr ? (
+                  <div className="flex flex-col items-center gap-3">
+                    <QrCodeCanvas
+                      label={`QR code for your ${networkNames(qr.networks)} address`}
+                      size={168}
+                      value={qr.address}
+                    />
+                    <p className="max-w-[320px] text-center font-mono text-caption break-all text-ink select-all">
+                      {qr.address}
+                    </p>
+                  </div>
+                ) : null}
+              </>
+            )}
+            {[
+              ...watchedTokens(card.tokens),
+              ...(promised.length > 1 ? ["Only send on these networks."] : []),
+            ].map((line) => (
+              <p key={line} className="text-caption text-pretty text-muted-foreground">
+                {line}
+              </p>
+            ))}
+            {clipboard.blocked ? (
+              <p role="alert" className="text-caption text-muted-foreground">
+                Copying was blocked. Select the address to copy it.
+              </p>
+            ) : null}
+          </div>
         }
       />
-
-      {isLanded ? null : (
-        <div className="mt-5 border-t border-border pt-5">
-          {one && ready ? (
-            <OneAddress
-              address={one.address}
-              copied={copied === one}
-              names={networkNames(one.networks)}
-              onCopy={() => clipboard.copy(one.address)}
-            />
-          ) : (
-            <>
-              <div className={addressRowsClass}>
-                {ready
-                  ? addresses.map((entry) => (
-                      <AddressRow
-                        key={entry.address}
-                        blocked={clipboard.blocked}
-                        copied={copied === entry}
-                        entry={entry}
-                        on={qr === entry}
-                        onToggleQr={() =>
-                          setOpened(opened === entry.address ? null : entry.address)
-                        }
-                        onCopy={() => clipboard.copy(entry.address)}
-                      />
-                    ))
-                  : addresses.map((entry) => <RowSkeleton key={entry.address} />)}
-              </div>
-              {qr ? (
-                <div className="mt-4 flex flex-col items-center gap-3">
-                  <p className="text-caption leading-[18px] text-muted-foreground">
-                    Send on {networkNames(qr.networks)}
-                  </p>
-                  <QrCodeCanvas
-                    label={`QR code for your ${networkNames(qr.networks)} address`}
-                    size={168}
-                    value={qr.address}
-                  />
-                  <p className="max-w-[320px] text-center font-mono text-caption leading-[18px] break-all text-ink select-all">
-                    {qr.address}
-                  </p>
-                </div>
-              ) : null}
-            </>
-          )}
-          {watchedTokens(card.tokens).map((token) => (
-            <p key={token} className="mt-3 text-caption leading-[18px] text-muted-foreground">
-              {token}
-            </p>
-          ))}
-          <p className="mt-3 text-caption leading-[18px] text-pretty text-muted-foreground">
-            {promised.length > 1 ? "Only send on the networks above. " : null}
-            {watching ? "Watching for your transfer. This card updates when it lands." : null}
-          </p>
-          {clipboard.blocked ? (
-            <p role="alert" className="mt-2 text-caption text-muted-foreground">
-              Copying was blocked. Select the address to copy it.
-            </p>
-          ) : null}
-        </div>
-      )}
-
-      {/* Copies and landings are said apart, so neither cuts the other off. */}
       <span aria-live="polite" className="sr-only">
         {copied ? `Copied your ${networkNames(copied.networks)} address.` : ""}
       </span>
-      <span aria-live="polite" className="sr-only">
-        {total !== null && landed
-          ? `${formatUsdcBalance(total)} arrived: ${movedLine(landed)}.`
-          : ""}
-      </span>
-    </CardFrame>
+    </>
   );
 }
 

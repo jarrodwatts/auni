@@ -10,8 +10,11 @@ import styles from "./status-mark.module.css";
 import { swapOf, swapTo } from "./swap";
 import { useHandover, type Motion } from "./use-handover";
 
-/** Where a step is: still to come, under way, done, or didn't go through. */
-export type Status = "waiting" | "now" | "done" | "failed";
+/**
+ * Where a step is: still to come, under way, done, didn't go through, or closed by the owner
+ * with nobody able to say which.
+ */
+export type Status = "waiting" | "now" | "done" | "failed" | "closed";
 
 const LEAVE: Motion = {
   keyframes: [{ opacity: 0, transform: "scale(0.6)" }],
@@ -48,12 +51,19 @@ const BARE_LAND: Motion = {
   options: { duration: durations.standard, easing: easings.settle },
 };
 
-const ARRIVE: Record<Status, Motion> = { waiting: APPEAR, now: APPEAR, done: LAND, failed: LAND };
+const ARRIVE: Record<Status, Motion> = {
+  waiting: APPEAR,
+  now: APPEAR,
+  done: LAND,
+  failed: LAND,
+  closed: APPEAR,
+};
 const BARE_ARRIVE: Record<Status, Motion> = {
   waiting: APPEAR,
   now: APPEAR,
   done: BARE_LAND,
   failed: BARE_LAND,
+  closed: APPEAR,
 };
 
 const GLYPH: Record<Status, string | undefined> = {
@@ -61,6 +71,7 @@ const GLYPH: Record<Status, string | undefined> = {
   now: styles.arc,
   done: "flex items-center justify-center bg-ink text-background",
   failed: "flex items-center justify-center bg-negative text-background",
+  closed: "border-[1.5px] border-ink/[0.2]",
 };
 
 const BARE_GLYPH: Record<Status, string | undefined> = {
@@ -68,13 +79,14 @@ const BARE_GLYPH: Record<Status, string | undefined> = {
   now: styles.arcThin,
   done: "flex items-center justify-center text-ink",
   failed: "flex items-center justify-center text-negative",
+  closed: "border-[1.5px] border-ink/[0.2]",
 };
 
 /**
  * A step's status as one small glyph: a dashed ring while it waits, a
  * turning arc while it runs, an ink disc with a tick once done (or a bare
- * ink check on chat step rows: green is money's), and red if it didn't go
- * through. A change
+ * ink check on chat step rows: green is money's), red if it didn't go
+ * through, and a quiet empty ring once closed unconfirmed. A change
  * hands over: the old glyph shrinks away as the new one grows in. 14px beside
  * chat steps, 16px in the sidebar, 18px on cards.
  */

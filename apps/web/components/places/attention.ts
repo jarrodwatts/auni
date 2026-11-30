@@ -11,7 +11,7 @@ export function attentionOf(thread: Thread | undefined): PlaceAttention {
   if (!thread) return null;
   // A card waits on the person even while Auni writes (a held order wakes it to say so); core
   // calls a question asked only once the answer is done.
-  if (thread.moneyLine || thread.asking) return "waiting";
+  if (thread.waiting || thread.asking) return "waiting";
   return thread.unread ? "unread" : null;
 }
 

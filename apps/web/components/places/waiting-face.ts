@@ -1,0 +1,22 @@
+import { sheetOf, type SheetMark } from "@/components/cards/dock/sheet-model";
+import type { Thread } from "@/lib/data/views";
+
+/**
+ * A waiting card as its chat's row says it: the logos its sheet wears and the one figure its
+ * sheet makes big, so the row and the sheet never read differently. Core's whole sentence is the
+ * row's tooltip. A card core couldn't send leaves the sentence itself as the figure.
+ */
+export interface WaitingFace {
+  readonly marks: readonly SheetMark[];
+  /** Said muted before the figure, as the sheet says it: "about". */
+  readonly qualifier: string | null;
+  readonly figure: string;
+  readonly says: string;
+}
+
+export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFace {
+  const { says, card } = waiting;
+  if (!card) return { marks: [], qualifier: null, figure: says, says };
+  const { marks, hero } = sheetOf(card);
+  return { marks, qualifier: hero.qualifier, figure: hero.value, says };
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ActionPlanLeg, ActionStatus, FailureKind, PlanMove } from "@auni/shared";
+import type { ActionPlanLeg, ActionStatus, FailureKind, MovePhase, PlanMove } from "@auni/shared";
 
 import type { LiveLeg } from "@/lib/data/proposals";
 
@@ -9,6 +9,8 @@ import type { Words } from "./move-rows";
 
 interface Live {
   readonly status: ActionStatus;
+  /** How far it has got while it runs, which says where it stands (see standingOf). */
+  readonly phase: MovePhase | null;
   readonly error: string | null;
   readonly failureKind: FailureKind | null;
   /** Whether core runs it again on a tap, once it didn't go through. */
@@ -17,6 +19,8 @@ interface Live {
   readonly started: boolean;
   /** Held for the owner to check again or close; its `error` says why. */
   readonly held: boolean;
+  /** Closed by the owner while held: whatever core recorded, nothing confirmed what it did. */
+  readonly closed: boolean;
 }
 
 export type Leg = Pick<
@@ -52,10 +56,12 @@ export function withLive<
   return {
     ...withFilled(leg, current?.filledUsd),
     status: current?.status ?? leg.status,
+    phase: current?.phase ?? null,
     error: current?.error ?? null,
     failureKind: current?.failureKind ?? null,
     retryable: current?.retryable ?? false,
     started: current?.started ?? false,
     held: current?.held ?? false,
+    closed: current?.closed ?? false,
   };
 }

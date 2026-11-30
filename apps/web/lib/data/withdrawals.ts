@@ -65,6 +65,25 @@ export function placeName(destination: WithdrawDestination | null | undefined): 
       : null;
 }
 
+/**
+ * The question money sent out to an address must answer yes to before it goes: whether the other
+ * side takes that coin on that network, since money sent on one it doesn't is lost. Withdraw and
+ * a send's sheet in the chat ask it in these words, and draw it alike (NetworkQuestion).
+ */
+export function networkQuestion(
+  destination: WithdrawDestination | null | undefined,
+  coin: string,
+  network: string,
+): string {
+  const whose =
+    destination === "exchange"
+      ? "Your exchange takes"
+      : destination === "wallet"
+        ? "That wallet holds"
+        : "That address takes";
+  return `${whose} ${coin} on ${network}? If not, it's lost.`;
+}
+
 /** Whether two places are one: by network and address, never by which read of them it was. */
 export function samePlace(
   a: Pick<RecentPlace, "network" | "address">,

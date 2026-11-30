@@ -50,15 +50,18 @@ const TAB_BAR_ROOM = "calc(62px + 24px + env(safe-area-inset-bottom))";
  */
 export function PlaceWorkspace({ children }: { readonly children: ReactNode }) {
   useLiveThreadRows();
+  // One timing for every tooltip in the shell, the search palette's rows among them.
   return (
-    <SearchProvider>
-      <PlaceShell>
-        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-          {children}
-          <ConversationLaunchStage />
-        </div>
-      </PlaceShell>
-    </SearchProvider>
+    <TooltipProvider>
+      <SearchProvider>
+        <PlaceShell>
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            {children}
+            <ConversationLaunchStage />
+          </div>
+        </PlaceShell>
+      </SearchProvider>
+    </TooltipProvider>
   );
 }
 
@@ -127,64 +130,62 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
 
   return (
     <ArrivingContext value={arriving}>
-      <TooltipProvider>
-        <div
-          ref={shell}
-          style={style}
-          className="group/shell relative flex h-dvh overflow-hidden bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+      <div
+        ref={shell}
+        style={style}
+        className="group/shell relative flex h-dvh overflow-hidden bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+      >
+        {sidebarShown ? (
+          <>
+            <div className="hidden h-full md:flex">
+              <Sidebar
+                open={open}
+                onResize={(next) =>
+                  shell.current?.style.setProperty("--sidebar-width", `${next}px`)
+                }
+                onResized={(next) => setStoredWidth(String(next))}
+                onReset={() => {
+                  setStoredWidth(null);
+                  // Back to the default, fitted to this window as every drawn width is.
+                  shell.current?.style.setProperty(
+                    "--sidebar-width",
+                    `${sidebarWidthFor(null, window.innerWidth)}px`,
+                  );
+                }}
+                onHide={() => toggle(false)}
+              />
+            </div>
+            <Hint label="Toggle sidebar" keys={shortcut({ mod: true, key: "B" })}>
+              <button
+                ref={toggleRef}
+                type="button"
+                aria-label={open ? "Hide sidebar" : "Show sidebar"}
+                aria-expanded={open}
+                aria-keyshortcuts="Meta+B Control+B"
+                onClick={() => toggle()}
+                className={cn(
+                  buttonVariants({ variant: "ghost-ink", size: "icon-sm" }),
+                  "fixed top-3 left-[calc(env(safe-area-inset-left)+13px)] z-50 hidden md:inline-flex [&_svg]:opacity-80",
+                )}
+              >
+                {open ? <PanelLeftClose aria-hidden /> : <PanelLeft aria-hidden />}
+              </button>
+            </Hint>
+          </>
+        ) : null}
+        <main
+          id={firstRun ? undefined : "main-content"}
+          className="flex min-h-0 min-w-0 flex-1 flex-col bg-background max-md:[&:not(:has([data-under-tabs]))]:pb-(--tab-bar-room)"
         >
-          {sidebarShown ? (
-            <>
-              <div className="hidden h-full md:flex">
-                <Sidebar
-                  open={open}
-                  onResize={(next) =>
-                    shell.current?.style.setProperty("--sidebar-width", `${next}px`)
-                  }
-                  onResized={(next) => setStoredWidth(String(next))}
-                  onReset={() => {
-                    setStoredWidth(null);
-                    // Back to the default, fitted to this window as every drawn width is.
-                    shell.current?.style.setProperty(
-                      "--sidebar-width",
-                      `${sidebarWidthFor(null, window.innerWidth)}px`,
-                    );
-                  }}
-                  onHide={() => toggle(false)}
-                />
-              </div>
-              <Hint label="Toggle sidebar" keys={shortcut({ mod: true, key: "B" })}>
-                <button
-                  ref={toggleRef}
-                  type="button"
-                  aria-label={open ? "Hide sidebar" : "Show sidebar"}
-                  aria-expanded={open}
-                  aria-keyshortcuts="Meta+B Control+B"
-                  onClick={() => toggle()}
-                  className={cn(
-                    buttonVariants({ variant: "ghost-ink", size: "icon-sm" }),
-                    "fixed top-3 left-[calc(env(safe-area-inset-left)+13px)] z-50 hidden md:inline-flex [&_svg]:opacity-80",
-                  )}
-                >
-                  {open ? <PanelLeftClose aria-hidden /> : <PanelLeft aria-hidden />}
-                </button>
-              </Hint>
-            </>
-          ) : null}
-          <main
-            id={firstRun ? undefined : "main-content"}
-            className="flex min-h-0 min-w-0 flex-1 flex-col bg-background max-md:[&:not(:has([data-under-tabs]))]:pb-(--tab-bar-room)"
-          >
-            {children}
-          </main>
-          {tabs ? (
-            <CloseMobileThreadMenuContext value={closeMore}>
-              <TabBar moreOpen={moreOpen} onMore={() => setMoreOpen(true)} />
-              <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
-            </CloseMobileThreadMenuContext>
-          ) : null}
-        </div>
-      </TooltipProvider>
+          {children}
+        </main>
+        {tabs ? (
+          <CloseMobileThreadMenuContext value={closeMore}>
+            <TabBar moreOpen={moreOpen} onMore={() => setMoreOpen(true)} />
+            <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
+          </CloseMobileThreadMenuContext>
+        ) : null}
+      </div>
     </ArrivingContext>
   );
 }

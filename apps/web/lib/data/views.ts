@@ -31,12 +31,15 @@ export interface ValueHistory {
 export interface Thread {
   readonly id: ThreadId;
   readonly title: string;
-  /** Whether Auni is writing in it. What waits on the person is `moneyLine` and `asking`, either way. */
+  /** Whether Auni is writing in it. What waits on the person is `waiting` and `asking`, either way. */
   readonly state: "running" | "done";
   /** While Auni is writing, when its turn began: what "Working for 12s" counts from. */
   readonly runningSince: string | null;
-  /** The card in it waiting on the person, in one line; it waits while Auni writes too. */
-  readonly moneyLine: string | null;
+  /**
+   * The card in it waiting on the person: core's sentence for it and the card itself, which a
+   * row draws as its sheet does. It waits while Auni writes too.
+   */
+  readonly waiting: ThreadWire["waiting"];
   /** Auni's last answer asks the person something they haven't answered. */
   readonly asking: boolean;
   /** Auni answered since the person last read it. */

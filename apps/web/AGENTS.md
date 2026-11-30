@@ -53,11 +53,20 @@ network on purpose, as a later `-H` wins.
 - Live updates: `lib/data/live.ts`, one stream from core's `GET /live` for the whole tab; after a
   drop the browser comes back by itself and reads again in whole whatever it may have missed.
 - Reading and writing core's data: `lib/data/` (one file per area: threads, actions, portfolio...).
-- Cards: `components/cards/`; a money card's parts in `components/cards/money/`, an ask's in
-  `components/cards/ask-card.tsx` (its shape is `packages/shared/src/ask-card.ts`), an app
-  Auni turns back on in `connect-card.tsx`, a secret it asks for in `secret-card.tsx`. What the owner can post to Auni's GitHub themselves:
-  `components/feedback/` (`feedback-body.tsx`, shared by `feedback-card.tsx` and the report a
-  failed card or an app's sheet opens, `report-dialog.tsx`).
+- Cards: `components/cards/`. A money move, a plan or an ask that waits on the owner is never in
+  the thread: it docks above the composer (`components/cards/dock/`, the design's money moment).
+  `money-dock.tsx` holds the waiting cards (one sheet, oldest in front, the rest as edges) and
+  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, drawn only from the
+  sealed card (`sheet-model.ts`: caption, one big number, details on a tap). Allowing is a hold
+  (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
+  move money. Once answered it folds into its row (`receipt-row.tsx`, `settle.ts`), whose Try
+  again is the same hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
+  `dock-board.tsx` keeps a card in exactly one of the two.
+  Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for docks too,
+  as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act, an
+  offer to post feedback) is a quiet row in the thread (`QuietRow`, `receipt-row.tsx`). What
+  the owner can post to Auni's GitHub: `components/feedback/` (`feedback-body.tsx`, shared by
+  `feedback-card.tsx` and the report a failed card or an app's sheet opens).
 - Tool names the web knows: `packages/shared/src/tools.ts` (an app's from `apps.generated.ts`).
 - The shell (`components/places/`, T3 Code's): from 768px the sidebar (`sidebar.tsx`), off-canvas
   behind a fixed toggle (Mod+B) and dragged to resize: search (finds chats in place), the New take
@@ -73,7 +82,8 @@ network on purpose, as a later `-H` wins.
   Mod+K opens the command palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`) is T3's: glass
   card, `controls` before Send (blue; Stop is ink), `below` it a new take's chips, and a `dock`
-  slot on its top edge, out of its flow and behind it, where a money sheet rises from. A chat's
+  slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
+  (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
   controls (`composer-controls.tsx`): Spending (`autonomy-picker.tsx`, also in its inspector)
   and the AI picker (`model-picker.tsx`, T3's: rail, search, stars, Effort).
 - Apps (`/app/apps`): `components/apps/`, on core's `GET /apps` (`lib/data/apps.ts`): the list

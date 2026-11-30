@@ -33,7 +33,7 @@ const NEAR = 70;
  * allows. Either way the owner's newest message (`data-owner-turn`) is in view whole or not at
  * all: an answer a little taller than the room under it would otherwise leave a sliver of their
  * words under the header, so the follow stops short with all of them in view until the answer
- * has grown past them.
+ * has grown past them. A docked money sheet's room moves every stop up by itself.
  */
 export const followTo: GetTargetScrollTop = (end, { contentElement }) => {
   const origin = contentElement.getBoundingClientRect().top;
@@ -45,8 +45,14 @@ export const followTo: GetTargetScrollTop = (end, { contentElement }) => {
   const turn = span(contentElement.querySelector("[data-read-from-start]"));
   const target = turn ? Math.min(end, turn.start - KEPT_ABOVE) : end;
   const own = span([...contentElement.querySelectorAll("[data-owner-turn]")].at(-1));
-  return own && target > own.start - KEPT_ABOVE && target < own.end
-    ? own.start - KEPT_ABOVE
+  // A money sheet docked over the thread's foot takes that room (`data-dock-room`), and the
+  // thread rides up with its top edge: the stop is where it would be with no sheet, moved up by
+  // the room, so a sheet opening its details pushes Auni's last words up rather than over them.
+  const room = span(contentElement.querySelector("[data-dock-room]"));
+  const docked = room ? room.end - room.start : 0;
+  const bare = target - docked;
+  return own && bare > own.start - KEPT_ABOVE && bare < own.end
+    ? Math.min(target, own.start - KEPT_ABOVE + docked)
     : target;
 };
 

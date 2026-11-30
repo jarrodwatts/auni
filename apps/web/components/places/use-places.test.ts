@@ -22,6 +22,8 @@ const thread = (title: string, fields: Partial<Thread> = {}): Thread =>
     ...fields,
   }) as Thread;
 
+const says = (line: string) => ({ says: line, card: null });
+
 const titles = (places: readonly { readonly thread: Thread }[]) =>
   places.map(({ thread }) => thread.title);
 const take = (value: bigint) => ({ value, change: null, holds: [] });
@@ -29,7 +31,7 @@ const take = (value: bigint) => ({ value, change: null, holds: [] });
 describe("placesOf", () => {
   it("puts each chat in one place: waiting on the owner, holding positions, or the rest", () => {
     const threads = [
-      thread("Buy $250 of Nvidia", { moneyLine: "Buy $250" }),
+      thread("Buy $250 of Nvidia", { waiting: says("Buy $250") }),
       thread("AI buildout", { moveCount: 1 }),
       thread("How am I doing?"),
       thread("Fed bet", { asking: true, moveCount: 1 }),
@@ -69,10 +71,10 @@ describe("placesOf", () => {
       thread("Pinned and waiting", {
         pinned: true,
         pinnedAt: "2026-11-02T00:00:00Z",
-        moneyLine: "Buy $1,500",
+        waiting: says("Buy $1,500"),
         moveCount: 1,
       }),
-      thread("Waiting", { moneyLine: "Buy $250" }),
+      thread("Waiting", { waiting: says("Buy $250") }),
       thread("Plain"),
     ];
     const places = placesOf(threads, new Map());
@@ -112,7 +114,7 @@ describe("placesOf", () => {
   });
 
   it("keeps a held order in Needs you while Auni answers in its chat", () => {
-    const held = thread("Fed bet", { state: "running", moneyLine: "Status unknown: Sell Yes" });
+    const held = thread("Fed bet", { state: "running", waiting: says("Status unknown: Sell Yes") });
     const places = placesOf([held, thread("Busy", { state: "running" })], new Map());
     expect(titles(places.needsYou)).toEqual(["Fed bet"]);
     expect(places.waitingCount).toBe(1);
@@ -122,7 +124,7 @@ describe("placesOf", () => {
     const places = placesOf(
       [
         thread("Old", { archived: true }),
-        thread("Old but waiting", { archived: true, moneyLine: "Sell Yes" }),
+        thread("Old but waiting", { archived: true, waiting: says("Sell Yes") }),
       ],
       new Map(),
     );

@@ -1,8 +1,10 @@
 import {
+  closedByOwner,
   filledUsd,
   proposalWireSchema,
   type ActionStatus,
   type FailureKind,
+  type MovePhase,
   type ProposalWire,
 } from "@auni/shared";
 
@@ -18,6 +20,8 @@ import { DRAWN } from "@/lib/data/actions";
 export interface LiveLeg {
   readonly id: string;
   readonly status: ActionStatus;
+  /** How far it has got while it runs, as core says; null otherwise (see standingOf). */
+  readonly phase: MovePhase | null;
   readonly error: string | null;
   /** Why it didn't go through, as core recorded it. */
   readonly failureKind: FailureKind | null;
@@ -27,6 +31,8 @@ export interface LiveLeg {
   readonly started: boolean;
   /** Held: it stopped where Auni can't tell what it did, and waits on the owner (`error` says why). */
   readonly held: boolean;
+  /** Closed by the owner while held: done or failed, but never confirmed (`error` says which). */
+  readonly closed: boolean;
   /** What a sale that filled brought back, or a buy spent, in dollars (see filledUsd). */
   readonly filledUsd: string | null;
 }
@@ -48,11 +54,13 @@ export function toLiveProposal(body: unknown): LiveProposal {
     legs: actions.map(({ id, status, error, failureKind, retryable, phase, run }) => ({
       id,
       status,
+      phase,
       error,
       failureKind,
       retryable,
       started: phase !== null && phase !== "queued",
       held: phase === "needs_owner",
+      closed: closedByOwner(run),
       filledUsd: filledUsd(run),
     })),
     funding,

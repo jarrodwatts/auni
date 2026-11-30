@@ -576,7 +576,9 @@ describe("a run cut off after its order went out with no answer", () => {
     expect(await readThreadWire(thread.id)).toMatchObject({
       status: "needs_user",
       // Said with what it was to bring back, since the order's words don't say it.
-      moneyLine: "Status unknown: Sell 40 Yes shares of Fed cuts in December, about $24.80 back",
+      waiting: {
+        says: "Status unknown: Sell 40 Yes shares of Fed cuts in December, about $24.80 back",
+      },
       moving: null,
     });
     // A channel's copy gives the known outcome and a way to check it in the app.

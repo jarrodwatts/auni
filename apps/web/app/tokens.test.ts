@@ -49,7 +49,6 @@ const WRITTEN_IN: Readonly<Record<string, { readonly why: string; readonly colou
 const DRAWINGS: readonly string[] = [
   "components/brand/mascot-art.tsx",
   "components/brand/vault-art.tsx",
-  "components/brand/edge-mascot.module.css",
 ];
 
 /** Where colours live, and the looks apps bring, which may only give those tokens other values. */
@@ -399,9 +398,9 @@ describe("figures", () => {
       "components/places/pane-holdings.tsx",
       "components/withdraw/withdraw-review.tsx",
       "components/cards/money/pick-detail.tsx",
-      // A card's head and receipt, and a money card's exchange and facts.
-      "components/cards/card-parts.tsx",
-      "components/cards/money/move-body.tsx",
+      // A money sheet's figures and details, and its receipt row.
+      "components/cards/dock/move-sheet.tsx",
+      "components/cards/dock/receipt-row.tsx",
     ])
       expect(readFileSync(join(WEB, file), "utf8"), file).toContain("tabular-nums");
   });

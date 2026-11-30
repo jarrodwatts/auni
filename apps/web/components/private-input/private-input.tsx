@@ -3,9 +3,9 @@
 import type { PrivateCheckWire, PrivateFieldWire } from "@auni/shared";
 import { useState, type Ref } from "react";
 
-import { CardButton } from "@/components/cards/card-parts";
 import { acceptPrivate, askedInputs, checkPrivate } from "@/lib/data/private";
 
+import { FieldButton } from "./field-button";
 import { SecretInput, SecretNote, secretRefusal } from "./secret-input";
 
 type Stage =
@@ -82,7 +82,7 @@ export function PrivateInput({
 
   const checked = stage.kind === "checked" || stage.kind === "accepting" ? stage.check : null;
   const first = (
-    <CardButton
+    <FieldButton
       tone="primary"
       busy={stage.kind === "checking" || (stage.kind === "accepting" && !checked)}
       busyLabel={field.confirms ? words.check : words.confirm}
@@ -91,7 +91,7 @@ export function PrivateInput({
       className={secondary ? undefined : "w-full"}
     >
       {field.confirms ? words.check : words.confirm}
-    </CardButton>
+    </FieldButton>
   );
 
   return (
@@ -134,26 +134,26 @@ export function PrivateInput({
 
       {checked ? (
         <div className="flex gap-2 [&>*:last-child]:flex-1">
-          <CardButton
+          <FieldButton
             className="flex-none px-5"
             tone="quiet"
             disabled={stage.kind === "accepting"}
             onClick={() => setStage({ kind: "typing" })}
           >
             Change
-          </CardButton>
-          <CardButton
+          </FieldButton>
+          <FieldButton
             tone="primary"
             busy={stage.kind === "accepting"}
             busyLabel={words.confirm}
             onClick={() => void accept(checked)}
           >
             {words.confirm}
-          </CardButton>
+          </FieldButton>
         </div>
       ) : secondary ? (
         <div className="flex gap-2 [&>*:last-child]:flex-1">
-          <CardButton
+          <FieldButton
             className="flex-none px-5"
             tone="quiet"
             busy={secondary.busy ?? false}
@@ -162,7 +162,7 @@ export function PrivateInput({
             onClick={secondary.onClick}
           >
             {secondary.label}
-          </CardButton>
+          </FieldButton>
           {first}
         </div>
       ) : (

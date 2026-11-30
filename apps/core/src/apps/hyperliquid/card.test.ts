@@ -151,6 +151,7 @@ describe("a Hyperliquid close's face", () => {
     side: "long" as const,
     percent: 100,
     size: "0.01627",
+    leverage: 3,
     worst: "$97,416",
     pnlUsd: 41.204,
     orderWaits: false,
@@ -165,7 +166,7 @@ describe("a Hyperliquid close's face", () => {
       working: "Closing your BTC long",
       context: "Hyperliquid",
       figures: [
-        { label: "Closes", value: "0.01627 BTC" },
+        { label: "Closes", value: "0.01627 BTC, 3x", role: "pays" },
         { label: "Gain so far", value: "+$41.20", tone: "gain" },
         { label: "Sells at no less than", value: "$97,416" },
       ],
@@ -185,7 +186,7 @@ describe("a Hyperliquid close's face", () => {
       title: "Close 50% of your BTC short",
       action: "Close 50%",
       figures: [
-        { label: "Closes", value: "0.01627 BTC" },
+        { label: "Closes", value: "0.01627 BTC, 3x", role: "pays" },
         { label: "Loss so far", value: "-$4.63", tone: "loss" },
         { label: "Buys back at no more than", value: "$97,416" },
       ],

@@ -1,10 +1,13 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
 import {
+  closedByOwner,
   isAsk,
   isVenueTool,
   knownAsset,
   appListing,
+  listed,
+  NOT_CONFIRMED,
   type MoneyFlow,
   type ActivityItemWire,
   type ActivityStoryWire,
@@ -12,7 +15,7 @@ import {
   type NetworkKey,
   withArticle,
 } from "@auni/shared";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
 import { theOwner } from "../auth/owner.ts";
 import { db } from "../db/client.ts";
@@ -52,7 +55,9 @@ import {
  * moved between wallets or into a venue's account, holdings sold to pay) only the
  * steps of how Auni did it; what a venue did by itself is its own item, as is
  * money that arrived or left without Auni. Every word is code's. What they
- * didn't do themselves is unread until they look (see markActivitySeen).
+ * didn't do themselves is unread until they look (see markActivitySeen). A move
+ * the owner closed while it was held is named as it was asked and counted as
+ * nothing moved, since nothing confirmed what it did (closedByOwner).
  */
 
 type Item = ActivityItemWire;
@@ -92,6 +97,11 @@ export interface Leg {
   readonly does: LegDoes;
   /** What it did, told whole from its record (see storyOf); null where nothing more can be said. */
   readonly story: Story | null;
+  /**
+   * What it was asked to do (its summary), where the owner closed it while it was held: nothing
+   * confirmed what it did, so it is named so and counts toward no amount. Null for any other.
+   */
+  readonly closed: string | null;
 }
 
 export type LegDoes =
@@ -234,27 +244,55 @@ function moves(facts: ActivityFacts): Listed[] {
     const name = card.threadId ? facts.threads.get(card.threadId) : undefined;
     const steps = stepsOf(card.legs);
     const only = card.picks.length === 0 ? steps[0] : undefined;
+    // What the owner closed while it was held names nothing as done and adds to no amount.
+    const landed = card.legs.flatMap((leg) =>
+      leg.closed === null && leg.does.kind === "pick" ? [leg.does] : [],
+    );
+    const asked = card.legs.flatMap((leg) =>
+      leg.closed !== null && leg.does.kind === "pick" ? [leg.closed] : [],
+    );
     return {
       touches: [...new Set(card.legs.flatMap((leg) => leg.touches))],
       item: {
         kind: "move",
         id: card.id,
-        title: only?.text ?? titleOf(card.picks),
+        title: only?.text ?? (landed.length > 0 ? titleOf(landed) : askedTitle(asked)),
         subtitle: `${name?.trim() || "Auni"}, ${when(card.at, facts.timeZone)}`,
         category: card.picks.some((pick) => pick.money?.flow === "out") ? "transfer" : "trade",
         amount: only
           ? only.amountUsd
             ? { usd: only.amountUsd, direction: null, tone: "neutral" }
             : null
-          : (madeAmount(card.picks) ?? moveAmount(card.picks)),
+          : (madeAmount(landed) ?? moveAmount(landed)),
         threadId: card.threadId as Item["threadId"],
         logo: only ? saleLogo(card.legs) : (card.picks.find((pick) => pick.logo)?.logo ?? null),
         at: card.at.toISOString(),
         unread: false,
+        unconfirmed: unconfirmed(card.legs),
         receipt: { steps, story: card.legs.length === 1 ? card.legs[0]!.story : null },
       },
     };
   });
+}
+
+/**
+ * What of a card the owner closed while it was held, said beside it: NOT_CONFIRMED when nothing
+ * else of it landed, else each closed one by name ("Tesla not confirmed"); null for none.
+ */
+function unconfirmed(legs: readonly Leg[]): string | null {
+  const names = legs.flatMap(({ does, closed }) =>
+    closed === null ? [] : [does.kind === "cash" ? closed : does.name],
+  );
+  if (names.length === 0) return null;
+  if (names.length === legs.length) return NOT_CONFIRMED;
+  const said = `${listed(names)} not confirmed`;
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+/** A card whose every pick the owner closed while it was held, named as it was asked. */
+function askedTitle(asked: readonly string[]): string {
+  const [first = "", ...rest] = asked;
+  return rest.length === 0 ? first : `${first} and ${rest.length} more`;
 }
 
 /** What a card that bought nothing wears: the one thing it sold, else nothing (Auni's own mark). */
@@ -311,9 +349,11 @@ function moveAmount(picks: readonly Extract<LegDoes, { kind: "pick" }>[]): Amoun
 /**
  * How Auni did it, in the order it ran, in at most four lines: what it sold
  * of theirs, the cash it moved (a move between wallets said by the move into
- * a venue's account it was for), then each pick.
+ * a venue's account it was for), then each pick, and last each step the owner
+ * closed while it was held, as it was asked.
  */
-export function stepsOf(legs: readonly Leg[]): Step[] {
+export function stepsOf(all: readonly Leg[]): Step[] {
+  const legs = all.filter((leg) => leg.closed === null);
   const sales = legs.flatMap((leg) => (leg.does.kind === "sale" ? [leg.does] : []));
   const moves = legs.flatMap(({ does }) => (does.kind === "cash" ? [does] : []));
   const intoAccount = moves.some(({ move }) => move.kind === "to_account");
@@ -340,6 +380,18 @@ export function stepsOf(legs: readonly Leg[]): Step[] {
       does.kind === "pick"
         ? [{ text: does.step, amountUsd: does.money?.usd ?? null, logoUrl: does.logo?.src ?? null }]
         : [],
+    ),
+    // Each one the owner closed while it was held, as it was asked: what it moved, nobody knows.
+    ...all.flatMap(({ does, closed }) =>
+      closed === null
+        ? []
+        : [
+            {
+              text: closed,
+              amountUsd: null,
+              logoUrl: does.kind === "cash" ? cashLogo(does.move) : (does.logo?.src ?? null),
+            },
+          ],
     ),
   ];
   if (steps.length <= 4) return steps;
@@ -443,10 +495,15 @@ export function when(at: Date, timeZone: string): string {
 
 /** The person's activity, read now (see activityOf). */
 export async function readActivity(only: string | null): Promise<ActivityWire> {
-  const done = eq(actions.status, "done");
+  // What went, and what the owner closed while it was held, whichever way core recorded it:
+  // failed when nothing showed it went, which is still said, as not confirmed (closedByOwner).
+  const happened = or(
+    eq(actions.status, "done"),
+    and(eq(actions.status, "failed"), sql`${actions.run} ->> 'settledBy' = 'owner'`),
+  );
   const [rows, recorded, arrived, named, names] = await Promise.all([
     // In the order they were made, so a card's picks are said in its order.
-    db.select().from(actions).where(done).orderBy(asc(actions.seq)),
+    db.select().from(actions).where(happened).orderBy(asc(actions.seq)),
     db
       .select({
         actionId: fills.actionId,
@@ -461,7 +518,7 @@ export async function readActivity(only: string | null): Promise<ActivityWire> {
       })
       .from(fills)
       .innerJoin(actions, eq(actions.id, fills.actionId))
-      .where(done),
+      .where(happened),
     db
       .select()
       .from(arrivals)
@@ -525,6 +582,7 @@ async function legsOf(row: ActionRow, own: readonly FillRow[], names: Namer): Pr
     at,
     does: await readLeg(row, names, prompt),
     story: storyOf(row, prompt),
+    closed: closedByOwner(row.run) ? row.summary : null,
   };
   const later = Map.groupBy(own.filter(late), (fill) => fill.createdAt.getTime());
   return [
@@ -564,8 +622,10 @@ function storyOf(row: ActionRow, filled: readonly FillRow[]): Story | null {
   } catch {
     return null;
   }
-  const told =
-    read.subject?.kind === "perp"
+  // One the owner closed while it was held tells nothing of what it moved: nothing confirmed it.
+  const told = closedByOwner(row.run)
+    ? null
+    : read.subject?.kind === "perp"
       ? positionTold(read.subject, filled, moneyOf(row)?.usd ?? null)
       : sidesOf(row, filled, read.subject, read.staged);
   const through =
@@ -939,6 +999,8 @@ async function laterFill(
       venueName(row),
       [],
     ),
+    // What its venue filled later is the venue's own record.
+    closed: null,
   };
 }
 

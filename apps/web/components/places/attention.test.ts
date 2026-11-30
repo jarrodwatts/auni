@@ -9,14 +9,17 @@ const thread = (fields: Partial<Thread>) =>
 
 describe("attentionOf", () => {
   it("marks a thread waiting while a card or a question waits on the person", () => {
-    expect(attentionOf(thread({ moneyLine: "Buy $250" }))).toBe("waiting");
+    expect(attentionOf(thread({ waiting: { says: "Buy $250", card: null } }))).toBe("waiting");
     expect(attentionOf(thread({ asking: true }))).toBe("waiting");
     expect(attentionOf(thread({ unread: true }))).toBe("unread");
     expect(attentionOf(thread({}))).toBeNull();
   });
 
   it("keeps a card waiting while Auni is answering in its chat", () => {
-    const held = thread({ state: "running", moneyLine: "Status unknown: Sell Yes" });
+    const held = thread({
+      state: "running",
+      waiting: { says: "Status unknown: Sell Yes", card: null },
+    });
     expect(attentionOf(held)).toBe("waiting");
     expect(attentionOf(thread({ state: "running" }))).toBeNull();
   });
@@ -44,7 +47,7 @@ describe("moneyProgress", () => {
 
 describe("rowStatus", () => {
   it("says a card waits on the owner, unless the row sits under Needs you, which says it", () => {
-    const waiting = thread({ moneyLine: "Buy $250" });
+    const waiting = thread({ waiting: { says: "Buy $250", card: null } });
     expect(rowStatus(waiting)).toEqual({ kind: "waiting", label: "Needs you" });
     expect(rowStatus(waiting, { inNeeds: true })).toBeNull();
   });
@@ -86,7 +89,7 @@ describe("rowStatus", () => {
   });
 
   it("keeps the time under Needs you for a reply, as the row waits on the owner anyway", () => {
-    const waiting = thread({ unread: true, moneyLine: "Buy $250" });
+    const waiting = thread({ unread: true, waiting: { says: "Buy $250", card: null } });
     expect(rowStatus(waiting, { inNeeds: true })).toBeNull();
   });
 

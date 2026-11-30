@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { db } from "../db/client.ts";
-import { messages, threads } from "../db/schema.ts";
+import { actions, messages, threads } from "../db/schema.ts";
 import { insertAction, insertThread, wipe } from "../test/db.ts";
 import { listThreads } from "./threads.ts";
 
@@ -34,6 +34,39 @@ async function say(threadId: string, role: "user" | "assistant", parts: unknown[
     createdAt: at(minute),
   });
 }
+
+/** A money card as a tool's result seals it into the thread. */
+function cardOf(actionReference: string, name: string) {
+  return {
+    id: actionReference,
+    kind: "action",
+    title: `Buy about $250 of ${name}`,
+    updatedAt: at(1).toISOString(),
+    actionReference,
+    tool: "stock_trade",
+    venue: "stocks",
+    logoUrl: `https://example.com/${name}.png`,
+    logoName: name,
+    summary: `Buy about $250 of ${name}`,
+    lines: [],
+    details: {},
+    card: {
+      title: `Buy ${name} for {amount}`,
+      action: "Buy {amount}",
+      working: `Buying ${name}`,
+      context: null,
+      figures: [],
+      finePrint: null,
+      receipt: { title: `Bought ${name}`, detail: null, amount: "spent" },
+    },
+    amount: { currency: { code: "USDC", decimals: 6 }, baseUnits: "250000000" },
+    flow: "in",
+    status: "awaiting_permission",
+    error: null,
+  } as const;
+}
+
+const cardsPart = (cards: readonly unknown[]) => ({ type: "data-cards", id: "m", data: { cards } });
 
 describe("listThreads", () => {
   it("says which threads end on Auni's question, until the person answers it", async () => {
@@ -92,6 +125,58 @@ describe("listThreads", () => {
     expect(await moving()).toBeNull();
   });
 
+  // Closed by the owner while held, a move is recorded done or failed with only its run saying
+  // so: its chat's row read "Went through" or "Didn't go through", where nothing confirmed either
+  // (2026-12-01 review). It is the owner's own card, as a held one is.
+  it("leaves out a move the owner closed while it was held, as it does one still held", async () => {
+    const thread = await insertThread();
+    await say(thread.id, "assistant", [{ type: "text", text: "Done." }], 1);
+    await insertAction({
+      threadId: thread.id,
+      status: "done",
+      startedAt: at(3),
+      run: { held: "unrecorded", settledBy: "owner" },
+    });
+    await insertAction({
+      threadId: thread.id,
+      status: "failed",
+      failureKind: "sent",
+      startedAt: at(4),
+      run: { settledBy: "owner" },
+    });
+
+    expect(await moving()).toBeNull();
+  });
+
+  // One leg of a card landed and the owner closed the other: the row said "Went through" in green
+  // for the whole card, as though all of it had (codex on #31, 2026-12-01).
+  it("never says a card with a move the owner closed went through", async () => {
+    const thread = await insertThread();
+    await say(thread.id, "assistant", [{ type: "text", text: "Done." }], 1);
+    const proposalId = randomUUID();
+    const leg = (fields: Parameters<typeof insertAction>[0]) =>
+      insertAction({ threadId: thread.id, proposalId, startedAt: at(3), ...fields });
+    await leg({ status: "done" });
+    await leg({ status: "done", run: { held: "unrecorded", settledBy: "owner" } });
+    expect(await moving()).toBeNull();
+    // While another of its legs runs, it is money moving, and the closed one is counted as neither.
+    await leg({ status: "running" });
+    expect(await moving()).toEqual({ done: 1, failed: 0, total: 2 });
+  });
+
+  // A plan with one leg failed and another the owner closed dropped off the row whole, the
+  // failure the owner hadn't read with it (codex on #31, 2026-12-01).
+  it("still says a card's leg that didn't go through beside one the owner closed", async () => {
+    const thread = await insertThread();
+    await say(thread.id, "assistant", [{ type: "text", text: "Done." }], 1);
+    const proposalId = randomUUID();
+    const leg = (fields: Parameters<typeof insertAction>[0]) =>
+      insertAction({ threadId: thread.id, proposalId, startedAt: at(3), ...fields });
+    await leg({ status: "failed", failureKind: "funds" });
+    await leg({ status: "failed", failureKind: "sent", run: { settledBy: "owner" } });
+    expect(await moving()).toEqual({ done: 0, failed: 1, total: 1 });
+  });
+
   it("says what a waiting card asks as its button does, with its money", async () => {
     const sell = await insertThread();
     const buy = await insertThread();
@@ -132,13 +217,78 @@ describe("listThreads", () => {
     });
 
     const lines = Object.fromEntries(
-      (await listThreads()).map(({ id, moneyLine }) => [id, moneyLine]),
+      (await listThreads()).map(({ id, waiting }) => [id, waiting?.says]),
     );
     expect(lines).toEqual({
       [sell.id]: "Sell Yes, about $201.50 back",
       [buy.id]: "Buy $250",
       [key.id]: "Paste your Elfa key",
     });
+  });
+
+  it("carries the waiting card as its thread holds it, so a row draws what its sheet does", async () => {
+    const single = await insertThread();
+    const planned = await insertThread();
+    const unseen = await insertThread();
+    const buy = await insertAction({
+      threadId: single.id,
+      status: "awaiting_permission",
+      amountUsd: "250",
+    });
+    const proposalId = randomUUID();
+    const legs = await Promise.all(
+      ["Nvidia", "Tesla"].map((name) =>
+        insertAction({
+          threadId: planned.id,
+          proposalId,
+          status: "running",
+          summary: `Buy about $900 of ${name}`,
+          amountUsd: "900",
+        }),
+      ),
+    );
+    // One leg of the plan was sent and never heard back: it waits on the owner alone.
+    await db.update(actions).set({ phase: "needs_owner" }).where(eq(actions.id, legs[1]!.id));
+    await insertAction({ threadId: unseen.id, status: "awaiting_permission", amountUsd: "40" });
+    const card = cardOf(buy.id, "Nvidia");
+    await say(single.id, "assistant", [cardsPart([card])], 1);
+    // A second card asked after it waits behind it in the dock: the row is the one in front.
+    const later = await insertAction({ threadId: single.id, status: "awaiting_permission" });
+    await say(single.id, "assistant", [cardsPart([cardOf(later.id, "Tesla")])], 2);
+    const plan = {
+      id: proposalId,
+      kind: "action_plan",
+      title: "AI buildout picks",
+      updatedAt: at(1).toISOString(),
+      proposalId,
+      action: "Buy both for {amount}",
+      moves: [],
+      legs: legs.map((leg, index) => {
+        const card = cardOf(leg.id, index === 0 ? "Nvidia" : "Tesla");
+        const { actionReference, tool, venue, logoUrl, logoName, summary, lines } = card;
+        const { details, card: face, amount, flow, status } = card;
+        return {
+          ...{ actionReference, tool, venue, logoUrl, logoName, summary, lines, details },
+          ...{ card: face, amount, flow, status, line: null },
+        };
+      }),
+    };
+    await say(planned.id, "assistant", [cardsPart([plan])], 1);
+    await say(unseen.id, "assistant", [{ type: "text", text: "Cut off." }], 1);
+
+    const waiting = Object.fromEntries(
+      (await listThreads()).map(({ id, waiting }) => [id, waiting?.card ?? null]),
+    );
+    expect(waiting[single.id]).toEqual(card);
+    // The held leg is its own card, drawn from what the plan's card said of it.
+    expect(waiting[planned.id]).toMatchObject({
+      kind: "action",
+      id: legs[1]!.id,
+      logoName: "Tesla",
+      summary: "Buy about $250 of Tesla",
+    });
+    // A move whose card no message holds (a turn cut off as it recorded it) has none to draw.
+    expect(waiting[unseen.id]).toBeNull();
   });
 
   it("leaves out a card that was declined, waits, or started before the person last read", async () => {

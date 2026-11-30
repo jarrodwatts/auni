@@ -18,7 +18,9 @@ import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
 import { SpareKey } from "@/components/first-run/spare-key";
-import { ArrivedForCard } from "@/components/cards/money/arrived-line";
+import { cardsToDock } from "@/components/cards/dock/dock-cards";
+import { DockBoardProvider } from "@/components/cards/dock/dock-board";
+import { MoneyDock } from "@/components/cards/dock/money-dock";
 import {
   Conversation,
   ConversationContent,
@@ -38,8 +40,6 @@ import {
 } from "@/lib/conversation";
 import { useSustained } from "@/lib/use-sustained";
 import type { StickToBottomContext } from "use-stick-to-bottom";
-
-import { arrivalsForCards, type ArrivalsByPlan } from "@/lib/arrivals-for-cards";
 
 /**
  * A place's one conversation, split by day: the transcript and the reply
@@ -139,8 +139,6 @@ export function ThreadPane({
   // An answer and the stand-in drawn before it share a key, so the first words land in
   // the same component: its clock, folds and steps carry straight on.
   const keys = turnKeys(turns);
-  // Money that came in for a card is told in that card, not again under it.
-  const arrivals = arrivalsForCards(turns);
   // A turn Auni starts by itself (a move landed, a watch fired) is read from its start: the
   // follow stops at its beginning, with the end of what the owner was looking at still above
   // it, where following to the end would open a tall card on its last line. It holds until
@@ -211,6 +209,23 @@ export function ThreadPane({
     [busy, submitMessage],
   );
 
+  // The money moment: a card waiting on the owner docks above the composer, not in
+  // the thread; a message's cards join it once its words are all there.
+  // Only an answer whose words are still arriving holds its cards back: a turn that has merely
+  // started (Auni hearing how an allowed move went) leaves the card it answers in the dock.
+  const writing =
+    status === "streaming" && trailingMessage?.role === "assistant" ? trailingMessage : null;
+  const dockCards = cardsToDock(turns, writing);
+  const [pane, setPane] = useState<HTMLElement | null>(null);
+  const [moneyDocked, setMoneyDocked] = useState(false);
+  const dockThread = useCallback(
+    () => ({
+      viewport: conversation.current?.scrollRef.current ?? null,
+      content: conversation.current?.contentRef.current ?? null,
+    }),
+    [],
+  );
+
   // Keep resizing instant through the first history layout so opening an
   // uncached thread lands on its newest message instead of scrolling through older ones.
   const [smoothFollow, setSmoothFollow] = useState(historyReady);
@@ -227,70 +242,69 @@ export function ThreadPane({
   }, [historyReady, smoothFollow]);
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="relative flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pb-4 lg:px-8 lg:pb-5">
-        {bannerFailure ? (
-          // T3's banner lane: pinned over the top of the chat, the words scrolling under it.
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 lg:px-8">
-            <div className="pointer-events-auto mx-auto w-full max-w-[46rem]">
-              <ThreadFailureNotice
-                failure={bannerFailure}
-                onDismiss={dismissable(bannerFailure) ? () => setDismissed(failureKey) : undefined}
-                onRetry={() => void retry()}
-              />
+    <DockBoardProvider>
+      <section ref={setPane} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pb-4 lg:px-8 lg:pb-5">
+          {bannerFailure ? (
+            // T3's banner lane: pinned over the top of the chat, the words scrolling under it.
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 lg:px-8">
+              <div className="pointer-events-auto mx-auto w-full max-w-[46rem]">
+                <ThreadFailureNotice
+                  failure={bannerFailure}
+                  onDismiss={dismissable(bannerFailure) ? () => setDismissed(failureKey) : undefined}
+                  onRetry={() => void retry()}
+                />
+              </div>
             </div>
-          </div>
-        ) : null}
-        <Conversation
-          contextRef={conversation}
-          // Opening a thread lands on its end at once; only a live answer glides.
-          resize={smoothFollow ? "smooth" : "instant"}
-        >
-          <ConversationContent
-            className={TRANSCRIPT_COLUMN_CLASS_NAME}
-            data-timeline-loading={!historyReady || undefined}
-            onReadOn={readOn}
+          ) : null}
+          <Conversation
+            contextRef={conversation}
+            // Opening a thread lands on its end at once; only a live answer glides.
+            resize={smoothFollow ? "smooth" : "instant"}
           >
-            {!historyReady ? (
-              <span className="sr-only" role="status">
-                Loading conversation history.
-              </span>
-            ) : null}
-            {visibleMessages.length === 0 &&
-            historyReady &&
-            !busy &&
-            !answerToCome &&
-            thread?.state !== "running" ? (
-              <EmptyThread />
-            ) : null}
+            <ConversationContent
+              className={TRANSCRIPT_COLUMN_CLASS_NAME}
+              data-timeline-loading={!historyReady || undefined}
+              onReadOn={readOn}
+            >
+              {!historyReady ? (
+                <span className="sr-only" role="status">
+                  Loading conversation history.
+                </span>
+              ) : null}
+              {visibleMessages.length === 0 &&
+              historyReady &&
+              !busy &&
+              !answerToCome &&
+              thread?.state !== "running" ? (
+                <EmptyThread />
+              ) : null}
 
-            {turns.map((message, index) => {
-              if (arrivals.folded.has(index)) return null;
-              const standIn = message === answerToCome;
-              // Money arriving, say, is no answer: a turn starting meanwhile is told by its own.
-              const live =
-                standIn ||
-                (busy && message.id === trailingMessage?.id && !message.metadata?.posted);
-              return (
-                <div
-                  key={keys[index]}
-                  className="min-w-0"
-                  data-slot="conversation-turn"
-                  data-owner-turn={message.role === "user" || undefined}
-                  data-read-from-start={keys[index] === readFromStart || undefined}
-                >
-                  {/* A watch's answer opens on its own rule, which says the day. */}
-                  <DayRule
-                    label={message.metadata?.fires ? null : dayLabel(message, turns[index - 1])}
-                  />
-                  {message.metadata?.noBrain ||
-                  (standIn && brainless && message.metadata?.origin === "human") ? (
-                    <BrainNeeded
-                      latest={!busy && message.id === trailingMessage?.id}
-                      onReady={askAgainWithBrain}
+              {turns.map((message, index) => {
+                const standIn = message === answerToCome;
+                // Money arriving, say, is no answer: a turn starting meanwhile is told by its own.
+                const live =
+                  standIn ||
+                  (busy && message.id === trailingMessage?.id && !message.metadata?.posted);
+                return (
+                  <div
+                    key={keys[index]}
+                    className="min-w-0"
+                    data-slot="conversation-turn"
+                    data-owner-turn={message.role === "user" || undefined}
+                    data-read-from-start={keys[index] === readFromStart || undefined}
+                  >
+                    {/* A watch's answer opens on its own rule, which says the day. */}
+                    <DayRule
+                      label={message.metadata?.fires ? null : dayLabel(message, turns[index - 1])}
                     />
-                  ) : (
-                    <ArrivedForCard value={arrivals.told.get(index) ?? NONE_ARRIVED}>
+                    {message.metadata?.noBrain ||
+                    (standIn && brainless && message.metadata?.origin === "human") ? (
+                      <BrainNeeded
+                        latest={!busy && message.id === trailingMessage?.id}
+                        onReady={askAgainWithBrain}
+                      />
+                    ) : (
                       <ConversationMessage
                         answering={answeredQuestion(turns, index)}
                         threadId={threadId}
@@ -318,58 +332,85 @@ export function ThreadPane({
                             : undefined
                         }
                       />
-                    </ArrivedForCard>
-                  )}
-                </div>
-              );
-            })}
-            {/* Money in, Auni offers the spare key here, wherever the owner is talking to it. */}
-            {historyReady && !turnLive ? <SpareKey /> : null}
-          </ConversationContent>
-          <ConversationViewportFollow />
-          <ConversationScrollButton
-            moving={money?.status === "now" ? money : null}
-            onReadOn={readOn}
-          />
-        </Conversation>
+                    )}
+                  </div>
+                );
+              })}
+              {/* Money in, Auni offers the spare key here, wherever the owner is talking to it. */}
+              {historyReady && !turnLive ? <SpareKey /> : null}
+              {/* Room at the thread's foot for the whole dock, less the list's own 16px end: at
+                  the end of the thread its last turn sits clear above the sheet, however it ends
+                  and however tall the sheet grows, so opening its details pushes the thread up. */}
+              <div
+                aria-hidden
+                data-dock-room=""
+                className="h-[max(0px,calc(var(--money-dock,0px)-16px))] flex-none"
+              />
+            </ConversationContent>
+            <ConversationViewportFollow />
+            <ConversationScrollButton
+              moving={money?.status === "now" ? money : null}
+              onReadOn={readOn}
+              style={{ bottom: "calc(1rem + var(--money-dock, 0px))" }}
+            />
+          </Conversation>
 
-        <div className={COMPOSER_DOCK_CLASS_NAME}>
-          <ChatComposer
-            threadId={threadId}
-            // Remounting with the returned or edited words puts them back under the cursor.
-            key={editing?.userMessageId ?? returnedDraft?.key ?? threadId}
-            // A linked card or open question gets the keyboard on arrival.
-            autoFocus={historyReady && !openQuestion && (!linkedCard || editing !== null)}
-            // With no AI to think with, a turn only asks for one: nothing is running to stop.
-            busy={busy && !brainless}
-            disabled={historyFailed}
-            draftKey={threadId}
-            initialMessage={editing?.text ?? returnedDraft?.text ?? ""}
-            lead={
-              openQuestion || boxFailure ? (
-                <BoxLead
-                  failure={boxFailure}
-                  question={openQuestion}
-                  onRetry={() => void retry()}
-                  onCloseQuestion={({ id }) => {
-                    setClosedQuestionId(id);
-                    requestComposerFocus(threadId);
-                  }}
+          <div className={COMPOSER_DOCK_CLASS_NAME}>
+            <ChatComposer
+              threadId={threadId}
+              // The box starts afresh with the returned or edited words under the cursor; the
+              // money sheet docked on it carries on.
+              resetKey={editing?.userMessageId ?? returnedDraft?.key ?? threadId}
+              // A waiting money card rises from behind the box's top edge (the money moment).
+              dock={
+                <MoneyDock
+                  cards={dockCards}
+                  threadId={threadId}
+                  pane={pane}
+                  thread={dockThread}
+                  linked={linkedCard}
+                  onDocked={setMoneyDocked}
                 />
-              ) : undefined
-            }
-            collapsible
-            onStop={() => void stop()}
-            onSubmit={async (content) => {
-              setEditing(null);
-              await submitMessage(content, crypto.randomUUID(), editingMessageId);
-            }}
-            placeholder={openQuestion ? "Or say something else" : placeholder}
-            sendDisabled={!historyReady}
-          />
+              }
+              // A linked card or open question gets the keyboard on arrival.
+              autoFocus={historyReady && !openQuestion && (!linkedCard || editing !== null)}
+              // With no AI to think with, a turn only asks for one: nothing is running to stop.
+              busy={busy && !brainless}
+              disabled={historyFailed}
+              draftKey={threadId}
+              initialMessage={editing?.text ?? returnedDraft?.text ?? ""}
+              lead={
+                openQuestion || boxFailure ? (
+                  <BoxLead
+                    failure={boxFailure}
+                    question={openQuestion}
+                    onRetry={() => void retry()}
+                    onCloseQuestion={({ id }) => {
+                      setClosedQuestionId(id);
+                      requestComposerFocus(threadId);
+                    }}
+                  />
+                ) : undefined
+              }
+              collapsible
+              onStop={() => void stop()}
+              onSubmit={async (content) => {
+                setEditing(null);
+                await submitMessage(content, crypto.randomUUID(), editingMessageId);
+              }}
+              placeholder={
+                openQuestion
+                  ? "Or say something else"
+                  : moneyDocked
+                    ? "Ask about this move"
+                    : placeholder
+              }
+              sendDisabled={!historyReady}
+            />
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </DockBoardProvider>
   );
 }
 
@@ -389,6 +430,3 @@ function useReadWhileOpen(
     return () => document.removeEventListener("visibilitychange", readIfShown);
   }, [readThread, threadId, unread]);
 }
-
-/** No money came in for a card. */
-const NONE_ARRIVED: ArrivalsByPlan = new Map();

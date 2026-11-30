@@ -1,28 +1,41 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/settings/
+// SettingsSidebarNav.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
+// THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { inputClass } from "@/components/ui/input";
+import { VaultArt } from "@/components/brand/vault-art";
+import { useMe } from "@/components/personalization/use-me";
+import { Button } from "@/components/ui/button";
+import { UNNAMED_OWNER } from "@/lib/account-display";
+import type { SettingsSection } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
 
-import { paneOf, searchSettings, type SettingsSearchItem } from "./settings-search";
+import { paneOf, searchSettings, SETTINGS_PANES, type SettingsSearchItem } from "./settings-search";
 
 /**
- * A search over every setting, above the list of panes: while something is typed, what it
- * finds stands in the list's place, and picking one opens its pane at that setting. `/` or
- * Cmd/Ctrl+F puts the cursor in it; the arrows and Enter pick.
+ * Settings' nav, as T3's: a borderless search row with its "/" hint, the five panes, and who
+ * and where at its foot. While something is typed, what it finds stands in the panes' place,
+ * and picking one opens its pane at that setting. `/` or Cmd/Ctrl+F puts the cursor in it; the
+ * arrows and Enter pick; Escape clears it. Below 768px it is a 56px rail of icons whose search
+ * opens the whole nav over the page (`expanded`).
  */
-export function SettingsSearch({
+export function SettingsNav({
+  current,
+  expanded,
+  onExpandedChange,
+  onPick,
   onJump,
-  phone = false,
-  children,
 }: {
+  readonly current: SettingsSection;
+  readonly expanded: boolean;
+  readonly onExpandedChange: (expanded: boolean) => void;
+  readonly onPick: (pane: SettingsSection) => void;
   readonly onJump: (item: SettingsSearchItem) => void;
-  readonly phone?: boolean;
-  /** The list of panes, shown while nothing is typed. */
-  readonly children: ReactNode;
 }) {
+  const me = useMe();
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -31,7 +44,6 @@ export function SettingsSearch({
   const at = Math.min(cursor, Math.max(found.length - 1, 0));
 
   useEffect(() => {
-    if (phone) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing =
@@ -41,13 +53,14 @@ export function SettingsSearch({
       const find = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f";
       if (find || (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey)) {
         event.preventDefault();
+        onExpandedChange(true);
         input.current?.focus();
         input.current?.select();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [phone]);
+  }, [onExpandedChange]);
 
   const pick = (item: SettingsSearchItem) => {
     setQuery("");
@@ -56,93 +69,184 @@ export function SettingsSearch({
   };
 
   return (
-    <>
-      <div className={cn("relative flex items-center", phone ? "mx-4 mt-3 mb-5" : "mx-3 mb-3")}>
-        <Search aria-hidden className="pointer-events-none absolute left-3 size-4 text-faint" />
-        <input
-          ref={input}
-          type="search"
-          value={query}
-          aria-label="Search settings"
-          placeholder="Search"
-          enterKeyHint="go"
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setCursor(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && searching) {
-              event.preventDefault();
-              event.stopPropagation();
-              setQuery("");
-            } else if (searching && found.length > 0 && event.key === "ArrowDown") {
-              event.preventDefault();
-              setCursor((at + 1) % found.length);
-            } else if (searching && found.length > 0 && event.key === "ArrowUp") {
-              event.preventDefault();
-              setCursor((at - 1 + found.length) % found.length);
-            } else if (event.key === "Enter" && found[at]) {
-              event.preventDefault();
-              pick(found[at]);
+    <nav
+      aria-label="Settings"
+      data-expanded={expanded || undefined}
+      className={cn(
+        "relative z-10 flex w-14 flex-none flex-col border-e border-border bg-sidebar text-sidebar-foreground md:w-60",
+        // On a phone, its search opens the whole nav over the page.
+        "max-md:data-expanded:absolute max-md:data-expanded:inset-y-0 max-md:data-expanded:start-0 max-md:data-expanded:w-full max-md:data-expanded:shadow-sheet",
+      )}
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 [scrollbar-width:none] mask-b-from-[calc(100%-12px)] max-md:items-center max-md:in-data-expanded:items-stretch">
+        <label
+          className={cn(
+            "relative flex h-8 flex-none cursor-text items-center gap-2 rounded-compact px-2 py-1.5 text-ui font-medium text-sidebar-muted-foreground transition-colors duration-150 hover:bg-row-hover hover:text-sidebar-foreground focus-within:bg-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-ring/70 focus-within:ring-inset",
+            "max-md:size-10 max-md:justify-center max-md:rounded-control max-md:p-0 max-md:in-data-expanded:h-10 max-md:in-data-expanded:w-auto max-md:in-data-expanded:justify-start max-md:in-data-expanded:px-2.5",
+          )}
+          onClick={() => {
+            if (!expanded) {
+              onExpandedChange(true);
+              requestAnimationFrame(() => input.current?.focus());
             }
           }}
-          className={cn(
-            inputClass,
-            "pr-8 pl-9 [&::-webkit-search-cancel-button]:hidden",
-            phone ? "text-ui" : "h-8 text-caption",
-          )}
-        />
-        {searching ? (
-          <button
-            type="button"
-            aria-label="Clear search"
-            onClick={() => {
-              setQuery("");
-              input.current?.focus();
-            }}
-            className="absolute right-1.5 grid size-6 place-items-center rounded-control text-faint focus-ring hover:text-ink"
-          >
-            <X className="size-3.5" />
-          </button>
-        ) : null}
-      </div>
-      {!searching ? (
-        children
-      ) : found.length === 0 ? (
-        <p className="px-5 py-6 text-caption text-muted-foreground">
-          Nothing in Settings matches &ldquo;{query.trim()}&rdquo;.
-        </p>
-      ) : (
-        <ul
-          role="listbox"
-          aria-label="Settings found"
-          className={cn("flex flex-col gap-0.5", phone ? "px-2" : "px-2.5")}
         >
-          {found.map((item, index) => (
-            <li key={item.target} role="option" aria-selected={index === at}>
-              <button
-                type="button"
-                onClick={() => pick(item)}
-                onMouseEnter={() => setCursor(index)}
-                className={cn(
-                  "flex w-full items-baseline justify-between gap-3 rounded-control px-2.5 text-left transition-colors focus-ring",
-                  phone ? "py-3" : "py-2",
-                  index === at ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.04]",
-                )}
-              >
-                <span
-                  className={cn("truncate font-medium text-ink", phone ? "text-ui" : "text-caption")}
+          <Search aria-hidden className="size-4 flex-none text-sidebar-muted-foreground/80" />
+          <input
+            ref={input}
+            type="search"
+            value={query}
+            aria-label="Search settings"
+            placeholder="Search"
+            enterKeyHint="go"
+            role="combobox"
+            aria-expanded={searching}
+            aria-controls="settings-found"
+            aria-activedescendant={searching && found[at] ? `settings-found-${at}` : undefined}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setCursor(0);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && (searching || expanded)) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (searching) setQuery("");
+                else onExpandedChange(false);
+              } else if (searching && found.length > 0 && event.key === "ArrowDown") {
+                event.preventDefault();
+                setCursor((at + 1) % found.length);
+              } else if (searching && found.length > 0 && event.key === "ArrowUp") {
+                event.preventDefault();
+                setCursor((at - 1 + found.length) % found.length);
+              } else if (event.key === "Enter" && found[at]) {
+                event.preventDefault();
+                pick(found[at]);
+              }
+            }}
+            className="h-full min-w-0 flex-1 bg-transparent text-touch font-medium text-sidebar-foreground outline-none placeholder:text-sidebar-muted-foreground max-md:hidden max-md:in-data-expanded:block sm:text-ui [&::-webkit-search-cancel-button]:hidden"
+          />
+          {searching ? (
+            <Button
+              variant="ghost"
+              size="icon-micro"
+              aria-label="Clear search"
+              className="max-md:hidden max-md:in-data-expanded:inline-flex"
+              onClick={(event) => {
+                event.preventDefault();
+                setQuery("");
+                input.current?.focus();
+              }}
+            >
+              <X aria-hidden className="size-3" strokeWidth={2.25} />
+            </Button>
+          ) : (
+            <kbd
+              aria-hidden
+              className="pointer-events-none inline-flex h-5 min-w-5 items-center justify-center rounded-item bg-foreground/7 px-1 font-sans text-caption leading-none font-medium text-muted-foreground max-md:hidden"
+            >
+              /
+            </kbd>
+          )}
+        </label>
+
+        {!searching ? (
+          <ul className="flex flex-col gap-1 max-md:items-center max-md:in-data-expanded:items-stretch">
+            {SETTINGS_PANES.map((pane) => {
+              const here = pane.id === current;
+              const item = (
+                <button
+                  type="button"
+                  aria-current={here ? "page" : undefined}
+                  onClick={() => onPick(pane.id)}
+                  className={cn(
+                    "flex h-8 w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-ui font-medium transition-colors duration-150 focus-ring-inset active:bg-row-active",
+                    "max-md:size-10 max-md:justify-center max-md:p-0 max-md:in-data-expanded:h-10 max-md:in-data-expanded:w-full max-md:in-data-expanded:justify-start max-md:in-data-expanded:px-2.5 max-sm:text-touch",
+                    here
+                      ? "bg-card text-sidebar-foreground"
+                      : "text-sidebar-muted-foreground hover:bg-row-hover hover:text-sidebar-foreground",
+                  )}
                 >
-                  {item.title}
-                </span>
-                <span className="flex-none text-caption text-faint">
-                  {paneOf(item.section).label}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+                  <pane.icon
+                    aria-hidden
+                    className={cn(
+                      "size-4 flex-none max-md:size-[18px]",
+                      here ? "text-sidebar-foreground" : "text-icon",
+                    )}
+                  />
+                  <span className="truncate max-md:sr-only max-md:in-data-expanded:not-sr-only">
+                    {pane.label}
+                  </span>
+                </button>
+              );
+              return (
+                <li key={pane.id} className="max-md:in-data-expanded:w-full">
+                  {item}
+                </li>
+              );
+            })}
+          </ul>
+        ) : found.length === 0 ? (
+          <p className="px-2 py-6 text-center text-caption text-sidebar-muted-foreground">
+            Nothing in Settings matches &ldquo;{query.trim()}&rdquo;.
+          </p>
+        ) : (
+          <ul
+            id="settings-found"
+            role="listbox"
+            aria-label="Settings found"
+            className="flex flex-col gap-0.5"
+          >
+            {found.map((item, index) => {
+              const Icon = paneOf(item.section).icon;
+              return (
+                <li
+                  key={item.target}
+                  id={`settings-found-${index}`}
+                  role="option"
+                  aria-selected={index === at}
+                >
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => pick(item)}
+                    onPointerMove={() => setCursor(index)}
+                    className={cn(
+                      "flex min-h-10 w-full items-start gap-2 rounded-control px-2.5 py-1.5 text-left",
+                      index === at && "bg-card",
+                    )}
+                  >
+                    <Icon
+                      aria-hidden
+                      className={cn(
+                        "mt-0.5 size-4 flex-none",
+                        index === at ? "text-sidebar-foreground" : "text-icon",
+                      )}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-touch font-medium text-sidebar-foreground sm:text-ui">
+                        {item.title}
+                      </span>
+                      <span className="block text-fine text-sidebar-muted-foreground">
+                        {paneOf(item.section).label}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      <div className="flex flex-none items-center gap-2 px-3 pt-2 pb-3 text-caption text-sidebar-muted-foreground max-md:hidden">
+        <VaultArt className="size-5 flex-none" />
+        <span className="min-w-0 truncate">
+          <span className="font-medium text-sidebar-foreground">{me.name ?? UNNAMED_OWNER}</span> on{" "}
+          {me.reach.machine}
+        </span>
+      </div>
+    </nav>
   );
 }

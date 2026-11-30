@@ -11,7 +11,13 @@ import { CoreApiError } from "@/lib/core";
 import { cancelHandover, handedOverTo, offerHandover, useHandover } from "@/lib/data/handover";
 import { cn } from "@/lib/utils";
 
-import { GROUP, ROW, ROW_HINT, ROW_LABEL, ROW_TEXT } from "./rows";
+/** A group of rows in T3's settings language, and a row's parts. */
+const GROUP =
+  "divide-y divide-hairline-soft overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control";
+const ROW = "flex min-h-[56px] items-center gap-4 px-3.5 py-3 sm:px-4";
+const ROW_TEXT = "min-w-0 flex-1";
+const ROW_LABEL = "block text-ui font-medium text-ink";
+const ROW_HINT = "block truncate text-caption leading-[18px] text-muted-foreground";
 
 /** One box of words and controls, the rows' frame without their dividers. */
 const BOX = "rounded-card border border-foreground/[0.08] bg-card p-4";

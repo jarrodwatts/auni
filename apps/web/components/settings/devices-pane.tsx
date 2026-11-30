@@ -1,7 +1,7 @@
 "use client";
 
 import type { AppWire, RemoteAccessWire } from "@auni/shared";
-import { ArrowUpRight, Laptop, LoaderCircle, Smartphone } from "lucide-react";
+import { ArrowUpRight, Laptop, Link2, LoaderCircle, Smartphone, Unplug } from "lucide-react";
 import { useState } from "react";
 
 import { AppKeysNeeded, AppSettings } from "@/components/apps/app-keys";
@@ -10,6 +10,7 @@ import { AppPairing } from "@/components/apps/app-pairing";
 import { AppSwitch } from "@/components/apps/app-switch";
 import { useStartConversation } from "@/components/app/use-start-conversation";
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
+import { Group, IconTile, SettingsSection, Tip } from "@/components/page/page";
 import { Badge } from "@/components/ui/badge";
 import { CopyLine } from "@/components/ui/copy-line";
 import { QrCodeCanvas } from "@/components/ui/qr-code";
@@ -56,9 +57,7 @@ export function DevicesPane() {
   const remote = useRemoteAccess(true);
   if (!remote.data)
     return remote.isError ? (
-      <Refusal>
-        Couldn&apos;t load your device settings. Close Settings and open it again.
-      </Refusal>
+      <Refusal>Couldn&apos;t load your device settings. Close Settings and open it again.</Refusal>
     ) : (
       <div className="flex items-center justify-center gap-2 py-16 text-caption text-muted-foreground">
         <LoaderCircle aria-hidden className="size-4 animate-spin" />
@@ -74,11 +73,7 @@ export function DevicesPane() {
       <Running data={data} />
       {data.mode === "local" ? <Browsers data={data} /> : null}
       {data.mode === "local" ? (
-        <Disclosure
-          id="setting-handover"
-          title="Move Auni to another computer"
-          hint="One that stays on"
-        >
+        <Disclosure id="setting-handover" title="Move Auni to another computer">
           <KeepRunning />
         </Disclosure>
       ) : null}
@@ -86,28 +81,40 @@ export function DevicesPane() {
   );
 }
 
-/** This computer and the owner's phone, and whether anything joins them yet. */
+/**
+ * This computer and the owner's phone, and whether anything joins them yet: a line between them,
+ * drawn cut while nothing does, in place of a sentence saying so (which is one hover away).
+ */
 function Scene({ data }: { readonly data: RemoteAccessWire }) {
   const reached = data.mode === "tailscale";
+  const says = reached
+    ? `Auni runs on ${data.machine}. Open it from any of your devices on Tailscale.`
+    : `Auni runs on ${data.machine}. Reachable only on this computer for now.`;
   return (
-    <figure className="flex flex-col items-center gap-4 rounded-card border border-border bg-card px-4 py-6">
-      <div className="flex w-full max-w-[360px] items-center">
-        <Device icon={<Laptop strokeWidth={1.7} />} name={data.machine} on />
-        <span
-          aria-hidden
-          className={cn(
-            "mx-3 mb-6 h-px flex-1",
-            reached ? "bg-ink/40" : "border-t border-dashed border-border bg-transparent",
-          )}
-        />
-        <Device icon={<Smartphone strokeWidth={1.7} />} name="Your phone" on={reached} />
-      </div>
-      <figcaption className="max-w-[400px] text-center text-caption leading-[1.5] text-muted-foreground">
-        {reached
-          ? `Auni runs on ${data.machine}. Open it from any of your devices on Tailscale.`
-          : `Auni runs on ${data.machine}. Reachable only on this computer for now.`}
-      </figcaption>
-    </figure>
+    <Group>
+      <Tip tip={says}>
+        <figure className="flex flex-col items-center px-4 pt-5 pb-4.5">
+          <div className="flex items-center gap-4">
+            <Device icon={<Laptop />} name={data.machine} on />
+            <span
+              aria-hidden
+              className={cn(
+                "relative mb-6 w-14 border-t sm:w-24",
+                reached ? "border-ink/40" : "border-dashed border-field-edge",
+              )}
+            >
+              {reached ? null : (
+                <span className="absolute top-0 left-1/2 grid size-5.5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-card text-muted-foreground">
+                  <Unplug className="size-3.5" />
+                </span>
+              )}
+            </span>
+            <Device icon={<Smartphone />} name="Your phone" on={reached} />
+          </div>
+          <figcaption className="sr-only">{says}</figcaption>
+        </figure>
+      </Tip>
+    </Group>
   );
 }
 
@@ -121,17 +128,16 @@ function Device({
   readonly on: boolean;
 }) {
   return (
-    <span className="flex w-24 flex-none flex-col items-center gap-2">
-      <span
+    <span className="flex max-w-28 flex-none flex-col items-center gap-1.5 text-caption">
+      <IconTile
         className={cn(
-          "flex size-12 items-center justify-center rounded-card border [&_svg]:size-6",
-          on ? "border-border bg-surface text-ink" : "border-dashed border-border text-faint",
+          !on && "border-dashed border-field-edge bg-transparent text-muted-foreground",
         )}
       >
         {icon}
-      </span>
+      </IconTile>
       <span
-        className={cn("max-w-full truncate text-caption", on ? "text-ink" : "text-muted-foreground")}
+        className={cn("max-w-full truncate", on ? "font-medium text-ink" : "text-muted-foreground")}
       >
         {name}
       </span>
@@ -222,15 +228,11 @@ function Phone({
       {live && url ? (
         <Setting
           label="Open Auni on any of your devices"
-          hint={`Signed in to Tailscale as ${ts.login ?? "you"}. No pairing needed.`}
+          tip={`Signed in to Tailscale as ${ts.login ?? "you"}. No pairing needed.`}
           stacked
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            <QrCodeCanvas
-              value={url}
-              label="QR code to open Auni on your phone"
-              size={128}
-            />
+            <QrCodeCanvas value={url} label="QR code to open Auni on your phone" size={128} />
             <div className="flex min-w-0 flex-1 flex-col gap-2.5">
               <CopyLine value={url} />
               <div className="flex flex-wrap gap-2">
@@ -252,8 +254,8 @@ function Phone({
         </Setting>
       ) : ts.state === "missing" ? (
         <Setting
-          label="Get Tailscale on this computer and your phone"
-          hint="It's free, and joins your devices privately. Sign in to the same account on both."
+          label="Get Tailscale"
+          tip="It's free, and joins your devices privately. Sign in to the same account on this computer and your phone."
         >
           <a
             href={TAILSCALE_DOWNLOAD}
@@ -267,15 +269,15 @@ function Phone({
         </Setting>
       ) : ts.state === "stopped" ? (
         <Setting
-          label="Sign in to Tailscale on this computer"
-          hint="Open Tailscale and sign in, then check again."
+          label="Sign in to Tailscale"
+          tip="Open Tailscale on this computer and sign in, then check again"
         >
           {checkAgain}
         </Setting>
       ) : ts.state === "tagged" ? (
         <Setting
           label="Sign in to Tailscale as yourself"
-          hint={
+          tip={
             ts.problem ?? "This computer joined Tailscale with a tag, so Auni can't tell it's you."
           }
         >
@@ -284,7 +286,7 @@ function Phone({
       ) : ts.state === "https_off" ? (
         <Setting
           label="Turn on HTTPS in Tailscale"
-          hint="In Tailscale's DNS settings, turn on HTTPS Certificates, then check again."
+          tip="In Tailscale's DNS settings, turn on HTTPS Certificates, then check again"
         >
           <div className="flex gap-2">
             <a href={TAILSCALE_DNS} target="_blank" rel="noreferrer" className={SETTINGS_BUTTON}>
@@ -297,7 +299,7 @@ function Phone({
       ) : (
         <Setting
           label="Turn on phone access"
-          hint={`Tailscale is ready on ${data.machine}. Turn this on to open Auni from your phone.`}
+          tip={`Tailscale is ready on ${data.machine}. Turn this on to open Auni from your phone.`}
         >
           <button
             type="button"
@@ -335,14 +337,14 @@ function Phone({
         </Setting>
       ) : null}
       {error || pairAgain ? (
-        <div className="px-4 py-3 sm:px-5">
+        <div className="px-3.5 py-3 sm:px-4">
           {pairAgain ? <PairAgain then="Then try again." /> : <Refusal>{error}</Refusal>}
         </div>
       ) : null}
       {!live && ts.state !== "missing" ? (
-        <div className="px-4 py-3 sm:px-5">
+        <div className="py-1.5">
           <Disclosure id="setting-phone-details" title="Details">
-            <div className="flex flex-col gap-3 text-caption leading-[1.5] text-muted-foreground">
+            <div className="flex flex-col gap-3 px-3.5 pb-2 text-caption leading-[1.5] text-muted-foreground sm:px-4">
               {ts.problem ? <p>{ts.problem}</p> : null}
               {ts.state === "stopped" ? <CopyLine value="tailscale up" command /> : null}
               {ts.state === "ready" ? (
@@ -403,25 +405,20 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
     <SettingsGroup id="setting-running" title="Keep Auni running">
       <Setting
         label={service.staysOn.stays ? "Always on" : "Not always on"}
-        hint={
+        tip={
           service.staysOn.stays
-            ? "Starts automatically when this computer restarts."
-            : service.staysOn.says
+            ? "Starts by itself when this computer restarts"
+            : handOff
+              ? `${service.staysOn.says} Run this in your terminal to keep it running.`
+              : service.staysOn.says
         }
         stacked={Boolean(handOff || inside)}
       >
         {handOff ? (
-          <>
-            <p className="mb-2 text-caption text-muted-foreground">
-              To keep it running, run this in your terminal:
-            </p>
-            <CopyLine value="auni stop && auni service install" command />
-          </>
+          <CopyLine value="auni stop && auni service install" command />
         ) : inside ? (
           <>
-            <p className="mb-2 text-caption text-muted-foreground">
-              To turn this off, run this in your terminal:
-            </p>
+            <p className="mb-2 text-caption text-muted-foreground">To turn this off:</p>
             <CopyLine value="auni service uninstall" command />
           </>
         ) : service.supported ? (
@@ -441,14 +438,14 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
       {service.lingers === false && service.lingerCommand ? (
         <Setting
           label="Keep it running after you log out"
-          hint="Run this once in your terminal:"
+          tip="Run this once in your terminal"
           stacked
         >
           <CopyLine value={service.lingerCommand} command />
         </Setting>
       ) : null}
       {error || pairAgain ? (
-        <div className="px-4 py-3 sm:px-5">
+        <div className="px-3.5 py-3 sm:px-4">
           {pairAgain ? <PairAgain then="Then try again." /> : <Refusal>{error}</Refusal>}
         </div>
       ) : null}
@@ -465,30 +462,26 @@ function Telegram() {
   return (
     <>
       {chats.map((app) => (
-        <SettingsGroup key={app.id} id="setting-telegram" title={app.name}>
-          <div className="flex flex-col gap-1 px-4 pt-4 pb-5 sm:px-5">
-            <div className="flex items-center gap-3">
-              <AppMark id={app.id} name={app.name} size={36} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-ui font-medium text-ink">
-                  Talk to Auni on {app.name}
-                </span>
-                <span className="block text-caption text-muted-foreground">{chatStanding(app)}</span>
-              </span>
-            </div>
-            <AppKeysNeeded app={app} />
-            <AppPairing app={app} name={app.name} />
-            <AppSettings app={app} settingsFile={apps.data?.settingsFile ?? ""} />
-            {app.canSwitch ? (
-              <AppSwitch
-                app={app}
-                name={app.name}
-                busy={busy}
-                onAsk={(prompt) => void start(prompt)}
-              />
-            ) : null}
-          </div>
-        </SettingsGroup>
+        <SettingsSection key={app.id} id="setting-telegram" title={app.name} className="gap-4">
+          <Group>
+            <Setting
+              lead={<AppMark id={app.id} name={app.name} size={32} />}
+              label={`Talk to Auni on ${app.name}`}
+              hint={chatStanding(app)}
+            />
+          </Group>
+          <AppKeysNeeded app={app} />
+          <AppPairing app={app} name={app.name} />
+          <AppSettings app={app} settingsFile={apps.data?.settingsFile ?? ""} />
+          {app.canSwitch ? (
+            <AppSwitch
+              app={app}
+              name={app.name}
+              busy={busy}
+              onAsk={(prompt) => void start(prompt)}
+            />
+          ) : null}
+        </SettingsSection>
       ))}
     </>
   );
@@ -524,12 +517,8 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
       {data.sessions.map((session) => (
         <Setting
           key={session.id}
-          label={
-            <span className="flex items-center gap-2">
-              {session.label || browserName(session.userAgent)}
-              {session.current ? <Badge>This browser</Badge> : null}
-            </span>
-          }
+          label={session.label || browserName(session.userAgent)}
+          extra={session.current ? <Badge tone="ink">This browser</Badge> : null}
           hint={lastSeen(session.lastSeenAt ?? session.createdAt)}
         >
           {session.current ? null : (
@@ -549,18 +538,14 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
         hint={
           mint.data
             ? `Open this link once, before ${new Date(mint.data.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Whoever opens it is signed in as you.`
-            : "A link that works once, for 15 minutes."
+            : "Once, within 15 min"
         }
         stacked={Boolean(mint.data)}
       >
         {mint.data ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
             {mint.data.loopback ? null : (
-              <QrCodeCanvas
-                value={mint.data.url}
-                label="QR code for the sign-in link"
-                size={120}
-              />
+              <QrCodeCanvas value={mint.data.url} label="QR code for the sign-in link" size={120} />
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <CopyLine value={mint.data.url} />
@@ -579,7 +564,11 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
             onClick={() => void guard(() => mint.mutateAsync({}))}
             className={SETTINGS_BUTTON}
           >
-            {mint.isPending ? <LoaderCircle aria-hidden className="size-3.5 animate-spin" /> : null}
+            {mint.isPending ? (
+              <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
+            ) : (
+              <Link2 aria-hidden />
+            )}
             Create link
           </button>
         )}
@@ -600,7 +589,7 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
         </Setting>
       ) : null}
       {pairAgain ? (
-        <div className="px-4 py-3 sm:px-5">
+        <div className="px-3.5 py-3 sm:px-4">
           <PairAgain then="Then try again." />
         </div>
       ) : null}

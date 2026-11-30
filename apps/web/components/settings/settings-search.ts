@@ -14,31 +14,14 @@ export interface SettingsPane {
   readonly id: SettingsSection;
   readonly label: string;
   readonly icon: LucideIcon;
-  /** What's in it, under its name in the phone's list. */
-  readonly holds: string;
 }
 
 export const SETTINGS_PANES: readonly SettingsPane[] = [
-  {
-    id: "you",
-    label: "You",
-    icon: UserRound,
-    holds: "Name, daily brief, look, and what Auni knows",
-  },
-  { id: "ai", label: "Your AI", icon: Sparkles, holds: "The AI Auni thinks with" },
-  {
-    id: "wallet",
-    label: "Your wallet",
-    icon: WalletMinimal,
-    holds: "Addresses, deposits, withdrawals, and keys",
-  },
-  {
-    id: "devices",
-    label: "Your devices",
-    icon: Smartphone,
-    holds: "Your phone, Telegram, and this computer",
-  },
-  { id: "health", label: "Health", icon: HeartPulse, holds: "Whether everything's working" },
+  { id: "you", label: "You", icon: UserRound },
+  { id: "ai", label: "Your AI", icon: Sparkles },
+  { id: "wallet", label: "Your wallet", icon: WalletMinimal },
+  { id: "devices", label: "Your devices", icon: Smartphone },
+  { id: "health", label: "Health", icon: HeartPulse },
 ];
 
 /** One thing a search in Settings finds: where it is, and the words it's found by. */

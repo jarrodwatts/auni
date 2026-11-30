@@ -1,11 +1,13 @@
 "use client";
 
 import type { DoctorFindingWire } from "@auni/shared";
-import { ArrowUpRight, Check, CircleAlert, LoaderCircle } from "lucide-react";
+import { ArrowUpRight, Check, CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
+import { Group, SettingsSection, Tip } from "@/components/page/page";
+import { Button } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
 import { CoreApiError } from "@/lib/core";
 import { useAbout, useCheckUpdate, useDiagnostics, useLogs, useRunRepair } from "@/lib/data/system";
@@ -35,12 +37,10 @@ export function HealthPane() {
   return (
     <>
       <Checks />
-      <Version />
       <Help />
       <Disclosure
         id="setting-developers"
         title="For developers"
-        hint="Networks, logs, and backups"
         holds={["setting-networks", "setting-logs", "setting-backup"]}
       >
         <Networks />
@@ -90,51 +90,61 @@ function Checks() {
     }
   };
 
-  return (
-    <section ref={ref} id="setting-checks" className="flex scroll-mt-6 flex-col gap-3">
-      <div className="flex items-center gap-3.5 rounded-card border border-border bg-card px-4 py-4 sm:px-5">
-        <span
-          className={cn(
-            "flex size-10 flex-none items-center justify-center rounded-full",
-            needs.length > 0 ? "bg-waiting-surface text-waiting" : "bg-surface text-ink",
-          )}
-        >
-          {!diagnostics.data ? (
-            <LoaderCircle aria-hidden className="size-5 animate-spin" />
-          ) : needs.length > 0 ? (
-            <CircleAlert aria-hidden className="size-5" />
-          ) : (
-            <Check aria-hidden className="size-5" strokeWidth={2.4} />
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-reading font-semibold text-ink">
-            {diagnostics.data
-              ? headline
-              : diagnostics.isError
-                ? "Couldn't run health checks"
-                : "Running health checks"}
-          </span>
-          <span className="mt-0.5 block text-caption text-muted-foreground">
-            {diagnostics.data
-              ? `Checked at ${new Date(diagnostics.data.ranAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
-              : diagnostics.isError
-                ? "Run auni doctor in your terminal."
-                : "Your AI, wallet, networks, and apps"}
-          </span>
-        </span>
-        <button
-          type="button"
-          disabled={diagnostics.isFetching}
-          onClick={() => void diagnostics.refetch()}
-          className={SETTINGS_BUTTON}
-        >
-          Check again
-        </button>
-      </div>
+  const checkedAt = diagnostics.data
+    ? new Date(diagnostics.data.ranAt).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
 
-      {needs.length > 0 ? (
-        <div className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
+  return (
+    <div className="flex flex-col gap-8">
+      <SettingsSection
+        ref={ref}
+        id="setting-checks"
+        tabIndex={-1}
+        title="Checks"
+        className="outline-none"
+        end={
+          <Tip tip="Check again">
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={diagnostics.isFetching}
+              onClick={() => void diagnostics.refetch()}
+            >
+              <RefreshCw
+                aria-hidden
+                className={cn(diagnostics.isFetching && "animate-spin motion-reduce:animate-none")}
+              />
+              {checkedAt ?? "Check again"}
+              <span className="sr-only">, check again</span>
+            </Button>
+          </Tip>
+        }
+      >
+        <Group>
+          {needs.length === 0 ? (
+            <Setting
+              lead={
+                <span className="grid size-8 flex-none place-items-center rounded-full bg-muted text-ink">
+                  {!diagnostics.data ? (
+                    <LoaderCircle aria-hidden className="size-4 animate-spin" />
+                  ) : (
+                    <Check aria-hidden className="size-4" />
+                  )}
+                </span>
+              }
+              label={
+                diagnostics.data
+                  ? headline
+                  : diagnostics.isError
+                    ? "Couldn't run health checks"
+                    : "Running health checks"
+              }
+              hint={diagnostics.isError ? "Run auni doctor in your terminal." : undefined}
+            />
+          ) : null}
           {needs.map((finding, index) => {
             if (finding.heldMove)
               return <HeldMove key={finding.heldMove.id} move={finding.heldMove} />;
@@ -142,8 +152,14 @@ function Checks() {
             return (
               <Setting
                 key={`${finding.check}-${index}`}
+                lead={
+                  <span className="grid size-8 flex-none place-items-center rounded-full bg-waiting-surface text-waiting">
+                    <CircleAlert aria-hidden className="size-4" />
+                  </span>
+                }
                 label={partName(finding.check)}
-                hint={sentence(finding.says)}
+                tip={sentence(finding.says)}
+                hint={checkedAt ?? undefined}
                 stacked={chats.length > 1}
               >
                 {finding.repair ? (
@@ -175,8 +191,8 @@ function Checks() {
               </Setting>
             );
           })}
-        </div>
-      ) : null}
+        </Group>
+      </SettingsSection>
       {result ? (
         <div
           role="status"
@@ -189,34 +205,36 @@ function Checks() {
       {pairAgain ? <PairAgain then="Then try Fix it again." /> : null}
 
       {findings.length > 0 ? (
-        <Disclosure id="setting-every-check" title="Show every check">
-          <div className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
+        <Disclosure id="setting-every-check" title="Every check" hint={String(findings.length)}>
+          <Group>
             {findings.map((finding, index) => (
               <EveryCheck key={`${finding.check}-${index}`} finding={finding} />
             ))}
-          </div>
+          </Group>
         </Disclosure>
       ) : null}
-    </section>
+    </div>
   );
 }
 
 /** A finding as the terminal says it, with what it's about first. */
 function EveryCheck({ finding }: { readonly finding: DoctorFindingWire }) {
   return (
-    <div className="flex items-start gap-3 px-4 py-3 sm:px-5">
+    <div className="flex items-start gap-2.5 px-3.5 py-2.5 sm:px-4">
       <span className="mt-0.5 flex-none">
         {finding.status === "ok" ? (
-          <Check aria-hidden className="size-4 text-muted-foreground" strokeWidth={2.4} />
+          <Check aria-hidden className="size-4 text-muted-foreground" />
         ) : finding.status === "fix" ? (
-          <CircleAlert aria-hidden className="size-4 text-waiting" />
+          <CircleAlert aria-hidden className="size-4 text-waiting-mark" />
         ) : (
           <span aria-hidden className="block size-4" />
         )}
       </span>
-      <span className="min-w-0 flex-1 text-caption leading-[1.45]">
-        <span className="font-medium text-ink">{partName(finding.check)}</span>{" "}
-        <span className="text-muted-foreground break-words">{finding.says}</span>
+      <span className="min-w-0 flex-1 text-ui">
+        <span className="block text-ink">{partName(finding.check)}</span>
+        <span className="block text-caption leading-[18px] break-words text-muted-foreground">
+          {finding.says}
+        </span>
       </span>
     </div>
   );
@@ -235,19 +253,30 @@ function Version() {
   const data = about.data;
   const named = (version: string) => (version.startsWith("v") ? version : `v${version}`);
   return (
-    <SettingsGroup id="setting-version" title="Version">
+    <>
       <Setting
-        label={data ? `Auni ${named(data.version)}` : "Auni"}
+        id="setting-version"
+        label="Version"
+        extra={
+          data ? (
+            <span className="font-mono text-caption text-muted-foreground">{data.version}</span>
+          ) : null
+        }
+        tip={
+          data?.checkout
+            ? "Pull main for the latest"
+            : data?.update.checked
+              ? "Up to date"
+              : "Free and open source, with no fees"
+        }
         hint={
           !data
             ? undefined
             : data.update.available && data.update.latest
-              ? `${named(data.update.latest)} is out.`
+              ? `${named(data.update.latest)} is out`
               : data.checkout
-                ? "Running from source. Pull main for the latest."
-                : data.update.checked
-                  ? "Up to date."
-                  : "Free and open source, with no fees."
+                ? "From source"
+                : undefined
         }
       >
         {data?.update.available ? null : (
@@ -273,28 +302,29 @@ function Version() {
           <CopyLine value="auni update" command />
         </Setting>
       ) : null}
-    </SettingsGroup>
+    </>
   );
 }
 
 function Help() {
   const links = [
     { label: "Report a problem", href: `${REPO}/issues/new` },
-    { label: "How Auni keeps your money safe", href: `${REPO}/blob/main/SECURITY.md` },
+    { label: "How your money stays safe", href: `${REPO}/blob/main/SECURITY.md` },
     { label: "Auni's code", href: REPO },
   ];
   return (
     <SettingsGroup id="setting-help" title="Help">
+      <Version />
       {links.map((link) => (
         <a
           key={link.href}
           href={link.href}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center justify-between gap-3 px-4 py-3.5 text-ui font-medium text-ink transition-colors focus-ring-inset hover:bg-foreground/[0.03] sm:px-5"
+          className="flex items-center justify-between gap-3 px-3.5 py-3 text-ui font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-accent/50 sm:px-4"
         >
           {link.label}
-          <ArrowUpRight aria-hidden className="size-4 text-faint" />
+          <ArrowUpRight aria-hidden className="size-4 text-muted-foreground" />
         </a>
       ))}
     </SettingsGroup>
@@ -307,12 +337,12 @@ function Backup() {
     <SettingsGroup id="setting-backup" title="In your terminal">
       <Setting
         label="Ask your AI what's wrong"
-        hint="Reads Auni's logs and code (never your keys) and can draft a bug report."
+        tip="Reads Auni's logs and code (never your keys) and can draft a bug report"
         stacked
       >
         <CopyLine value="auni triage" command />
       </Setting>
-      <Setting label="Back up and restore" hint="Your records, routines, and settings." stacked>
+      <Setting label="Back up and restore" tip="Your records, routines, and settings" stacked>
         <div className="flex flex-col gap-2">
           <CopyLine value="auni export" command />
           <CopyLine value="auni import <backup-file>" command />
@@ -329,10 +359,10 @@ function Logs() {
     <SettingsGroup id="setting-logs" title="Logs">
       <Setting
         label="Recent logs"
-        hint={
+        tip={
           logs.data?.path
-            ? `The last 200 lines from ${logs.data.path}, with keys and tokens removed.`
-            : "The last 200 lines, with keys and tokens removed."
+            ? `The last 200 lines from ${logs.data.path}, with keys and tokens removed`
+            : "The last 200 lines, with keys and tokens removed"
         }
         stacked={open}
       >
@@ -341,7 +371,7 @@ function Logs() {
             <LoaderCircle aria-hidden className="size-4 animate-spin text-faint" />
           ) : logs.data && logs.data.lines.length > 0 ? (
             <div className="flex flex-col gap-2">
-              <pre className="max-h-[280px] overflow-auto rounded-control bg-surface p-3 font-mono text-caption leading-[1.55] break-all whitespace-pre-wrap text-ink-soft">
+              <pre className="max-h-[280px] overflow-auto rounded-control border border-border bg-code p-3 font-mono text-caption leading-[1.55] break-all whitespace-pre-wrap text-ink-soft">
                 {logs.data.lines.join("\n")}
               </pre>
               <div>
@@ -364,7 +394,7 @@ function Logs() {
         )}
       </Setting>
       {logs.isError ? (
-        <div className="px-4 py-3 sm:px-5">
+        <div className="px-3.5 py-3 sm:px-4">
           <Refusal>Couldn&apos;t read the logs just now.</Refusal>
         </div>
       ) : null}

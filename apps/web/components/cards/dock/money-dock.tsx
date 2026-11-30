@@ -445,10 +445,13 @@ export function MoneyDock({
   };
 
   return (
+    // Tall, so the sheets can rise up through it, and clipped at its foot, 18px under the
+    // composer's top edge: a sheet sinking below that is gone, and adds nothing anything around
+    // it could be scrolled by.
     <div
       ref={layer}
       data-money-dock=""
-      className="pointer-events-none absolute inset-x-2 bottom-0 z-[1] h-0 [clip-path:inset(-2400px_-48px_0_-48px)] sm:inset-x-3"
+      className="pointer-events-none absolute inset-x-2 bottom-0 z-[1] h-[200vh] [overflow-y:clip] sm:inset-x-3"
     >
       <div ref={stack} className="absolute inset-x-0 bottom-0">
         {shown.map((id) => {
@@ -468,6 +471,7 @@ export function MoneyDock({
                 edge={index > 0 && !out}
                 compact={front && shrunk}
                 short={shortOf(proposal.get(id))}
+                legsDone={legsDone(proposal.get(id))}
                 onAddMoney={() => {
                   const funding = proposal.get(id)?.funding;
                   if (!funding) return;
@@ -532,6 +536,18 @@ function shortOf(
     usd: formatUsd(String(wholeDollars(funding.needUsd))),
     network: NETWORKS[funding.chain].name,
   };
+}
+
+/** A plan's legs that have finished, by their moves. */
+function legsDone(
+  live: LiveProposal | undefined,
+): ReadonlyMap<string, "done" | "failed"> | undefined {
+  if (!live) return undefined;
+  return new Map(
+    live.legs.flatMap((leg) =>
+      leg.status === "done" || leg.status === "failed" ? [[leg.id, leg.status] as const] : [],
+    ),
+  );
 }
 
 /** Whole dollars to add for what's missing: at least one, rounded up. */

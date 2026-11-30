@@ -1,6 +1,15 @@
 "use client";
 
-import { ChevronDown, KeyRound, NotebookPen, ShieldCheck, TriangleAlert, Zap } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  KeyRound,
+  NotebookPen,
+  ShieldCheck,
+  TriangleAlert,
+  X,
+  Zap,
+} from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -66,6 +75,8 @@ export interface MoveSheetProps {
    */
   readonly short?: { readonly usd: string; readonly network: string } | null;
   readonly onAddMoney?: () => void;
+  /** A plan's legs that have finished, by their moves: each logo takes its check or cross. */
+  readonly legsDone?: ReadonlyMap<string, "done" | "failed">;
   readonly onMotion: (motion: SheetMotion | null) => void;
   readonly onAllow: () => Promise<AllowResult>;
   readonly onRetry: () => Promise<AllowResult>;
@@ -461,7 +472,13 @@ export function MoveSheet(props: MoveSheetProps) {
               {model.legs.length > 0 ? (
                 model.legs.slice(0, 3).map((leg) => (
                   <span key={leg.key} className="inline-flex items-center gap-1.5">
-                    <MarkFace mark={leg.mark} size={16} />
+                    <span className="relative flex">
+                      <MarkFace mark={leg.mark} size={16} />
+                      {/* In flight, each leg's logo takes a small check (or cross) as it finishes. */}
+                      {step !== "rest" && props.legsDone?.get(leg.key) ? (
+                        <LegBadge ok={props.legsDone.get(leg.key) === "done"} />
+                      ) : null}
+                    </span>
                     {leg.amount}
                   </span>
                 ))
@@ -675,7 +692,7 @@ export function MoveSheet(props: MoveSheetProps) {
           type="button"
           aria-label={`Bring forward: ${model.aria}`}
           onClick={props.onBringForward}
-          className="absolute inset-x-0 -top-2.5 z-[4] h-4 rounded-t-sheet focus-ring-inset"
+          className="auni-touch-target absolute inset-x-0 -top-2.5 z-[4] h-4 rounded-t-sheet focus-ring-inset"
         />
       ) : null}
     </>
@@ -718,6 +735,22 @@ function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size
     );
   }
   return <MarkFace mark={mark} size={size} />;
+}
+
+/** A plan leg's mark once it finished: a check where it landed, a cross where it didn't. */
+function LegBadge({ ok }: { readonly ok: boolean }) {
+  const Icon = ok ? Check : X;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "absolute -top-1 -right-1.5 flex size-3 items-center justify-center rounded-full text-paper ring-[1.5px] ring-card",
+        ok ? "bg-success" : "bg-destructive",
+      )}
+    >
+      <Icon className="size-2" strokeWidth={3.5} />
+    </span>
+  );
 }
 
 function WarningIcon({ icon }: { readonly icon: "key" | "alert" | "shield" }) {

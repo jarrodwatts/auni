@@ -132,6 +132,17 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
       expect(sheetOf(into).to, into.id).toEqual([]);
   });
 
+  // Moved between networks, a withdrawal lands less the bridge's fee: the old review said what
+  // arrives, and the sheet said only the fee (codex on #30, 2026-12-01).
+  it("says what lands of a withdrawal moved between networks", () => {
+    const bridged = { ...SEND, details: { fee: "$0.07", landsUsd: "499.93" } };
+    expect(sheetOf(bridged, NEW_ADDRESS).details).toContainEqual({
+      label: "Lands",
+      value: "About $499.93",
+    });
+    expect(sheetOf(SEND, NEW_ADDRESS).details.some(({ label }) => label === "Lands")).toBe(false);
+  });
+
   it("puts a lookalike address ahead of everything", () => {
     const sheet = sheetOf(SEND, { ...NEW_ADDRESS, lookalike: "0x7a3F…9c2F" });
     expect(sheet.warning?.icon).toBe("alert");

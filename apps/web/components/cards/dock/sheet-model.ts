@@ -15,6 +15,8 @@ import {
   type WithdrawalWire,
 } from "@auni/shared";
 
+import { withdrawalDetails } from "@/lib/data/withdrawals";
+
 import { cardMark, planPermissions, type MoneyCardMark } from "../money/action-card-content";
 import { isAddress } from "../money/full-address";
 import { amountLabel, headline, perpTag, sum } from "../money/pick-money";
@@ -419,9 +421,12 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     if (withdrawal.lookalike)
       warning = { icon: "alert", text: "Looks like an address you used before" };
     else if (withdrawal.newAddress) warning = { icon: "key", text: "New address" };
+    // Moved between networks, it lands less the bridge's fee, as the bridge quoted it.
+    const { lands } = withdrawalDetails(card);
     details.unshift(
       { label: "To", value: withdrawal.address, address: true },
       { label: "Network", value: network },
+      ...(lands ? [{ label: "Lands", value: `About ${lands}` }] : []),
     );
     if (withdrawal.lookalike)
       details.unshift({

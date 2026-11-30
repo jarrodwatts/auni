@@ -587,11 +587,11 @@ const FILL = (name: string, value: string) => `(() => {
 const PAUSE = (ms: number) => `new Promise((done) => setTimeout(() => done(true), ${ms}))`;
 
 /**
- * Picks `words` from the open chat's own menu, in its header (a menu opens on a pointer going
- * down, not a click), and says whether it was there.
+ * Picks `words` from the open chat's own menu, which its title in the header opens (a menu opens
+ * on a pointer going down, not a click), and says whether it was there.
  */
 const FROM_CHAT_MENU = (words: string) => `(async () => {
-  const menu = document.querySelector('header button[aria-label$=" options"]');
+  const menu = document.querySelector('header h1 button[aria-haspopup="menu"]');
   if (!menu) return false;
   menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
   await ${PAUSE(300)};

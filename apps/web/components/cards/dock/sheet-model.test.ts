@@ -156,7 +156,7 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
 describe("the words a sheet is made of", () => {
   it("takes the amount out of a caption, wherever the face put it", () => {
     expect(captionOf("Buy Nvidia for {amount}")).toBe("Buy Nvidia");
-    expect(captionOf("Save {amount} on Aave")).toBe("Save on Aave");
+    expect(captionOf("Save {amount} in savings")).toBe("Save in savings");
     expect(captionOf("Short ETH at 2x")).toBe("Short ETH at 2x");
   });
 

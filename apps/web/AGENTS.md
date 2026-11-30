@@ -53,9 +53,16 @@ network on purpose, as a later `-H` wins.
 - Live updates: `lib/data/live.ts`, one stream from core's `GET /live` for the whole tab; after a
   drop the browser comes back by itself and reads again in whole whatever it may have missed.
 - Reading and writing core's data: `lib/data/` (one file per area: threads, actions, portfolio...).
-- Cards: `components/cards/`; a money card's parts in `components/cards/money/`, an ask's in
-  `components/cards/ask-card.tsx` (its shape is `packages/shared/src/ask-card.ts`), an app
-  Auni turns back on in `connect-card.tsx`, a secret it asks for in `secret-card.tsx`. What the owner can post to Auni's GitHub themselves:
+- Cards: `components/cards/`. A money move, a plan or an ask that waits on the owner is never in
+  the thread: it docks above the composer (`components/cards/dock/`, the design's money moment).
+  `money-dock.tsx` holds the waiting cards (one sheet, oldest in front, the rest as edges) and
+  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, drawn only from the
+  sealed card (`sheet-model.ts`: caption, one big number, details on a tap). Allowing is a hold
+  (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
+  move money. Once answered it folds into its row (`receipt-row.tsx`, `settle.ts`), which the
+  thread draws (`agent-card.tsx`); `dock-board.tsx` keeps a card in exactly one of the two.
+  Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for is typed
+  in the thread (`secret-card.tsx`). What the owner can post to Auni's GitHub themselves:
   `components/feedback/` (`feedback-body.tsx`, shared by `feedback-card.tsx` and the report a
   failed card or an app's sheet opens, `report-dialog.tsx`).
 - Tool names the web knows: `packages/shared/src/tools.ts` (an app's from `apps.generated.ts`).

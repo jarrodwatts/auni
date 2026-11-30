@@ -143,7 +143,7 @@ export function verbsOf(words: string): {
 /**
  * A face's title as a caption, with the amount the hero already says taken out, and the owner's
  * own "your", which every move on their sheet is: "Buy Nvidia for {amount}" reads "Buy Nvidia",
- * "Save {amount} on Aave" reads "Save on Aave", "Close your BTC long" reads "Close BTC long".
+ * "Save {amount} in savings" reads "Save in savings", "Close your BTC long" reads "Close BTC long".
  */
 export function captionOf(title: string): string {
   return title

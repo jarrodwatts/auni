@@ -11,6 +11,7 @@ import { Check, ChevronRight, Clock3, X, Zap } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
+import { Button } from "@/components/ui/button";
 import { actionKey, retryAction, RUNNING_POLL_MS, useLiveAction } from "@/lib/data/actions";
 import { getProposal } from "@/lib/data/proposals";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,11 @@ function ActionReceipt({
     standing.kind === "landed" && card.kind === "action"
       ? (filled ?? card.card.receipt.detail)
       : null;
+  const onAct = failed.act({
+    key: card.actionReference,
+    label: model.asked,
+    reason: step?.reason ?? "",
+  });
   return (
     <ReceiptRow
       id={card.id}
@@ -88,6 +94,15 @@ function ActionReceipt({
       landing={dock.landing}
       model={model}
       spec={spec}
+      act={
+        spec.action === "check"
+          ? {
+              label: "Check again",
+              busy: failed.busy === "check",
+              onClick: () => onAct("check"),
+            }
+          : null
+      }
       more={
         step ? (
           <div className="flex flex-col gap-2.5">
@@ -95,13 +110,9 @@ function ActionReceipt({
               {failed.problem ?? step.reason}
             </p>
             <FailedActions
-              actions={step.actions}
+              actions={step.actions.filter((action) => spec.action !== action)}
               busy={failed.busy}
-              onAct={failed.act({
-                key: card.actionReference,
-                label: model.asked,
-                reason: step.reason,
-              })}
+              onAct={onAct}
             />
           </div>
         ) : detail ? (
@@ -171,6 +182,7 @@ function auto(card: ActionCardWire | AskCardWire): boolean {
 
 /** The row itself: what it is, where it stands, its amount, and what opens under it. */
 function ReceiptRow({
+  act = null,
   id,
   landing,
   model,
@@ -178,6 +190,12 @@ function ReceiptRow({
   rowRef,
   spec,
 }: {
+  /** The one thing to do from the row itself: a held move's Check again. */
+  readonly act?: {
+    readonly label: string;
+    readonly busy: boolean;
+    readonly onClick: () => void;
+  } | null;
   readonly id: string;
   /** Folding in: drawn unseen until the amount lands on it. */
   readonly landing: boolean;
@@ -232,19 +250,34 @@ function ReceiptRow({
   );
   return (
     <div ref={rowRef} data-receipt={id} className={cn("my-1 min-w-0", landing && "opacity-0")}>
-      {opens ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={moreId}
-          onClick={() => setOpen(!open)}
-          className={cn(line, "text-left hover:bg-accent focus-ring-inset")}
-        >
-          {words}
-        </button>
-      ) : (
-        <div className={line}>{words}</div>
-      )}
+      <div className="flex min-w-0 items-center gap-2">
+        {opens ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={moreId}
+            onClick={() => setOpen(!open)}
+            className={cn(line, "text-left hover:bg-accent focus-ring-inset")}
+          >
+            {words}
+          </button>
+        ) : (
+          <div className={line}>{words}</div>
+        )}
+        {act ? (
+          <Button
+            size="xs"
+            variant="secondary"
+            pill
+            disabled={act.busy}
+            onClick={act.onClick}
+            data-check-status=""
+            className="flex-none"
+          >
+            {act.busy ? "Checking" : act.label}
+          </Button>
+        ) : null}
+      </div>
       {open && more ? (
         <div id={moreId} className="mt-1 mb-2 ps-7 pe-1">
           {more}

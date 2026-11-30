@@ -48,7 +48,7 @@ const action = (overrides: Record<string, unknown>): ActionCardWire =>
         { role: "gets", label: "You get, about", value: "1.4297 shares" },
         { label: "Price", value: "$174.69" },
         { label: "Price impact", value: "$0.25" },
-        { label: "Via", value: "KyberSwap" },
+        { label: "Via", value: "A swap route" },
       ],
     }),
     amount: usdc(250),
@@ -63,16 +63,16 @@ export const BUY = action({});
 export const SELL = action({
   id: "card-sell",
   actionReference: "act-sell",
-  tool: "polymarket_order",
-  venue: "polymarket",
-  logoUrl: "/logos/polymarket.svg",
+  tool: "bet_order",
+  venue: "auni",
+  logoUrl: "/logos/bets.svg",
   logoName: null,
   summary: 'Sell 310 Yes shares on "Will the Fed cut rates in December?"',
   amount: usdc(191.68),
   flow: "back",
   lines: [
     { label: "You give", value: "310 Yes shares" },
-    { label: "You get", value: "at least $191.69 in your Polymarket wallet" },
+    { label: "You get", value: "at least $191.69 in your betting wallet" },
   ],
   card: face({
     title: "Sell Yes",
@@ -91,15 +91,15 @@ export const SELL = action({
 export const CLOSE = action({
   id: "card-close",
   actionReference: "act-close",
-  tool: "hyperliquid_close",
-  venue: "hyperliquid",
+  tool: "close_position",
+  venue: "auni",
   amount: usdc(573.34),
   flow: "back",
   lines: [{ label: "You give", value: "your 3x BTC long (0.01627 BTC)" }],
   card: face({
     title: "Close your BTC long",
     action: "Close long",
-    context: "Hyperliquid",
+    context: "Your exchange",
     figures: [
       { label: "Closes", value: "0.01627 BTC" },
       { label: "Gain so far", value: "+$73.47", tone: "gain" },
@@ -136,10 +136,10 @@ export const STAKE = action({
 export const STOPS = action({
   id: "card-stops",
   actionReference: "act-stops",
-  tool: "hyperliquid_set_stops",
-  venue: "hyperliquid",
+  tool: "set_stops",
+  venue: "auni",
   amount: usdc(0),
-  lines: [{ label: "Lets", value: "Hyperliquid take profit on your ETH position at $3,050.00" }],
+  lines: [{ label: "Lets", value: "the exchange take profit on your ETH position at $3,050.00" }],
   card: face({
     title: "Set a take-profit on your ETH short",
     action: "Set take-profit",
@@ -147,7 +147,7 @@ export const STOPS = action({
       { label: "Take-profit", value: "$3,050.00" },
       { label: "Price now", value: "$3,388.21" },
     ],
-    leaves: [{ says: "From now on, it lets Hyperliquid take profit at $3,050.00.", order: true }],
+    leaves: [{ says: "From now on, it lets the exchange take profit at $3,050.00.", order: true }],
     receipt: { title: "Set a take-profit on your ETH short", detail: null, amount: null },
   }),
 });

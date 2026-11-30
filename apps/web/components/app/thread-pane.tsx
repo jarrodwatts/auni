@@ -211,7 +211,10 @@ export function ThreadPane({
 
   // Lane 5 (the money moment): a card waiting on the owner docks above the composer, not in
   // the thread; a message's cards join it once its words are all there.
-  const writing = busy ? (trailingMessage ?? null) : null;
+  // Only an answer whose words are still arriving holds its cards back: a turn that has merely
+  // started (Auni hearing how an allowed move went) leaves the card it answers in the dock.
+  const writing =
+    status === "streaming" && trailingMessage?.role === "assistant" ? trailingMessage : null;
   const dockCards = cardsToDock(turns, writing);
   const [pane, setPane] = useState<HTMLElement | null>(null);
   const [moneyDocked, setMoneyDocked] = useState(false);

@@ -55,6 +55,12 @@ import { bringForward, restack } from "./stack";
 export type DockCard = ActionCardWire | ActionPlanCardWire | AskCardWire;
 export type { DockThread };
 
+/**
+ * How often a move the owner just allowed here is read while it runs, so its check draws within
+ * a moment of core's done (direction.md 7.5), rather than at the next of the slower reads.
+ */
+const WATCHED_POLL_MS = 250;
+
 /** How often a plan waiting for money to land checks whether enough has. */
 const FUNDING_POLL_MS = 3_000;
 
@@ -89,6 +95,11 @@ export function MoneyDock({
   const { openAddMoney } = useAppDialogs();
   // Plans the owner opened Add money for: read again until enough has landed.
   const [watching, setWatching] = useState<ReadonlySet<string>>(new Set());
+  // How far the owner's own moment with each card has got on this device.
+  const [session, setSession] = useState<ReadonlyMap<string, SessionStep>>(new Map());
+  /** How often a card is read again: fast while the owner watches it go, else as it runs. */
+  const pace = (id: string, running: boolean) =>
+    running ? (session.get(id) === "committed" ? WATCHED_POLL_MS : RUNNING_POLL_MS) : false;
 
   // ---------------------------------------------------------------- where each card stands
 
@@ -102,9 +113,7 @@ export function MoneyDock({
       queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
         readAction(card.actionReference, signal),
       refetchInterval: ({ state }: { readonly state: { readonly data?: ActionWire } }) =>
-        state.data?.status === "running" && state.data.phase !== "needs_owner"
-          ? RUNNING_POLL_MS
-          : false,
+        pace(card.id, state.data?.status === "running" && state.data.phase !== "needs_owner"),
     })),
   });
   const proposals = useQueries({
@@ -114,7 +123,7 @@ export function MoneyDock({
         getProposal(card.proposalId, signal),
       refetchInterval: ({ state }: { readonly state: { readonly data?: LiveProposal } }) =>
         state.data?.legs.some((leg) => leg.status === "running" && !leg.held)
-          ? RUNNING_POLL_MS
+          ? pace(card.id, true)
           : state.data?.funding && watching.has(card.id)
             ? FUNDING_POLL_MS
             : false,
@@ -188,7 +197,6 @@ export function MoneyDock({
 
   // ---------------------------------------------------------------- what the dock holds
 
-  const [session, setSession] = useState<ReadonlyMap<string, SessionStep>>(new Map());
   const step = (id: string, next: SessionStep | null) =>
     setSession((was) => {
       const map = new Map(was);
@@ -267,8 +275,10 @@ export function MoneyDock({
       if (started.current.has(id)) continue;
       started.current.add(id);
       const next = orderKey ? orderKey.split(" ") : [];
-      void stage
-        .leave(id, mode, next, { compact, flush: (change) => flushSync(change) })
+      // Once this commit is done, still before the frame is drawn: the row it leaves for is
+      // drawn into the thread there and then, which React can't do from inside a commit.
+      void Promise.resolve()
+        .then(() => stage.leave(id, mode, next, { compact, flush: (change) => flushSync(change) }))
         .then(() => {
           started.current.delete(id);
           setLeaving((map) => {

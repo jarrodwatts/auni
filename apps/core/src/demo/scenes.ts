@@ -922,6 +922,8 @@ const SCENES: readonly Scene[] = [
       );
       yield* say("Two names I'd add, if you agree.");
       yield* call("propose_actions", {
+        // Any card still waiting in the chat waits on beside this one.
+        replaces: [],
         title: "Add Coinbase and Nvidia",
         legs: [
           {

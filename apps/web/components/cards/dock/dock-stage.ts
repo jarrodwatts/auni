@@ -29,6 +29,7 @@ interface Slot {
 
 export class DockStage {
   private readonly slots = new Map<string, Slot>();
+  private readonly placed = new WeakMap<HTMLElement, Slot>();
   private readonly motions = new Map<string, SheetMotion>();
   private content: { readonly el: HTMLElement; readonly channel: Channel } | null = null;
   private rise: Channel | null = null;
@@ -59,17 +60,26 @@ export class DockStage {
     } = parts);
   }
 
+  /**
+   * A card's place in the stack, as it mounts and unmounts. The same element mounted again (as
+   * React's strict mode does) keeps the place it was given, rather than starting over at rest.
+   */
   slot(id: string, el: HTMLElement | null): void {
     if (!el) {
       this.slots.delete(id);
       return;
     }
-    const sheet = el.querySelector<HTMLElement>("[data-sheet]") ?? el;
-    this.slots.set(id, {
-      el,
-      py: new Channel(0, [{ el, style: (y) => ({ transform: `translateY(${y}px)` }) }]),
-      ps: new Channel(1, [{ el: sheet, style: (s) => ({ transform: `scale(${s})` }) }]),
-    });
+    let held = this.placed.get(el);
+    if (!held) {
+      const sheet = el.querySelector<HTMLElement>("[data-sheet]") ?? el;
+      held = {
+        el,
+        py: new Channel(0, [{ el, style: (y) => ({ transform: `translateY(${y}px)` }) }]),
+        ps: new Channel(1, [{ el: sheet, style: (s) => ({ transform: `scale(${s})` }) }]),
+      };
+      this.placed.set(el, held);
+    }
+    this.slots.set(id, held);
   }
 
   motion(id: string, motion: SheetMotion | null): void {

@@ -315,6 +315,71 @@ describe("a turn core started on its own", () => {
     unsubscribe();
   });
 
+  // A move settles, Auni hears of it and has nothing to add: core keeps no answer for a turn that
+  // said nothing, so its streamed start stood alone under the receipt, an empty Auni message
+  // that took the owner's Edit and Ask again with it until a reload (2026-12-01, demo).
+  it("leaves nothing once it ends having said nothing, as history keeps nothing of it", async () => {
+    const thread = newThread();
+    const session = threadSession(thread);
+    const unsubscribe = session.subscribe(() => {});
+    hear(thread, { kind: "progress", turnId: "turn-1", stage: "workspace" });
+    hear(thread, {
+      kind: "chunks",
+      turnId: "turn-1",
+      chunks: [{ type: "start", messageId: STORED, messageMetadata: { origin: "automation" } }],
+    });
+    hear(thread, { kind: "chunks", turnId: "turn-1", chunks: [{ type: "finish" }] });
+    await vi.waitFor(() => expect(session.read().messages.map(({ id }) => id)).toEqual([STORED]));
+    const before = reads(thread);
+    hear(thread, { kind: "turn-end", turnId: "turn-1" });
+    await vi.waitFor(() => expect(reads(thread)).toBe(before + 1));
+    await vi.waitFor(() => expect(session.read().messages).toEqual([]));
+    unsubscribe();
+  });
+
+  // Core runs a background turn that failed having done nothing again, as the same turn, with a
+  // new answer: a history read while that ran (money arriving, say) took the new answer away as
+  // if its turn had ended (codex on #27, 2026-12-01).
+  it("keeps the answer of a turn core runs again while history is read", async () => {
+    const thread = newThread();
+    const session = threadSession(thread);
+    const unsubscribe = session.subscribe(() => {});
+    const RETRY = "7d0c0000-0000-4000-8000-00000000000b";
+    hear(thread, {
+      kind: "chunks",
+      turnId: "turn-1",
+      chunks: [{ type: "start", messageId: STORED }, { type: "finish" }],
+    });
+    hear(thread, { kind: "turn-end", turnId: "turn-1", failed: true });
+    hear(thread, {
+      kind: "chunks",
+      turnId: "turn-1",
+      chunks: [
+        { type: "start", messageId: RETRY },
+        { type: "text-start", id: "text-0" },
+        { type: "text-delta", id: "text-0", delta: "Your money arrived." },
+      ],
+    });
+    await vi.waitFor(() => expect(textOf(thread, RETRY)).toBe("Your money arrived."));
+    const before = reads(thread);
+    hear(thread, { kind: "posted" });
+    await vi.waitFor(() => expect(reads(thread)).toBeGreaterThan(before));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(session.read().messages.map(({ id }) => id)).toEqual([RETRY]);
+    unsubscribe();
+  });
+
+  it("keeps a message sent while history was read, which history doesn't have yet", async () => {
+    const thread = newThread();
+    const session = threadSession(thread);
+    const unsubscribe = session.subscribe(() => {});
+    await session.send("Buy $50 of SOL", { id: PROMPT });
+    hear(thread, { kind: "turn-end", turnId: "turn-0" });
+    await vi.waitFor(() => expect(reads(thread)).toBeGreaterThan(0));
+    expect(session.read().messages.map(({ id }) => id)).toEqual([PROMPT]);
+    unsubscribe();
+  });
+
   it("is left to history when the page joined it after it began", async () => {
     const thread = newThread();
     const session = threadSession(thread);

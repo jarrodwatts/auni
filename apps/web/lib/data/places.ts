@@ -2,6 +2,7 @@ import {
   startedChatWireSchema,
   type ModelSelectionWire,
   type StartChatRequest,
+  type ThreadActMode,
   type ThreadId,
 } from "@auni/shared";
 
@@ -16,8 +17,11 @@ export function threadHref(thread: Pick<Thread, "id">): string {
   return chatHref(thread.id);
 }
 
+/** What the new take's box was set to when it was sent: its AI, and what it may spend unasked. */
 export interface StartChatOptions {
   readonly modelSelection?: ModelSelectionWire | null;
+  /** Ask first unless the owner turned Auto on in the box, within `budgetUsd` dollars. */
+  readonly spending?: { readonly actMode: ThreadActMode; readonly budgetUsd: string };
 }
 
 /**
@@ -46,6 +50,10 @@ export async function startChat(
     messageId: start.messageId as StartChatRequest["messageId"],
     text: start.text,
     ...(options?.modelSelection ? { modelSelection: options.modelSelection } : {}),
+    // Only Auto rides along: core starts every chat on Ask first, which needs no word.
+    ...(options?.spending?.actMode === "within_limits"
+      ? { actMode: "within_limits", budgetUsd: options.spending.budgetUsd }
+      : {}),
   };
   const ask = () => requestCore("places/chat", { method: "POST", body: JSON.stringify(body) });
   const answer = await ask().catch((error: unknown) => {

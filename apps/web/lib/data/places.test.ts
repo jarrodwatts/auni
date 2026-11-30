@@ -73,6 +73,27 @@ describe("starting a chat", () => {
     );
   });
 
+  // A take started on Auto carries its budget in the same ask (and in its retry), so the chat is
+  // never there for a moment on another setting; one left on Ask first says nothing of it.
+  it("carries Auto and its budget when the owner turned it on in the box", async () => {
+    request.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(made);
+    await startChat(
+      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?" },
+      { spending: { actMode: "within_limits", budgetUsd: "500" } },
+    );
+    const auto = { actMode: "within_limits", budgetUsd: "500" };
+    expect(bodies()).toEqual([
+      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?", ...auto },
+      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?", ...auto },
+    ]);
+    request.mockReset().mockResolvedValueOnce(made);
+    await startChat(
+      { id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?" },
+      { spending: { actMode: "ask_first", budgetUsd: "500" } },
+    );
+    expect(bodies()).toEqual([{ id: THREAD, messageId: MESSAGE, text: "Why did BTC fall?" }]);
+  });
+
   it("says when core kept the message out for the private key it held", async () => {
     request.mockResolvedValue({ ...made, keyKeptOut: true });
     expect((await start()).keyKeptOut).toBe(true);

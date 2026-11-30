@@ -1,3 +1,6 @@
+// @vitest-environment happy-dom
+import { act, useEffect } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -78,5 +81,30 @@ describe("a live turn", () => {
     expect(html).toContain("Checking your money");
     expect(html).toContain("auni-shine");
     expect(html).not.toContain("Thinking");
+  });
+});
+
+describe("a card in a turn", () => {
+  it("stays the same card when its turn ends and the work folds away", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    let mounts = 0;
+    function Card() {
+      useEffect(() => {
+        mounts += 1;
+      }, []);
+      return <div data-card>Buy Nvidia</div>;
+    }
+    const work = WORK.map((activity) =>
+      activity.cards ? { ...activity, cards: <Card /> } : activity,
+    );
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    act(() =>
+      root.render(<TurnBody activities={work} text={WORDS} turn={{ live: true, startedAt: 0 }} />),
+    );
+    act(() => root.render(<TurnBody activities={work} text={WORDS} turn={ended} />));
+    expect(host.textContent).toContain("Buy Nvidia");
+    expect(mounts).toBe(1);
+    act(() => root.unmount());
   });
 });

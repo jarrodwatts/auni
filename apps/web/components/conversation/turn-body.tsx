@@ -1,3 +1,6 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
+// MessagesTimeline.tsx's turn fold, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc.
+// See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { useState, type ReactNode } from "react";
@@ -144,18 +147,24 @@ function SegmentView({
       activity.thought !== undefined ? { thought: activity } : { step: activity },
     ),
   );
-  // Consecutive work sits flush, as one log; a card breaks it.
-  const parts: ({ kind: "work"; nodes: ReactNode[] } | { kind: "card"; node: ReactNode })[] = [];
-  const work = (node: ReactNode) => {
+  // Consecutive work sits flush, as one log; a card breaks it. Each part is keyed by what it
+  // shows, never its place: when the turn ends its work folds away, and a card keyed by place
+  // would be drawn afresh, losing what was open in it.
+  const parts: (
+    | { kind: "work"; key: string; nodes: ReactNode[] }
+    | { kind: "card"; key: string; node: ReactNode }
+  )[] = [];
+  const work = (key: string, node: ReactNode) => {
     const previous = parts.at(-1);
     if (previous?.kind === "work") previous.nodes.push(node);
-    else parts.push({ kind: "work", nodes: [node] });
+    else parts.push({ kind: "work", key: `work:${key}`, nodes: [node] });
   };
   blocks.forEach((block, index) => {
     const newestBlock = newest && index === blocks.length - 1;
     if (block.kind === "thought") {
       if (!shut)
         work(
+          block.thought.key,
           <ThoughtRow
             key={block.thought.key}
             live={newestBlock}
@@ -166,20 +175,24 @@ function SegmentView({
     }
     const steps = block.steps.flatMap(({ step }) => (step ? [step] : []));
     if (!shut && steps.length > 0)
-      work(<StepRun key={block.steps[0]!.key} live={newestBlock} steps={steps} />);
+      work(
+        block.steps[0]!.key,
+        <StepRun key={block.steps[0]!.key} live={newestBlock} steps={steps} />,
+      );
     for (const activity of block.steps)
-      if (activity.cards) parts.push({ kind: "card", node: activity.cards });
+      if (activity.cards)
+        parts.push({ kind: "card", key: `card:${activity.key}`, node: activity.cards });
   });
 
   return (
     <>
-      {parts.map((part, index) =>
+      {parts.map((part) =>
         part.kind === "work" ? (
-          <div key={index} className="flex min-w-0 flex-col">
+          <div key={part.key} className="flex min-w-0 flex-col">
             {part.nodes}
           </div>
         ) : (
-          <div key={index} className="min-w-0">
+          <div key={part.key} className="min-w-0">
             {part.node}
           </div>
         ),

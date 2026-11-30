@@ -1,3 +1,6 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
+// TimelineOverlays.tsx's scroll pill, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc.
+// See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import "./conversation.css";

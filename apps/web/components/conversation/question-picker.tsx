@@ -1,3 +1,6 @@
+// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
+// ComposerPendingUserInputPanel.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc.
+// See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { Check, X } from "lucide-react";

@@ -401,11 +401,37 @@ const TURN_FAILS: Opener = {
   shows: `[...document.querySelectorAll('[role="alert"]')].some((el) => el.textContent.includes("mid-answer"))`,
 };
 
-/** First run's dialog for a wallet the owner already has, from the line under the question. */
+/** First run's dialog for a wallet the owner already has, from the chip under the box. */
 const BRING_WALLET: Opener = {
   does: PRESS("Bring an existing wallet"),
   shows: `document.querySelector('[role="dialog"]')`,
 };
+
+/** The AI picker, open over the box from its chip. */
+const AI_PICKER: Opener = {
+  does: `(() => {
+  const chip = document.querySelector('form [aria-label$="Change the AI."]');
+  chip?.click();
+  return chip !== null;
+})()`,
+  shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"]')`,
+};
+
+/** What a take may spend, open from its chip, and with `auto` showing Auto's budget. */
+const SPENDING = (auto: boolean): Opener => ({
+  does: `(async () => {
+  const chip = document.querySelector('[data-slot="composer"] [data-testid="autonomy-picker"]');
+  chip?.click();
+  if (${auto}) {
+    await new Promise((done) => setTimeout(done, 200));
+    document.querySelector('[role="dialog"][aria-label="Spending"] [data-mode="within_limits"]')?.click();
+  }
+  return chip !== null;
+})()`,
+  shows: auto
+    ? `document.querySelector('[role="dialog"][aria-label="Spending"] form')`
+    : `document.querySelector('[role="dialog"][aria-label="Spending"]')`,
+});
 
 /**
  * A first take whose start is asked for twice and both answers are lost (neither reaches core
@@ -548,7 +574,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const core = <T>(path: string) =>
       page.evaluate<T>(`fetch("/core/${path}").then((response) => response.json())`);
     const { threads } = await core<{
-      threads: { id: string; title: string | null }[];
+      threads: { id: string; title: string | null; actMode: string }[];
     }>("threads");
 
     await take(page, out, "money", `${origin}/app`, "top");
@@ -609,6 +635,11 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         "top",
       );
     await take(page, out, "new-chat", `${origin}/app/new`, "top");
+    // Its box's AI picker, and what the take may spend: Ask first, then Auto's budget.
+    const fresh = `${origin}/app/new`;
+    await take(page, out, "new-chat-picker", fresh, "top", AI_PICKER, { once: true });
+    await take(page, out, "new-chat-spending", fresh, "top", SPENDING(false), { once: true });
+    await take(page, out, "new-chat-auto", fresh, "top", SPENDING(true), { once: true });
     // Settings: a phone's list of its panes, then each pane.
     await take(page, out, "settings", `${origin}/app?settings=open`, "top", undefined, {
       only: "phone",
@@ -633,6 +664,13 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       threads.find((thread) => /long bitcoin/iu.test(thread.title ?? "")) ?? threads[0];
     await take(page, out, "search", `${origin}/app`, "top", SEARCH, { once: true });
     await take(page, out, "search-typed", `${origin}/app`, "top", SEARCH_TYPED, { once: true });
+    // A chat's box: its AI picker, and what a chat on Auto may still spend.
+    const chat = (thread: { id: string }) => `${origin}/app/chat/${thread.id}`;
+    if (busiest)
+      await take(page, out, "composer-picker", chat(busiest), "end", AI_PICKER, { once: true });
+    const auto = threads.find((thread) => thread.actMode === "within_limits");
+    if (auto)
+      await take(page, out, "composer-auto", chat(auto), "end", SPENDING(true), { once: true });
     await take(page, out, "needs-you", `${origin}/app/needs-you`, "top");
     await take(page, out, "chats", `${origin}/app/chats`, "top", undefined, { only: "phone" });
     const more: Opener = {

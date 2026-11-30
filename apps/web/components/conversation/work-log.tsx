@@ -77,7 +77,7 @@ function useRowClassName(interactive: boolean) {
 }
 
 /** A row that opens something (a run, a thought, a step's details) on a tap. */
-function WorkLogButton({
+export function WorkLogButton({
   icon,
   label,
   trailing,

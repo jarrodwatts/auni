@@ -1,10 +1,11 @@
 "use client";
 
 import type { BriefSchedule } from "@auni/shared";
-import { LoaderCircle, Plus, X } from "lucide-react";
+import { Eye, LoaderCircle, Pencil, Plus, X } from "lucide-react";
 import { useState } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
+import { AppMark } from "@/components/apps/app-mark";
 import { useOwner } from "@/components/auth/owner-provider";
 import {
   useAddWatchedWallet,
@@ -13,7 +14,10 @@ import {
   useUpdateMe,
 } from "@/components/personalization/use-me";
 import { MoneyFeedback } from "@/components/cards/dock/feedback-settings";
+import { Tip } from "@/components/page/page";
 import { useShowThinking } from "@/components/places/stored-state";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { Switch } from "@/components/ui/switch";
 import { UNNAMED_OWNER } from "@/lib/account-display";
@@ -89,8 +93,8 @@ function Basics() {
   };
 
   return (
-    <SettingsGroup>
-      <Setting id="setting-name" label="Your name" hint="What Auni calls you.">
+    <SettingsGroup title="About you">
+      <Setting id="setting-name" label="Your name" tip="What Auni calls you">
         <form
           className="flex items-center gap-2"
           onSubmit={(event) => {
@@ -107,15 +111,16 @@ function Basics() {
             value={typed ?? me.name ?? ""}
             onChange={(event) => setTyped(event.target.value)}
             onBlur={() => void saveName().catch(() => undefined)}
-            className={cn(SETTINGS_INPUT, "w-full sm:w-[200px]")}
+            className={SETTINGS_INPUT}
           />
         </form>
       </Setting>
       <Setting
         id="setting-time-zone"
         label="Time zone"
-        hint={`${me.timeZone.replaceAll("_", " ")}. Used for your daily brief and scheduled watches.`}
+        tip="For your daily brief and timed watches"
       >
+        <span className="text-ui text-ink">{me.timeZone.replaceAll("_", " ")}</span>
         {saved === "zone" ? (
           <Saved>Updated</Saved>
         ) : here && here !== me.timeZone ? (
@@ -133,7 +138,7 @@ function Basics() {
         ) : null}
       </Setting>
       {update.isError ? (
-        <div className="px-4 py-3 sm:px-5">
+        <div className="px-3.5 py-3 sm:px-4">
           <Refusal>{refusal(update.error, "Couldn't save that. Try again.")}</Refusal>
         </div>
       ) : null}
@@ -157,14 +162,13 @@ function Messages() {
   };
 
   return (
-    <SettingsGroup title="Messages from Auni">
+    <SettingsGroup title="Messages">
       <Setting
         id="setting-brief"
         label="Daily brief"
-        hint="A summary of your positions, watches, and anything waiting on you."
-        stacked
+        tip="Your positions, watches, and anything waiting on you"
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 @lg/row:justify-end">
           <ChoicePills
             label="Daily brief"
             options={[
@@ -179,7 +183,7 @@ function Messages() {
             onChange={(next) => void setBrief(next, at)}
           />
           {choice !== "off" ? (
-            <label className="flex items-center gap-2 text-caption text-muted-foreground">
+            <label className="flex items-center gap-2 text-touch text-muted-foreground sm:text-ui">
               at
               <input
                 type="time"
@@ -190,7 +194,7 @@ function Messages() {
                   if (/^\d{2}:\d{2}$/u.test(event.target.value))
                     void setBrief(choice, event.target.value);
                 }}
-                className={cn(SETTINGS_INPUT, "h-8 px-2.5 tabular-nums")}
+                className={cn(SETTINGS_INPUT, "w-28 font-mono tabular-nums @lg/row:w-28")}
               />
             </label>
           ) : null}
@@ -199,24 +203,19 @@ function Messages() {
       <Setting
         id="setting-home"
         label="Where Auni messages you"
+        tip="When a move finishes or a watch fires"
         hint={
           paired.length === 0 ? (
-            <>
-              When a move finishes or a watch fires.{" "}
-              <button
-                type="button"
-                onClick={() => openSettings("devices")}
-                className="font-medium text-ink underline decoration-foreground/25 underline-offset-2 hover:decoration-foreground/60"
-              >
-                Add Telegram
-              </button>{" "}
-              to get them on your phone.
-            </>
-          ) : (
-            "When a move finishes or a watch fires."
-          )
+            <button
+              type="button"
+              onClick={() => openSettings("devices")}
+              className="inline-flex items-center gap-1.5 rounded-item font-medium text-ink underline underline-offset-[3px] focus-ring"
+            >
+              <AppMark id="telegram" size={14} />
+              Add Telegram
+            </button>
+          ) : undefined
         }
-        stacked
       >
         <ChoicePills
           label="Where Auni messages you"
@@ -246,9 +245,9 @@ function Known() {
   const topics = me.profileSignals?.xTopics ?? [];
 
   return (
-    <SettingsGroup id="setting-known" title="What Auni knows about you">
-      <div className="px-4 py-4 sm:px-5">
-        {editing !== null ? (
+    <SettingsGroup id="setting-known" title="What Auni knows">
+      {editing !== null ? (
+        <div className="px-3.5 py-3 sm:px-4">
           <div className="flex flex-col gap-3">
             <textarea
               aria-label="What Auni knows about you"
@@ -257,9 +256,15 @@ function Known() {
               value={editing}
               onChange={(event) => setEditing(event.target.value)}
               placeholder="Into AI chips and Solana. Prefers holding to trading with leverage."
-              className={cn(SETTINGS_INPUT, "h-auto min-h-[96px] w-full py-2.5 leading-[1.5]")}
+              className={cn(
+                SETTINGS_INPUT,
+                "h-auto min-h-[96px] py-2.5 leading-[1.5] @lg/row:w-full",
+              )}
             />
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2">
+              <button type="button" onClick={() => setEditing(null)} className={SETTINGS_BUTTON}>
+                Cancel
+              </button>
               <button
                 type="button"
                 disabled={update.isPending}
@@ -271,37 +276,36 @@ function Known() {
               >
                 Save
               </button>
-              <button type="button" onClick={() => setEditing(null)} className={SETTINGS_BUTTON}>
-                Cancel
-              </button>
             </div>
           </div>
-        ) : (
-          <div className="flex items-start gap-4">
-            <div className="min-w-0 flex-1">
-              <p
-                className={cn(
-                  "text-ui leading-[1.55]",
-                  me.profileSummary ? "text-ink" : "text-muted-foreground",
-                )}
-              >
-                {me.profileSummary ??
-                  "Nothing yet. Auni builds this from your chats and anything you connect below."}
-              </p>
-              {topics.length > 0 ? (
-                <p className="mt-2 text-caption text-muted-foreground">{topics.join(", ")}</p>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={() => setEditing(me.profileSummary ?? "")}
-              className={SETTINGS_BUTTON}
-            >
-              {me.profileSummary ? "Edit" : "Write it"}
-            </button>
-          </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <Setting
+          label={me.profileSummary ? "Your notes" : "Nothing yet"}
+          tip={
+            me.profileSummary
+              ? "Auni keeps these from your chats; correct anything that's wrong"
+              : "Auni builds this from your chats and anything you connect below"
+          }
+          hint={
+            me.profileSummary ? (
+              <>
+                <span className="block text-ink-soft">{me.profileSummary}</span>
+                {topics.length > 0 ? <span className="block">{topics.join(", ")}</span> : null}
+              </>
+            ) : undefined
+          }
+        >
+          <button
+            type="button"
+            onClick={() => setEditing(me.profileSummary ?? "")}
+            className={SETTINGS_BUTTON}
+          >
+            <Pencil aria-hidden />
+            {me.profileSummary ? "Edit" : "Write it"}
+          </button>
+        </Setting>
+      )}
       <XHandle />
       <Watched />
     </SettingsGroup>
@@ -330,13 +334,9 @@ function XHandle() {
   };
 
   return (
-    <Setting
-      id="setting-x"
-      label="Your X handle"
-      hint="Auni reads your public posts to tailor ideas. No sign-in needed."
-    >
+    <Setting id="setting-x" label="Your X handle" tip="Public posts only, no sign-in">
       <form
-        className="flex items-center gap-2"
+        className="flex w-full items-center gap-2 @lg/row:w-auto"
         onSubmit={(event) => {
           event.preventDefault();
           void save(shown.trim() || null);
@@ -353,7 +353,7 @@ function XHandle() {
             setTyped(event.target.value);
             setError(null);
           }}
-          className={cn(SETTINGS_INPUT, "w-full sm:w-[160px]")}
+          className={SETTINGS_INPUT}
         />
         {typed !== null ? (
           <button type="submit" disabled={update.isPending} className={SETTINGS_PRIMARY_BUTTON}>
@@ -371,11 +371,7 @@ function XHandle() {
           </button>
         ) : null}
       </form>
-      {error ? (
-        <div className="mt-2">
-          <Refusal>{error}</Refusal>
-        </div>
-      ) : null}
+      {error ? <Refusal>{error}</Refusal> : null}
     </Setting>
   );
 }
@@ -419,7 +415,15 @@ function Watched() {
     <Setting
       id="setting-watched"
       label="Wallets Auni watches"
-      hint="Your wallets elsewhere, so Auni knows what you already hold. It can see them, never move them."
+      tip="Your wallets elsewhere, so Auni knows what you already hold"
+      extra={
+        <Tip tip="Auni can see them, never move them">
+          <Badge tone="ink">
+            <Eye aria-hidden />
+            View only
+          </Badge>
+        </Tip>
+      }
       stacked
     >
       {me.watchedWallets.length > 0 ? (
@@ -427,7 +431,7 @@ function Watched() {
           {me.watchedWallets.map((wallet) => (
             <li
               key={wallet.address}
-              className="flex items-center gap-3 rounded-control bg-surface py-1.5 pr-1.5 pl-3"
+              className="flex items-center gap-3 rounded-control border border-border/70 py-1 pr-1 pl-3"
             >
               <span className="min-w-0 flex-1 truncate text-caption text-ink">
                 {wallet.label ? `${wallet.label} ` : ""}
@@ -440,9 +444,9 @@ function Watched() {
                 aria-label={`Stop watching ${wallet.label ?? wallet.address}`}
                 disabled={remove.isPending}
                 onClick={async () => setOwner(await remove.mutateAsync(wallet.address))}
-                className="grid size-7 place-items-center rounded-control text-faint hover:bg-foreground/[0.06] hover:text-ink"
+                className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
               >
-                <X className="size-3.5" />
+                <X aria-hidden />
               </button>
             </li>
           ))}
@@ -459,7 +463,7 @@ function Watched() {
           <input
             aria-label="A wallet address to watch"
             value={typed}
-            placeholder="0x…, name.eth, or Solana address"
+            placeholder="0x…, name.eth or Solana"
             autoCapitalize="none"
             autoCorrect="off"
             disabled={add.isPending}
@@ -467,7 +471,7 @@ function Watched() {
               setTyped(event.target.value);
               setError(null);
             }}
-            className={cn(SETTINGS_INPUT, "min-w-[200px] flex-1")}
+            className={cn(SETTINGS_INPUT, "min-w-[200px] flex-1 font-mono @lg/row:w-auto")}
           />
           <button
             type="submit"
@@ -527,51 +531,15 @@ function Look() {
 
   return (
     <SettingsGroup title="Display">
-      <Setting id="setting-look" label="Light or dark" hint="Applies across all your devices.">
-        <div role="radiogroup" aria-label="Light or dark" className="flex gap-2">
-          {LOOKS.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              role="radio"
-              aria-checked={entry.id === active}
-              aria-label={entry.name}
-              onClick={() => pick(entry.id)}
-              className={cn("flex flex-col items-center gap-1.5 rounded-control p-1 focus-ring")}
-            >
-              {/* The look itself in miniature, in its own colours whatever the page wears. */}
-              <span
-                aria-hidden
-                className={cn(
-                  "flex h-11 w-16 overflow-hidden rounded-control border bg-background transition-[box-shadow,border-color]",
-                  entry.id === "dark" ? "look-dark" : "look-light",
-                  entry.id === active ? "border-ink ring-2 ring-ink/15" : "border-border",
-                )}
-              >
-                <span className="w-4 border-r border-border bg-sidebar" />
-                <span className="flex flex-1 flex-col justify-end gap-1 p-1.5">
-                  <span className="h-1 w-7 rounded-full bg-foreground/25" />
-                  <span className="h-2.5 w-full rounded-full border border-border bg-card" />
-                </span>
-              </span>
-              <span
-                className={cn(
-                  "text-caption",
-                  entry.id === active ? "font-medium text-ink" : "text-muted-foreground",
-                )}
-              >
-                {entry.name}
-              </span>
-            </button>
-          ))}
-        </div>
+      <Setting id="setting-look" label="Light or dark" tip="On all your devices">
+        <ChoicePills
+          label="Light or dark"
+          options={LOOKS.map((entry) => ({ value: entry.id, name: entry.name }))}
+          value={active}
+          onChange={pick}
+        />
       </Setting>
-      <Setting
-        id="setting-thinking"
-        inline
-        label="Show Auni's thinking"
-        hint="Show Auni's reasoning as it works (this device only)."
-      >
+      <Setting id="setting-thinking" inline label="Show Auni's thinking" tip="On this device only">
         <Switch
           aria-label="Show Auni's thinking"
           checked={thinking}

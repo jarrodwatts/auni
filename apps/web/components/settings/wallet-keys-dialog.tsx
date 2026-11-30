@@ -1,16 +1,13 @@
 "use client";
 
-import { Check, Copy, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, KeyRound, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
-import { MoneySheet } from "@/components/money/money-sheet";
-import {
-  auniDialogDestructiveButtonClass,
-  auniDialogOutlineButtonClass,
-} from "@/components/ui/auni-dialog";
+import { MoneySheet, MoneySheetBody, MoneySheetHead } from "@/components/money/money-sheet";
+import { Tip } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
-import { DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { revealWalletKeys } from "@/lib/data/me";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
@@ -41,11 +38,9 @@ export function WalletKeysDialog({
   );
 }
 
-const RISKS = [
-  "Anyone with them can move everything in your wallet, with no card to tap and no way to undo it.",
-  "Auni will never ask for them. Anyone who does isn't Auni.",
-  "Your wallet keeps working here exactly as before.",
-] as const;
+/** What showing them means, beyond the line under the title: one hover away, and read aloud. */
+const RISKS =
+  "There's no card to tap and no way to undo a move made with them. Auni will never ask for them; anyone who does isn't Auni. Your wallet keeps working here as before.";
 
 /** The sheet's inside, drawn afresh each time it opens, so no key carries over. */
 function ShowKeys() {
@@ -71,59 +66,57 @@ function ShowKeys() {
   if (keys)
     return (
       <>
-        <DialogTitle className="pr-10 text-title text-ink">Your keys</DialogTitle>
-        <DialogDescription className="mt-1.5 text-ui text-muted-foreground">
-          Save them somewhere only you can reach, like a password manager. Revealed keys hide after
-          60s.
-        </DialogDescription>
-        <WalletKeyList className="mt-6" keys={keys} />
-        <DialogClose asChild>
-          <Button className={cn(auniDialogOutlineButtonClass, "mt-6")} variant="secondary">
-            Done
-          </Button>
-        </DialogClose>
+        <MoneySheetHead
+          title="Your keys"
+          description="Save them where only you can reach. Each hides again after 60s."
+        />
+        <MoneySheetBody>
+          <WalletKeyList keys={keys} />
+        </MoneySheetBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Done</Button>
+          </DialogClose>
+        </DialogFooter>
       </>
     );
   return (
     <>
-      <DialogTitle className="pr-10 text-title text-ink">Show your keys?</DialogTitle>
-      <DialogDescription className="mt-1.5 text-ui text-ink">
-        Your wallet keys are the master key to your money.
-      </DialogDescription>
-      <ul className="mt-4 flex flex-col gap-2.5 text-ui text-muted-foreground">
-        {RISKS.map((risk) => (
-          <li key={risk} className="flex gap-3">
-            <span aria-hidden className="mt-2 size-1.5 flex-none rounded-full bg-faint" />
-            {risk}
-          </li>
-        ))}
-      </ul>
-      {pairAgain ? (
-        <PairAgain className="mt-5" then="Then tap Show keys again." />
-      ) : (
-        <p className="mt-5 text-caption text-muted-foreground">Auni checks it&apos;s you first.</p>
-      )}
-      {error ? (
-        <p role="alert" className="mt-3 text-caption text-negative">
-          {error}
-        </p>
-      ) : null}
-      <div className="mt-6 grid grid-cols-2 gap-3">
+      <MoneySheetHead
+        title="Show your keys?"
+        description={
+          <Tip tip={RISKS}>
+            <span>
+              Anyone who sees them can move all your money.
+              <span className="sr-only"> {RISKS}</span>
+            </span>
+          </Tip>
+        }
+      />
+      <MoneySheetBody>
+        {pairAgain ? (
+          <PairAgain then="Then tap Show keys again." />
+        ) : (
+          <p className="flex items-center gap-2.5 rounded-card border border-border px-3.5 py-3 text-ui text-ink">
+            <KeyRound aria-hidden className="size-4 flex-none text-muted-foreground" />
+            Auni checks it&apos;s you first.
+          </p>
+        )}
+        {error ? (
+          <p role="alert" className="text-caption text-negative">
+            {error}
+          </p>
+        ) : null}
+      </MoneySheetBody>
+      <DialogFooter>
         <DialogClose asChild>
-          <Button className={auniDialogOutlineButtonClass} variant="secondary">
-            Cancel
-          </Button>
+          <Button variant="outline">Cancel</Button>
         </DialogClose>
-        <Button
-          className={auniDialogDestructiveButtonClass}
-          disabled={checking}
-          variant="destructive"
-          onClick={() => void showKeys()}
-        >
+        <Button disabled={checking} onClick={() => void showKeys()}>
           {checking ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
           Show keys
         </Button>
-      </div>
+      </DialogFooter>
     </>
   );
 }
@@ -157,16 +150,17 @@ export function WalletKeyList({
         const on = shown === value;
         const copied = clipboard.copiedValue === value;
         return (
-          <div key={label} className="rounded-card border border-border p-3 text-left">
+          <div
+            key={label}
+            className="rounded-card border border-hairline bg-card/40 px-3.5 py-3 text-left shadow-control"
+          >
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-caption font-semibold text-ink">
-                {label}
-              </span>
+              <span className="min-w-0 flex-1 truncate text-ui font-medium text-ink">{label}</span>
               <Button
                 aria-label={on ? `Hide the ${label} key` : `Show the ${label} key`}
                 aria-pressed={on}
                 onClick={() => setShown(on ? null : value)}
-                size="icon-sm"
+                size="icon-xs"
                 type="button"
                 variant="ghost"
               >
@@ -178,9 +172,9 @@ export function WalletKeyList({
                   clipboard.copy(value);
                   setCopiedOnce(true);
                 }}
-                size="sm"
+                size="xs"
                 type="button"
-                variant="secondary"
+                variant="outline"
               >
                 {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
                 {copied ? "Copied" : "Copy"}
@@ -189,7 +183,7 @@ export function WalletKeyList({
             <p
               className={cn(
                 "mt-2 font-mono text-caption break-all",
-                on ? "text-ink select-all" : "text-faint select-none",
+                on ? "text-ink select-all" : "text-muted-foreground select-none",
               )}
             >
               {/* Hidden, it's dots as long as the key, so nothing of it can be read or selected. */}

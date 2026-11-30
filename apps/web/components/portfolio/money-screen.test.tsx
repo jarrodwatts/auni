@@ -12,10 +12,16 @@ const move = (id: string, title: string, threadId: string | null = null) =>
   ({
     id,
     kind: "move",
+    category: "trade",
     title,
+    subtitle: "",
+    unread: false,
+    unconfirmed: null,
     amount: null,
     threadId,
     at: "2026-11-20T00:00:00.000Z",
+    logo: null,
+    receipt: { steps: [], story: null },
   }) as ActivityItemWire;
 
 /** What each read answers in a test: the account's moves, each take's own, balances and takes. */
@@ -35,6 +41,7 @@ vi.mock("./use-portfolio", () => ({
   usePortfolio: () =>
     reads.balancesFailed ? { isError: true, data: undefined, refetch: () => {} } : { data: {} },
   useTakes: () => ({ data: { takes: reads.takes, cash: [], loose: [] } }),
+  useValueHistory: () => ({ data: undefined }),
 }));
 vi.mock("@/components/money/money-provider", () => ({
   useMoney: () => ({
@@ -51,7 +58,9 @@ vi.mock("@/components/places/open-place", () => ({
 }));
 vi.mock("@/components/app/use-start-conversation", () => ({ useStartNew: () => undefined }));
 vi.mock("@/components/app/app-dialogs", () => ({ useAppDialogs: () => ({ addMoneyHref: "/" }) }));
-vi.mock("./total-hero", () => ({ TotalHero: () => <p>Your money</p> }));
+vi.mock("./money-overview", () => ({ MoneyOverview: () => <p>Your money</p> }));
+vi.mock("./money-header", () => ({ MoneyHeaderActions: () => null }));
+vi.mock("@/components/withdraw/withdraw-dialog", () => ({ WithdrawDialog: () => null }));
 vi.mock("./holding-groups", () => ({ CashGroup: () => null, OtherHoldings: () => null }));
 vi.mock("./recent", () => ({
   Recent: ({ activity }: { activity: { data: { items: ActivityItemWire[] } } }) => (

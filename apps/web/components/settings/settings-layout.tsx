@@ -1,24 +1,32 @@
 "use client";
 
-import { Check, ChevronRight } from "lucide-react";
+import { Check } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
+import {
+  FoldedSection,
+  Group,
+  IconTile,
+  PressRow,
+  SettingRow,
+  SettingsSection,
+} from "@/components/page/page";
 import { buttonVariants } from "@/components/ui/button";
-import { cardClass } from "@/components/ui/card";
 import { inputClass } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 /**
- * Settings is built from three things: a group (a quiet heading over one card of rows), a
- * setting (one row: what it is, a line on what it does, and its control), and a disclosure (a
- * row that opens to show what most owners never need, such as the developer's detail). A
- * search result lands on a group, a setting or a disclosure by its id: it scrolls into view and
- * flashes, and a disclosure it lands on or in opens, and stays open until the owner closes it.
+ * Settings is built from T3's settings parts: a group (a section heading over one card of rows),
+ * a setting (one row: what it is, its explanation one hover away, and its control), and a folded
+ * section (a quiet heading that opens to what most owners never need, such as the developer's
+ * detail). A search result lands on a group, a setting or a folded section by its id: it scrolls
+ * into view and pulses, and a fold it lands on or in opens, and stays open until the owner
+ * closes it.
  */
 
 /**
- * Where a search landed: the id it went to, and whether its flash still shows. Each search is a
- * new landing (`n`), so the flash fading never closes or scrolls anything again.
+ * Where a search landed: the id it went to, and whether its pulse still shows. Each search is a
+ * new landing (`n`), so the pulse ending never closes or scrolls anything again.
  */
 export interface Jump {
   readonly n: number;
@@ -30,7 +38,7 @@ export const JumpedTo = createContext<Jump | null>(null);
 
 /**
  * For whatever has the id a search (or a link naming it) went to: it scrolls into view once it's
- * drawn (a pane may draw it only once its data is in), and whether it's still flashing.
+ * drawn (a pane may draw it only once its data is in), and whether it's still pulsing.
  */
 export function useJumpTarget<T extends HTMLElement>(id: string | undefined) {
   const jump = useContext(JumpedTo);
@@ -41,90 +49,98 @@ export function useJumpTarget<T extends HTMLElement>(id: string | undefined) {
     if (landing === null || !target) return;
     // A short one sits mid-view; one taller than half the view shows from its heading down.
     const tall = target.offsetHeight > window.innerHeight / 2;
-    target.scrollIntoView({ behavior: "smooth", block: tall ? "start" : "center" });
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({
+      behavior: still ? "auto" : "smooth",
+      block: tall ? "start" : "center",
+    });
+    target.focus({ preventScroll: true });
   }, [landing]);
   return { ref, lit: landing !== null && jump!.lit };
 }
 
-/** A group of settings: a quiet heading (or none), one card of rows, and a line under it. */
+/**
+ * A group of settings: a section heading (its explanation one hover away), one card of rows,
+ * and a line under it for what's true of every row in it.
+ */
 export function SettingsGroup({
   id,
   title,
+  tip,
+  end,
   note,
   children,
 }: {
   readonly id?: string;
   readonly title?: string;
-  /** A line under the card, for what's true of every row in it. */
+  readonly tip?: string;
+  /** A control at the heading's end: when it was last checked, say. */
+  readonly end?: ReactNode;
   readonly note?: ReactNode;
   readonly children: ReactNode;
 }) {
   const { ref, lit } = useJumpTarget<HTMLElement>(id);
   return (
-    <section ref={ref} id={id} aria-label={title} className="scroll-mt-6">
-      {title ? (
-        <h3 className="mb-2 px-1 text-caption font-medium text-muted-foreground">{title}</h3>
-      ) : null}
-      <div
-        className={cn(
-          cardClass,
-          "divide-y divide-border transition-[box-shadow] duration-500",
-          lit && "ring-[3px] ring-ring/25",
-        )}
-      >
-        {children}
-      </div>
-      {note ? (
-        <p className="mt-2 px-1 text-caption leading-[1.5] text-muted-foreground">{note}</p>
-      ) : null}
-    </section>
+    <SettingsSection
+      ref={ref}
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      aria-label={title}
+      title={title}
+      tip={tip}
+      end={end}
+      note={note}
+      className="outline-none"
+    >
+      <Group lit={lit}>{children}</Group>
+    </SettingsSection>
   );
 }
 
 /**
- * One setting: its name, a line on what it does, and its control at the end, or under it
- * (`stacked`) where the control needs the width.
+ * One setting: its name (its explanation one hover away, or a line under it where the owner must
+ * read it to act), and its control at the end where the row has room, or under it (`stacked`)
+ * where the control needs the width. `inline` keeps a small control (a switch) beside its words
+ * even on a phone.
  */
 export function Setting({
   id,
   label,
+  extra,
+  tip,
   hint,
+  lead,
   stacked = false,
   inline = false,
   children,
 }: {
   readonly id?: string;
   readonly label: ReactNode;
+  /** Something beside the name: a badge, a version. */
+  readonly extra?: ReactNode;
+  readonly tip?: string;
   readonly hint?: ReactNode;
+  /** A mark before the words: an app's logo. */
+  readonly lead?: ReactNode;
   readonly stacked?: boolean;
-  /** A control small enough to stay beside its words even on a phone: a switch. */
   readonly inline?: boolean;
   readonly children?: ReactNode;
 }) {
   const { ref, lit } = useJumpTarget<HTMLDivElement>(id);
   return (
-    <div
+    <SettingRow
       ref={ref}
       id={id}
-      className={cn(
-        "flex scroll-mt-6 flex-col gap-3 px-4 py-3.5 transition-colors duration-500 sm:px-5",
-        !stacked && "sm:flex-row sm:items-center sm:justify-between sm:gap-5",
-        inline && "flex-row items-center justify-between gap-5",
-        lit && "bg-primary/[0.06]",
-      )}
-    >
-      <div className="min-w-0 flex-1">
-        <div className="text-ui font-medium text-ink">{label}</div>
-        {hint ? (
-          <div className="mt-0.5 text-caption leading-[1.45] text-pretty text-muted-foreground">
-            {hint}
-          </div>
-        ) : null}
-      </div>
-      {children ? (
-        <div className={cn("min-w-0", !stacked && "sm:flex-none")}>{children}</div>
-      ) : null}
-    </div>
+      lit={lit}
+      title={label}
+      extra={extra}
+      tip={tip}
+      description={hint}
+      lead={lead}
+      control={stacked || !children ? undefined : children}
+      under={stacked ? children : undefined}
+      className={cn(inline && "[&>div]:flex-row [&>div]:items-center [&>div]:justify-between")}
+    />
   );
 }
 
@@ -133,37 +149,33 @@ export function SettingLink({
   icon,
   label,
   hint,
+  tip,
   disabled = false,
   onClick,
 }: {
   readonly icon: ReactNode;
   readonly label: string;
   readonly hint?: string;
+  readonly tip?: string;
   readonly disabled?: boolean;
   readonly onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <PressRow
+      title={label}
+      description={hint}
+      tip={tip}
       disabled={disabled}
       onClick={onClick}
-      className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors duration-150 focus-ring-inset hover:bg-foreground/[0.03] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
-    >
-      <span className="flex size-8 flex-none items-center justify-center rounded-control bg-surface text-ink-soft [&_svg]:size-4">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-ui font-medium text-ink">{label}</span>
-        {hint ? <span className="mt-0.5 block text-caption text-muted-foreground">{hint}</span> : null}
-      </span>
-      <ChevronRight aria-hidden className="size-4 flex-none text-faint" />
-    </button>
+      lead={<IconTile small>{icon}</IconTile>}
+    />
   );
 }
 
 /**
- * What most owners never need, folded under one quiet line ("For developers", "Show every
- * check"): opened by a tap, or by a search that lands on it or on anything inside (`holds`).
+ * What most owners never need, folded under one quiet heading ("For developers", "Every check"):
+ * opened by a tap, or by a search that lands on it or on anything inside (`holds`). What's
+ * inside is drawn once it first opens, and kept while it folds away.
  */
 export function Disclosure({
   id,
@@ -174,44 +186,31 @@ export function Disclosure({
 }: {
   readonly id: string;
   readonly title: string;
+  /** A count beside the heading: how many checks it holds. */
   readonly hint?: string;
   /** Ids of what sits inside it, which a search may land on. */
   readonly holds?: readonly string[];
   readonly children: ReactNode;
 }) {
   const jump = useContext(JumpedTo);
-  const { ref } = useJumpTarget<HTMLElement>(id);
-  // A search that lands on it or inside opens it, once: what's typed inside outlives the flash.
+  const { ref } = useJumpTarget<HTMLDivElement>(id);
+  // A search that lands on it or inside opens it, once: what's typed inside outlives the pulse.
   const landing =
     jump !== null && (jump.target === id || holds.includes(jump.target)) ? jump.n : null;
   const [shown, setShown] = useState(landing !== null);
+  const [drawn, setDrawn] = useState(shown);
+  if (shown && !drawn) setDrawn(true);
   const [landed, setLanded] = useState(landing);
   if (landing !== landed) {
     setLanded(landing);
     if (landing !== null) setShown(true);
   }
   return (
-    <section ref={ref} id={id} className="scroll-mt-6">
-      <button
-        type="button"
-        aria-expanded={shown}
-        onClick={() => setShown(!shown)}
-        className="group flex w-full items-center gap-2 rounded-control px-1 py-1.5 text-left focus-ring"
-      >
-        <ChevronRight
-          aria-hidden
-          className={cn(
-            "size-4 flex-none text-faint transition-transform duration-200 ease-settle",
-            shown && "rotate-90",
-          )}
-        />
-        <span className="text-caption font-medium text-muted-foreground group-hover:text-ink">
-          {title}
-        </span>
-        {hint && !shown ? <span className="truncate text-caption text-faint">{hint}</span> : null}
-      </button>
-      {shown ? <div className="auni-field-in mt-3 flex flex-col gap-6">{children}</div> : null}
-    </section>
+    <div ref={ref} className="scroll-mt-6">
+      <FoldedSection id={id} title={title} summary={hint} open={shown} onOpenChange={setShown}>
+        {drawn ? children : null}
+      </FoldedSection>
+    </div>
   );
 }
 
@@ -231,14 +230,14 @@ export function Saved({ children = "Saved" }: { readonly children?: string }) {
 /** A line saying what went wrong, in place of what it was about. */
 export function Refusal({ children }: { readonly children: ReactNode }) {
   return (
-    <p role="alert" className="text-caption leading-[1.45] text-negative">
+    <p role="alert" className="text-caption leading-[18px] text-negative">
       {children}
     </p>
   );
 }
 
-/** A field in Settings: the Input primitive's, a row's height. */
-export const SETTINGS_INPUT = cn(inputClass, "h-9 w-auto");
+/** A field in Settings: the Input primitive's, 13rem where the row has room, full width where not. */
+export const SETTINGS_INPUT = cn(inputClass, "w-full @lg/row:w-52");
 
 /** A lesser action in Settings. */
 export const SETTINGS_BUTTON = buttonVariants({ variant: "outline", size: "sm" });

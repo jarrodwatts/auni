@@ -1,15 +1,7 @@
 import type { AppWire } from "@auni/shared";
 import { describe, expect, it } from "vitest";
 
-import {
-  appStanding,
-  keysFirst,
-  keysNeeded,
-  keysWord,
-  moneyInOut,
-  needOf,
-  waysToTry,
-} from "./app-standing";
+import { appStanding, keysFirst, keysNeeded, moneyInOut, needOf, waysToTry } from "./app-standing";
 import { turningOff } from "./turning-off";
 
 const KEY = {
@@ -237,14 +229,5 @@ describe("keysFirst", () => {
     expect(keysFirst(app({ ...waiting, account: account("408.58") }))).toBe(false);
     expect(keysFirst(app({ ...waiting, account: account(null) }))).toBe(false);
     expect(keysFirst(app({ settings: [{ ...KEY, set: "file" }] }))).toBe(false);
-  });
-});
-
-describe("keysWord", () => {
-  it("names one field as the owner pastes it, else says keys", () => {
-    const token = { ...KEY, label: "Telegram bot token" };
-    expect(keysWord({ name: "Telegram" }, [token])).toBe("bot token");
-    expect(keysWord({ name: "Elfa" }, [{ ...KEY, label: "Elfa API key" }])).toBe("key");
-    expect(keysWord({ name: "Polymarket" }, [KEY, token])).toBe("keys");
   });
 });

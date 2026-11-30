@@ -6,15 +6,9 @@ import { useMemo, useState } from "react";
 import { useMoney } from "@/components/money/money-provider";
 import { useValueHistory } from "@/components/portfolio/use-portfolio";
 
-import { chartPoints, type ChartPoint } from "./balance-chart";
+import { chartPoints } from "./chart-points";
 import { madeChange, type MadeReading } from "./made-change";
-import {
-  chartRanges,
-  dayLabel,
-  defaultChartRange,
-  moveLabel,
-  type ChartRange,
-} from "./chart-ranges";
+import { chartRanges, defaultChartRange, moveLabel, type ChartRange } from "./chart-ranges";
 import { endingLive, type LiveValue } from "./live-end";
 
 export function useLiveEnd(
@@ -32,12 +26,11 @@ export function useLiveEnd(
 }
 
 /**
- * Total portfolio chart period and scrub: the periods its history covers, the
- * line core draws for the chosen one, and the reading under the pointer.
+ * The Money chart's period: the periods its history covers, the line core draws for the chosen
+ * one, and what the holdings made over it.
  */
 export function useChartWindow(live: LiveValue | null) {
   const [range, setRange] = useState<ChartRange>("1W");
-  const [scrub, setScrub] = useState<ChartPoint | null>(null);
   const history = useValueHistory(range);
   const startedAt = history.data?.startedAt ?? null;
   const ranges = chartRanges(startedAt);
@@ -59,14 +52,8 @@ export function useChartWindow(live: LiveValue | null) {
     range,
     setRange,
     points,
-    scrub,
-    setScrub,
-    move: scrub
-      ? madeChange(measured.filter((reading) => reading.at <= Date.parse(scrub.observedAt)))
-      : madeChange(measured),
-    // What the change is over: the period, or up to the reading under the pointer.
-    label: scrub
-      ? `by ${dayLabel(scrub.observedAt, true)}`
-      : moveLabel(range, drawn[0]?.observedAt),
+    move: madeChange(measured),
+    // What the change is over: the period, or since its first reading when that is later.
+    label: moveLabel(range, drawn[0]?.observedAt),
   };
 }

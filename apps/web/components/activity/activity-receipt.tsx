@@ -1,18 +1,21 @@
 "use client";
 
 import type { ActivityItemWire, ActivityStoryWire } from "@auni/shared";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MessageSquare } from "lucide-react";
 import Link from "next/link";
-import { Fragment, type MouseEvent, type ReactNode } from "react";
+import { Fragment } from "react";
 
 import { useStartNew } from "@/components/app/use-start-conversation";
-import { AssetLogo, LogoImage } from "@/components/brand/marks";
+import { AssetLogo, LogoImage, NoMark } from "@/components/brand/marks";
+import { Tip } from "@/components/page/page";
 import { PlaceLink } from "@/components/places/open-place";
 import { buttonVariants } from "@/components/ui/button";
 import { chatHref } from "@/lib/app-links";
 import type { Thread } from "@/lib/data/views";
 import { formatUsd } from "@/lib/money";
 import { cn } from "@/lib/utils";
+
+import { stampAt } from "@/components/portfolio/value-chart-scale";
 
 import { amountText, TONE_CLASS_NAME } from "./activity-groups";
 
@@ -45,6 +48,49 @@ export function ItemMark({
   );
 }
 
+/**
+ * What an item moved, where its row ends: the amount in its tone, and beside it, quietly, what of
+ * a move nothing confirmed, as core says it ("Closed, not confirmed": the owner closed it while
+ * it was held). Every place that lists a move says both, so none reads one as gone through. A
+ * long one wraps within its end of the row, never pushing the row's name out; the amount stays
+ * whole.
+ */
+export function ItemValue({
+  item,
+  className,
+}: {
+  readonly item: ActivityItemWire;
+  readonly className?: string;
+}) {
+  const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
+  if (!item.amount && !unconfirmed) return null;
+  return (
+    <span
+      className={cn(
+        "flex max-w-48 min-w-0 flex-wrap items-baseline justify-end gap-x-2 text-right",
+        className,
+      )}
+    >
+      {unconfirmed ? (
+        <span className="font-normal whitespace-normal text-pretty text-muted-foreground">
+          {unconfirmed}
+        </span>
+      ) : null}
+      {item.amount ? (
+        <span className={cn("whitespace-nowrap", TONE_CLASS_NAME[item.amount.tone])}>
+          {amountText(item.amount)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * A move's receipt, as T3's sheet: its mark, what it was and when, the amount, what left and what
+ * arrived as two tiles, its facts as label and value lines, where to see it on its chain, and at
+ * its foot the take it belongs to, a tap from its chat. Every fact the record holds is here, and
+ * what of a move nothing confirmed.
+ */
 export function ActivityReceipt({
   item,
   thread,
@@ -53,88 +99,85 @@ export function ActivityReceipt({
   readonly thread: ThreadRef;
 }) {
   return (
-    <div className="flex flex-col px-6 pt-8 pb-7 sm:px-7">
-      <div className="flex justify-center">
-        <ItemMark item={item} size={60} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <header className="flex items-center gap-4 px-4 pt-5 pr-13 pb-3 sm:px-6 sm:pt-6 sm:pr-14 sm:pb-4">
+          <ItemMark item={item} size={40} />
+          <div className="min-w-0">
+            <h2 className="text-heading text-ink">{item.title}</h2>
+            <p className="text-ui text-muted-foreground">
+              {stampAt(Date.parse(item.at), "day-time")}
+            </p>
+          </div>
+        </header>
+        <div className="flex flex-col gap-6 px-4 pt-1 pb-6 sm:px-6">
+          {item.amount ? (
+            <p className={cn("text-card-money tabular-nums", TONE_CLASS_NAME[item.amount.tone])}>
+              {amountText(item.amount)}
+            </p>
+          ) : null}
+          {item.kind === "move" && item.unconfirmed ? (
+            <p className="text-ui text-muted-foreground">{item.unconfirmed}</p>
+          ) : null}
+          {item.kind === "move" ? (
+            item.receipt.story ? (
+              <Story story={item.receipt.story} />
+            ) : (
+              <Steps steps={item.receipt.steps} />
+            )
+          ) : item.kind === "outside" ? (
+            <WhatHappened receipt={item.receipt} thread={thread} decision={item.decision} />
+          ) : (
+            <Lines
+              lines={[
+                [
+                  item.amount?.direction === "out" ? "Sent" : "Received",
+                  item.receipt.moved
+                    .map(({ amount, symbol }) => `${amount} ${symbol}`)
+                    .join(" and "),
+                ],
+                ["Network", item.receipt.network],
+                ...(item.receipt.counterparty
+                  ? [
+                      [
+                        item.amount?.direction === "out" ? "To" : "From",
+                        item.receipt.counterparty,
+                      ] as const,
+                    ]
+                  : []),
+              ]}
+            />
+          )}
+        </div>
       </div>
-      <h2 className="mt-3.5 text-center text-section text-ink">{item.title}</h2>
-      <p className="mt-1 text-center text-caption text-muted-foreground">
-        {item.kind === "outside" ? (
-          <>
-            By {item.receipt.by}
-            <br />
-          </>
-        ) : null}
-        {item.subtitle}
-      </p>
-      {item.amount ? (
-        <p className={cn("mt-3 text-center text-hero-money", TONE_CLASS_NAME[item.amount.tone])}>
-          {amountText(item.amount)}
-        </p>
-      ) : null}
-      <div className="mt-6">
-        {item.kind === "move" ? (
-          <HowAuniDidIt receipt={item.receipt} thread={thread} />
-        ) : item.kind === "outside" ? (
-          <WhatHappened receipt={item.receipt} thread={thread} decision={item.decision} />
-        ) : (
-          <WhatArrived receipt={item.receipt} out={item.amount?.direction === "out"} />
-        )}
-      </div>
+      {thread && !(item.kind === "outside" && item.decision) ? <TakeFoot thread={thread} /> : null}
     </div>
-  );
-}
-
-function HowAuniDidIt({
-  receipt,
-  thread,
-}: {
-  readonly receipt: Extract<ActivityItemWire, { kind: "move" }>["receipt"];
-  readonly thread: ThreadRef;
-}) {
-  return (
-    <>
-      {receipt.story ? <Story story={receipt.story} /> : <Steps steps={receipt.steps} />}
-      {thread ? <TakeLink thread={thread} /> : null}
-    </>
   );
 }
 
 function Story({ story }: { readonly story: ActivityStoryWire }) {
   const sides = [story.gave, story.got].filter((side) => side !== null);
+  const lines = [
+    ...story.levels.map(({ label, price }) => [label, price] as const),
+    ...story.facts.map(({ label, value }) => [label, value] as const),
+  ];
   return (
     <>
       {sides.length > 0 ? (
-        <div className="flex items-stretch gap-2.5">
+        <div className="flex items-center gap-2">
           {sides.map((side, index) => (
             <Fragment key={side.label}>
               {index > 0 ? (
-                <ArrowRight
-                  aria-hidden
-                  className="size-4 flex-none self-center text-faint"
-                  strokeWidth={2}
-                />
+                <ArrowRight aria-hidden className="size-4 flex-none text-muted-foreground" />
               ) : null}
-              <Side {...side} />
+              <Side label={side.label} value={side.value} place={side.place} tone={side.tone} />
             </Fragment>
           ))}
         </div>
       ) : null}
-      {story.levels.length > 0 ? <Levels levels={story.levels} /> : null}
-      {story.facts.length > 0 ? (
-        <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3">
-          {story.facts.map(({ label, value }) => (
-            <div key={label} className={cn("min-w-0", value.length > 18 && "col-span-2")}>
-              <dt className="text-caption font-medium text-muted-foreground">{label}</dt>
-              <dd className="mt-0.5 text-ui leading-[1.4] font-semibold tracking-[-0.01em] break-words text-ink tabular-nums">
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
+      {lines.length > 0 ? <Lines lines={lines} /> : null}
       {story.links.length > 0 ? (
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           {story.links.map(({ label, url }) => (
             <a
               key={url}
@@ -144,11 +187,7 @@ function Story({ story }: { readonly story: ActivityStoryWire }) {
               target="_blank"
             >
               {label}
-              <ArrowUpRight
-                aria-hidden
-                className="size-3.5 text-muted-foreground"
-                strokeWidth={2.2}
-              />
+              <ArrowUpRight aria-hidden />
             </a>
           ))}
         </div>
@@ -157,64 +196,45 @@ function Story({ story }: { readonly story: ActivityStoryWire }) {
   );
 }
 
-function Levels({ levels }: { readonly levels: ActivityStoryWire["levels"] }) {
+/** Label and value lines, as T3's dl rows: the label muted, the value medium at the end. */
+function Lines({ lines }: { readonly lines: readonly (readonly [string, string])[] }) {
   return (
-    <ol className="mt-5 rounded-card border border-border bg-surface px-4 py-1.5">
-      {levels.map(({ label, price, kind }) => (
-        <li
+    <dl className="flex flex-col">
+      {lines.map(([label, value]) => (
+        <div
           key={label}
-          className="relative flex min-h-10 items-center gap-3 [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:top-[calc(50%+6px)] [&:not(:last-child)]:after:-bottom-[calc(50%-6px)] [&:not(:last-child)]:after:left-[4.5px] [&:not(:last-child)]:after:w-px [&:not(:last-child)]:after:bg-foreground/[0.14]"
+          className="flex justify-between gap-4 py-2 text-ui not-first:border-t not-first:border-hairline-soft"
         >
-          <span
-            aria-hidden
-            className={cn(
-              "size-2.5 flex-none rounded-full",
-              kind === "price" ? "bg-ink" : "border-[1.5px] border-muted-foreground bg-surface",
-            )}
-          />
-          <span className="min-w-0 flex-1 text-ui text-muted-foreground">{label}</span>
-          <span className="flex-none text-ui font-semibold tracking-[-0.01em] text-ink tabular-nums">
-            {price}
-          </span>
-        </li>
+          <dt className="flex-none text-muted-foreground">{label}</dt>
+          <dd className="min-w-0 text-right font-medium wrap-anywhere text-ink tabular-nums">
+            {value}
+          </dd>
+        </div>
       ))}
-    </ol>
+    </dl>
   );
 }
 
+/** What a move did, in order, where it isn't one step told whole. */
 function Steps({
   steps,
 }: {
   readonly steps: Extract<ActivityItemWire, { kind: "move" }>["receipt"]["steps"];
 }) {
   return (
-    <>
-      <h3 className="text-caption font-medium text-faint">Steps</h3>
-      <ol className="mt-2">
-        {steps.map((step, index) => (
-          <li
-            key={index}
-            className="relative flex min-h-11 items-center gap-3 py-1.5 [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:top-[34px] [&:not(:last-child)]:after:-bottom-[10px] [&:not(:last-child)]:after:left-[11.5px] [&:not(:last-child)]:after:w-px [&:not(:last-child)]:after:bg-foreground/[0.1]"
-          >
-            <LogoImage
-              src={step.logoUrl}
-              size={24}
-              fallback={
-                <span className="flex size-6 flex-none items-center justify-center rounded-full bg-surface">
-                  <span className="size-2 rounded-full bg-faint" />
-                </span>
-              }
-            />
-            <span className="min-w-0 flex-1 text-ui leading-5 text-ink">{step.text}</span>
-            {step.amountUsd ? (
-              <span className="flex-none text-ui text-muted-foreground tabular-nums">
-                {formatUsd(step.amountUsd)}
-              </span>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-    </>
+    <ol className="flex flex-col">
+      {steps.map((step, index) => (
+        <li key={index} className="flex min-h-9 items-center gap-2.5 py-1.5">
+          <LogoImage src={step.logoUrl} size={20} fallback={<NoMark size={20} />} />
+          <span className="min-w-0 flex-1 text-ui text-ink">{step.text}</span>
+          {step.amountUsd ? (
+            <span className="flex-none text-ui font-medium text-ink tabular-nums">
+              {formatUsd(step.amountUsd)}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -228,31 +248,30 @@ function WhatHappened({
   readonly decision: boolean;
 }) {
   const startNew = useStartNew();
+  const ask = buttonVariants({ size: "md", className: "w-full" });
   return (
     <>
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <Side label="Before" value={receipt.before} />
-        <ArrowRight aria-hidden className="size-4 flex-none text-faint" strokeWidth={2} />
+        <ArrowRight aria-hidden className="size-4 flex-none text-muted-foreground" />
         <Side label="After" value={receipt.after} />
       </div>
-      <p className="mt-4 text-center text-ui leading-[1.55] text-muted-foreground">{receipt.why}</p>
-      {!decision ? (
-        thread ? (
-          <TakeLink thread={thread} />
-        ) : null
-      ) : thread ? (
-        <PrimaryLink href={chatHref(thread.id)} thread={thread}>
+      <Lines lines={[["By", receipt.by]]} />
+      <p className="text-ui text-muted-foreground">{receipt.why}</p>
+      {!decision ? null : thread ? (
+        <PlaceLink href={chatHref(thread.id)} thread={thread.id} className={ask}>
           Ask Auni
-        </PrimaryLink>
+        </PlaceLink>
       ) : (
-        <PrimaryLink href="/app/new" onClick={startNew}>
+        <Link href="/app/new" onClick={startNew} className={ask}>
           Ask Auni
-        </PrimaryLink>
+        </Link>
       )}
     </>
   );
 }
 
+/** One side of a move, on a tile: what left or what arrived, and where; what side it is one hover away. */
 function Side({
   label,
   value,
@@ -265,92 +284,36 @@ function Side({
   readonly tone?: keyof typeof TONE_CLASS_NAME;
 }) {
   return (
-    <div className="min-w-0 flex-1 rounded-card border border-border bg-surface px-3 py-3 text-center">
-      <p className="text-caption font-medium text-faint">{label}</p>
-      <p
-        className={cn(
-          "mt-0.5 text-ui leading-5 font-semibold break-words tabular-nums",
-          TONE_CLASS_NAME[tone],
-        )}
-      >
-        {value}
-      </p>
-      {place ? (
-        <p className="mt-0.5 text-caption font-medium text-muted-foreground">on {place}</p>
-      ) : null}
-    </div>
-  );
-}
-
-function WhatArrived({
-  receipt,
-  out,
-}: {
-  readonly receipt: Extract<ActivityItemWire, { kind: "arrival" }>["receipt"];
-  readonly out: boolean;
-}) {
-  const facts: (readonly [string, string])[] = [
-    [
-      out ? "Sent" : "Received",
-      receipt.moved.map(({ amount, symbol }) => `${amount} ${symbol}`).join(" and "),
-    ],
-    ["Network", receipt.network],
-  ];
-  if (receipt.counterparty) facts.push([out ? "To" : "From", receipt.counterparty]);
-  return (
-    <dl className="rounded-card border border-border bg-surface px-4 py-1">
-      {facts.map(([label, value]) => (
-        <div
-          key={label}
-          className="flex items-baseline gap-4 py-2.5 text-ui [&:not(:first-child)]:border-t [&:not(:first-child)]:border-foreground/[0.06]"
-        >
-          <dt className="flex-none text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 flex-1 text-right break-words text-ink tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-const PRIMARY = buttonVariants({ className: "mt-6 w-full" });
-
-/** The take a move belongs to, and the way to its chat. */
-function TakeLink({ thread }: { readonly thread: NonNullable<ThreadRef> }) {
-  return (
-    <div className="mt-6 flex items-center gap-3 border-t border-border pt-4">
-      <div className="min-w-0 flex-1">
-        <p className="text-caption text-muted-foreground">Take</p>
-        <p className="truncate text-ui font-medium text-ink">{thread.title}</p>
+    <Tip tip={place ? `${label}: ${value} on ${place}` : `${label}: ${value}`}>
+      <div className="min-w-0 flex-1 rounded-control border border-border/70 bg-background/55 px-3 py-2.5 text-center">
+        <p className="sr-only">{label}</p>
+        <p className={cn("text-ui font-medium wrap-anywhere tabular-nums", TONE_CLASS_NAME[tone])}>
+          {value}
+        </p>
+        {place ? <p className="text-caption text-muted-foreground">on {place}</p> : null}
       </div>
-      <PlaceLink
-        href={chatHref(thread.id)}
-        thread={thread.id}
-        className={buttonVariants({ variant: "secondary", size: "sm" })}
-      >
-        View chat
-      </PlaceLink>
-    </div>
+    </Tip>
   );
 }
 
-function PrimaryLink({
-  href,
-  thread,
-  onClick,
-  children,
-}: {
-  readonly href: string;
-  readonly thread?: NonNullable<ThreadRef>;
-  readonly onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
-  readonly children: ReactNode;
-}) {
-  return thread ? (
-    <PlaceLink href={href} thread={thread.id} className={PRIMARY}>
-      {children}
-    </PlaceLink>
-  ) : (
-    <Link href={href} onClick={onClick} className={PRIMARY}>
-      {children}
-    </Link>
+/** The take a move belongs to, at the sheet's foot, a tap from its chat. */
+function TakeFoot({ thread }: { readonly thread: NonNullable<ThreadRef> }) {
+  return (
+    <footer className="flex flex-none items-center border-t border-border bg-muted/72 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+      <Tip tip="View chat">
+        <PlaceLink
+          href={chatHref(thread.id)}
+          thread={thread.id}
+          className={cn(
+            buttonVariants({ variant: "ghost-ink", size: "sm" }),
+            "min-w-0 justify-start",
+          )}
+        >
+          <MessageSquare aria-hidden />
+          <span className="truncate">{thread.title}</span>
+          <span className="sr-only">, view chat</span>
+        </PlaceLink>
+      </Tip>
+    </footer>
   );
 }

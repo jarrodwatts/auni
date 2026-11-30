@@ -1,32 +1,39 @@
 "use client";
 
 import { listed, type ActivityItemWire, type ThreadId } from "@auni/shared";
-import { ChevronDown } from "lucide-react";
+import { MessageSquare, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { amountText, TONE_CLASS_NAME } from "@/components/activity/activity-groups";
+import { ItemMark, ItemValue } from "@/components/activity/activity-receipt";
 import { useActivity } from "@/components/activity/use-activity";
 import { useStartNew } from "@/components/app/use-start-conversation";
 import { AssetLogo } from "@/components/brand/marks";
+import {
+  DefLine,
+  Fold,
+  FoldChevron,
+  FoldLabel,
+  Group,
+  PageSection,
+  Tip,
+} from "@/components/page/page";
 import { PlaceLink } from "@/components/places/open-place";
-import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Row } from "@/components/ui/row";
-import { Section } from "@/components/ui/section";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chatHref } from "@/lib/app-links";
 import type { Take } from "@/lib/data/takes";
-import { formatUsdcBalance } from "@/lib/money";
+import { formatUsdcBalance, formatUsdcChange } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-import { HoldingRow } from "./holding-groups";
 import { takeTimeline } from "./money-groups";
 import { TakeChange } from "./take-change";
+import { stampAt } from "./value-chart-scale";
 
 /**
- * Each take as one row: what it holds, what that is worth, and what it made since it was
- * bought. Opening one shows its holdings and the moves that built it, each opening its receipt.
+ * Each take as one row of a settings group: its logos, its name, what it's worth and what it
+ * made since entry. A row folds open to its holdings and the moves that built it, each opening
+ * its receipt, and the way to its chat.
  */
 export function YourTakes({
   takes,
@@ -43,32 +50,34 @@ export function YourTakes({
 }) {
   const startNew = useStartNew();
   return (
-    <Section
-      heading="Your takes"
-      description={takes && takes.length > 0 ? "Change since entry" : undefined}
+    <PageSection
+      id="sec-takes"
       aria-label="Your takes"
-      action={
+      title="Takes"
+      tip={takes && takes.length > 0 ? "Change since entry" : undefined}
+      end={
         <Link
           href="/app/new"
           onClick={startNew}
-          className={buttonVariants({ variant: "ghost", size: "sm" })}
+          className="inline-flex items-center gap-1 rounded-compact text-ui font-medium text-muted-foreground transition-colors duration-150 focus-ring hover:text-foreground"
         >
+          <Plus aria-hidden className="size-3.5" />
           New take
         </Link>
       }
     >
       {failed ? (
-        <p className="text-ui text-muted-foreground">
+        <p className="px-1 text-ui text-muted-foreground">
           Couldn&apos;t load your takes. Your money is untouched. Reload to try again.
         </p>
       ) : takes === null ? (
-        <Skeleton className="h-[148px] w-full rounded-card" />
+        <Group>
+          <SkeletonRows count={3} />
+        </Group>
       ) : takes.length === 0 ? (
-        <p className="text-ui text-muted-foreground">
-          No open takes. Start a take and the positions you allow will group here.
-        </p>
+        <p className="px-1 text-ui text-muted-foreground">No open takes yet.</p>
       ) : (
-        <Card className="divide-y divide-border">
+        <Group>
           {takes.map((take) => (
             <TakeRow
               key={take.threadId}
@@ -77,9 +86,9 @@ export function YourTakes({
               onOpenMove={onOpenMove}
             />
           ))}
-        </Card>
+        </Group>
       )}
-    </Section>
+    </PageSection>
   );
 }
 
@@ -106,76 +115,76 @@ function TakeRow({
   useEffect(() => {
     // The page's own scroller, never the layout around it, brings the take to the top.
     const node = row.current;
-    const scroller = node?.closest("[data-money-scroller]");
+    const scroller = node?.closest("[data-page-scroller]");
     if (!initiallyOpen || !node || !scroller) return;
     const gap = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
     scroller.scrollTop += gap - 16;
   }, [initiallyOpen]);
   const panel = `take-${take.threadId}`;
+  const savings = take.holdings.every((holding) => holding.savings);
   return (
     <div ref={row}>
-      <Row
-        asChild
-        className="mx-0 min-h-16 w-full rounded-none px-4 sm:px-5"
-        mark={<LogoStack take={take} />}
-        title={<span className="text-ui">{take.title}</span>}
-        meta={listed(take.holdings.map(({ name }) => name))}
-        end={
-          <>
-            <span className="flex flex-col items-end">
-              <span className="text-ui font-semibold">{formatUsdcBalance(take.value)}</span>
-              {take.change ? (
-                <TakeChange
-                  change={take.change}
-                  savings={take.holdings.every(({ savings }) => savings)}
-                  className="text-caption"
-                />
-              ) : null}
-            </span>
-            <ChevronDown
-              aria-hidden
-              className={cn(
-                "size-4 text-faint transition-transform duration-200 ease-settle motion-reduce:transition-none",
-                open && "rotate-180",
-              )}
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panel}
+        onClick={() => setOpen(!open)}
+        className={ROW_BUTTON}
+      >
+        <FoldChevron open={open} />
+        <Tip tip={listed(take.holdings.map(({ name }) => name))}>
+          <span className="flex w-[34px] flex-none">
+            <LogoStack holdings={take.holdings} />
+          </span>
+        </Tip>
+        <span className="min-w-0 flex-1 truncate text-ui font-medium text-ink">{take.title}</span>
+        <span className="flex flex-none flex-col items-end text-right">
+          <span className="text-ui font-medium whitespace-nowrap text-ink tabular-nums">
+            {formatUsdcBalance(take.value)}
+          </span>
+          {/* Savings that have earned nothing yet say so inside, not on the row. */}
+          {take.change && !(savings && !formatUsdcChange(take.change.amount).startsWith("+")) ? (
+            <TakeChange
+              change={take.change}
+              savings={savings}
+              className="text-caption leading-[18px]"
             />
-          </>
-        }
-      >
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panel}
-          onClick={() => setOpen(!open)}
-        />
-      </Row>
-      <div
+          ) : null}
+        </span>
+      </button>
+      <Fold
+        open={open}
         id={panel}
-        className={cn(
-          "grid transition-[grid-template-rows] duration-300 ease-settle motion-reduce:transition-none",
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-        )}
+        className="flex flex-col gap-1 py-2 pr-3.5 pb-3.5 pl-3.5 sm:pr-4 sm:pl-11"
       >
-        <div className="min-h-0 overflow-hidden" inert={!open}>
-          {opened ? <TakeInside take={take} onOpenMove={onOpenMove} /> : null}
-        </div>
-      </div>
+        {opened ? <TakeInside take={take} onOpenMove={onOpenMove} /> : null}
+      </Fold>
     </div>
   );
 }
 
-/** Up to two of a take's logos, overlapping, the largest holding in front. */
-function LogoStack({ take }: { readonly take: Take }) {
-  const shown = take.holdings.slice(0, 2);
+/** A row that opens: the full width of its group, 62px at least, so a take keeps one height. */
+export const ROW_BUTTON =
+  "flex min-h-[62px] w-full min-w-0 cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/50 sm:px-4";
+
+/** Up to two holdings' logos, the largest in front, the second tucked behind it. */
+function LogoStack({
+  holdings,
+  size = 20,
+}: {
+  readonly holdings: readonly { readonly id: string; readonly logoUrl: string | null }[];
+  readonly size?: number;
+}) {
+  const shown = holdings.slice(0, 2);
   return (
-    <span className="flex w-14 flex-none items-center">
+    <span className="flex flex-none items-center">
       {shown.map((holding, index) => (
         <span
           key={holding.id}
-          className={cn("flex rounded-full ring-2 ring-card", index > 0 && "-ml-2.5")}
+          className={cn("flex rounded-full", index > 0 && "-ml-1.5 ring-[1.5px] ring-background")}
           style={{ zIndex: shown.length - index }}
         >
-          <AssetLogo holding={holding} size={shown.length === 1 ? 36 : 30} />
+          <AssetLogo holding={holding} size={size} />
         </span>
       ))}
     </span>
@@ -198,100 +207,81 @@ function TakeInside({
   const timeline = takeTimeline(moves);
   const shown = all ? moves.toReversed() : timeline.moves;
   return (
-    <div className="px-4 pb-4 sm:px-5">
-      <ul className="divide-y divide-border border-t border-border">
-        {take.holdings.map((holding) => (
-          <li key={holding.id}>
-            <HoldingRow
-              holding={holding}
-              under={
-                holding.change ? (
-                  <TakeChange
-                    change={holding.change}
-                    savings={holding.savings}
-                    className="text-caption"
-                  />
-                ) : null
-              }
-            />
-          </li>
-        ))}
-      </ul>
+    <>
+      {take.holdings.map((holding) => (
+        <DefLine
+          key={holding.id}
+          mark={<AssetLogo holding={holding} size={20} />}
+          name={holding.name}
+          sub={holding.detail}
+          value={formatUsdcBalance(BigInt(holding.value.baseUnits))}
+          note={
+            holding.change ? (
+              <TakeChange change={holding.change} savings={holding.savings} hidePercent />
+            ) : null
+          }
+        />
+      ))}
       {shown.length > 0 ? (
         <>
-          <h3 className="mt-4 mb-1 text-caption font-medium text-muted-foreground">Moves</h3>
-          <ol>
-            {shown.map((move, index) => (
-              <li key={move.id}>
-                <TimelineMove
-                  move={move}
-                  last={index === shown.length - 1}
-                  onOpen={() => onOpenMove(move)}
-                />
-              </li>
-            ))}
-          </ol>
+          <FoldLabel>Moves</FoldLabel>
+          {shown.map((move) => (
+            <MoveLine key={move.id} move={move} onOpen={() => onOpenMove(move)} />
+          ))}
         </>
       ) : null}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <PlaceLink
           href={chatHref(take.threadId)}
           thread={take.threadId}
-          className={buttonVariants({ variant: "secondary", size: "sm" })}
+          className={buttonVariants({ variant: "outline", size: "xs" })}
         >
+          <MessageSquare aria-hidden />
           View chat
         </PlaceLink>
         {!all && timeline.earlier > 0 ? (
-          <button
-            type="button"
-            onClick={() => setAll(true)}
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
-          >
-            {timeline.earlier === 1
-              ? "Show 1 earlier move"
-              : `Show ${timeline.earlier} earlier moves`}
-          </button>
+          <Button variant="ghost" size="xs" onClick={() => setAll(true)}>
+            {timeline.earlier === 1 ? "1 earlier move" : `${timeline.earlier} earlier moves`}
+          </Button>
         ) : null}
       </div>
-    </div>
+    </>
   );
 }
 
-const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-
-/** One move on a take's rail: when, what, and for how much; it opens its receipt. */
-function TimelineMove({
+/** One move in a fold: its mark, what it was and when, and what it moved; it opens its receipt. */
+function MoveLine({
   move,
-  last,
   onOpen,
 }: {
   readonly move: ActivityItemWire;
-  readonly last: boolean;
   readonly onOpen: () => void;
 }) {
   return (
-    <Row
-      asChild
-      className="relative min-h-12 py-2"
-      mark={
-        <span
-          aria-hidden
-          className="relative flex size-2.5 rounded-full border-2 border-ink bg-card"
-        />
-      }
-      title={move.title}
-      meta={DAY.format(new Date(move.at))}
-      end={
-        move.amount ? (
-          <span className={TONE_CLASS_NAME[move.amount.tone]}>{amountText(move.amount)}</span>
-        ) : null
-      }
-    >
-      <button type="button" onClick={onOpen}>
-        {last ? null : (
-          <span aria-hidden className="absolute top-1/2 -bottom-1/2 left-[13px] w-px bg-border" />
-        )}
-      </button>
-    </Row>
+    <DefLine
+      mark={<ItemMark item={move} size={20} />}
+      name={move.title}
+      sub={stampAt(Date.parse(move.at), "day")}
+      value={<ItemValue item={move} />}
+      onClick={onOpen}
+    />
+  );
+}
+
+/** Rows in a group's shape while what goes in them is read. */
+export function SkeletonRows({ count }: { readonly count: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="flex items-center gap-3 px-4 py-3">
+          <Skeleton className="size-5 rounded-full" />
+          <span className="flex flex-1 flex-col gap-1.5">
+            <Skeleton className="h-3.5 w-2/5" />
+            <Skeleton className="h-3 w-1/4" />
+          </span>
+          <Skeleton className="h-3.5 w-16" />
+        </div>
+      ))}
+    </>
   );
 }

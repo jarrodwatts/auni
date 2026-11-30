@@ -4,24 +4,25 @@ import type { ActivityItemWire, ActivityWire } from "@auni/shared";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { activityGroups, amountText, TONE_CLASS_NAME } from "@/components/activity/activity-groups";
-import { ItemMark } from "@/components/activity/activity-receipt";
+import { activityGroups } from "@/components/activity/activity-groups";
+import { ItemMark, ItemValue } from "@/components/activity/activity-receipt";
 import { useSeeActivity } from "@/components/activity/use-activity";
+import { PageSection } from "@/components/page/page";
 import { useMinute } from "@/components/places/use-places";
-import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ChoicePills } from "@/components/ui/choice-pills";
-import { Row } from "@/components/ui/row";
-import { Eyebrow, Section } from "@/components/ui/section";
 import { cn } from "@/lib/utils";
 
 import { RECENT_FILTERS, recentOf, type RecentFilter } from "./money-groups";
+import { stampAt } from "./value-chart-scale";
 
 /** How many moves show before the owner asks for more, and how many more each time. */
 const PAGE = 10;
 
 /**
- * Every move, newest first, under the week or month it happened in, each opening its receipt;
- * narrowed to trades, or to money in and out, by the pills at its head.
+ * Every move, newest first, under the week or month it happened in, as T3's table rows: its
+ * mark, what it was, when, and what it moved, each opening its receipt; narrowed to trades, or
+ * to money in and out, by the segments at its head.
  */
 export function Recent({
   activity,
@@ -37,10 +38,10 @@ export function Recent({
   const all = activity.data?.items ?? [];
   const items = recentOf(all, filter);
   return (
-    <Section
-      heading="Recent"
+    <PageSection
       aria-label="Recent"
-      action={
+      title="Recent"
+      end={
         all.length > 0 ? (
           <ChoicePills
             label="Show"
@@ -55,28 +56,45 @@ export function Recent({
       }
     >
       {activity.isError && !activity.data ? (
-        <p className="text-ui text-muted-foreground">
+        <p className="px-1 text-ui text-muted-foreground">
           Couldn&apos;t load your recent moves. Your money is untouched. Reload to try again.
         </p>
       ) : !activity.data ? (
-        <ul className="auni-appear-late flex flex-col gap-2">
+        <div className="auni-appear-late flex flex-col">
           {[0, 1, 2].map((key) => (
-            <li key={key} className="h-14 rounded-card bg-surface" />
+            <div
+              key={key}
+              className="flex items-center gap-3 border-b border-hairline-soft px-2 py-2.5"
+            >
+              <Skeleton className="size-5 rounded-full" />
+              <span className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-3.5 w-2/5" />
+                <Skeleton className="h-3 w-1/5" />
+              </span>
+              <Skeleton className="h-3.5 w-14" />
+            </div>
           ))}
-        </ul>
+        </div>
       ) : items.length === 0 ? (
-        <p className="text-ui text-muted-foreground">
+        <p className="px-1 text-ui text-muted-foreground">
           {filter === "all"
-            ? "No moves yet. Every trade, deposit, and withdrawal you allow will appear here as a receipt."
+            ? "No moves yet."
             : filter === "trades"
               ? "No trades yet."
-              : "No deposits or withdrawals yet."}
+              : "No money in or out yet."}
         </p>
       ) : (
-        <>
-          {activityGroups(items.slice(0, count), now).map(({ label, items: rows }) => (
-            <section key={label} aria-label={label} className="not-first:mt-4">
-              <Eyebrow className="mb-1">{label}</Eyebrow>
+        <div className="flex flex-col">
+          {activityGroups(items.slice(0, count), now).map(({ label, items: rows }, index) => (
+            <section key={label} aria-label={label}>
+              <h3
+                className={cn(
+                  "px-2 pb-1.5 text-caption font-medium text-muted-foreground",
+                  index === 0 ? "pt-0.5" : "pt-3.5",
+                )}
+              >
+                {label}
+              </h3>
               <ul>
                 {rows.map((item) => (
                   <li key={item.id}>
@@ -90,14 +108,14 @@ export function Recent({
             <button
               type="button"
               onClick={() => setCount(count + PAGE * 2)}
-              className={buttonVariants({ variant: "ghost", size: "sm", className: "mt-2 -ml-3" })}
+              className="mx-2 mt-2.5 self-start rounded-compact text-ui font-medium text-muted-foreground transition-colors duration-150 focus-ring hover:text-foreground"
             >
               Show more
             </button>
           ) : null}
-        </>
+        </div>
       )}
-    </Section>
+    </PageSection>
   );
 }
 
@@ -111,25 +129,22 @@ function RecentRow({
   readonly onOpen: () => void;
 }) {
   return (
-    <Row
-      asChild
-      mark={<ItemMark item={item} size={36} />}
-      title={
-        <span className={cn(fresh && "font-semibold")}>
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full min-w-0 cursor-pointer items-center gap-3 border-b border-hairline-soft px-2 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/50"
+    >
+      <ItemMark item={item} size={20} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={cn("truncate text-ui text-ink", fresh && "font-semibold")}>
           {fresh ? <span className="sr-only">New: </span> : null}
           {item.title}
         </span>
-      }
-      meta={item.subtitle}
-      end={
-        item.amount ? (
-          <span className={cn("font-medium", TONE_CLASS_NAME[item.amount.tone])}>
-            {amountText(item.amount)}
-          </span>
-        ) : null
-      }
-    >
-      <button type="button" onClick={onOpen} />
-    </Row>
+        <span className="truncate text-caption text-muted-foreground">
+          {stampAt(Date.parse(item.at), "day-time")}
+        </span>
+      </span>
+      <ItemValue item={item} className="flex-none text-ui tabular-nums" />
+    </button>
   );
 }

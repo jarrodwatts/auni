@@ -1,30 +1,30 @@
+// The frame adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/
+// AppRouteModal.tsx and routes/_chat.settings.tsx, commit 50a1a636). MIT License, Copyright (c)
+// 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import "./settings-dialog.css";
-
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { Tips } from "@/components/page/page";
 import { useRefreshMe } from "@/components/personalization/use-me";
-import { auniDialogOverlayClass } from "@/components/ui/auni-dialog";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, focusDialogTitle } from "@/components/ui/dialog";
 import type { SettingsSection } from "@/lib/app-links";
-import { useMediaQuery } from "@/lib/use-viewport";
-import { cn } from "@/lib/utils";
 
 import { AiPane } from "./ai-pane";
 import { DevicesPane } from "./devices-pane";
 import { HealthPane } from "./health-pane";
 import { JumpedTo, type Jump } from "./settings-layout";
-import { SettingsSearch } from "./settings-nav";
-import { paneOf, SETTINGS_PANES, type SettingsSearchItem } from "./settings-search";
+import { SettingsNav } from "./settings-nav";
+import { paneOf, type SettingsSearchItem } from "./settings-search";
 import { WalletPane } from "./wallet-pane";
 import { YouPane } from "./you-pane";
 
-/** How long where a search landed flashes. */
+/** How long where a search landed shows that it landed there. */
 const FLASH_MS = 2_400;
 
-/** How Settings moves between its list and a pane: a step the browser's Back undoes, or not. */
+/** How Settings moves between its panes: a step the browser's Back undoes, or not. */
 export type SettingsStep = "push" | "replace" | "back";
 
 const PANES: Record<SettingsSection, () => React.JSX.Element> = {
@@ -36,10 +36,10 @@ const PANES: Record<SettingsSection, () => React.JSX.Element> = {
 };
 
 /**
- * Settings: five panes in the owner's words. Where there's room, the list sits beside the open
- * pane, with a search over every setting above it. On a phone it fills the screen: the list
- * (and the search) first, then a pane with a way back to it. The address says which pane is
- * open (`?settings=you`), or that the list is (`?settings=open`), so a link opens either.
+ * T3's route modal: a large panel 40px in from the window (24 under 1024px, the whole screen on
+ * a phone) over the frosted app, the nav down its side, and the open pane under a breadcrumb,
+ * "Settings / You", with the close at its end. Under 768px the nav is a rail of icons. The
+ * address says which pane is open (`?settings=you`); `?settings=open` is the first.
  */
 export function SettingsDialog({
   open,
@@ -49,20 +49,19 @@ export function SettingsDialog({
   onOpenChange,
 }: {
   readonly open: boolean;
-  /** The pane open, or null for the list (where there's room, that shows the first pane). */
+  /** The pane open, or null for the first. */
   readonly section: SettingsSection | null;
   /** The setting the link that opened it names (an old pane's, as `?settings=network`). */
   readonly landing: string | null;
   readonly onSectionChange: (section: SettingsSection | null, step: SettingsStep) => void;
   readonly onOpenChange: (open: boolean) => void;
 }) {
-  const wide = useMediaQuery("(min-width: 768px)");
   const refreshMe = useRefreshMe();
   const [jumped, setJumped] = useState<Jump | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const jumps = useRef(0);
-  // A pane the phone's list opened is a step the back arrow takes back out.
-  const steppedIn = useRef(false);
-  const shown = section ?? (wide ? "you" : null);
+  const page = useRef<HTMLDivElement>(null);
+  const shown = section ?? "you";
 
   // A link naming a setting lands on it as a search does (n 0, as a search's are 1 and up).
   const [linked, setLinked] = useState<string | null>(null);
@@ -75,7 +74,7 @@ export function SettingsDialog({
     if (open) refreshMe();
   }, [open, refreshMe]);
 
-  // Where a search landed flashes for a moment (the setting scrolls itself into view once drawn).
+  // Where a search landed pulses for a moment (the setting scrolls itself into view once drawn).
   useEffect(() => {
     if (!jumped?.lit) return undefined;
     const done = window.setTimeout(() => setJumped({ ...jumped, lit: false }), FLASH_MS);
@@ -84,15 +83,9 @@ export function SettingsDialog({
 
   const go = (next: SettingsSection) => {
     setJumped(null);
-    if (!wide && section === null) {
-      steppedIn.current = true;
-      onSectionChange(next, "push");
-    } else onSectionChange(next, "replace");
-  };
-  const back = () => {
-    setJumped(null);
-    onSectionChange(null, steppedIn.current ? "back" : "replace");
-    steppedIn.current = false;
+    setExpanded(false);
+    if (next !== shown) page.current?.scrollTo({ top: 0 });
+    onSectionChange(next, "replace");
   };
   const jump = (item: SettingsSearchItem) => {
     go(item.section);
@@ -101,141 +94,74 @@ export function SettingsDialog({
   };
   const close = () => {
     setJumped(null);
-    steppedIn.current = false;
+    setExpanded(false);
     onOpenChange(false);
   };
 
-  const Pane = shown ? PANES[shown] : null;
-  const closeButton = (
-    <button
-      type="button"
-      aria-label="Close settings"
-      onClick={close}
-      className="grid size-9 flex-none place-items-center rounded-control text-muted-foreground transition-colors focus-ring hover:bg-foreground/[0.06] hover:text-ink"
-    >
-      <X className="size-4" />
-    </button>
-  );
-  const body = Pane ? (
-    <div
-      key={shown}
-      className="auni-field-in mx-auto flex w-full max-w-[640px] flex-col gap-8 pb-10"
-    >
-      <JumpedTo.Provider value={jumped}>
-        <Pane />
-      </JumpedTo.Provider>
-    </div>
-  ) : null;
-
+  const Pane = PANES[shown];
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent
-        className={cn(
-          "flex gap-0 overflow-hidden bg-background p-0 sm:max-w-none",
-          wide
-            ? "h-[min(92dvh,780px)] w-[min(96vw,1000px)] max-w-none flex-row rounded-sheet"
-            : "inset-0 h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0 data-[state=open]:zoom-in-100",
-        )}
-        overlayClassName={auniDialogOverlayClass}
+        className="flex h-[calc(100dvh-48px)] max-h-[960px] w-[calc(100vw-48px)] max-w-[1280px] gap-0 overflow-hidden border-border bg-background p-0 shadow-modal max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)] sm:max-w-[1280px] lg:h-[calc(100dvh-80px)] lg:w-[calc(100vw-80px)]"
         showCloseButton={false}
         onOpenAutoFocus={focusDialogTitle}
+        onEscapeKeyDown={(event) => {
+          // The rail's search, open over the page, closes first.
+          if (expanded) {
+            event.preventDefault();
+            setExpanded(false);
+          }
+        }}
         aria-describedby={undefined}
       >
-        {wide ? (
-          <>
-            <aside className="flex w-[232px] flex-none flex-col border-r border-border bg-sidebar">
-              <DialogTitle className="px-5 pt-5 pb-3 text-section text-ink">Settings</DialogTitle>
-              <SettingsSearch onJump={jump}>
-                <nav aria-label="Settings" className="flex flex-col gap-0.5 px-2.5">
-                  {SETTINGS_PANES.map((pane) => {
-                    const current = pane.id === shown;
-                    return (
-                      <button
-                        key={pane.id}
-                        type="button"
-                        aria-current={current ? "page" : undefined}
-                        onClick={() => go(pane.id)}
-                        className={cn(
-                          "flex h-9 items-center gap-2.5 rounded-control px-2.5 text-left text-ui transition-colors duration-150 focus-ring",
-                          current
-                            ? "bg-foreground/[0.07] font-medium text-ink"
-                            : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-ink",
-                        )}
-                      >
-                        <pane.icon
-                          aria-hidden
-                          className={cn("size-4 flex-none", current ? "text-ink" : "text-faint")}
-                          strokeWidth={1.9}
-                        />
-                        {pane.label}
-                      </button>
-                    );
-                  })}
-                </nav>
-              </SettingsSearch>
-            </aside>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <header className="relative flex-none px-8 pt-7 pb-2">
-                <h2 className="mx-auto w-full max-w-[640px] text-title text-ink">
-                  {shown ? paneOf(shown).label : null}
-                </h2>
-                <span className="absolute top-5 right-5">{closeButton}</span>
-              </header>
-              <div className="min-h-0 flex-1 overflow-y-auto px-8 pt-4">{body}</div>
-            </div>
-          </>
-        ) : shown === null ? (
-          <>
-            <header className="flex flex-none items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1">
-              <DialogTitle className="text-title text-ink">Settings</DialogTitle>
-              {closeButton}
-            </header>
-            <div className="min-h-0 flex-1 overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-              <SettingsSearch onJump={jump} phone>
-                <ul className="mx-4 overflow-hidden rounded-card border border-border bg-card">
-                  {SETTINGS_PANES.map((pane) => (
-                    <li key={pane.id} className="not-first:border-t not-first:border-border">
-                      <button
-                        type="button"
-                        onClick={() => go(pane.id)}
-                        className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left focus-ring-inset active:bg-foreground/[0.04]"
-                      >
-                        <span className="flex size-9 flex-none items-center justify-center rounded-control bg-surface text-ink-soft">
-                          <pane.icon aria-hidden className="size-[18px]" strokeWidth={1.9} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-ui font-medium text-ink">{pane.label}</span>
-                          <span className="mt-0.5 block text-caption text-muted-foreground">
-                            {pane.holds}
-                          </span>
-                        </span>
-                        <ChevronRight aria-hidden className="size-4 flex-none text-faint" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </SettingsSearch>
-            </div>
-          </>
-        ) : (
-          <>
-            <header className="flex flex-none items-center justify-between gap-3 border-b border-border px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
-              <button
-                type="button"
-                onClick={back}
-                className="flex h-9 items-center gap-0.5 rounded-control pr-3 pl-1 text-ui font-medium text-ink focus-ring"
+        <DialogTitle className="sr-only">Settings</DialogTitle>
+        <Tips>
+          <SettingsNav
+            current={shown}
+            expanded={expanded}
+            onExpandedChange={setExpanded}
+            onPick={go}
+            onJump={jump}
+          />
+          <section className="flex min-w-0 flex-1 flex-col">
+            <header className="flex h-13 flex-none items-center gap-3 border-b border-border ps-4 pe-2 sm:h-12 sm:ps-5">
+              <ol
+                aria-label="Breadcrumb"
+                className="flex min-w-0 items-center gap-2.5 text-touch font-medium sm:gap-3 sm:text-ui"
               >
-                <ChevronLeft aria-hidden className="size-5" />
-                Settings
-              </button>
-              {closeButton}
+                <li className="whitespace-nowrap text-muted-foreground">Settings</li>
+                <li aria-hidden className="font-normal text-icon-muted">
+                  /
+                </li>
+                <li aria-current="page" className="truncate text-foreground">
+                  {paneOf(shown).label}
+                </li>
+              </ol>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Close settings"
+                onClick={close}
+                className="ms-auto"
+              >
+                <X aria-hidden />
+              </Button>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-              <DialogTitle className="mb-6 text-title text-ink">{paneOf(shown).label}</DialogTitle>
-              {body}
+            <div
+              ref={page}
+              className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable_both-edges] mask-t-from-[calc(100%-24px)]"
+            >
+              <div
+                key={shown}
+                className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-3.5 pt-5 pb-12 sm:px-6 sm:pt-6"
+              >
+                <JumpedTo.Provider value={jumped}>
+                  <Pane />
+                </JumpedTo.Provider>
+              </div>
             </div>
-          </>
-        )}
+          </section>
+        </Tips>
       </DialogContent>
     </Dialog>
   );

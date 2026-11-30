@@ -1,36 +1,36 @@
 "use client";
 
-import type { ActionStatus } from "@auni/shared";
-import { ArrowRight, LoaderCircle, WalletMinimal } from "lucide-react";
-import { useState } from "react";
+import { NETWORKS, type ActionStatus } from "@auni/shared";
+import { ArrowRight, CircleAlert, Clock, KeyRound, WalletMinimal } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
-import {
-  auniDialogOutlineButtonClass,
-  auniDialogPrimaryButtonClass,
-} from "@/components/ui/auni-dialog";
+import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
+import { AssetLogo } from "@/components/brand/marks";
+import { HoldPill } from "@/components/cards/dock/hold-pill";
+import { AddressBlock, MoneySheetBody } from "@/components/money/money-sheet";
+import { shortAddress } from "@/components/money/portal/deposit-addresses";
+import { NetworkMark } from "@/components/money/portal/network-mark";
+import { IconTile } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
+import { DialogFooter } from "@/components/ui/dialog";
 import { CoreApiError } from "@/lib/core";
 import { decideAction, NOT_REACHED, readAction } from "@/lib/data/actions";
 import {
+  networkQuestion,
   placeName,
   WITHDRAW_NETWORKS,
   withdrawalDetails,
   type Withdrawal,
 } from "@/lib/data/withdrawals";
 import { formatUsd } from "@/lib/money";
-import { cn } from "@/lib/utils";
 
-import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
-import { FullAddress } from "@/components/cards/money/full-address";
-import { ProofNote } from "@/components/cards/money/proof-note";
-import { shortAddress } from "@/components/money/portal/deposit-addresses";
-
+import { NetworkQuestion } from "./network-question";
 import { PlaceMark } from "./place-mark";
 
 // An Allow that went through: the withdrawal is on its way or already settled.
 const SENT: ReadonlySet<ActionStatus> = new Set(["running", "done", "failed"]);
 
-/** Why a tap on Withdraw didn't go through, in the person's words. */
+/** Why a withdrawal didn't go through, in the person's words. */
 function refusal(error: unknown): string {
   return error instanceof CoreApiError && error.detail
     ? error.detail
@@ -38,20 +38,21 @@ function refusal(error: unknown): string {
 }
 
 /**
- * The confirm step every withdrawal passes, from Withdraw or from chat: the route as a scene
- * (their wallet, the amount, whose place it lands in and on which network), the full address with the parts people check in
- * bold, a plain warning when it looks like an address they used before, what it costs and when
- * it lands, and the proof a new address takes, that the owner is at the computer, before the tap
- * can send. What the tap sends is the action core recorded; this only shows it.
+ * The confirm step every withdrawal passes, from Withdraw or from chat, as T3's dialog body and
+ * its footer band: the route as a scene (the owner's wallet, the amount, whose place it lands in
+ * with its network on the corner), the address whole in groups of four, what
+ * moves on which network and when (and any fee) as marks in a row, a plain warning when it looks
+ * like an address they used before, the question the other side must answer yes to, and the proof
+ * a new address takes, that the owner is at the computer. Sending is the hold every money card
+ * takes (HoldPill): a press that fills for 500ms, then a release. What it sends is the action
+ * core recorded; this only shows it.
  */
 export function WithdrawReview({
   withdrawal,
   onSent,
   onBack,
   backLabel = "Back",
-  className,
 }: {
-  readonly className?: string;
   readonly withdrawal: Withdrawal;
   readonly onSent: (action: Withdrawal["action"]) => void;
   readonly onBack: () => void;
@@ -67,6 +68,7 @@ export function WithdrawReview({
   const network =
     WITHDRAW_NETWORKS.find((entry) => entry.id === review.network)?.name ?? pinned.network;
   const takesProof = review.newAddress;
+  const whose = placeName(review.destination);
 
   const send = async () => {
     setBusy(true);
@@ -91,109 +93,126 @@ export function WithdrawReview({
   };
 
   return (
-    <div className={cn("flex flex-col", className)}>
-      {/* The route, as a scene: from the owner's wallet, the amount, to where it lands. */}
-      <div className="flex items-center gap-3">
-        <span className="flex min-w-0 flex-col items-center gap-1.5">
-          <span className="grid size-10 place-items-center rounded-full bg-foreground/[0.06] text-ink">
-            <WalletMinimal aria-hidden className="size-[18px]" />
+    <>
+      <MoneySheetBody>
+        {/* The route, as a scene: from the owner's wallet, the amount, to where it lands. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-3">
+          <span className="flex flex-col items-center gap-1.5 text-caption text-muted-foreground">
+            <IconTile>
+              <WalletMinimal />
+            </IconTile>
+            Your wallet
           </span>
-          <span className="text-caption text-muted-foreground">Your wallet</span>
-        </span>
-        <span className="relative flex min-w-0 flex-1 flex-col items-center pb-6">
-          <span className="text-card-money text-ink tabular-nums">{amount}</span>
-          <span aria-hidden className="absolute bottom-3 left-0 h-px w-full bg-border" />
-          <ArrowRight
-            aria-hidden
-            className="absolute right-0 bottom-[5px] size-4 translate-x-1 text-muted-foreground"
-          />
-        </span>
-        <span className="flex min-w-0 flex-col items-center gap-1.5">
-          <PlaceMark destination={review.destination} network={review.network} size={40} />
-          <span className="text-caption whitespace-nowrap text-muted-foreground">
-            {sentenceCase(placeName(review.destination) ?? "this address")}
+          <span className="flex min-w-0 flex-col items-center gap-1 pb-[22px]">
+            <span className="text-card-money text-ink tabular-nums">{amount}</span>
+            <span aria-hidden className="flex w-full items-center text-icon-muted">
+              <span className="h-px flex-1 bg-border" />
+              <ArrowRight className="size-3.5" />
+            </span>
           </span>
-        </span>
-      </div>
+          <span className="flex flex-col items-center gap-1.5 text-caption whitespace-nowrap text-muted-foreground">
+            <PlaceMark destination={review.destination} network={review.network} size={40} />
+            {sentenceCase(whose ?? "this address")}
+          </span>
+        </div>
 
-      {/* Two even lines, so a phone never wraps it mid-way; the start and end people check stand out. */}
-      <p className="mt-5 rounded-control bg-surface px-3 py-3 text-center text-ui leading-6">
-        <FullAddress address={review.address} />
-      </p>
+        <AddressBlock address={review.address} />
 
-      {review.lookalike ? (
-        <p
-          role="alert"
-          className="mt-3 rounded-control border border-negative/30 px-3.5 py-3 text-caption text-negative"
-        >
-          This looks like {shortAddress(review.lookalike)}, an address you sent to before, but the
-          middle is different. Scammers plant addresses like this. Check every character before you
-          send.
-        </p>
-      ) : review.destination === "exchange" ? (
-        <p className="mt-3 text-caption text-muted-foreground">
-          Check that your exchange takes USDC on {network}. Money sent on a network it doesn&apos;t
-          support can be lost.
-        </p>
-      ) : null}
+        {/* What moves, on which network, and when: marks in a row, every fact said. */}
+        <ul className="flex flex-wrap items-center justify-center gap-x-4.5 gap-y-1.5 text-ui">
+          <li className="flex items-center gap-1.5">
+            <AssetLogo holding={{ logoUrl: USDC_LOGO }} size={16} />
+            <span className="font-medium text-ink tabular-nums">
+              {Number(action.amountUsd).toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC
+            </span>
+          </li>
+          {network ? (
+            <li className="flex items-center gap-1.5 text-ink">
+              <NetworkMark
+                network={{ key: review.network, logo: NETWORKS[review.network].logo }}
+                size={16}
+              />
+              {network}
+            </li>
+          ) : null}
+          {pinned.arrives ? (
+            <li className="flex items-center gap-1.5 text-muted-foreground">
+              <Clock aria-hidden className="size-3.5" />
+              {pinned.lands
+                ? `About ${pinned.lands}, ${pinned.arrives.toLowerCase()}`
+                : pinned.arrives}
+            </li>
+          ) : null}
+          {pinned.fee ? (
+            <li className="text-muted-foreground tabular-nums">{pinned.fee} fee</li>
+          ) : null}
+          {pinned.solForFees ? (
+            <li className="text-muted-foreground tabular-nums">{pinned.solForFees} for SOL fees</li>
+          ) : null}
+        </ul>
 
-      <dl className="mt-4 divide-y divide-border text-ui">
-        {[
-          ["Network", network],
-          // What lands and when: less the fee, where it moves between networks.
-          [
-            "Arrives",
-            pinned.lands && pinned.arrives
-              ? `About ${pinned.lands}, ${pinned.arrives.toLowerCase()}`
-              : pinned.arrives,
-          ],
-          ["Fee", pinned.fee],
-          ["SOL for fees", pinned.solForFees],
-        ].map(([label, value]) =>
-          value ? (
-            <div key={label} className="flex items-center justify-between py-2.5">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="font-medium text-ink tabular-nums">{value}</dd>
-            </div>
-          ) : null,
-        )}
-      </dl>
+        {review.lookalike ? (
+          <Note tone="loss" icon={<CircleAlert />}>
+            This looks like {shortAddress(review.lookalike)}, an address you sent to before, but the
+            middle is different. Scammers plant addresses like this. Check every character before
+            you send.
+          </Note>
+        ) : network ? (
+          // Money sent on a network the other side doesn't take is lost: asked as a send's sheet
+          // in the chat asks it.
+          <NetworkQuestion text={networkQuestion(review.destination, "USDC", network)} />
+        ) : null}
 
-      {pairAgain ? (
-        <PairAgain className="mt-3" then="Then tap Withdraw again. Nothing was sent." />
-      ) : takesProof ? (
-        <ProofNote className="mt-3">
-          This is a new address, so Auni checks it&apos;s you first.
-        </ProofNote>
-      ) : null}
+        {pairAgain ? (
+          <PairAgain then="Then hold to withdraw again. Nothing was sent." />
+        ) : takesProof ? (
+          <Note icon={<KeyRound />}>
+            <b className="font-medium">New address.</b> Auni checks it&apos;s you.
+          </Note>
+        ) : null}
 
-      {error ? (
-        <p role="alert" className="mt-3 text-caption text-negative">
-          {error}
-        </p>
-      ) : null}
+        {error ? (
+          <p role="alert" className="text-caption text-negative">
+            {error}
+          </p>
+        ) : null}
+      </MoneySheetBody>
 
-      <div className="mt-6 grid grid-cols-[auto_1fr] gap-3">
-        <Button
-          className={cn(auniDialogOutlineButtonClass, "px-6")}
-          disabled={busy}
-          onClick={onBack}
-          type="button"
-          variant="secondary"
-        >
+      <DialogFooter>
+        <Button variant="outline" disabled={busy} onClick={onBack}>
           {backLabel}
         </Button>
-        <Button
-          className={auniDialogPrimaryButtonClass}
-          disabled={busy}
-          onClick={() => void send()}
-          type="button"
-        >
-          {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-          Withdraw {amount}
-        </Button>
-      </div>
-    </div>
+        {/* Money out is one act everywhere in Auni: a press that fills, a release that sends. */}
+        <HoldPill verb="withdraw" doing="Withdrawing" busy={busy} onSend={() => void send()} />
+      </DialogFooter>
+    </>
+  );
+}
+
+const USDC_LOGO = "/brand/tokens/usdc.svg";
+
+/** T3's quiet alert: an icon and a line, red only for what could lose money. */
+function Note({
+  tone = "neutral",
+  icon,
+  children,
+}: {
+  readonly tone?: "neutral" | "loss";
+  readonly icon: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <p
+      role={tone === "loss" ? "alert" : undefined}
+      className={
+        tone === "loss"
+          ? "flex gap-2.5 rounded-card border border-destructive/32 bg-destructive-surface px-3.5 py-3 text-caption leading-[18px] text-negative [&>svg]:mt-px [&>svg]:size-4 [&>svg]:flex-none"
+          : "flex items-center gap-2.5 rounded-card border border-border px-3.5 py-3 text-ui text-ink [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-muted-foreground"
+      }
+    >
+      {icon}
+      <span>{children}</span>
+    </p>
   );
 }
 

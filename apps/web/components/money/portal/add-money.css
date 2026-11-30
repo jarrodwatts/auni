@@ -4,8 +4,25 @@
  * Auni grows back out of its middle (portal.css), and the amount takes the address's place.
  */
 .auni-add-money {
-  --auni-portal-qr: 216px;
+  --auni-portal-qr: 196px;
   position: relative;
+}
+
+/* T3's QR card: the code 168px on its plate, 14px in, a card's corner. */
+.auni-add-money .auni-portal-qr {
+  border-radius: var(--radius-card);
+}
+
+.auni-add-money .auni-portal-code {
+  inset: 14px;
+  width: calc(100% - 28px) !important;
+  height: calc(100% - 28px) !important;
+}
+
+@media (max-width: 639px) {
+  .auni-add-money {
+    --auni-portal-qr: 176px;
+  }
 }
 
 .auni-add-money .auni-portal-stage {

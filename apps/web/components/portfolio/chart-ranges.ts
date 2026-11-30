@@ -58,7 +58,7 @@ function coversRange(from: number, range: ChartRange): boolean {
 const TIME = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 
 /** "Oct 21", or "Oct 21, 7:45 PM" within a day. */
-export function dayLabel(observedAt: string, intraday: boolean): string {
+function dayLabel(observedAt: string, intraday: boolean): string {
   const day = shortDate(observedAt);
   return intraday ? `${day}, ${TIME.format(new Date(observedAt))}` : day;
 }

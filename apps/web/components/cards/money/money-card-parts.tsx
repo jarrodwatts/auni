@@ -1,6 +1,5 @@
 import { LogoImage, NoMark } from "@/components/brand/marks";
 import { IntegrationMark } from "@/components/integrations/integration-mark";
-import { FieldButton } from "@/components/private-input/field-button";
 import { cn } from "@/lib/utils";
 
 import type { MoneyCardMark } from "./action-card-content";
@@ -34,6 +33,3 @@ export function Late() {
     </span>
   );
 }
-
-/** A private field's button, as screens outside the conversation (an app's sheet) borrow it. */
-export const MoneyButton = FieldButton;

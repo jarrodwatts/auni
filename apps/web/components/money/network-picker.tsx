@@ -16,7 +16,7 @@ export interface PickedNetwork {
 }
 
 /**
- * Which network money goes over, as chips with each network's own mark: the one step where a
+ * Which network money goes over, as T3's toggle buttons with each network's own mark: the one step where a
  * wrong pick costs money, so the choice is always in view. `more` are networks offered behind a
  * "more" chip, shown once it's pressed or one of them is picked.
  */
@@ -40,7 +40,11 @@ export function NetworkPicker({
   const showMore = opened || more.some(({ key }) => key === value);
   const shown = showMore ? [...networks, ...more] : networks;
   return (
-    <div role="radiogroup" aria-label={label} className={cn("flex flex-wrap gap-2", className)}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn("flex flex-wrap items-center gap-1.5", className)}
+    >
       {shown.map((network) => {
         const on = network.key === value;
         return (
@@ -53,12 +57,13 @@ export function NetworkPicker({
             onClick={() => onChange(network.key)}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "h-9 gap-2 pr-3 pl-1.5 text-ui",
-              on ? "border-ink bg-foreground/[0.04]" : "text-muted-foreground hover:text-ink",
+              "gap-1.5 ps-1.5 pe-2",
+              // T3's pressed toggle: a filled segment and a firmer edge, never a blue one.
+              on && "border-field-edge bg-input/64 hover:bg-input/64",
             )}
           >
             <span data-slot="network-stack" className="flex">
-              <NetworkMark network={network} size={24} />
+              <NetworkMark network={network} size={16} />
             </span>
             {network.name}
           </button>
@@ -68,7 +73,7 @@ export function NetworkPicker({
         <button
           type="button"
           onClick={() => setOpened(true)}
-          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-9 text-ui")}
+          className="rounded-compact px-1.5 text-ui font-medium text-muted-foreground transition-colors duration-150 focus-ring hover:text-foreground"
         >
           {more.length} more
         </button>

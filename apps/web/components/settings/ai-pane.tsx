@@ -3,6 +3,7 @@
 import { LoaderCircle } from "lucide-react";
 
 import { BrainRow } from "@/components/brains/brain-row";
+import { SettingsSection } from "@/components/page/page";
 import { useMe } from "@/components/personalization/use-me";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { CoreApiError } from "@/lib/core";
@@ -32,30 +33,35 @@ export function AiPane() {
           {brains.data.blocked}
         </p>
       ) : null}
-      <section ref={ref} id="setting-brains" aria-label="Your AI" className="scroll-mt-6">
+      <SettingsSection
+        ref={ref}
+        id="setting-brains"
+        tabIndex={-1}
+        aria-label="Your AI"
+        title="Your AI"
+        tip={`Your own Claude or ChatGPT login on ${machine}, with nothing extra to pay. Auni never reads or keeps it.`}
+        className="outline-none"
+      >
         {brains.isPending && rows.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-10 text-caption text-muted-foreground">
             <LoaderCircle aria-hidden className="size-4 animate-spin" />
             Looking for Claude and Codex on {machine}
           </div>
         ) : (
-          <ul className="flex flex-col gap-3">
+          // The brains, as rows of one group.
+          <ul className="overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control [&>li]:rounded-none [&>li]:border-x-0 [&>li]:border-t-0 [&>li]:border-b [&>li]:border-hairline-soft [&>li]:bg-transparent [&>li]:px-3.5 [&>li:last-child]:border-b-0 sm:[&>li]:px-4">
             {rows.map((item) => (
               <BrainRow key={item.row.id} item={item} machine={machine} />
             ))}
           </ul>
         )}
-        <p className="mt-3 px-1 text-caption leading-[1.5] text-muted-foreground">
-          Auni uses your own Claude or ChatGPT login on {machine}, with nothing extra to pay.
-        </p>
-      </section>
+      </SettingsSection>
       {rows.length > 1 ? (
         <SettingsGroup>
           <Setting
             id="setting-first-brain"
-            label="Which AI goes first"
-            hint="If it reaches its usage limit, Auni carries on with the other."
-            stacked
+            label="Goes first"
+            tip="If it reaches its usage limit, Auni carries on with the other"
           >
             <ChoicePills
               label="Which AI goes first"
@@ -68,7 +74,7 @@ export function AiPane() {
               onChange={(picked) => preferred.mutate(picked || null)}
             />
             {preferred.isError ? (
-              <div className="mt-2">
+              <div className="w-full">
                 <Refusal>
                   {preferred.error instanceof CoreApiError && preferred.error.detail
                     ? preferred.error.detail

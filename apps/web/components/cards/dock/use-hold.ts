@@ -1,0 +1,164 @@
+"use client";
+
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+
+import { audioSoon, buzz, unlockAudio } from "./feedback";
+import { HoldGate } from "./hold";
+import type { PillMotion } from "./pill-motion";
+
+const now = () => performance.now();
+/** An event's own time, kept within the last two frames so a stale stamp can't skip the fill. */
+const eventTime = (stamp: number) => Math.min(now(), Math.max(stamp, now() - 32));
+
+/**
+ * The hold on a pill that sends money (direction.md 2): a press that fills for 500ms, then a
+ * release that sends, once. One finger, one mouse button, or Space or Enter on the focused pill;
+ * a screen reader's or a switch's two activations within 4s. Every rule of when it never sends
+ * is HoldGate's (hold.ts); this wires the pill's events to it and its motion. A card's sheet and
+ * Withdraw both hold through it, so every money-out commit in Auni is one act.
+ */
+export function useHold({
+  pill,
+  live,
+  onSend,
+  onAssist,
+}: {
+  /** The pill's motion, once it is drawn. */
+  readonly pill: () => PillMotion | null;
+  /** Whether a press can count now: the pill is waiting to be held, not sending. */
+  readonly live: boolean;
+  /** An armed release, or an assistive second activation: send it, once. */
+  readonly onSend: () => void;
+  /** An assistive first activation filled the pill: tell the owner to activate again. */
+  readonly onAssist: () => void;
+}) {
+  const latest = useRef({ pill, live, onSend, onAssist });
+  useLayoutEffect(() => {
+    latest.current = { pill, live, onSend, onAssist };
+  });
+  const [gate] = useState(() => new HoldGate());
+  const holder = useRef<number | string | null>(null);
+  const armTimer = useRef(0);
+  const assistTimer = useRef(0);
+  /** Sent by a hand on this device: the only send its sound and taps may follow. */
+  const gestured = useRef(false);
+
+  const drain = useCallback((at?: number) => {
+    window.clearTimeout(armTimer.current);
+    holder.current = null;
+    latest.current.pill()?.release(at);
+  }, []);
+
+  const send = () => {
+    window.clearTimeout(armTimer.current);
+    window.clearTimeout(assistTimer.current);
+    gestured.current = true;
+    holder.current = null;
+    latest.current.onSend();
+  };
+
+  const pressDown = (source: "pointer" | "key", who: number | string, at: number): boolean => {
+    const motion = latest.current.pill();
+    if (!motion || !latest.current.live) return false;
+    const press = gate.down(source, who, at, motion.filled());
+    if (!press) return false;
+    holder.current = who;
+    motion.pressDown(press.armAt - press.startedAt, at);
+    audioSoon();
+    window.clearTimeout(armTimer.current);
+    armTimer.current = window.setTimeout(
+      () => {
+        if (gate.press?.holder === who) buzz(5);
+      },
+      Math.max(0, press.armAt - now()),
+    );
+    return true;
+  };
+
+  const pressUp = (who: number | string, at: number) => {
+    const outcome = gate.up(who, at);
+    if (outcome.kind === "send") send();
+    else if (outcome.kind === "drain") drain(at);
+  };
+
+  const lose = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (holder.current !== event.pointerId) return;
+    if (gate.cancel().kind === "drain") drain();
+  };
+
+  const handlers = {
+    onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      // No focus and no text selection: the pill never takes the keyboard from the composer.
+      event.preventDefault();
+      if (!pressDown("pointer", event.pointerId, eventTime(event.timeStamp))) return;
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // A synthetic pointer can't be captured; its own events still reach the pill.
+      }
+    },
+    onPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+      if (holder.current !== event.pointerId) return;
+      const box = event.currentTarget.getBoundingClientRect();
+      const off = Math.max(
+        box.left - event.clientX,
+        event.clientX - box.right,
+        box.top - event.clientY,
+        event.clientY - box.bottom,
+      );
+      if (gate.move(event.pointerId, off).kind === "drain") drain();
+    },
+    onPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+      pressUp(event.pointerId, eventTime(event.timeStamp));
+      unlockAudio();
+    },
+    onPointerCancel: lose,
+    onLostPointerCapture: lose,
+    onContextMenu(event: ReactMouseEvent<HTMLButtonElement>) {
+      event.preventDefault();
+    },
+    onKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      if (event.repeat || holder.current !== null) return;
+      pressDown("key", event.key, eventTime(event.timeStamp));
+    },
+    onKeyUp(event: ReactKeyboardEvent<HTMLButtonElement>) {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      if (event.key !== holder.current) return;
+      pressUp(event.key, eventTime(event.timeStamp));
+      unlockAudio();
+    },
+    onBlur() {
+      if (typeof holder.current === "string" && gate.cancel().kind === "drain") drain();
+      if (gate.disarm()) drain();
+    },
+    // A click no pointer or key made is a screen reader's or a switch's: the first fills and
+    // asks again, a second within 4s sends.
+    onClick(event: ReactMouseEvent<HTMLButtonElement>) {
+      event.preventDefault();
+      if (!latest.current.live) return;
+      const outcome = gate.click(now());
+      if (outcome.kind === "fill") {
+        latest.current.pill()?.assistFill();
+        latest.current.onAssist();
+        window.clearTimeout(assistTimer.current);
+        assistTimer.current = window.setTimeout(() => {
+          if (gate.disarm()) drain();
+        }, 4_000);
+      } else if (outcome.kind === "send") send();
+    },
+  };
+
+  return { gate, gestured, drain, handlers };
+}

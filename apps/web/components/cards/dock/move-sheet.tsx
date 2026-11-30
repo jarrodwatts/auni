@@ -17,9 +17,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
@@ -27,8 +24,7 @@ import { PairAgain } from "@/components/auth/pair-again";
 import { cn } from "@/lib/utils";
 
 import { MarkFace } from "../money/money-card-parts";
-import { audioSoon, buzz, chime, unlockAudio } from "./feedback";
-import { HoldGate } from "./hold";
+import { buzz, chime } from "./feedback";
 import {
   FAILED_HOLD_MS,
   HOLD_DONE_MS,
@@ -39,6 +35,7 @@ import {
 } from "./settle";
 import type { DetailRow, SheetMark, SheetModel } from "./sheet-model";
 import { ringFrom, SheetMotion } from "./sheet-motion";
+import { useHold } from "./use-hold";
 
 /**
  * One money move's sheet, docked above the composer while it waits (direction.md 1): a caption,
@@ -92,8 +89,6 @@ export interface MoveSheetProps {
 }
 
 const now = () => performance.now();
-/** An event's own time, kept within the last two frames so a stale stamp can't skip the fill. */
-const eventTime = (stamp: number) => Math.min(now(), Math.max(stamp, now() - 32));
 
 export function MoveSheet(props: MoveSheetProps) {
   const { model, standing, front, edge, compact = false } = props;
@@ -103,12 +98,7 @@ export function MoveSheet(props: MoveSheetProps) {
   });
   const root = useRef<HTMLElement>(null);
   const motion = useRef<SheetMotion | null>(null);
-  const gate = useRef(new HoldGate());
-  const holder = useRef<number | string | null>(null);
-  const armTimer = useRef(0);
-  const assistTimer = useRef(0);
   const releasedAt = useRef(0);
-  const gestured = useRef(false);
   const [step, setStep] = useState<Step>("rest");
   const [reason, setReason] = useState<string | null>(null);
   const [pairAgain, setPairAgain] = useState(false);
@@ -136,33 +126,32 @@ export function MoveSheet(props: MoveSheetProps) {
     motion.current?.measureDetails();
   }, [model, pairAgain]);
 
-  const drain = useCallback((at?: number) => {
-    window.clearTimeout(armTimer.current);
-    holder.current = null;
-    motion.current?.release(at);
-  }, []);
+  const { gate, gestured, drain, handlers } = useHold({
+    pill: () => motion.current?.pill ?? null,
+    live: step === "rest" || step === "retry",
+    onSend: () => void send(step === "retry"),
+    onAssist: () => props.say(`Activate again to ${model.verb} ${model.hero.value}`),
+  });
 
   // In front and whole, presses open 500ms after it came there; behind or shrunk, none count.
   // A sheet comes to the front built and measured, and rises from the next frame, so the
   // earliest allow is a little over a second after it starts to arrive.
   useLayoutEffect(() => {
     if (step !== "rest") return;
-    if (front && !compact) gate.current.arrive(now());
-    else if (gate.current.close()) drain();
-  }, [compact, drain, front, step]);
+    if (front && !compact) gate.arrive(now());
+    else if (gate.close()) drain();
+  }, [compact, drain, front, gate, step]);
 
   // Core took it back or replaced it mid-press: the press ends, and nothing is sent.
   useEffect(() => {
-    if (standing.kind === "gone" && step === "rest" && gate.current.close()) drain();
-  }, [drain, standing.kind, step]);
+    if (standing.kind === "gone" && step === "rest" && gate.close()) drain();
+  }, [drain, gate, standing.kind, step]);
 
   // ------------------------------------------------------------------ the hold
 
   const send = useCallback(async (retry: boolean) => {
     const sheet = motion.current;
     if (!sheet) return;
-    window.clearTimeout(armTimer.current);
-    window.clearTimeout(assistTimer.current);
     releasedAt.current = now();
     setReason(null);
     setPairAgain(false);
@@ -181,108 +170,8 @@ export function MoveSheet(props: MoveSheetProps) {
     setClosing(retry);
     setStep(retry ? "retry" : "rest");
     latest.current.say(answer.reason);
-    gate.current.reopen(now());
-  }, []);
-
-  const pressDown = (source: "pointer" | "key", who: number | string, at: number): boolean => {
-    const sheet = motion.current;
-    if (!sheet || (step !== "rest" && step !== "retry")) return false;
-    const press = gate.current.down(source, who, at, sheet.fill.state().value);
-    if (!press) return false;
-    holder.current = who;
-    sheet.pressDown(press.armAt - press.startedAt, at);
-    audioSoon();
-    window.clearTimeout(armTimer.current);
-    armTimer.current = window.setTimeout(
-      () => {
-        if (gate.current.press?.holder === who) buzz(5);
-      },
-      Math.max(0, press.armAt - now()),
-    );
-    return true;
-  };
-
-  const pressUp = (who: number | string, at: number) => {
-    const outcome = gate.current.up(who, at);
-    if (outcome.kind === "send") {
-      gestured.current = true;
-      holder.current = null;
-      void send(step === "retry");
-    } else if (outcome.kind === "drain") drain(at);
-  };
-
-  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    // No focus and no text selection: the sheet never takes the keyboard from the composer.
-    event.preventDefault();
-    if (!pressDown("pointer", event.pointerId, eventTime(event.timeStamp))) return;
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // A synthetic pointer can't be captured; its own events still reach the pill.
-    }
-  };
-
-  const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (holder.current !== event.pointerId) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    const off = Math.max(
-      box.left - event.clientX,
-      event.clientX - box.right,
-      box.top - event.clientY,
-      event.clientY - box.bottom,
-    );
-    if (gate.current.move(event.pointerId, off).kind === "drain") drain();
-  };
-
-  const onPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    pressUp(event.pointerId, eventTime(event.timeStamp));
-    unlockAudio();
-  };
-
-  const lose = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (holder.current !== event.pointerId) return;
-    if (gate.current.cancel().kind === "drain") drain();
-  };
-
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== " " && event.key !== "Enter") return;
-    event.preventDefault();
-    if (event.repeat || holder.current !== null) return;
-    pressDown("key", event.key, eventTime(event.timeStamp));
-  };
-
-  const onKeyUp = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== " " && event.key !== "Enter") return;
-    event.preventDefault();
-    if (event.key !== holder.current) return;
-    pressUp(event.key, eventTime(event.timeStamp));
-    unlockAudio();
-  };
-
-  const onBlur = () => {
-    if (typeof holder.current === "string" && gate.current.cancel().kind === "drain") drain();
-    if (gate.current.disarm()) drain();
-  };
-
-  // A click no pointer or key made is a screen reader's or a switch's: the first fills and
-  // asks again, a second within 4s sends.
-  const onClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    if (step !== "rest" && step !== "retry") return;
-    const outcome = gate.current.click(now());
-    if (outcome.kind === "fill") {
-      motion.current?.assistFill();
-      props.say(`Activate again to ${model.verb} ${model.hero.value}`);
-      window.clearTimeout(assistTimer.current);
-      assistTimer.current = window.setTimeout(() => {
-        if (gate.current.disarm()) drain();
-      }, 4_000);
-    } else if (outcome.kind === "send") {
-      gestured.current = true;
-      void send(step === "retry");
-    }
-  };
+    gate.reopen(now());
+  }, [gate, gestured]);
 
   // ------------------------------------------------------------------ after the release
 
@@ -357,7 +246,7 @@ export function MoveSheet(props: MoveSheetProps) {
           setClosing(true);
           void sheet.shrinkBack().then(() => {
             if (!live) return;
-            gate.current.reopen(now());
+            gate.reopen(now());
             setStep("retry");
           });
         });
@@ -370,7 +259,7 @@ export function MoveSheet(props: MoveSheetProps) {
       for (const timer of timers) window.clearTimeout(timer);
       for (const off of offs) off();
     };
-  }, [standing.kind, step]);
+  }, [gate, gestured, standing.kind, step]);
 
   // ------------------------------------------------------------------ the rest of the sheet
 
@@ -391,7 +280,7 @@ export function MoveSheet(props: MoveSheetProps) {
       return;
     }
     if (step !== "rest" || !front) return;
-    if (gate.current.close()) drain();
+    if (gate.close()) drain();
     props.say("Declined");
     props.onDecline();
   };
@@ -586,22 +475,15 @@ export function MoveSheet(props: MoveSheetProps) {
               data-pill=""
               aria-describedby={holds ? howId : undefined}
               aria-disabled={step === "flight" || undefined}
-              onPointerDown={holds ? onPointerDown : undefined}
-              onPointerMove={holds ? onPointerMove : undefined}
-              onPointerUp={holds ? onPointerUp : undefined}
-              onPointerCancel={holds ? lose : undefined}
-              onLostPointerCapture={holds ? lose : undefined}
-              onContextMenu={(event) => event.preventDefault()}
-              onKeyDown={holds ? onKeyDown : undefined}
-              onKeyUp={holds ? onKeyUp : undefined}
-              onBlur={holds ? onBlur : undefined}
+              {...(holds ? handlers : {})}
+              onContextMenu={handlers.onContextMenu}
               onClick={
                 holds
-                  ? onClick
+                  ? handlers.onClick
                   : () => {
                       // An ask that moves no money is one tap, still never in its first 500ms.
-                      if (!front || step !== "rest" || !gate.current.ready(now())) return;
-                      gate.current.close();
+                      if (!front || step !== "rest" || !gate.ready(now())) return;
+                      gate.close();
                       void send(false);
                     }
               }

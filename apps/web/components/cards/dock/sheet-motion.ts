@@ -1,7 +1,5 @@
-import { springCurve, springRestsAt, springs } from "@/lib/motion";
-
-import { animate, Channel, CLOSE, fade, FILL, LOOKS_DONE, opaque, TICK, timeTo } from "./motion";
-import { FILL_MS, MIN_LEFT_MS } from "./hold";
+import { animate, Channel, CLOSE, fade, LOOKS_DONE, opaque, TICK, timeTo } from "./motion";
+import { PillMotion } from "./pill-motion";
 import { RING_MS, TICK_MS } from "./settle";
 
 /**
@@ -40,7 +38,51 @@ const SPIN_MS = 800;
 
 export type StatusWord = "doing" | "done" | "later" | "failed" | "checking";
 
-export class SheetMotion {
+/** What the dock moves a docked sheet by, whatever the sheet holds. */
+export interface DockedSheet {
+  /** Its words, which fade as it shrinks to one line or folds. */
+  readonly top: HTMLElement;
+  /** What lifts out of it onto its receipt row as it folds. */
+  readonly hero: HTMLElement;
+  /** How tall it shows above the composer's top edge, as it is now. */
+  visibleHeight(): number;
+  /** How tall it shows at rest, details shut. */
+  restHeight(): number;
+  setReview(open: boolean): void;
+  fadeWords(ms?: number): void;
+}
+
+/**
+ * A docked sheet with no hold of its own (a secret's field, allowed by what is typed into it): it
+ * rises, sinks and grows as its contents do, and nothing in it moves by itself.
+ */
+export class PlainSheet implements DockedSheet {
+  constructor(
+    private readonly root: HTMLElement,
+    readonly top: HTMLElement,
+  ) {}
+
+  get hero(): HTMLElement {
+    return this.top;
+  }
+
+  visibleHeight(): number {
+    return this.root.offsetHeight - TUCK_PX;
+  }
+
+  restHeight(): number {
+    return this.visibleHeight();
+  }
+
+  /** Its one detail opens in place, as its contents grow; the dock follows its height. */
+  setReview(): void {}
+
+  fadeWords(ms = 120): void {
+    void fade(this.top, 0, ms);
+  }
+}
+
+export class SheetMotion implements DockedSheet {
   readonly root: HTMLElement;
   readonly hero: HTMLElement;
   readonly top: HTMLElement;
@@ -58,9 +100,11 @@ export class SheetMotion {
   private readonly unit: HTMLElement;
   private readonly spin: SVGElement;
 
+  /** The hold pill's press and fill. */
+  readonly pill: PillMotion;
   private readonly press: Channel;
   private readonly declinePress: Channel;
-  readonly fill: Channel;
+  private readonly fill: Channel;
   private review: Channel;
   private grow: Channel | null = null;
   private barPress: Channel | null = null;
@@ -86,17 +130,17 @@ export class SheetMotion {
     this.status = part(root, "status");
     this.unit = part(root, "unit");
     this.spin = part<SVGElement>(root, "spin");
-    const fillEl = part(root, "fill");
-    const fillLabel = part(root, "fill-label");
-    this.press = new Channel(1, [{ el: this.hold, style: (s) => ({ transform: `scale(${s})` }) }]);
+    this.pill = new PillMotion(
+      this.hold,
+      part(root, "fill"),
+      part(root, "fill-label"),
+      this.dark,
+      reducedMotion,
+    );
+    this.press = this.pill.press;
+    this.fill = this.pill.fill;
     this.declinePress = new Channel(1, [
       { el: this.decline, style: (s) => ({ transform: `scale(${s})` }) },
-    ]);
-    // A full-width layer slid in from the left, carrying a white copy of the label slid the
-    // other way, so the label shows white wherever the fill has passed.
-    this.fill = new Channel(0, [
-      { el: fillEl, style: (p) => ({ transform: `translateX(${(p - 1) * 100}%)` }) },
-      { el: fillLabel, style: (p) => ({ transform: `translateX(${(1 - p) * 100}%)` }) },
     ]);
     this.review = this.reviewChannel(0);
   }
@@ -117,61 +161,19 @@ export class SheetMotion {
 
   // ------------------------------------------------------------------ press and fill
 
-  /**
-   * The press shows in the frame the finger lands: down to 0.97, the fill pouring in from the
-   * leading edge, and at the arming instant a spring back up to 1 under the finger (the detent).
-   * Reduced motion darkens it instead, lifting at the same instant.
-   */
+  /** The press, arming `armMs` after `startTime` (see PillMotion). */
   pressDown(armMs: number, startTime: number): void {
-    this.hold.dataset.pressed = "";
-    this.fill.tween(0, 1, FILL_MS, FILL, { startTime, minLeftMs: MIN_LEFT_MS });
-    if (this.reduced) return this.darken(armMs);
-    const now = this.press.halt();
-    const arm = armMs / 1000;
-    const down = springCurve(now.value - 0.97, now.velocity, springs.quick.duration / 1000, 0);
-    const atArm = 0.97 + down.at(arm);
-    const speedAtArm = down.speed(arm);
-    const up = springCurve(atArm - 1, speedAtArm, springs.quick.duration / 1000, 0);
-    const rest = springRestsAt(up, atArm - 1, speedAtArm, springs.quick.duration / 1000);
-    this.press.path(
-      (t) => (t < arm ? 0.97 + down.at(t) : 1 + up.at(t - arm)),
-      (t) => (t < arm ? down.speed(t) : up.speed(t - arm)),
-      arm + rest,
-      1,
-      { startTime, marks: [arm] },
-    );
-  }
-
-  private darken(armMs: number): void {
-    const length = armMs + 90;
-    this.dark.style.opacity = "0";
-    if (typeof this.dark.animate !== "function") return;
-    animate(
-      this.dark,
-      [
-        { opacity: 0, offset: 0 },
-        { opacity: 1, offset: 60 / length },
-        { opacity: 1, offset: armMs / length },
-        { opacity: 0, offset: 1 },
-      ],
-      { duration: length },
-    );
+    this.pill.pressDown(armMs, startTime);
   }
 
   /** Let go before arming, slid off or cancelled: the press lifts and the fill drains back. */
   release(startTime?: number): void {
-    delete this.hold.dataset.pressed;
-    if (this.reduced) void fade(this.dark, 0, 120);
-    else this.press.spring(1, "quick", startTime === undefined ? {} : { startTime });
-    this.fill.spring(0, "quick", {
-      velocity: 0,
-      ...(startTime === undefined ? {} : { startTime }),
-    });
+    this.pill.release(startTime);
   }
 
   /** A screen reader's first activation: the pill fills in 200ms and waits for a second. */
   assistFill(): void {
-    this.fill.tween(0, 1, 200, FILL);
+    this.pill.assistFill();
   }
 
   /** Decline's own press: down while held, up on release. */

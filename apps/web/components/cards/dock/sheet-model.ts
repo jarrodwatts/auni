@@ -549,9 +549,16 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
         value: [legs[index]!.amount, other].filter(Boolean).join(", "),
         mark: cardMark(leg),
       };
-      // Each leg's own terms, as its own card says them: what it gives and gets, the least a
-      // sale may bring back (which its run is held to), and what it costs.
-      return [row, ...leg.lines.map(lineRow), ...(leg.perp ? [perpRow(leg.perp)] : [])];
+      // Each leg's own terms, as its own card says them: a bet's whole question (its name may
+      // be only its side, "Buy Yes"), what it gives and gets, the least a sale may bring back
+      // (which its run is held to), and what it costs.
+      const pick = leg.card.pick;
+      return [
+        row,
+        ...(pick ? [{ label: "Market", value: pick.name, prose: true }] : []),
+        ...leg.lines.map(lineRow),
+        ...(leg.perp ? [perpRow(leg.perp)] : []),
+      ];
     }),
     ...(card.paysWith ?? []).map((line) => ({ label: "Pays with", value: line, prose: true })),
     ...(card.costFigures ?? []),

@@ -185,6 +185,34 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect([sales.caption, sales.verb]).toEqual(["Sell Tesla and Apple", "sell"]);
   });
 
+  // A bet leg with no name of its own is called by its face, "Buy Yes", and core gives it no logo
+  // name: two Yes bets on different markets read the same, details and all (codex on #29).
+  it("names each bet's market in a plan's details", () => {
+    const bet = (question: string, reference: string) => ({
+      ...PLAN.legs[0]!,
+      actionReference: reference,
+      tool: "polymarket_order",
+      venue: "polymarket",
+      logoName: null,
+      name: undefined,
+      card: {
+        ...PLAN.legs[0]!.card,
+        title: "Buy Yes",
+        pick: { name: question, tag: "Yes" },
+      },
+    });
+    const sheet = sheetOf({
+      ...PLAN,
+      legs: [
+        bet("Will the Fed cut rates in December?", "leg-1"),
+        bet("Will Bitcoin reach $150k in 2026?", "leg-2"),
+      ],
+    } as typeof PLAN);
+    const said = sheet.details.map((row) => row.value);
+    expect(said).toContain("Will the Fed cut rates in December?");
+    expect(said).toContain("Will Bitcoin reach $150k in 2026?");
+  });
+
   it("keeps each plan leg's own terms in the details, the least a sale may bring back too", () => {
     const rows = sheetOf(MIXED).details.map((row) => `${row.label}: ${row.value}`);
     expect(rows).toEqual(expect.arrayContaining(["You get: at least $352.80", "You give: 2 TSLA"]));

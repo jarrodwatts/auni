@@ -195,7 +195,7 @@ function GlyphMark({
     <span
       aria-hidden
       className={cn(
-        "grid flex-none place-items-center rounded-compact bg-plate text-secondary-foreground ring-1 ring-foreground/8 ring-inset",
+        "grid flex-none place-items-center rounded-compact bg-glyph-plate text-glyph-ink ring-1 ring-mark-line ring-inset",
         className,
       )}
       style={{ width: size, height: size }}

@@ -53,7 +53,7 @@ export function SettingsNav({
       const find = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f";
       if (find || (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey)) {
         event.preventDefault();
-        onExpandedChange(true);
+        if (railed()) onExpandedChange(true);
         input.current?.focus();
         input.current?.select();
       }
@@ -85,7 +85,7 @@ export function SettingsNav({
             "max-md:size-10 max-md:justify-center max-md:rounded-control max-md:p-0 max-md:in-data-expanded:h-10 max-md:in-data-expanded:w-auto max-md:in-data-expanded:justify-start max-md:in-data-expanded:px-2.5",
           )}
           onClick={() => {
-            if (!expanded) {
+            if (!expanded && railed()) {
               onExpandedChange(true);
               requestAnimationFrame(() => input.current?.focus());
             }
@@ -249,4 +249,9 @@ export function SettingsNav({
       </div>
     </nav>
   );
+}
+
+/** Whether the nav is the phone's rail of icons, whose search opens it over the page. */
+function railed(): boolean {
+  return window.matchMedia("(max-width: 767px)").matches;
 }

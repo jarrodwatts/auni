@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { axisTimes, chartTicks, clockTime, stampAt, tickLabel } from "./value-chart-scale";
+import {
+  axisTimes,
+  chartTicks,
+  clockTime,
+  nearestWithin,
+  stampAt,
+  tickLabel,
+} from "./value-chart-scale";
 
 describe("chartTicks", () => {
   it("draws a week of a $19k account against $50 steps, from under the low to over the high", () => {
@@ -71,5 +78,24 @@ describe("stampAt", () => {
   it("writes a time Auni's way, minutes only when there are some", () => {
     expect(clockTime(new Date(2026, 10, 6, 9, 0).getTime())).toBe("9am");
     expect(clockTime(new Date(2026, 10, 6, 0, 5).getTime())).toBe("12:05am");
+  });
+});
+
+// Two moves close together on the chart: the hover snapped to the first within reach, so the
+// note described one move while a tap on the bead under the pointer opened the other (codex on
+// #31, 2026-12-01).
+describe("nearestWithin", () => {
+  const beads = [
+    { id: "first", at: 1_000 },
+    { id: "second", at: 1_040 },
+  ];
+
+  it("snaps to the move nearest the pointer, not the first one close enough", () => {
+    expect(nearestWithin(beads, 1_038, 50)?.id).toBe("second");
+    expect(nearestWithin(beads, 1_005, 50)?.id).toBe("first");
+  });
+
+  it("snaps to none out of reach", () => {
+    expect(nearestWithin(beads, 1_200, 50)).toBeNull();
   });
 });

@@ -13,7 +13,14 @@ import { cn } from "@/lib/utils";
 
 import { chartPoints } from "./chart-points";
 import type { ChartRange } from "./chart-ranges";
-import { axisTimes, chartTicks, clockTime, stampAt, tickLabel } from "./value-chart-scale";
+import {
+  axisTimes,
+  chartTicks,
+  clockTime,
+  nearestWithin,
+  stampAt,
+  tickLabel,
+} from "./value-chart-scale";
 
 /** The drawing's own units: the SVG stretches to its box, its strokes kept 1px and 2px. */
 const VIEW_WIDTH = 1000;
@@ -84,10 +91,7 @@ export function ValueChart({
 
   // The reading nearest the pointer, or the bead it's close to, which the hover snaps to.
   const reading = hover === null ? null : nearest(times, hover);
-  const near =
-    hover === null
-      ? null
-      : (beads.find(({ at }) => Math.abs(at - hover) <= geometry.span / 60) ?? null);
+  const near = hover === null ? null : nearestWithin(beads, hover, geometry.span / 60);
   const shownAt = near?.at ?? (reading === null ? null : times[reading]!);
   const shownValue = near ? null : reading === null ? null : values[reading]!;
 

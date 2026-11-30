@@ -74,3 +74,20 @@ export function stampAt(at: number, as: "day" | "time" | "day-time"): string {
   const day = MONTH_DAY.format(new Date(at));
   return as === "day" ? day : `${day}, ${clockTime(at)}`;
 }
+
+/**
+ * The move nearest a moment, if one is within `reach` of it: what the hover snaps to, so its note
+ * and a tap on the bead under the pointer are the same move.
+ */
+export function nearestWithin<T extends { readonly at: number }>(
+  beads: readonly T[],
+  at: number,
+  reach: number,
+): T | null {
+  let near: T | null = null;
+  for (const bead of beads) {
+    const off = Math.abs(bead.at - at);
+    if (off <= reach && (near === null || off < Math.abs(near.at - at))) near = bead;
+  }
+  return near;
+}

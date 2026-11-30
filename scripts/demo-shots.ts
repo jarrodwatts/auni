@@ -334,12 +334,14 @@ const OPEN_WORK: Opener = {
 };
 
 /**
- * A turn caught at work. Installed before the page's own scripts: the page stops hearing core's
- * live stream at the first step that finishes, so whatever it showed then stays (core answers as
- * ever, unheard). The step's shine, which pictures (taken with reduced motion) never show, is
- * drawn standing still at one place, so the picture shows it and two runs give one picture.
+ * A turn as the page hears it, bent for a picture. Installed before the page's own scripts, it
+ * waits on `__auniShot`, which an opener sets before it sends: "hold" stops hearing core's live
+ * stream at the first step that finishes, so what the page showed then stays (core answers as
+ * ever, unheard); "fail" hears the turn through, and its end as a failure. The step's shine,
+ * which pictures (taken with reduced motion) never show, is drawn standing still at one place,
+ * so the picture shows it and two runs give one picture.
  */
-const HOLD_AT_FIRST_RESULT = `(() => {
+const LIVE_AS_TOLD = `(() => {
   const Real = globalThis.EventSource;
   globalThis.EventSource = class extends Real {
     #held = false;
@@ -348,10 +350,17 @@ const HOLD_AT_FIRST_RESULT = `(() => {
     }
     set onmessage(handler) {
       super.onmessage = handler && ((event) => {
-        if (this.#held || String(event.data).includes('"type":"tool-output-available"')) {
-          this.#held = true;
-          return;
+        const data = String(event.data);
+        if (globalThis.__auniShot === "hold") {
+          if (this.#held || data.includes('"type":"tool-output-available"')) {
+            this.#held = true;
+            return;
+          }
         }
+        if (globalThis.__auniShot === "fail" && data.includes('"kind":"turn-end"'))
+          return handler(new MessageEvent("message", {
+            data: data.replace('"kind":"turn-end",', '"kind":"turn-end","failed":true,'),
+          }));
         handler(event);
       });
     }
@@ -370,16 +379,26 @@ const HOLD_AT_FIRST_RESULT = `(() => {
 })()`;
 
 /** Asks the chat about SOL again, which has Auni look up live prices before it answers. */
-const ASK_ABOUT_SOL: Opener = {
-  does: `(() => {
+const askAboutSol = (shot: "hold" | "fail") => `(() => {
+  globalThis.__auniShot = ${JSON.stringify(shot)};
   const box = document.querySelector("textarea");
   if (!box) return false;
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, "What's the story with SOL this week?");
   box.dispatchEvent(new Event("input", { bubbles: true }));
   box.form?.requestSubmit();
   return true;
-})()`,
+})()`;
+
+/** A turn held at work on its first step. */
+const AT_WORK: Opener = {
+  does: askAboutSol("hold"),
   shows: `[...document.querySelectorAll('[data-slot="turn-body"] .auni-shine')].some((el) => el.textContent.trim().length > 0 && !/^Thinking$/u.test(el.textContent.trim()))`,
+};
+
+/** A turn that ends as a failure, and the banner it pins over the chat. */
+const TURN_FAILS: Opener = {
+  does: askAboutSol("fail"),
+  shows: `[...document.querySelectorAll('[role="alert"]')].some((el) => el.textContent.includes("mid-answer"))`,
 };
 
 /** First run's dialog for a wallet the owner already has, from the line under the question. */
@@ -754,21 +773,14 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       await take(page, out, "readme-allowed", chat, "end");
       await take(page, out, "readme-money", `${origin}/app?take=${story.id}`, "top");
     }
-    // A turn at work: "Working for", the thought it began on, and the step under way with its
-    // shine, held there. Late, as it adds a turn to that chat and moves its row.
-    if (looked && (!ONLY || ONLY.test("chat-working"))) {
-      await page.beforeEachPage(HOLD_AT_FIRST_RESULT);
-      await take(
-        page,
-        out,
-        "chat-working",
-        `${origin}/app/chat/${looked.id}`,
-        "end",
-        ASK_ABOUT_SOL,
-        {
-          once: true,
-        },
-      );
+    // A turn at work ("Working for", the thought it began on, the step under way with its shine,
+    // held there), and one that fails, with the banner it pins over the chat. Late, as each adds
+    // a turn to that chat and moves its row.
+    if (looked && (!ONLY || ONLY.test("chat-working") || ONLY.test("chat-failed"))) {
+      const chat = `${origin}/app/chat/${looked.id}`;
+      await page.beforeEachPage(LIVE_AS_TOLD);
+      await take(page, out, "chat-working", chat, "end", AT_WORK, { once: true });
+      await take(page, out, "chat-failed", chat, "end", TURN_FAILS, { once: true });
     }
     if (busiest) {
       const chat = `${origin}/app/chat/${busiest.id}`;

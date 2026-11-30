@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LiveLeg } from "@/lib/data/proposals";
 
+import { buzz } from "./feedback";
 import { BUY, PLAN } from "./fixtures.test-data";
 import { MoveReceipt } from "./receipt-row";
 
@@ -20,6 +21,10 @@ vi.mock("@/lib/data/actions", async (actual) => ({
 vi.mock("@/lib/data/proposals", async (actual) => ({
   ...(await actual<typeof import("@/lib/data/proposals")>()),
   retryProposal: retry.proposal,
+}));
+vi.mock("./feedback", async (actual) => ({
+  ...(await actual<typeof import("./feedback")>()),
+  buzz: vi.fn(),
 }));
 vi.mock("@/components/app/app-dialogs", () => ({
   useAppDialogs: () => ({ openSettings: () => undefined, openAddMoney: () => undefined }),
@@ -230,6 +235,7 @@ describe("Try again on a receipt", () => {
       ),
     );
     act(() => row().click());
+    return client;
   }
 
   beforeEach(() => {
@@ -245,6 +251,7 @@ describe("Try again on a receipt", () => {
     });
     retry.action.mockClear();
     retry.proposal.mockClear();
+    vi.mocked(buzz).mockClear();
   });
   afterEach(() => vi.useRealTimers());
 
@@ -319,6 +326,28 @@ describe("Try again on a receipt", () => {
     wait(600);
     click();
     expect(retry.action).toHaveBeenCalledTimes(1);
+  });
+
+  // A press held as the row's Try again went away (the move ran again from elsewhere) kept its
+  // timer and its window listeners: the pill buzzed armed after it was gone (codex on #31).
+  it("ends a press there when the pill goes away under it", () => {
+    const client = showFailed();
+    wait(600);
+    press();
+    wait(100);
+    act(() =>
+      client.setQueryData(["action", BUY.actionReference], {
+        ...client.getQueryData<object>(["action", BUY.actionReference]),
+        status: "running",
+        phase: "sending",
+      }),
+    );
+    wait(1);
+    expect(face().querySelector("[data-pill]")).toBeNull();
+    wait(800);
+    act(() => window.dispatchEvent(new Event("blur")));
+    expect(buzz).not.toHaveBeenCalled();
+    expect(retry.action).not.toHaveBeenCalled();
   });
 
   it("holds a plan's failed leg the same way", () => {

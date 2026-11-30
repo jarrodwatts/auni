@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -53,6 +54,16 @@ export function useHold({
 
   /** Stops listening for what lets go of a press (a wheel, the page losing the owner). */
   const offWheel = useRef<(() => void) | null>(null);
+  // Gone mid-press (its sheet sank, its row's Try again went away): the press ends there, with
+  // no buzz to come and nothing left listening.
+  useEffect(
+    () => () => {
+      window.clearTimeout(armTimer.current);
+      window.clearTimeout(assistTimer.current);
+      offWheel.current?.();
+    },
+    [],
+  );
   const drain = useCallback((at?: number) => {
     window.clearTimeout(armTimer.current);
     offWheel.current?.();

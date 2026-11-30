@@ -1,15 +1,14 @@
 "use client";
 
-import { AUNI_REPO_URL } from "@auni/shared";
-import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 
+import { ErrorActions } from "@/components/feedback/error-actions";
 import { Button } from "@/components/ui/button";
 
 /**
- * A screen that threw stays inside the app's frame, with the ways out there are: try it again,
- * or tell Auni's makers (with only the error's digest, which names nothing of the owner's). Of
- * money it says only what's true: a move already allowed may still be going out.
+ * A screen that threw, T3 Code's root error without its card, centred as not-found is: try it
+ * again, or tell Auni's makers (with only the error's digest). Of money it says only what's
+ * true: a move already allowed may still be going out.
  */
 export default function AppError({
   error,
@@ -22,26 +21,23 @@ export default function AppError({
     console.error(error);
   }, [error]);
 
-  const report = new URL(`${AUNI_REPO_URL}/issues/new`);
-  report.searchParams.set("title", "A screen in the web app hit an error");
-  report.searchParams.set("body", `What I was doing:\n\n\nError digest: ${error.digest ?? "none"}`);
-
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
-      <h2 className="text-section text-ink">This view hit an error</h2>
-      <p className="mt-2 max-w-[380px] text-ui text-muted-foreground">
-        A move you&apos;d already allowed may still be finishing. Try again to see where it stands.
-      </p>
-      <div className="mt-6 flex gap-2">
-        <Button onClick={() => retry()} type="button">
-          <RefreshCw aria-hidden />
-          Try again
-        </Button>
-        <Button asChild variant="outline">
-          <a href={report.href} target="_blank" rel="noreferrer">
-            Report it
-          </a>
-        </Button>
+    <div className="flex min-h-dvh min-w-0 flex-1 items-center justify-center bg-background p-6">
+      <div className="flex max-w-sm flex-col items-center text-center">
+        <h2 className="text-heading font-medium text-ink">Something went wrong</h2>
+        <p className="mt-1 text-ui text-pretty text-muted-foreground">
+          A move you&apos;d already allowed may still be finishing.
+        </p>
+        <ErrorActions
+          className="mt-5 items-center"
+          digest={error.digest}
+          where="A screen in the web app hit an error"
+          retry={
+            <Button size="sm" onClick={() => retry()}>
+              Try again
+            </Button>
+          }
+        />
       </div>
     </div>
   );

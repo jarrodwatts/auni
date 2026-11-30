@@ -2,11 +2,10 @@
 
 import type { ThreadId } from "@auni/shared";
 import { Archive, ChevronDown, Zap } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { useThreads } from "@/components/app/use-threads";
-import { Mascot } from "@/components/brand/mascot";
+import { NotFoundView } from "@/components/feedback/not-found-view";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -176,16 +175,16 @@ function ArchivedNote({ thread }: { readonly thread: Thread }) {
   );
 }
 
-/** A link to a chat that is gone, or was never this owner's. */
-function MissingPlace() {
+/** A link to a chat that is gone, or was never this owner's: not found, with a new take. */
+/**
+ * A chat that isn't here. Its header keeps the way back to the chats, which on a phone is the only
+ * one: a chat hides the tab bar.
+ */
+export function MissingPlace() {
   return (
-    <section className="flex h-full flex-col items-center justify-center px-6 text-center">
-      <Mascot alt="" size={64} state="sad" />
-      <p className="mt-4 text-heading text-foreground">This chat isn&apos;t here</p>
-      <p className="mt-1 text-ui text-muted-foreground">It may have been deleted.</p>
-      <Link href="/app/new" className="auni-text-link mt-3 text-ui">
-        Start a new take
-      </Link>
+    <section className="flex h-full min-h-0 flex-col">
+      <PlaceHeader title={null} />
+      <NotFoundView title="This chat isn't here" back={{ href: "/app/new", label: "New take" }} />
     </section>
   );
 }

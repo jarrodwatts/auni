@@ -42,13 +42,14 @@ export function PairAgain({
     <div
       ref={note}
       role="alert"
-      className={cn("rounded-card border border-border px-4 py-4 text-left", className)}
+      className={cn("rounded-card border px-3.5 py-3 text-left", className)}
     >
       <p className="text-ui font-medium text-ink">Confirm it&apos;s you</p>
-      <p className="mt-1 text-caption text-pretty text-muted-foreground">
-        This browser paired over 15 minutes ago. Pair it again to continue.
+      <p className="mt-0.5 text-caption text-pretty text-muted-foreground">
+        This browser paired over 15 minutes ago. Pair it again.
       </p>
-      <PairSteps machine={machine} then={then} className="mt-4" />
+      <PairSteps machine={machine} className="mt-3" />
+      <p className="mt-3 text-caption text-pretty text-muted-foreground">{then}</p>
     </div>
   );
 }

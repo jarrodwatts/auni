@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Thread } from "@/lib/data/views";
 
-import { placesOf } from "./use-places";
+import { placeRoute, placesOf } from "./use-places";
 
 let at = 0;
 const thread = (title: string, fields: Partial<Thread> = {}): Thread =>
@@ -130,5 +130,13 @@ describe("placesOf", () => {
     );
     expect(titles(places.archived)).toEqual(["Old"]);
     expect(titles(places.needsYou)).toEqual(["Old but waiting"]);
+  });
+});
+
+describe("placeRoute", () => {
+  it("names Money only at its own address, so a page that isn't there selects nothing", () => {
+    expect(placeRoute("/app", undefined)).toEqual({ kind: "portfolio" });
+    expect(placeRoute("/app/apps", undefined)).toEqual({ kind: "apps" });
+    expect(placeRoute("/app/nothing-here", undefined)).toEqual({ kind: "missing" });
   });
 });

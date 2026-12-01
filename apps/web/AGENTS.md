@@ -19,7 +19,7 @@ network on purpose, as a later `-H` wins.
 - Pages: `app/`. Whose browser this is: `components/auth/owner-provider.tsx`, which spends the
   pairing link's code (`/app#pair=<code>`) as the app loads, and `owner-gate.tsx` (the honest
   states: not paired, link used, Tailscale only, starting, no database, moved), each read again
-  by itself until the app can open: T3's boot shell or standalone page (`gate-screen.tsx`).
+  by itself until the app can open: Auni, a title and one way on, centred (`gate-screen.tsx`).
 - First run is the owner's first take (`components/first-run/first-take.tsx`, at `/app/new`):
   the question, a one-line box (the words and Send), the starting points as one centred block,
   and Bring your wallet in the page's corner while core offers it. Only an AI that can't think

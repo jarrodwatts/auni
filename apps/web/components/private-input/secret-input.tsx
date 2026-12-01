@@ -138,10 +138,14 @@ export function SecretInput({
           {masked ? (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-0 flex items-center gap-1 overflow-hidden"
+              className="pointer-events-none absolute inset-0 flex flex-wrap gap-x-1 overflow-hidden"
             >
+              {/* Each block a whole line tall: one that doesn't fit wraps out of sight, so
+                  the field ends on a whole block, never half of one. */}
               {Array.from({ length: Math.ceil(value.length / 4) }, (_, block) => (
-                <span key={block} className="h-1.5 w-3 flex-none rounded-full bg-ink-3" />
+                <span key={block} className="flex h-full flex-none items-center">
+                  <span className="h-1.5 w-3 rounded-full bg-ink-3" />
+                </span>
               ))}
             </span>
           ) : null}

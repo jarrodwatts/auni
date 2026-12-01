@@ -97,8 +97,8 @@ export function FirstRunStage({
 /**
  * A step's way back: a chevron, 44px to tap, named for what it does. On a phone it is in the
  * screen's top corner, where a phone's back always is; on a computer it stands at the column's
- * top corner, over Auni, so it belongs to the step rather than to an empty page's edge. (It is
- * placed in the stage's column, which `back` is drawn in.)
+ * top corner, over Auni, so it belongs to the step rather than to an empty page's edge: half the
+ * step's 22.5rem column left of the middle, less the 12px its chevron sits in from its own edge.
  */
 export function BackButton({
   label = "Back",

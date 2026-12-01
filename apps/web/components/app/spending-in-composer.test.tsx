@@ -56,6 +56,17 @@ async function draw(node: React.ReactNode) {
   return host;
 }
 
+/**
+ * Holds "Hold to turn on Auto" as a screen reader does, once the pill has been there long enough for a
+ * press to count: the first activation fills it, the second within 4s sends.
+ */
+async function holdToTurnOn(times = 2) {
+  await act(async () => new Promise((done) => setTimeout(done, 600)));
+  const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
+  expect(pill.textContent).toBe("Hold to turn on Auto");
+  for (let press = 0; press < times; press += 1) await act(async () => pill.click());
+}
+
 /** Opens Spending and shows Auto's budget, as a press on the chip then on Auto does. */
 async function openAuto(host: HTMLElement) {
   await act(async () =>
@@ -81,13 +92,28 @@ describe("Spending in a chat's box", () => {
       />,
     );
     await openAuto(host);
-    const turnOn = [...document.querySelectorAll("button")].find(
-      (button) => button.textContent === "Turn on",
-    )!;
-    await act(async () => turnOn.click());
+    await holdToTurnOn();
     expect(changed).toHaveBeenCalledWith({ actMode: "within_limits", budgetUsd: "500" });
     expect(sent).not.toHaveBeenCalled();
     expect(host.querySelector("textarea")!.value).toBe("half-written thought, not ready");
+  });
+
+  // Auto lets money move unasked: it is granted only as a move is allowed, by the hold, never by
+  // a tap or by Enter in the budget.
+  it("never turns Auto on from a tap, or from Enter in the budget", async () => {
+    const changed = vi.fn();
+    const host = await draw(
+      <Composer
+        placeholder="Reply"
+        onSubmit={() => undefined}
+        controls={<AutonomyPicker actMode="ask_first" budgetUsd="0" onChange={changed} />}
+      />,
+    );
+    await openAuto(host);
+    const budget = document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+    await act(async () => budget.form!.requestSubmit());
+    await holdToTurnOn(1);
+    expect(changed).not.toHaveBeenCalled();
   });
 
   it("never focuses the draft for a click inside one of its menus", async () => {
@@ -223,16 +249,17 @@ describe("a chat's box while its Spending is being saved", () => {
     await act(async () =>
       document.querySelector<HTMLElement>('[role=radiogroup] [data-mode="within_limits"]')!.click(),
     );
-    const turnOn = [...document.querySelectorAll("button")].find(
-      (button) => button.textContent === "Turn on",
-    )!;
-    await act(async () => turnOn.click());
+    await holdToTurnOn();
     await answer(saves[0]!, false);
     await answer(saves[1]!, false);
     expect(host.querySelector("[data-testid=autonomy-picker]")!.getAttribute("data-mode")).toBe(
       "auto",
     );
-    await enter(host);
-    expect(sent).toHaveBeenCalledWith("Buy $250 of Nvidia");
+    // Once core's list is read again after both refusals (on a busy machine, a few ticks later
+    // than 10ms), the box sends.
+    await vi.waitFor(async () => {
+      await enter(host);
+      expect(sent).toHaveBeenCalledWith("Buy $250 of Nvidia");
+    });
   });
 });

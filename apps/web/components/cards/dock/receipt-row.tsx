@@ -12,7 +12,9 @@ import { Zap } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
+import { useAppWishes } from "@/components/cards/app-wishes";
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
+import { FeedbackOffer } from "@/components/cards/feedback-card";
 import { Button } from "@/components/ui/button";
 import { splitCents } from "@/components/ui/money";
 import { actionKey, retryAction, RUNNING_POLL_MS, useLiveAction } from "@/lib/data/actions";
@@ -37,7 +39,7 @@ import { captionOf, marketName, sheetOf, type SheetMark, type SheetModel } from 
  *
  *   (N) Bought Nvidia                     $1,500
  *   (N) Buy Nvidia / Arriving             $1,500
- *   (N) Buy Nvidia / Declined
+ *   (N) Declined / Buy Nvidia             $1,500   (faint: none of it moved)
  *
  * Its details are one tap away: what it filled, or why it didn't go and what can help.
  */
@@ -63,6 +65,8 @@ function ActionReceipt({
   const dock = useDockRow(card.id);
   const live = useLiveAction(card.actionReference);
   const { openSettings, openReport } = useAppDialogs();
+  // A move through an app Auni has none for holds the offer to ask for one (app-wishes.ts).
+  const wishes = useAppWishes(card.kind === "action" ? (card.card.logo?.name ?? null) : null);
   const action = live.data;
   // Core can't be asked now: it reads as its card said, so it isn't lost from the thread.
   const standing: Standing | null = action
@@ -115,24 +119,36 @@ function ActionReceipt({
     label: model.asked,
     reason: step?.reason ?? "",
   });
+  // Dismissing a held move asks once, in its own line: Keep checking, or Dismiss.
+  const confirming = spec.action === "check" && step?.actions.includes("keep") === true;
   return (
     <ReceiptRow
       id={card.id}
       rowRef={dock.ref}
       landing={dock.landing}
       model={model}
-      spec={spec}
+      spec={confirming ? { ...spec, status: "Stop checking on it?" } : spec}
       act={
-        spec.action === "check"
+        confirming
           ? {
-              label: "Check again",
-              busy: failed.busy === "check",
-              onClick: () => onAct("check"),
-              checks: true,
+              label: "Dismiss",
+              doing: "Dismissing",
+              busy: failed.busy === "close",
+              onClick: () => onAct("close"),
+              other: { label: "Keep checking", onClick: () => onAct("keep") },
             }
-          : backUp
-            ? { label: "Back up", onClick: () => openSettings("wallet") }
-            : null
+          : spec.action === "check"
+            ? {
+                label: "Check again",
+                doing: "Checking",
+                busy: failed.busy === "check",
+                onClick: () => onAct("check"),
+                checks: true,
+                other: { label: "Dismiss", onClick: () => onAct("close") },
+              }
+            : backUp
+              ? { label: "Back up", onClick: () => openSettings("wallet") }
+              : null
       }
       more={
         step ? (
@@ -140,7 +156,12 @@ function ActionReceipt({
             <p className="text-ui text-pretty text-ink-2">{failed.problem ?? step.reason}</p>
             <div className="flex flex-wrap items-center gap-2">
               <FailedActions
-                actions={step.actions.filter((action) => spec.action !== action)}
+                // A held move's Check again and Dismiss are on its row already.
+                actions={step.actions.filter(
+                  (action) =>
+                    spec.action !== action &&
+                    !(spec.action === "check" && (action === "close" || action === "keep")),
+                )}
                 busy={failed.busy}
                 onAct={onAct}
                 lead={spec.action === null}
@@ -156,8 +177,13 @@ function ActionReceipt({
               ) : null}
             </div>
           </div>
-        ) : detail ? (
-          <p className="text-ui text-pretty text-ink-2">{detail}</p>
+        ) : detail || wishes.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            {detail ? <p className="text-ui text-pretty text-ink-2">{detail}</p> : null}
+            {wishes.map((wish) => (
+              <FeedbackOffer key={wish.id} card={wish} inside />
+            ))}
+          </div>
         ) : backUp ? (
           <p className="text-ui text-ink-2">Your last backup doesn&apos;t have this key.</p>
         ) : null
@@ -231,8 +257,8 @@ function auto(card: ActionCardWire | AskCardWire): boolean {
 
 /**
  * A move as its receipt names it, which has the room a sheet's caption doesn't: a bet by its
- * whole market ("Sell Fed cut rates in December, Yes", where the sheet cuts it to "Sell Fed
- * cut…, Yes"), and a plan of one move by that move's own words ("Opened a long on BTC"). Cash
+ * whole market ("Sell Fed cut rates in December", where the sheet cuts it to "Sell Fed
+ * cut…, Yes"), and a plan of one move by that move's own words ("Opened 3x BTC long"). Cash
  * carried between the owner's own places (a venue's cash brought home, a withdrawal) ends in the
  * amount the owner allowed to move, as its sheet did, though its card's receipt names none
  * because a fee takes a little on the way; what landed is in its details.
@@ -256,7 +282,9 @@ function named(
     return card.flow === "move" && model.hero.money && model.receipt.amount === null
       ? { ...model, receipt: { ...model.receipt, amount: model.hero.value } }
       : model;
-  const market = `${marketName(pick.name)}${pick.tag ? `, ${pick.tag}` : ""}`;
+  // The side it took ("Yes") is in its details and the take's holdings: at rest, the market alone
+  // keeps a receipt to one line on a phone.
+  const market = marketName(pick.name);
   const verb = captionOf(title).split(" ")[0] ?? "";
   return {
     ...model,
@@ -270,28 +298,29 @@ function ReceiptRow({
   model,
   spec,
   ...row
-}: Omit<QuietRowProps, "mark" | "title" | "status" | "amount" | "faint" | "muted" | "auto"> & {
+}: Omit<
+  QuietRowProps,
+  "mark" | "title" | "status" | "amount" | "ended" | "faint" | "muted" | "auto"
+> & {
   readonly model: SheetModel;
   readonly spec: RowSpec;
 }) {
   return (
     <QuietRow
       {...row}
-      mark={<ReceiptMarks marks={model.marks} muted={spec.muted} />}
+      mark={
+        <ReceiptMarks
+          marks={model.marks}
+          muted={spec.muted}
+          size={spec.ended ? HISTORY_MARK : MARK}
+        />
+      }
       title={spec.title}
       status={
-        spec.status === null ? null : (
-          <>
-            {/* What didn't go leads in ink, a step heavier than why: never red, never an icon. */}
-            <span className={cn(spec.tone === "failed" && "font-medium text-ink")}>
-              {spec.status}
-              {spec.reason ? "." : null}
-            </span>
-            {spec.reason ? ` ${spec.reason}` : null}
-          </>
-        )
+        spec.status === null ? null : `${spec.status}${spec.reason ? `, ${spec.reason}` : ""}`
       }
       amount={spec.amount}
+      ended={spec.ended}
       faint={spec.faint}
       muted={spec.muted}
       auto={spec.auto}
@@ -303,9 +332,11 @@ function ReceiptRow({
 function ReceiptMarks({
   marks,
   muted,
+  size,
 }: {
   readonly marks: readonly SheetMark[];
   readonly muted: boolean;
+  readonly size: number;
 }) {
   return (
     <span aria-hidden className={cn("flex flex-none", muted && "opacity-55 grayscale")}>
@@ -314,7 +345,7 @@ function ReceiptMarks({
           key={index}
           className={cn("flex rounded-full", index > 0 && "-ms-2.5 ring-2 ring-wash")}
         >
-          <SheetMarkFace mark={mark} size={MARK} />
+          <SheetMarkFace mark={mark} size={size} />
         </span>
       ))}
     </span>
@@ -323,6 +354,8 @@ function ReceiptMarks({
 
 /** A receipt's mark: big enough to read a logo at a glance, small enough to sit beside words. */
 const MARK = 28;
+/** A line of history's mark (one the owner dismissed): a step down, as its words are. */
+const HISTORY_MARK = 20;
 
 interface QuietRowProps {
   /** The one thing to do from the row itself: a held move's Check again, Back up. */
@@ -330,8 +363,12 @@ interface QuietRowProps {
     readonly label: string;
     readonly busy?: boolean;
     readonly onClick: () => void;
+    /** What it says while it works: "Checking". */
+    readonly doing?: string;
     /** Checks a held move's status: a link to the move's status lands on it. */
     readonly checks?: boolean;
+    /** The other way, in words beside it: Dismiss. */
+    readonly other?: { readonly label: string; readonly onClick: () => void };
   } | null;
   readonly id?: string;
   /** Folding in: drawn unseen until the amount lands on it. */
@@ -342,6 +379,8 @@ interface QuietRowProps {
   /** Where it stands, said under its title: "Arriving", "Declined". Nothing once it's done. */
   readonly status?: ReactNode;
   readonly amount?: ReactNode;
+  /** A word in the amount's place, where no amount is known: "Dismissed". */
+  readonly ended?: string | null;
   /** Its amount is only what was asked, none of it moved: faint, the title still in ink. */
   readonly faint?: boolean;
   /** Quiet: it ended without moving anything. */
@@ -367,8 +406,8 @@ interface QuietRowProps {
  *   │ (N)(T)  Bought Nvidia and Tesla   $2,700 │
  *   ╰──────────────────────────────────────────╯
  *   ╭──────────────────────────────────────────╮
- *   │ (P)  Sell Fed cut rates in December, Yes  $24.73 │
- *   │      Not confirmed            [Check again] │
+ *   │ (P)  Sell Fed cut rates in December  $24.73 │
+ *   │      Not confirmed    Dismiss [Check again] │
  *   ╰──────────────────────────────────────────╯
  */
 export function QuietRow({
@@ -379,6 +418,7 @@ export function QuietRow({
   title,
   status = null,
   amount = null,
+  ended = null,
   faint = false,
   muted = false,
   auto = false,
@@ -402,8 +442,12 @@ export function QuietRow({
       ) : null}
     </>
   );
+  // A line of history (it ended in a word, not an amount) is a step smaller, so it never
+  // competes with a live receipt after it.
+  const history = ended !== null && amount === null && status === null;
   const words = cn(
-    "col-start-2 row-start-1 min-w-0 py-0.5 text-start text-body text-pretty",
+    "col-start-2 row-start-1 min-w-0 py-0.5 text-start text-pretty",
+    history ? "text-ui" : "text-body",
     muted ? "text-ink-2" : "text-ink",
   );
   return (
@@ -415,10 +459,16 @@ export function QuietRow({
             "pointer-fine:has-[[data-toggle]:hover]:bg-ink/8 has-[[data-toggle]:focus-visible]:outline-2 has-[[data-toggle]:focus-visible]:outline-offset-1 has-[[data-toggle]:focus-visible]:outline-auni",
         )}
       >
-        <div className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 px-4 py-3.5">
+        <div
+          className={cn(
+            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 px-4",
+            history ? "py-2.5" : "py-3.5",
+          )}
+        >
           <span
             className={cn(
-              "col-start-1 row-start-1 flex h-7 items-center",
+              "col-start-1 row-start-1 flex items-center",
+              history ? "h-6" : "h-7",
               status !== null && "row-span-2",
             )}
           >
@@ -430,7 +480,7 @@ export function QuietRow({
               data-toggle=""
               aria-expanded={open}
               aria-controls={moreId}
-              aria-describedby={status !== null ? statusId : undefined}
+              aria-describedby={status !== null || ended ? statusId : undefined}
               onClick={() => setOpen(!open)}
               className={cn(
                 words,
@@ -455,6 +505,13 @@ export function QuietRow({
                 {typeof amount === "string" ? <Amount value={amount} /> : amount}
               </span>
             </span>
+          ) : ended ? (
+            <span
+              id={status === null ? statusId : undefined}
+              className="col-start-3 row-start-1 self-center ps-1 text-ui text-ink-2"
+            >
+              {ended}
+            </span>
           ) : null}
           {status !== null ? (
             <div className="col-span-2 col-start-2 row-start-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -470,7 +527,7 @@ export function QuietRow({
           ) : null}
         </div>
         {open && more ? (
-          <div id={moreId} className={cn("pe-4 pb-4", wide ? "ps-4" : "ps-14")}>
+          <div id={moreId} className={cn("pe-4 pb-4", wide ? "ps-4" : history ? "ps-12" : "ps-14")}>
             {more}
           </div>
         ) : null}
@@ -496,18 +553,34 @@ export function Amount({ value }: { readonly value: string }) {
   );
 }
 
-/** The one thing to do from a receipt itself, above the tap that opens it. */
+/**
+ * The one thing to do from a receipt itself, above the tap that opens it: an ink pill the height
+ * of every pill in a row, with the other way beside it in words.
+ */
 function RowAct({ act }: { readonly act: NonNullable<QuietRowProps["act"]> }) {
   return (
-    <Button
-      size="xs"
-      variant="primary"
-      disabled={act.busy}
-      onClick={act.onClick}
-      data-check-status={act.checks ? "" : undefined}
-      className="relative z-10 flex-none"
-    >
-      {act.busy && act.checks ? "Checking" : act.label}
-    </Button>
+    // At the line's end, and at the next line's end when the line has no room for it (a phone).
+    <span className="relative z-10 ms-auto flex flex-none items-center gap-1">
+      {act.other ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={act.busy}
+          onClick={act.other.onClick}
+          className="text-ink-2 hover:text-ink"
+        >
+          {act.other.label}
+        </Button>
+      ) : null}
+      <Button
+        size="sm"
+        variant="primary"
+        disabled={act.busy}
+        onClick={act.onClick}
+        data-check-status={act.checks ? "" : undefined}
+      >
+        {act.busy ? (act.doing ?? act.label) : act.label}
+      </Button>
+    </span>
   );
 }

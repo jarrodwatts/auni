@@ -35,11 +35,12 @@ network on purpose, as a later `-H` wins.
   on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in (a page
   and code, or its prompt as a terminal, typed into by its private field). First run's ask for a
   brain and a brain's sheet both show it.
-- A new take (`/app/new`): `components/app/conversation-welcome.tsx`, T3's new-thread hero
-  (`TakeHero`: the box's top 5rem above the middle, Auni and the question over it, nothing moving
-  it), the chat's own box with Spending in it (sent with the first message as `actMode` and
-  `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, T3 palette rows). First
-  run's box has a chip row under it (`start-strip.tsx`: where Auni runs, the wallet).
+- A new take (`/app/new`): `components/app/conversation-welcome.tsx`, the hero (`TakeHero`: the
+  box's top 5rem above the middle, Auni and the question over it, nothing moving it), the chat's
+  own box with Spending in it (sent with the first message as `actMode` and `budgetUsd`), and the
+  starting points core wrote (`starting-points.tsx`, a centred block that steps aside while a
+  sheet the box opened is up). First run's box has a chip row under it (`start-strip.tsx`: where
+  Auni runs, the wallet).
 - A chat's timeline is T3 Code's (`components/conversation/`): each answer opens on one line
   (`turn-line.tsx`, Auni at 20px and the time, no rule), "12s" counting while it runs (from core's start: the answer's
   `createdAt`, else the thread's `runningSince`), then "Worked for 41s" (`workDurationMs`). Its
@@ -63,12 +64,14 @@ network on purpose, as a later `-H` wins.
   as quiet words under it; once sent the pill goes back to ink with its tick). Allowing is a hold
   (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
   move money. Once answered it folds into its receipt, a wash stub: logos, past tense, amount,
-  and a second line only when it didn't simply go (`receipt-row.tsx`, `settle.ts`); its Try
+  and a second line only when it didn't simply go; one not made leads with that ("Not sent")
+  (`receipt-row.tsx`, `settle.ts`); its Try
   again is the same hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
   `dock-board.tsx` keeps a card in exactly one of the two.
   Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for docks too,
   as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act) is
-  a receipt too (`QuietRow`, `receipt-row.tsx`); an offer to post feedback is one wash pill. What
+  a receipt too (`QuietRow`, `receipt-row.tsx`); an offer to post feedback is quiet words, or,
+  asking for an app a move went without, in that move's receipt (`app-wishes.ts`). What
   the owner can post to Auni's GitHub: `components/feedback/` (`feedback-body.tsx`, shared by
   `feedback-card.tsx` and the report a failed card or an app's sheet opens).
 - Tool names the web knows: `packages/shared/src/tools.ts` (an app's from `apps.generated.ts`).
@@ -86,11 +89,13 @@ network on purpose, as a later `-H` wins.
   (`details-card.tsx`, `thread-inspector-pane.tsx`): holdings, Auto, watches, notes, moves.
   Mod+K opens the palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card at
-  every width, `controls` before Send (an ink circle), `below` it first run's chips, and a `dock`
+  every width, `controls` along its foot, then Send (an ink circle), `below` it first run's chips, and a `dock`
   slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
-  controls (`composer-controls.tsx`): Spending (`autonomy-picker.tsx`, also in its inspector)
-  and the AI picker (`model-picker.tsx`, T3's: rail, search, stars, Effort).
+  controls (`composer-controls.tsx`): Spending at the foot's start (`autonomy-picker.tsx`, also
+  in its inspector; Auto is granted only by the hold) and the AI by Send (`model-picker.tsx`:
+  models, Effort as a scale). Their sheets stand 8px off the box (`composer-popover.tsx`): over a
+  chat's, as wide as it; under a new take's, centred.
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.

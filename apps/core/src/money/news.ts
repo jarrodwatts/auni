@@ -425,7 +425,7 @@ function isOwnOrder(cause: Happened["cause"]): cause is "limit" | "exit" {
 
 /** What a change to a position said in plain words, the same in chat and in activity. */
 interface HappenedWords {
-  /** "<venue> closed your STRK long", "Your limit order opened your Nvidia long". */
+  /** "<venue> closed STRK long", "Your limit order opened Nvidia long". */
   readonly title: string;
   /** Why, in one sentence: "Its price moved against it until the margin behind it ran out." */
   readonly why: string;
@@ -466,13 +466,16 @@ export function happenedWords(
     // Which stop it was, as its order says; a stop-loss moved past the entry closes at a gain.
     exit: exit === "take-profit" ? "Take-profit" : exit === "stop-loss" ? "Stop-loss" : "Your stop",
   }[happened.cause];
+  // The position named as every receipt names it, by its coin and side ("ETH short"), so a
+  // thread's receipts read as one ledger, each on one line of a phone.
+  const named = `${name} ${side}`;
   const title = flips
-    ? `${actor} closed your ${name} ${side} and opened a ${sideOf(after)}`
+    ? `${actor} closed ${named} and opened a ${sideOf(after)}`
     : closing
-      ? `${actor} closed ${after === 0 ? "" : "part of "}your ${name} ${side}`
+      ? `${actor} closed ${after === 0 ? "" : "part of "}${named}`
       : before === 0
-        ? `${actor} opened your ${name} ${side}`
-        : `${actor} added to your ${name} ${side}`;
+        ? `${actor} opened ${named}`
+        : `${actor} added to ${named}`;
   const price = Number(happened.priceUsd);
   const size = (value: number) => `${formatAmount(Math.abs(value))} ${ticker}`;
   const position = (value: number) =>

@@ -38,8 +38,8 @@ network on purpose, as a later `-H` wins.
 - A new take (`/app/new`): `components/app/conversation-welcome.tsx`, the hero (`TakeHero`: the
   box's top 5rem above the middle, Auni and the question over it, nothing moving it), the chat's
   own box with Spending in it (sent with the first message as `actMode` and `budgetUsd`), and the
-  starting points core wrote (`starting-points.tsx`, each row centred, stepping aside while a
-  sheet the box opened is up). First run's box has a chip row under it (`start-strip.tsx`: where
+  starting points core wrote (`starting-points.tsx`, a block on the box's words, stepping aside
+  while a sheet the box opened is up). First run's box has a chip row under it (`start-strip.tsx`: where
   Auni runs, the wallet).
 - A chat's timeline is T3 Code's (`components/conversation/`): each answer opens on one line
   (`turn-line.tsx`, Auni at 20px and the time, no rule), "12s" counting while it runs (from core's start: the answer's
@@ -90,8 +90,8 @@ network on purpose, as a later `-H` wins.
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
   controls (`composer-controls.tsx`): Spending at the foot's start (`autonomy-picker.tsx`, also
   in its inspector; Auto is granted only by the hold) and the AI by Send (`model-picker.tsx`:
-  models, Effort a slider). Their sheets stand 8px off the box (`composer-popover.tsx`), over a
-  chat's, under a new take's: Spending's as wide as the box, the AI's by its chip.
+  models, Effort a meter of stops). Their sheets hang off the box (`composer-popover.tsx`), over
+  a chat's, under a new take's, each from its chip's end; over a chat Spending's is box-wide.
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.

@@ -1,4 +1,4 @@
-import { LINE_WIDTH_PX, lineFits, lineWidth } from "@auni/shared";
+import { LINE_WIDTH_PX, lineFits, lineWidth, PHONE_TEXT_PX } from "@auni/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { requestComposerFocus } from "./composer";
@@ -17,10 +17,13 @@ vi.mock("./composer", () => ({ requestComposerFocus: vi.fn() }));
 const PHONE = 360;
 const GUTTERS = 2 * 16;
 const MARGIN = 6;
+/** The rows' words are drawn at 14px (`text-ui`); core measures them at PHONE_TEXT_PX. */
+const DRAWN_TEXT_PX = 14;
 
 describe("a starting point's line on a 360 wide phone", () => {
   it("has the room core measures lines against", () => {
-    expect(PHONE - GUTTERS - BESIDE_WORDS - MARGIN).toBeGreaterThanOrEqual(LINE_WIDTH_PX);
+    const widest = (LINE_WIDTH_PX * DRAWN_TEXT_PX) / PHONE_TEXT_PX;
+    expect(PHONE - GUTTERS - BESIDE_WORDS - MARGIN).toBeGreaterThanOrEqual(widest);
   });
 
   it("takes the widest lines core and the demo write", () => {

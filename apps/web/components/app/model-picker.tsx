@@ -2,7 +2,7 @@
 
 import type { BrainModelWire, BrainRowWire, ModelSelectionWire } from "@auni/shared";
 import { Check, ChevronDown, Plus } from "lucide-react";
-import { Popover, Slider } from "radix-ui";
+import { Popover } from "radix-ui";
 import {
   Fragment,
   useEffect,
@@ -129,15 +129,14 @@ export function shownModels(brains: readonly UsableBrain[], query: string): Entr
 
 /**
  * Which AI answers and how hard it thinks. The chip, by Send, is the AI's mark and the model in
- * quiet ink. Its sheet (where `box` says, tucked to the chip's end) is the models, the picked one
- * ticked in Auni's cobalt and a search only once there are many, then Effort as a slider: one
- * plain track, ink up to the knob, which snaps from level to level, the level it is on named
- * beside "Effort" as it moves.
+ * quiet ink. Its sheet (where `box` says, hung from the box's end) is the models, the picked one
+ * ticked in Auni's cobalt and a search only once there are many, then Effort as a meter of one
+ * stop a level (EffortScale).
  *
  *   * Opus                      v     <- picked
  *   * Sonnet
- *   Effort                   High
- *   =========(o)--------------
+ *   Effort  High
+ *   [====][====][====][    ][    ]
  */
 export function ModelPicker({
   value,
@@ -278,7 +277,7 @@ function PickerBody({
     setQuery("");
   };
 
-  // The sheet stays open, as for a model: the slider steps by keys, each step a pick.
+  // The sheet stays open, as for a model: the meter steps by keys, each step a pick.
   const pickEffort = (effort: string) =>
     onChange({ brain: active.brain.id, model: active.model.id, effort });
 
@@ -377,12 +376,15 @@ function PickerBody({
 }
 
 /**
- * How hard the model thinks, as a slider rather than a list of words: one plain track, filled in
- * ink to a white knob that snaps from level to level as it is dragged, tapped or stepped by the
- * arrow keys, with no marks drawn along it. The level's word stands beside "Effort" and follows
- * the knob as it moves; letting go keeps it.
+ * How hard the model thinks, as Auni's own meter rather than a stock slider: a track cut into one
+ * stop a level, filled in ink up to the level it is on, whose name stands right beside "Effort".
+ * A tap on a stop picks its level; pointing at one shows its name and fill first; the arrow keys
+ * step it, each step a pick. The sheet stays open, as it does for a model.
+ *
+ *   Effort  High
+ *   [====][====][====][    ][    ]
  */
-function EffortScale({
+export function EffortScale({
   efforts,
   value,
   onPick,
@@ -392,42 +394,72 @@ function EffortScale({
   readonly onPick: (effort: string) => void;
 }) {
   const at = Math.max(0, value ? efforts.indexOf(value) : 0);
-  // Where the knob is while it moves, before it is let go.
-  const [moving, setMoving] = useState<number | null>(null);
+  // The stop a mouse points at, shown before it is picked.
+  const [pointed, setPointed] = useState<number | null>(null);
   const named = useId();
-  const shown = efforts[moving ?? at]!;
+  const shown = pointed ?? at;
+  const pick = (index: number) => {
+    if (index !== at) onPick(efforts[index]!);
+  };
+  const onKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const last = efforts.length - 1;
+    const to = {
+      ArrowLeft: at - 1,
+      ArrowDown: at - 1,
+      ArrowRight: at + 1,
+      ArrowUp: at + 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const index = Math.max(0, Math.min(last, to));
+    pick(index);
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[index]?.focus();
+  };
   return (
-    <div className="flex flex-col gap-1 px-2.5 pt-3 pb-1">
-      <p className="flex items-baseline justify-between text-caption font-medium">
+    // Last in the sheet, its stops' own room stands in for part of the sheet's padding under
+    // them, so the space under the track is the space over the first model's words (whose rows
+    // are taller on a phone).
+    <div className="flex flex-col px-2.5 pt-3 last:-mb-0.5 sm:last:-mb-1">
+      <p className="flex items-baseline gap-1.5 text-caption font-medium">
         <span id={named} className="text-ink-2">
           Effort
         </span>
         <span aria-hidden className="text-ink">
-          {effortLabel(shown)}
+          {effortLabel(efforts[shown]!)}
         </span>
       </p>
-      <Slider.Root
+      <div
+        role="radiogroup"
         aria-labelledby={named}
-        min={0}
-        max={efforts.length - 1}
-        step={1}
-        value={[moving ?? at]}
-        onValueChange={([index]) => setMoving(index ?? null)}
-        onValueCommit={([index]) => {
-          setMoving(null);
-          const effort = index === undefined ? undefined : efforts[index];
-          if (effort && index !== at) onPick(effort);
-        }}
-        className="relative flex h-10 w-full cursor-pointer touch-none items-center select-none"
+        onKeyDown={onKey}
+        onPointerLeave={() => setPointed(null)}
+        className="flex gap-1"
       >
-        <Slider.Track className="relative h-1 grow overflow-hidden rounded-full bg-hairline">
-          <Slider.Range className="absolute h-full rounded-full bg-ink" />
-        </Slider.Track>
-        <Slider.Thumb
-          aria-valuetext={effortLabel(shown)}
-          className="block size-5 rounded-full bg-raised shadow-knob outline-none focus-ring"
-        />
-      </Slider.Root>
+        {efforts.map((effort, index) => (
+          <button
+            key={effort}
+            type="button"
+            role="radio"
+            aria-checked={index === at}
+            aria-label={effortLabel(effort)}
+            tabIndex={index === at ? 0 : -1}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setPointed(index);
+            }}
+            onClick={() => pick(index)}
+            className="auni-touch-target flex h-10 min-w-0 flex-1 cursor-pointer items-center rounded-inner focus-ring-inset"
+          >
+            <span
+              className={cn(
+                "h-1.5 w-full rounded-full transition-colors duration-150 ease-standard",
+                index <= shown ? "bg-ink" : "bg-hairline",
+              )}
+            />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

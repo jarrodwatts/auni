@@ -16,25 +16,35 @@ const PICTURE = 20;
 const INSET = 12;
 /** From the picture to the words. */
 const GAP = 10;
-/** What a row takes beside its words: its picture, the gap after it, and its inset either side. */
-export const BESIDE_WORDS = INSET + PICTURE + GAP + INSET;
+/**
+ * Where the list stands in the box's column: so far in that each picture starts where the box's
+ * own words do (its 20px, composer-shell.tsx), the row's pill reaching out past it when pointed at.
+ */
+const LEAD = 20 - INSET;
+/**
+ * What a row takes beside its words in the box's column: the list's lead, its picture with the
+ * inset before it and the gap after it, and its inset at the end.
+ */
+export const BESIDE_WORDS = LEAD + INSET + PICTURE + GAP + INSET;
 /**
  * The rows' widths of words while they're written: as many rows as come (STARTING_POINTS), so
  * nothing on the page moves when they arrive.
  */
 const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
-// Each point is a pill of one line, centred on the hero's axis: its picture, then its words in
-// one voice, read as one short prompt (what's true, then what to do about it). Where a claim
-// about the markets was read is one hover away.
+// Each point is a pill of one line, its picture then its words in one voice, read as one short
+// prompt (what's true, then what to do about it). The rows are one left-aligned block on the box's
+// own words: pictures in one column, words in the next. Where a claim about the markets was read
+// is one hover away.
+const LIST = "flex flex-col items-start gap-0.5 ps-2";
 const ROW =
-  "mx-auto flex min-h-11 w-fit max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-9";
+  "flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-9";
 
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
- * wearing a picture of what it's about. Each row is centred under the box, on the axis the
- * mascot, the question and the box stand on: a block of left-aligned rows centred as a whole
- * had a left edge that lined up with nothing above it. Picking one puts its words in the box
+ * wearing a picture of what it's about. They are a list, so they read from the left, as one
+ * block on the box's own words (LEAD): rows each centred on the hero's axis put their pictures
+ * at three different places (2026-12-02 council). Picking one puts its words in the box
  * (pickStartingPoint).
  */
 export function StartingPoints() {
@@ -42,7 +52,7 @@ export function StartingPoints() {
 
   if (waiting)
     return (
-      <div aria-busy aria-label="Finding places to start" className="flex flex-col gap-0.5">
+      <div aria-busy aria-label="Finding places to start" className={LIST}>
         {WAITING_WIDTHS.map((width) => (
           <div key={width} className={ROW}>
             <span className="flex h-5 flex-none items-center">
@@ -58,7 +68,7 @@ export function StartingPoints() {
 
   return (
     <TooltipProvider>
-      <ul aria-label="Starting points" className="flex flex-col gap-0.5">
+      <ul aria-label="Starting points" className={LIST}>
         {points.map((point) => {
           const source = seenOn(point.sources, observedAt);
           const row = (
@@ -77,7 +87,7 @@ export function StartingPoints() {
             </button>
           );
           return (
-            <li key={`${point.statement} ${point.action}`}>
+            <li key={`${point.statement} ${point.action}`} className="max-w-full">
               {source ? (
                 <Tooltip>
                   <TooltipTrigger asChild>{row}</TooltipTrigger>

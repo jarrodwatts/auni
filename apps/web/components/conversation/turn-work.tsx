@@ -3,6 +3,7 @@
 // See THIRD_PARTY_NOTICES.md.
 "use client";
 
+import { Brain } from "lucide-react";
 import { useState } from "react";
 
 import { observeVisibleAnimation } from "@/lib/visible-animation";
@@ -13,36 +14,25 @@ import { runShows, stepsSummary, thoughtPreview, turnBlocks } from "./turn-model
 import { Shine, WorkLogDetails, WorkLogDisclosure, WorkLogList, WorkLogRow } from "./work-log";
 
 /**
- * One of Auni's thoughts: quiet words with no mark of their own, since Auni thinking is the
- * margin's. While Auni is still thinking it, its newest words wrap up to three lines; once the
- * turn moves on it is one line that opens to the whole thought.
+ * Auni's thoughts in a turn, as one quiet row at the foot of its work: "Thoughts", which opens to
+ * each of them whole, in plain words without the marks that format them. Never a line cut short.
  */
-export function ThoughtRow({ live, text }: { readonly live: boolean; readonly text: string }) {
+function ThoughtsRow({ thoughts }: { readonly thoughts: readonly string[] }) {
   const [open, setOpen] = useState(false);
-  const preview = thoughtPreview(text);
-  if (live)
-    return (
-      <WorkLogRow
-        data-slot="thought"
-        label={
-          <span className="line-clamp-3" dir="auto">
-            {preview}
-          </span>
-        }
-        wrap
-      />
-    );
   return (
     <div data-slot="thought">
       <WorkLogDisclosure
-        label={<span dir="auto">{preview}</span>}
+        icon={<Brain className="size-4 stroke-2 text-ink-3" />}
+        label="Thoughts"
         open={open}
         onOpenChange={setOpen}
       >
-        <WorkLogDetails inset={false}>
-          <p className="text-ui whitespace-pre-wrap text-ink" dir="auto">
-            {text.trim()}
-          </p>
+        <WorkLogDetails>
+          {thoughts.map((thought, index) => (
+            <p key={index} className="text-ui text-ink" dir="auto">
+              {thoughtPreview(thought)}
+            </p>
+          ))}
         </WorkLogDetails>
       </WorkLogDisclosure>
     </div>
@@ -130,34 +120,28 @@ export function StepRun({
 }
 
 /**
- * The work of an answer that ran its course, opened from the marks under its words: one quiet
- * wash stage, every thought and step in the order they came, each step with what it found.
+ * The work of an answer, opened from the marks under its words: one quiet wash stage, each run
+ * of steps in the order they came, each step with what it found, and Auni's thoughts in one row
+ * at its foot.
  */
 export function WorkStage({ activities }: { readonly activities: readonly TurnActivity[] }) {
-  const blocks = turnBlocks<TurnActivity, TurnActivity>(
-    activities.flatMap(
-      (activity): ({ thought: TurnActivity } | { step: TurnActivity })[] =>
-        activity.thought !== undefined
-          ? [{ thought: activity }]
-          : activity.step
-            ? [{ step: activity }]
-            : [],
-    ),
+  const runs = turnBlocks<TurnActivity, TurnActivity>(
+    activities.flatMap((activity) => (activity.step ? [{ step: activity }] : [])),
   );
+  const thoughts = activities.flatMap(({ thought }) => (thought ? [thought] : []));
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-stage bg-wash px-3 py-2.5" data-slot="work">
-      {blocks.map((block) =>
-        block.kind === "thought" ? (
-          <ThoughtRow key={block.thought.key} live={false} text={block.thought.thought ?? ""} />
-        ) : (
+      {runs.map((run) =>
+        run.kind === "steps" ? (
           <StepRun
-            key={block.steps[0]!.key}
+            key={run.steps[0]!.key}
             live={false}
-            steps={block.steps.flatMap(({ step }) => (step ? [step] : []))}
+            steps={run.steps.flatMap(({ step }) => (step ? [step] : []))}
             whole
           />
-        ),
+        ) : null,
       )}
+      {thoughts.length > 0 ? <ThoughtsRow thoughts={thoughts} /> : null}
     </div>
   );
 }

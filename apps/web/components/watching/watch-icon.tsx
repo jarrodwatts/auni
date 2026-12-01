@@ -18,7 +18,7 @@ export function watchSource(watch: Pick<AutomationWire, "source">) {
 }
 
 /** The glyph for what a watch's source watches: prices, the news, the time; an eye otherwise. */
-function WatchGlyph({
+export function WatchGlyph({
   watch,
   className,
   strokeWidth,

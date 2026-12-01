@@ -38,7 +38,7 @@ export const SEND_FAILURES: Record<SendFailure, ThreadFailure> = {
     returnsDraft: true,
   },
   unconfirmed: {
-    message: "Maybe not heard",
+    message: "May not have reached Auni",
     money: "Safe to send again: it won't run twice.",
     action: "resend",
   },

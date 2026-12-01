@@ -45,10 +45,11 @@ describe("a turn that ended", () => {
     expect(html).not.toContain("Read the price");
   });
 
-  it("stays open, saying who stopped it, when it ended short", () => {
+  it("says who stopped it when it ended short, its work folded like any other", () => {
     const stopped = draw({ ...ended, workedMs: 9_000, stopped: true });
     expect(stopped).toContain("You stopped after 9s");
-    expect(stopped).toContain("Checked your money");
+    expect(stopped).toContain('aria-expanded="false"');
+    expect(stopped).not.toContain("Checked your money");
     expect(draw({ ...ended, workedMs: 9_000, failed: true })).toContain("Stopped after 9s");
   });
 
@@ -66,7 +67,7 @@ describe("a live turn", () => {
     expect(html).toContain("Thinking");
   });
 
-  it("shows its work as it happens, with the step under way in its own words", () => {
+  it("shows the step under way in its own words, and no thought in place", () => {
     const running: readonly TurnActivity[] = [
       WORK[0]!,
       {
@@ -76,7 +77,7 @@ describe("a live turn", () => {
       },
     ];
     const html = draw({ live: true }, running, "");
-    expect(html).toContain("Read the price before answering.");
+    expect(html).not.toContain("Read the price before answering.");
     expect(html).toContain("Checking your money");
     expect(html).toContain("auni-shine");
     expect(html).not.toContain("Thinking");

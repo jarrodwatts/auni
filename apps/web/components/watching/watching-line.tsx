@@ -6,17 +6,17 @@ import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-import { SignalGlyph } from "./signal-glyph";
 import { useWatches } from "./use-watches";
+import { WatchGlyph } from "./watch-icon";
 import { WatchSheet } from "./watch-sheet";
 
 /**
- * Everything the agent set up to watch in one answer, as one pill under its words: Auni's signal,
- * breathing while it watches and still once they're all paused, and what it watches for (or how
- * many), wrapping to a second line rather than losing its end. It opens the watch sheet. The
- * words before it say why; the pill is the watch itself.
+ * Everything the agent set up to watch in one answer, as one pill under its words: the mark of
+ * what it watches (a chart for a price, a clock for a time), quieter once they're all paused,
+ * and what it watches for (or how many), wrapping to a second line rather than losing its end.
+ * It opens the watch sheet. The words before it say why; the pill is the watch itself.
  *
- *   ((o)) Solana falls below $140  >
+ *   [/] Solana falls below $140  >
  */
 export function WatchingLine({
   threadId,
@@ -53,7 +53,10 @@ export function WatchingLine({
         onClick={() => setOpen(true)}
         type="button"
       >
-        <SignalGlyph live={!paused} className={cn(paused ? "text-ink-3" : "text-ink-2")} />
+        <WatchGlyph
+          watch={{ source: only?.source ?? mine?.[0]?.source ?? "" }}
+          className={cn("size-4 flex-none", paused ? "text-ink-3" : "text-ink-2")}
+        />
         <span className={cn("line-clamp-2 min-w-0 font-medium", paused ? "text-ink-2" : "text-ink")}>
           {shown}
         </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Laptop } from "lucide-react";
+import { Laptop } from "lucide-react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { SpendingIcon } from "@/components/app/autonomy-picker";
@@ -120,14 +120,16 @@ function AutoLeft({
 }
 
 /**
- * That Auto and watches stop while a computer that sleeps does: one quiet line, only when it
- * applies, which opens where to keep it running.
+ * That Auto and watches stop while a computer that sleeps does, saying which: one quiet line,
+ * only when it applies, the whole of it opening where to keep it running.
  */
 function Sleeps({ thread }: { readonly thread: Thread }) {
   const me = useMe();
   const { openSettings } = useAppDialogs();
   const auto = thread.actMode === "within_limits";
-  if (me.reach.staysOn.stays || !(auto || thread.watchCount > 0)) return null;
+  const watches = thread.watchCount > 0;
+  if (me.reach.staysOn.stays || !(auto || watches)) return null;
+  const what = auto && watches ? "Auto and watches pause" : auto ? "Auto pauses" : "Watches pause";
   return (
     <button
       type="button"
@@ -137,8 +139,9 @@ function Sleeps({ thread }: { readonly thread: Thread }) {
       <RowMark>
         <Laptop />
       </RowMark>
-      <span className="min-w-0 flex-1 truncate">Pauses while {me.reach.machine} sleeps</span>
-      <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
+      <span className="min-w-0 flex-1">
+        {what} while {me.reach.machine} sleeps
+      </span>
     </button>
   );
 }

@@ -14,7 +14,7 @@ import { EmptyThread } from "@/components/app/empty-thread";
 import { ChatComposer } from "@/components/app/composer-controls";
 import { useThreads } from "@/components/app/use-threads";
 import { failurePlace } from "@/components/app/thread-failure";
-import { ChatLoadFailure, TurnFailure } from "@/components/app/thread-failure-notice";
+import { ChatLoadFailure, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import { TurnBody } from "@/components/conversation/turn-body";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
@@ -342,7 +342,7 @@ export function ThreadPane({
               {failedBeforeWords && told ? (
                 <div className="pb-8">
                   <TurnBody
-                    ending={<TurnFailure failure={told.failure} onRetry={told.onRetry} />}
+                    ending={<ThreadFailureNotice failure={told.failure} onRetry={told.onRetry} />}
                     text=""
                     turn={{ live: false, failed: true }}
                   />

@@ -12,7 +12,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { ConversationCards } from "@/components/app/conversation-cards";
 import type { ThreadFailure } from "@/components/app/thread-failure";
-import { SentFailure, TurnFailure } from "@/components/app/thread-failure-notice";
+import { SentFailure, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import {
   CopyMessageAction,
   MessageActionsRow,
@@ -188,7 +188,9 @@ export function ConversationMessage({
               failed: failed === true || failure !== null,
             }}
             ending={
-              failure ? <TurnFailure failure={failure.failure} onRetry={failure.onRetry} /> : null
+              failure ? (
+                <ThreadFailureNotice failure={failure.failure} onRetry={failure.onRetry} />
+              ) : null
             }
             meta={
               live ? null : (
@@ -217,9 +219,7 @@ export function ConversationMessage({
                     </div>
                   ) : null}
                   {threadId && transcript.watches.length > 0 ? (
-                    <div className={CARD_CLASS_NAME}>
-                      <WatchingLine threadId={threadId} automationIds={transcript.watches} />
-                    </div>
+                    <WatchingLine threadId={threadId} automationIds={transcript.watches} />
                   ) : null}
                 </>
               )

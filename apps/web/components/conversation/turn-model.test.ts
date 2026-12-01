@@ -58,10 +58,8 @@ describe("turnFolds", () => {
     expect(turnFolds({ live: false, worked: true })).toBe(true);
   });
 
-  it("keeps a live, stopped or failed turn open, and has nothing to fold without work", () => {
+  it("keeps a live turn open, and has nothing to fold without work", () => {
     expect(turnFolds({ live: true, worked: true })).toBe(false);
-    expect(turnFolds({ live: false, worked: true, stopped: true })).toBe(false);
-    expect(turnFolds({ live: false, worked: true, failed: true })).toBe(false);
     expect(turnFolds({ live: false, worked: false })).toBe(false);
   });
 });

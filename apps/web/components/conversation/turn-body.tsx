@@ -13,10 +13,10 @@ import type { TurnStep } from "./step-row";
 import { WorkToggle, type TrailMark } from "./turn-line";
 import { turnBlocks, turnFolds } from "./turn-model";
 import { turnLineWords } from "./turn-time";
-import { StepRun, ThinkingRow, ThoughtRow, WorkStage } from "./turn-work";
+import { StepRun, ThinkingRow, WorkStage } from "./turn-work";
 
 /**
- * A card in an answer (a receipt, a quiet row, the watch it set) takes the answer's whole width,
+ * A card in an answer (a receipt, a quiet row) takes the answer's whole width,
  * from under Auni in the margin: the margin is for Auni's words, and a card is a thing of its own.
  */
 export const CARD_CLASS_NAME = "-ms-8 min-w-0";
@@ -58,12 +58,12 @@ interface Segment {
  *        carries most of it...
  *        [P] [W] v   (copy, ask again, time: on hover)
  *
- * While Auni works, the margin's Auni thinks or works, and beside it each thing as it happens: a
- * thought, the step under way with a shine across its words, the words as they stream in, and
- * "Thinking" whenever nothing else shows. The moment it ends, its thoughts and steps step out of
- * the way, leaving the words and cards where they were read, and under the words the marks of
- * the services it went to open the work again, in one quiet stage. A turn that ended short (the
- * owner stopped it, or it failed) keeps its work where it stopped, and says how it ended.
+ * While Auni works, the margin's Auni thinks or works, and beside it one line of what it's doing:
+ * the step under way with a shine across its words, or "Thinking" whenever nothing else shows,
+ * then its words as they stream in. The moment it ends, its steps step out of the way, leaving
+ * the words and cards where they were read, and under the words the marks of the services it
+ * went to open the work again, in one quiet stage, its thoughts at the foot. A turn that ended
+ * short (the owner stopped it, or it failed) says how, right after its words.
  */
 export function TurnBody({
   activities = [],
@@ -89,10 +89,8 @@ export function TurnBody({
   const worked = activities.some(
     ({ step, thought }) => step !== undefined || thought !== undefined,
   );
-  // A turn that ran its course keeps its work behind the marks under its words; one that ended
-  // short shows it opened, over its words, so the owner sees where it stopped.
-  const folds = turnFolds({ live, worked, stopped, failed });
-  const short = !live && worked && !folds;
+  // A turn that has ended keeps its work behind the marks under its words.
+  const folds = turnFolds({ live, worked });
   const [open, setOpen] = useState(false);
 
   const last = segments.at(-1);
@@ -145,21 +143,20 @@ export function TurnBody({
       </div>
       <div className="relative flex min-w-0 flex-col gap-2">
         {live ? <span className="sr-only">{said}</span> : null}
-        {short ? <WorkStage activities={activities} /> : null}
         {segments.map((segment, index) => (
           <SegmentView
             key={index}
-            // The newest thing in a live turn: its thought grows, its run shows its latest step.
+            // The newest thing in a live turn: its run shows its latest step.
             newest={live && index === segments.length - 1 && segment.words === undefined}
             segment={segment}
-            shut={!live}
+            shut={folds}
             streaming={live && index === segments.length - 1}
             under={index === lastWords ? trail : undefined}
           />
         ))}
         {lastWords === -1 ? trail : null}
         {thinking ? <ThinkingRow /> : null}
-        {!live && !folds && (stopped || failed) && !ending ? (
+        {!live && (stopped || failed) && !ending ? (
           <p className="text-ui text-ink-2">{said}</p>
         ) : null}
         {ending}
@@ -191,8 +188,7 @@ function SegmentView({
 }: {
   readonly segment: Segment;
   readonly newest: boolean;
-  /** Its work shows elsewhere (behind the marks under the words, or opened over them): only its
-      cards and words show here. */
+  /** Its work shows behind the marks under the words: only its cards and words show here. */
   readonly shut: boolean;
   readonly streaming: boolean;
   /** Right under its words. */
@@ -217,18 +213,9 @@ function SegmentView({
   };
   blocks.forEach((block, index) => {
     const newestBlock = newest && index === blocks.length - 1;
-    if (block.kind === "thought") {
-      if (!shut)
-        work(
-          block.thought.key,
-          <ThoughtRow
-            key={block.thought.key}
-            live={newestBlock}
-            text={block.thought.thought ?? ""}
-          />,
-        );
-      return;
-    }
+    // A thought never shows in place: while it grows, "Thinking" says so; once the turn ends,
+    // it waits at the foot of the opened work.
+    if (block.kind === "thought") return;
     const steps = block.steps.flatMap(({ step }) => (step ? [step] : []));
     if (!shut && steps.length > 0)
       work(
@@ -254,7 +241,7 @@ function SegmentView({
         ),
       )}
       {segment.words !== undefined ? (
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <MessageResponse isAnimating={streaming}>{segment.words}</MessageResponse>
           {under}
         </div>

@@ -48,8 +48,12 @@ function WayOn({
 }
 
 /**
- * Something on a page that didn't work, as one quiet wash row: what happened, and the one thing
- * to do. No red mark before it: the words say it.
+ * Something that didn't work, as one quiet wash row: what happened, and the one thing to do. No
+ * red mark before it: the words say it. On a page it stands for what couldn't be read; in a chat,
+ * it ends the answer that stopped, beside which Auni has gone to `oops`.
+ *
+ *   (x) ...the words it got to.
+ *       [ Stopped mid-answer            (Ask again) ]
  */
 export function ThreadFailureNotice({
   failure,
@@ -70,28 +74,6 @@ export function ThreadFailureNotice({
 }
 
 /**
- * A turn that stopped before its answer was done, said where it stopped: at the end of the
- * answer, beside which Auni has gone to `oops`, with the way on.
- *
- *   (x) ...the words it got to.
- *       Stopped mid-answer   [Ask again]
- */
-export function TurnFailure({
-  failure,
-  onRetry,
-}: {
-  readonly failure: ThreadFailure;
-  readonly onRetry: () => void;
-}) {
-  return (
-    <div className="flex min-h-9 min-w-0 items-center gap-3 text-ui" role="alert">
-      <Said failure={failure} className="font-medium text-ink" />
-      <WayOn failure={failure} onRetry={onRetry} />
-    </div>
-  );
-}
-
-/**
  * Words the owner sent that may not have reached Auni, said under their own bubble, as a phone
  * says a message didn't send: a few words and Send again.
  */
@@ -104,7 +86,7 @@ export function SentFailure({
 }) {
   return (
     <div
-      className="flex min-h-8 min-w-0 items-center justify-end gap-2.5 text-caption text-ink-2"
+      className="flex min-h-8 min-w-0 items-center justify-end gap-2.5 text-caption text-ink"
       role="alert"
     >
       <Said failure={failure} />

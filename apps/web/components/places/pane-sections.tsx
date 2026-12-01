@@ -6,8 +6,8 @@ import { useId, useState, type ReactNode } from "react";
 
 import { amountText, TONE_CLASS_NAME } from "@/components/activity/activity-groups";
 import { useActivity } from "@/components/activity/use-activity";
-import { SignalGlyph } from "@/components/watching/signal-glyph";
 import { liveWatches, useWatches } from "@/components/watching/use-watches";
+import { WatchGlyph } from "@/components/watching/watch-icon";
 import { WatchSheet } from "@/components/watching/watch-sheet";
 import { shortDate } from "@/lib/dates";
 import type { Thread } from "@/lib/data/views";
@@ -79,8 +79,8 @@ function FoldRow({
 }
 
 /**
- * What Auni watches for this chat, a row each with Auni's signal (breathing while it watches);
- * any opens the watch sheet, where they pause or go. A long watch wraps to two lines rather than
+ * What Auni watches for this chat, a row each with the mark of what it watches (quieter while
+ * paused); any opens the watch sheet, where they pause or go. A long watch wraps to two lines rather than
  * losing its end.
  */
 export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
@@ -102,7 +102,7 @@ export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
             className={cn(DETAIL_ROW, "font-medium hover:bg-hover focus-ring-inset")}
           >
             <RowMark>
-              <SignalGlyph live={on} className={cn("size-4", on ? "text-ink-2" : "text-ink-3")} />
+              <WatchGlyph watch={watch} className={on ? "text-ink-2" : "text-ink-3"} />
             </RowMark>
             <span className={cn("line-clamp-2 min-w-0 flex-1", !on && "text-ink-2")}>
               {watch.description}

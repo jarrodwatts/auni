@@ -1,24 +1,22 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
-// command.tsx, ui/kbd.tsx, CommandPaletteContent.tsx and CommandPaletteResults.tsx, commit
-// 50a1a636): the palette's classes, onto Auni's own list. MIT License, Copyright (c) 2026 T3
-// Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { ArrowDown, ArrowUp, Search } from "lucide-react";
+import { ArrowUp, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { useStartConversation } from "@/components/app/use-start-conversation";
 import { Auni } from "@/components/brand/auni";
+import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
 import { type SearchItem, useSearchGroups } from "./search-items";
 import { useSearch } from "./search-palette";
-import { shortcut } from "./sidebar-rows";
 
 /**
- * T3's command palette over Auni: what's typed finds actions, takes, chats, apps, settings,
- * holdings and words said, grouped, each a row; and the last row always asks Auni instead, so a
- * search never dead-ends. Arrows move, Enter opens, Mod+Enter asks from anywhere, Escape closes.
+ * Search, on Halo's sheet: a wash field to type in, and under it what answers. Nothing typed,
+ * three pills (a new take, money in, money out) and the chats opened last; typed, takes, chats,
+ * actions, apps, settings, holdings and words said, grouped; and under them, never scrolled
+ * away, a row that asks Auni instead, so a search never dead-ends. Arrows move (and across the
+ * pills, left and right), Enter opens, Mod+Enter asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
@@ -58,7 +56,11 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || count === 0) return;
-    const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    // Left and right walk the pills, which only show while nothing is typed: no caret to move.
+    const steps: Readonly<Record<string, number>> = needle
+      ? { ArrowDown: 1, ArrowUp: -1 }
+      : { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 };
+    const move = steps[event.key];
     if (move) {
       event.preventDefault();
       setActive((current + move + count) % count);
@@ -73,12 +75,9 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-col">
-      <div className="relative flex-none px-2 py-1.5">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-ink-3"
-        />
+    <div className="flex min-h-0 flex-col p-3">
+      <label className="flex h-12 flex-none cursor-text items-center gap-3 rounded-stage bg-wash px-4">
+        <Search aria-hidden className="size-[18px] flex-none text-ink-3" />
         <input
           value={query}
           onChange={(event) => type(event.target.value)}
@@ -93,86 +92,75 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="go"
-          placeholder="Search or ask Auni..."
-          className="h-9.5 w-full bg-transparent pr-3 pl-9 text-body text-ink outline-none placeholder:text-ink-2 sm:h-8.5 sm:text-ui"
+          placeholder="Search or ask Auni"
+          className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2"
         />
-      </div>
+      </label>
 
       <div
         ref={listRef}
         id={`${id}-list`}
         role="listbox"
         aria-label="Results"
-        className="auni-scrollbar-none max-h-[min(28rem,70vh)] min-h-0 scroll-py-2 overflow-y-auto overscroll-contain p-2"
+        className="flex min-h-0 flex-col"
       >
-        {needle && items.length === 0 ? (
-          <p className="py-6 text-center text-ui text-ink-2">No match for &ldquo;{needle}&rdquo;</p>
-        ) : null}
-        {groups.map((group, groupAt) => (
-          <Group key={group.label} label={group.label}>
-            {group.items.map((item, itemAt) => {
+        <div className="auni-list-fade auni-scrollbar-none -mx-3 min-h-0 scroll-py-3 overflow-y-auto overscroll-contain px-3 pt-3 pb-1">
+          {needle && items.length === 0 ? (
+            <p className="px-3 pt-1 pb-3 text-body text-ink-2 sm:text-ui">
+              Nothing here for &ldquo;{needle}&rdquo;
+            </p>
+          ) : null}
+          {groups.map((group, groupAt) => {
+            const rows = group.items.map((item, itemAt) => {
               const at = (starts[groupAt] ?? 0) + itemAt;
               return (
-                <Row
+                <Option
                   key={item.key}
                   id={optionId(at)}
                   item={item}
+                  pill={group.pills ?? false}
                   active={at === current}
                   onPoint={() => setActive(at)}
                   onDone={onDone}
                 />
               );
-            })}
-          </Group>
-        ))}
+            });
+            return group.pills ? (
+              <div key="pills" role="group" aria-label="Do" className="grid grid-cols-3 gap-2 pb-4">
+                {rows}
+              </div>
+            ) : (
+              <Group key={group.label} label={group.label}>
+                {rows}
+              </Group>
+            );
+          })}
+        </div>
+        {/* Asking Auni stays in sight under whatever the search found, never scrolled away. */}
         {needle ? (
-          <Group label="Ask Auni">
-            <button
-              id={optionId(items.length)}
-              type="button"
-              role="option"
-              aria-selected={current === items.length}
-              tabIndex={-1}
-              onPointerMove={current === items.length ? undefined : () => setActive(items.length)}
-              onClick={ask}
-              className={ROW_CLASS_NAME}
+          <button
+            id={optionId(items.length)}
+            type="button"
+            role="option"
+            aria-selected={current === items.length}
+            tabIndex={-1}
+            onPointerMove={current === items.length ? undefined : () => setActive(items.length)}
+            onClick={ask}
+            className={cn(ROW_CLASS_NAME, "group/ask mt-1 flex-none")}
+          >
+            <span aria-hidden className={MARK_CLASS_NAME}>
+              <Auni state="idle" size={20} />
+            </span>
+            {/* What it asks is in the field already. */}
+            <span className="min-w-0 flex-1 font-medium">Ask Auni</span>
+            <span
+              aria-hidden
+              className="grid size-7 flex-none place-items-center rounded-full bg-ink text-paper opacity-0 transition-opacity duration-150 ease-standard group-aria-selected/ask:opacity-100"
             >
-              <span aria-hidden className={PIC_CLASS_NAME}>
-                <Auni size={16} />
-              </span>
-              <span className="min-w-0 flex-1 truncate">
-                <span className="sr-only">Ask Auni </span>
-                <span className="font-medium">&ldquo;{needle}&rdquo;</span>
-              </span>
-              <End>{shortcut({ mod: true, key: "Enter" })}</End>
-            </button>
-          </Group>
+              <ArrowUp className="size-4" strokeWidth={2.25} />
+            </span>
+          </button>
         ) : null}
-      </div>
-
-      <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 rounded-b-[inherit] border-t border-ink/7 bg-ink/2.5 px-4 py-2.5 text-ui font-medium text-ink-2 max-sm:hidden">
-        <span className="flex items-center gap-1.5">
-          <Kbd>
-            <ArrowUp aria-hidden className="size-3" />
-          </Kbd>
-          <Kbd>
-            <ArrowDown aria-hidden className="size-3" />
-          </Kbd>
-          Navigate
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Kbd>Enter</Kbd>
-          Open
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Kbd>{shortcut({ mod: true, key: "" }).replace(/\+$/u, "")}</Kbd>
-          <Kbd>Enter</Kbd>
-          Ask Auni
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Kbd>Esc</Kbd>
-          Close
-        </span>
       </div>
     </div>
   );
@@ -180,8 +168,8 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
 
 function Group({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="[&+&]:mt-1.5">
-      <p aria-hidden className="px-2 py-1.5 text-caption font-medium text-ink-2">
+    <div role="group" aria-label={label} className="pb-2">
+      <p aria-hidden className="px-3 pt-1 pb-1.5 text-caption font-medium text-ink-2">
         {label}
       </p>
       {children}
@@ -189,61 +177,51 @@ function Group({ label, children }: { readonly label: string; readonly children:
   );
 }
 
-function Kbd({ children }: { readonly children: ReactNode }) {
-  return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-inner bg-ink/8 px-1 font-sans text-caption font-medium text-ink">
-      {children}
-    </kbd>
-  );
-}
-
-function End({ children }: { readonly children: ReactNode }) {
-  return (
-    <span className="ml-auto flex flex-none items-center gap-1 self-center pl-3 text-caption whitespace-nowrap text-ink-2 tabular-nums">
-      {children}
-    </span>
-  );
-}
-
-/** T3's palette item: the pointer and the arrow keys light it alike; nothing else does. */
+/** A palette row: the pointer and the arrow keys light it alike, on the wash; nothing else does. */
 const ROW_CLASS_NAME =
-  "flex min-h-8 w-full items-start gap-2 rounded-inner px-2 py-1.5 text-left text-body text-ink outline-none aria-selected:bg-ink/9 sm:min-h-7 sm:text-ui";
+  "flex min-h-11 w-full items-center gap-3 rounded-field px-3 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-wash sm:min-h-10 sm:text-ui";
 
-/** One or two marks, or a glyph, in a box as wide as two marks, so every title lines up. */
-const PIC_CLASS_NAME = "flex h-5 min-w-[27px] flex-none items-center text-ink-2 [&_svg]:size-4";
+/** One of the pills that lead an empty search: a glyph and its name, on the wash. */
+const PILL_CLASS_NAME =
+  "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full bg-wash px-2 text-ui font-medium whitespace-nowrap text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-ink/8 [&_svg]:size-4";
 
-function Row({
+/** A mark's slot, as wide as a pair of 20px logos, so every title lines up. */
+const MARK_CLASS_NAME =
+  "flex h-5 w-[34px] flex-none items-center justify-center text-ink-2 [&>svg]:size-[18px]";
+
+function Option({
   id,
   item,
+  pill,
   active,
   onPoint,
   onDone,
 }: {
   readonly id: string;
   readonly item: SearchItem;
+  readonly pill: boolean;
   readonly active: boolean;
   readonly onPoint: () => void;
   readonly onDone: () => void;
 }) {
-  const body = (
+  const body = pill ? (
     <>
-      <span aria-hidden className={PIC_CLASS_NAME}>
+      <span aria-hidden className="flex text-ink">
         {item.mark}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className="truncate">{item.title}</span>
-          {item.aside ? (
-            <span className="max-w-[45%] min-w-0 truncate text-caption text-ink-2">
-              {item.aside}
-            </span>
-          ) : null}
-        </span>
-        {item.sub ? (
-          <span className="flex min-w-0 items-center text-caption text-ink-2">{item.sub}</span>
-        ) : null}
+      {item.title}
+    </>
+  ) : (
+    <>
+      <span aria-hidden className={MARK_CLASS_NAME}>
+        {item.mark}
       </span>
-      {item.end ? <End>{item.end}</End> : null}
+      <span className="line-clamp-2 min-w-0 flex-1 text-pretty">{item.title}</span>
+      {item.end ? (
+        <span className="ml-auto flex flex-none items-center pl-3 text-ui whitespace-nowrap text-ink-2 tabular-nums sm:text-caption">
+          {item.end}
+        </span>
+      ) : null}
     </>
   );
   const shared = {
@@ -252,7 +230,7 @@ function Row({
     "aria-selected": active,
     tabIndex: -1,
     onPointerMove: active ? undefined : onPoint,
-    className: ROW_CLASS_NAME,
+    className: pill ? PILL_CLASS_NAME : ROW_CLASS_NAME,
   } as const;
   return "href" in item ? (
     <PlaceLink

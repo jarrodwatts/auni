@@ -1,5 +1,5 @@
-/* T3's scroll fade: the list dissolves 12px into the edge it scrolls under, top and bottom,
-   rather than butting against a rule. Black in a mask only says where the list shows. */
+/* The sidebar's list dissolves 12px into the edge it scrolls under, top and bottom, rather than
+   butting against a rule. Black in a mask only says where the list shows. */
 .auni-list-fade {
   --auni-list-fade: linear-gradient(
     to bottom,
@@ -10,4 +10,23 @@
   );
   -webkit-mask-image: var(--auni-list-fade);
   mask-image: var(--auni-list-fade);
+}
+
+/* A phone's list under the floating tab bar: room to scroll its last row clear of the bar, and
+   its rows dissolving where the bar floats, so nothing half-shows beside it. Black in a mask
+   only says where the list shows. */
+@media (width < 48rem) {
+  .auni-under-tabs {
+    padding-bottom: calc(var(--tab-bar-room) + 16px);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--tab-bar-room) - 28px),
+      transparent calc(100% - var(--tab-bar-room) + 12px)
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--tab-bar-room) - 28px),
+      transparent calc(100% - var(--tab-bar-room) + 12px)
+    );
+  }
 }

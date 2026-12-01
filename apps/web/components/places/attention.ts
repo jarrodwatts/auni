@@ -33,12 +33,13 @@ export function moneyProgress(moving: Thread["moving"]): MoneyProgress | null {
 }
 
 /**
- * What a sidebar row shows in place of its time, as T3 Code does: an icon, its words for
- * anyone who can't see it (and in its tooltip). Amber waits on the owner, the blue ring is Auni
- * at work (writing, or money still moving), green is money that went through, red money that
- * didn't, and an ink check a reply not yet read.
+ * What is happening in a chat, most pressing first, its words for anyone who can't see the row
+ * (and in its tooltip). A row draws only some at its end (chat-row.tsx): Auni at work (writing,
+ * or money still moving) as its working mark, money that didn't go through as one quiet word, and
+ * a card waiting outside Needs you as Auni asking. Money that went through and a reply not yet
+ * read are said by the title's ink.
  */
-export type RowStatusKind = "waiting" | "working" | "landed" | "failed" | "done";
+type RowStatusKind = "waiting" | "working" | "landed" | "failed" | "done";
 
 export interface RowStatus {
   readonly kind: RowStatusKind;
@@ -47,12 +48,9 @@ export interface RowStatus {
   readonly since?: string;
 }
 
-/**
- * A thread's row status, most pressing first. `inNeeds` is a row under Needs you, whose heading
- * already says it waits, so its slot keeps the time unless something else is happening.
- */
-export function rowStatus(thread: Thread, { inNeeds = false } = {}): RowStatus | null {
-  if (!inNeeds && attentionOf(thread) === "waiting") return { kind: "waiting", label: "Needs you" };
+/** A thread's row status, most pressing first. */
+export function rowStatus(thread: Thread): RowStatus | null {
+  if (attentionOf(thread) === "waiting") return { kind: "waiting", label: "Needs you" };
   const money = moneyProgress(thread.moving);
   if (money?.status === "now")
     return {
@@ -73,7 +71,6 @@ export function rowStatus(thread: Thread, { inNeeds = false } = {}): RowStatus |
         money.done === 0 ? "Didn't go through" : `${money.done} of ${money.total} went through`,
     };
   if (money?.status === "done") return { kind: "landed", label: "Went through" };
-  // Under Needs you a new reply is no news: the row waits on the owner either way.
-  if (thread.unread && !inNeeds) return { kind: "done", label: "New reply" };
+  if (thread.unread) return { kind: "done", label: "New reply" };
   return null;
 }

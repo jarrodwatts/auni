@@ -1,75 +1,70 @@
 "use client";
 
-import { ChevronRight, Hand } from "lucide-react";
-
-import { Card } from "@/components/ui/card";
+import { Auni } from "@/components/brand/auni";
 import { Empty, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Row, Rows } from "@/components/ui/row";
 import { chatHref } from "@/lib/app-links";
 
 import { PlaceLink } from "./open-place";
 import { PlaceHeader } from "./place-header";
-import { WaitingLine, WaitingMarks } from "./place-marks";
+import { markCount, PlaceMarks, WaitingFigure } from "./place-marks";
 import { usePlaces } from "./use-places";
-import { waitingFace } from "./waiting-face";
 
 /**
- * Everything waiting on the owner, in one list: each chat with a card or a question for them,
- * the card's logos and its one figure as its sheet says it, core's whole sentence a hover away.
- * A tap opens the chat with its card docked; allowing happens there, beside Auni's reasons. A
- * phone's Needs you tab; on a wide screen the sidebar's group says the same.
+ * Everything waiting on the owner, as one wash stage of rows standing on the title's edge, no
+ * wider than a figure can be read beside its title: each card's logos as its sheet wears them,
+ * the chat it waits in, and at the row's end its one figure as the sheet says it, core's whole
+ * sentence a hover away. A tap opens the chat
+ * with its card docked; allowing happens there, beside Auni's reasons. With nothing waiting,
+ * Auni rests.
  */
 export function NeedsYouPlace() {
   const { pinned, needsYou } = usePlaces();
   const waiting = [...pinned.filter(({ waiting }) => waiting), ...needsYou];
+  const slot = waiting.some((place) => markCount(place) > 1);
   return (
     <section data-under-tabs className="flex h-full min-h-0 min-w-0 flex-col">
       <PlaceHeader root title="Needs you" />
-      <div className="min-h-0 flex-1 overflow-y-auto pb-(--tab-bar-room)">
-        {waiting.length === 0 ? (
-          <NothingWaits />
-        ) : (
-          <div className="mx-auto w-full max-w-[680px] px-4 pt-2 pb-12 sm:px-6 sm:pt-6">
-            <Card className="px-3 sm:px-4">
-              <Rows>
-                {waiting.map((place) => (
-                  <li key={place.thread.id}>
-                    <Row
-                      asChild
-                      mark={
-                        <WaitingMarks
-                          marks={
-                            place.thread.waiting ? waitingFace(place.thread.waiting).marks : []
-                          }
-                          holds={place.take?.holds ?? []}
-                          size={20}
-                        />
-                      }
-                      title={place.thread.title}
-                      meta={<WaitingLine thread={place.thread} />}
-                      end={<ChevronRight aria-hidden className="size-4 text-ink-3" />}
-                    >
-                      <PlaceLink href={chatHref(place.thread.id)} thread={place.thread.id} />
-                    </Row>
-                  </li>
-                ))}
-              </Rows>
-            </Card>
-          </div>
-        )}
-      </div>
+      {waiting.length === 0 ? (
+        <NothingWaits />
+      ) : (
+        <div className="auni-under-tabs min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pt-1 pb-12 md:pt-4 md:pr-6 md:pl-(--header-start,20px)">
+          <ul
+            aria-label="Waiting on you"
+            className="max-w-[736px] overflow-hidden rounded-stage py-1 wash-surface [--mark-ring:var(--wash)] [&>li]:list-none"
+          >
+            {waiting.map((place) => (
+              <li key={place.thread.id}>
+                <PlaceLink
+                  href={chatHref(place.thread.id)}
+                  thread={place.thread.id}
+                  className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left text-body font-medium text-ink transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset sm:text-ui"
+                >
+                  <PlaceMarks place={place} size={28} slot={slot} />
+                  <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
+                    {place.thread.title}
+                  </span>
+                  <WaitingFigure
+                    thread={place.thread}
+                    className="min-w-[72px] flex-none justify-end pl-2"
+                  />
+                </PlaceLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
 
-/** T3's empty state: the hand on its fanned tiles, and one line. */
+/** Nothing waits: Auni at rest, and the one line that says so. */
 function NothingWaits() {
   return (
     <Empty className="h-full pb-16">
-      <EmptyMedia>
-        <Hand />
+      <EmptyMedia mascot>
+        <Auni state="idle" size={72} />
       </EmptyMedia>
-      <EmptyTitle>Nothing needs you</EmptyTitle>
+      <EmptyTitle>All caught up</EmptyTitle>
     </Empty>
   );
 }

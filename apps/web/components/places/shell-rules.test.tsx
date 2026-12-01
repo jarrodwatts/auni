@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { DETAILS_ROOM, detailsMode } from "./details-card";
 import { highlight } from "./search-items";
 import { clampSidebarWidth, sidebarWidthFor } from "./sidebar";
-import { chatAge } from "./sidebar-rows";
 
 describe("clampSidebarWidth", () => {
   it("keeps the sidebar between 208px and what leaves the page 640px", () => {
@@ -24,8 +23,8 @@ describe("sidebarWidthFor", () => {
   it("fits the width the owner saved to the window it is drawn in", () => {
     expect(sidebarWidthFor("1200", 1000)).toBe(360);
     expect(sidebarWidthFor("1200", 2000)).toBe(1200);
-    expect(sidebarWidthFor(null, 1000)).toBe(256);
-    expect(sidebarWidthFor("wide", 1280)).toBe(256);
+    expect(sidebarWidthFor(null, 1000)).toBe(264);
+    expect(sidebarWidthFor("wide", 1280)).toBe(264);
   });
 });
 
@@ -35,6 +34,11 @@ describe("detailsMode", () => {
     expect(detailsMode(1012, false)).toBe("inline");
     expect(detailsMode(1011, false)).toBe("pop");
     expect(DETAILS_ROOM).toBe(324);
+  });
+
+  // The sidebar's own width must leave a 1280px window's chat its card beside it.
+  it("keeps the card beside a chat at 1280px with the sidebar at its default width", () => {
+    expect(detailsMode(1280 - sidebarWidthFor(null, 1280), false)).toBe("inline");
   });
 
   it("is a sheet on a phone, however it measures", () => {
@@ -53,17 +57,5 @@ describe("highlight", () => {
 
   it("leaves the words alone with nothing typed", () => {
     expect(html("AI buildout", "")).toBe("<span>AI buildout</span>");
-  });
-});
-
-describe("chatAge", () => {
-  const now = Date.parse("2026-11-11T12:00:00Z");
-  const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
-
-  it("says how long ago in T3's words, counting days without rolling into weeks", () => {
-    expect(chatAge(ago(0), now)).toBe("now");
-    expect(chatAge(ago(5), now)).toBe("5m");
-    expect(chatAge(ago(3 * 60), now)).toBe("3h");
-    expect(chatAge(ago(14 * 24 * 60), now)).toBe("14d");
   });
 });

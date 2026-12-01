@@ -15,6 +15,7 @@ import {
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useMe } from "@/components/personalization/use-me";
 import { dialogOverlayClass } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { WithdrawDialog } from "@/components/withdraw/withdraw-dialog";
 
 import { SearchPanel } from "./search-panel";
@@ -40,8 +41,9 @@ export function useSearch(): SearchContextValue {
 const PLACE_PATH = /^\/app(?:\/apps|\/needs-you|\/chat\/[^/]+)?$/u;
 
 /**
- * Search lives in one palette over everything, T3's command dialog, opened by ⌘K (Ctrl+K)
- * anywhere. It remembers where the person goes so an empty search can offer it back.
+ * Search lives in one palette over everything, a Halo sheet opened by ⌘K (Ctrl+K) anywhere, by
+ * the sidebar's search, or from More on a phone. It remembers where the person goes so an empty
+ * search can offer it back.
  */
 export function SearchProvider({ children }: { readonly children: ReactNode }) {
   // Each opening is a fresh search, even one reopened while the last is still fading out.
@@ -87,10 +89,11 @@ export function SearchProvider({ children }: { readonly children: ReactNode }) {
       {children}
       <DialogPrimitive.Root open={palette.open} onOpenChange={setOpen}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className={dialogOverlayClass} />
+          {/* A lighter veil than a dialog's: the palette is a glance, not a stop. */}
+          <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "opacity-50")} />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            className="fixed top-[max(16px,4vh)] left-1/2 z-50 flex max-h-[420px] w-[calc(100vw-32px)] max-w-[576px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-in-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:top-[max(min(25vh,calc(90vh-420px)),10vh)] motion-reduce:animate-none"
+            className="fixed top-[max(8px,env(safe-area-inset-top))] left-1/2 z-50 flex max-h-[min(600px,calc(100dvh-16px))] w-[calc(100vw-16px)] max-w-[560px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-in-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:top-[max(min(20vh,calc(92vh-600px)),8vh)] motion-reduce:animate-none"
           >
             <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
             <SearchPanel key={palette.session} onDone={close} />

@@ -520,8 +520,8 @@ function sendOf(card: ActionCardWire): {
 const MARKET_WORDS = 6;
 
 /**
- * Where money coming back lands, from core's own You get line ("about $573.34 in your Hyperliquid
- * cash"), as the sheet says it under the amount: "back to your Hyperliquid cash". Null for money
+ * Where money coming back lands, from core's own You get line ("about $573.34 in your exchange
+ * cash"), as the sheet says it under the amount: "back to your exchange cash". Null for money
  * that doesn't come back, or a line that doesn't say where.
  */
 function landsIn(card: ActionCardWire): string | null {
@@ -576,7 +576,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   const plain = send
     ? send.caption
     : (bet ?? (coin ? titled.replace(coin.said, "").replace(/\s{2,}/gu, " ").trim() : titled));
-  // Money coming back says where it lands ("back to your Hyperliquid cash"); else the other side.
+  // Money coming back says where it lands ("back to your exchange cash"); else the other side.
   const lands = send || pick ? null : landsIn(card);
   const side = money && !send && !pick && !lands ? sideOf(face.figures, amount, card.flow, plain) : null;
   let sub =
@@ -633,7 +633,9 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
       });
   }
   const named = (words: string) =>
-    said.words.includes(words) || details.some((row) => row.value.includes(words));
+    [said.words, ...details.map((row) => row.value)].some((text) =>
+      text.toLowerCase().includes(words.toLowerCase()),
+    );
   const venue = appListing(card.venue)?.name;
   if (venue && !named(venue)) details.push({ label: "Via", value: venue });
   // A bet's whole question leads its details, unless its sub line already names it.
@@ -658,7 +660,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     to,
     legs: [],
     warning,
-    // Where it runs, unless the sheet already names it ("back to your Hyperliquid cash").
+    // Where it runs, unless the sheet already names it ("back to your exchange cash").
     context: pick || !face.context || named(face.context) ? null : face.context,
     details,
     ...verbs,

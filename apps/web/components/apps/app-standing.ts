@@ -39,6 +39,33 @@ export function keysFirst(app: AppWire): boolean {
 }
 
 /**
+ * Where an app's sheet puts its switch: a row of its own; or, while it is on and waits for its
+ * keys, "Turn off" in the sheet's menu. It can't do what it's for until they're in, so a switch
+ * reading on beside that misleads (2026-12-02, Halo council), and it can still be turned off
+ * without giving them (2026-11-25). None for one Auni itself runs on.
+ */
+export function switchPlace(app: AppWire): "row" | "menu" | null {
+  if (!app.canSwitch) return null;
+  return app.on && keysNeeded(app).length > 0 ? "menu" : "row";
+}
+
+/**
+ * The one thing held at an app when it is the app's own account ("Savings on <app>": its name
+ * ends where it is held), as a word under the sheet's big number ("Savings"), with what it is
+ * held as one tap away. A row of its own would say the app and that number again (2026-12-02,
+ * Halo council). Null for anything else, which is a row.
+ */
+export function accountWord(
+  app: AppWire,
+): { readonly word: string; readonly detail: string } | null {
+  const held = app.account?.holdings ?? [];
+  const here = ` on ${app.name}`;
+  const only = held.length === 1 ? held[0]! : null;
+  if (!only?.name.endsWith(here)) return null;
+  return { word: only.name.slice(0, -here.length), detail: only.detail };
+}
+
+/**
  * Which of an app's ways to try it work now, and which wait for what it still needs. With
  * nothing missing, all work. With something missing, none do, but for money already there:
  * Auni can read that, though a way that moves money still waits.

@@ -24,12 +24,7 @@ export const APP_ABOUTS = {
         moves: true,
       },
     ],
-    mark: {
-      background: "rgb(255 255 255 / 0.8)",
-      ring: "rgb(147 145 247 / 0.15)",
-      fit: "contain",
-      size: 0.76,
-    },
+    mark: { background: "#efeffe", ring: "rgb(147 145 247 / 0.15)", fit: "contain", size: 0.76 },
     tools: {
       aave_supply: {
         kind: "money",
@@ -143,7 +138,7 @@ export const APP_ABOUTS = {
         prompt: "Watch the news for me and tell me when a big story breaks on something I hold.",
       },
     ],
-    mark: { background: "#f1eaff", ring: "rgb(98 32 235 / 0.14)", fit: "contain", size: 0.76 },
+    mark: { background: "#7008e7", ring: "rgb(98 32 235 / 0.14)", fit: "cover", size: 1 },
     watchIcon: "news",
     settings: {
       apiKey: {
@@ -322,6 +317,7 @@ export const APP_ABOUTS = {
     name: "Polymarket",
     does: "Bet on what happens",
     starts: [
+      { title: "How are my bets doing?", prompt: "How are my Polymarket bets doing?" },
       {
         title: "What are people betting on?",
         prompt: "What are the biggest markets on Polymarket right now?",
@@ -332,7 +328,6 @@ export const APP_ABOUTS = {
           "I want to put $20 on a Polymarket market. Ask me what I believe will happen, then find the market for it.",
         moves: true,
       },
-      { title: "How are my bets doing?", prompt: "How are my Polymarket bets doing?" },
     ],
     images: [{ hostname: "polymarket-upload.s3.us-east-2.amazonaws.com", pathname: "/**" }],
     mark: { background: "#2e5cff", ring: "rgb(46 92 255 / 0.15)", fit: "cover", size: 1 },

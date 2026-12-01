@@ -1,7 +1,16 @@
 import type { AppWire } from "@auni/shared";
 import { describe, expect, it } from "vitest";
 
-import { appStanding, keysFirst, keysNeeded, moneyInOut, needOf, waysToTry } from "./app-standing";
+import {
+  accountWord,
+  appStanding,
+  keysFirst,
+  keysNeeded,
+  moneyInOut,
+  needOf,
+  switchPlace,
+  waysToTry,
+} from "./app-standing";
 import { turningOff } from "./turning-off";
 
 const KEY = {
@@ -195,24 +204,20 @@ describe("turningOff", () => {
   });
 
   // The sheet's big number is the money there, so what off means never says it again
-  // (2026-12-02, Halo: "$4,000 twice").
-  it("first asks when money sits there, saying what off means without its amount", () => {
+  // (2026-12-02, Halo: "$4,000 twice"); and what off does to it sat behind an (i), so the owner
+  // couldn't tell what "Turn it off" did to their $4,000 (2026-12-02, Halo council).
+  it("first asks when money sits there, saying what off does to it, without its amount", () => {
     expect(turningOff(app({ account: account("212") }), "Venue")).toEqual({
       kind: "question",
-      title: "Turn Venue off?",
-      says: [
-        "Auni stops acting there.",
-        "What you hold stays yours, and anything you already allowed still finishes.",
-      ],
+      title: "Turn off?",
+      outcome: "Your money stays where it is",
     });
   });
 
   it("says why it can't be turned off, and how to change that, before anything is asked of core", () => {
-    const stays =
-      "You have 2 leveraged positions open there, and Auni has to be able to close them.";
+    const stays = "Your 2 leveraged positions are still open";
     expect(turningOff(app({ account: account("900"), stays }), "Venue")).toEqual({
       kind: "refused",
-      title: "Venue can't be turned off yet",
       why: stays,
       fix: "Close every position I have open on Venue.",
     });
@@ -231,5 +236,51 @@ describe("keysFirst", () => {
     expect(keysFirst(app({ ...waiting, account: account("408.58") }))).toBe(false);
     expect(keysFirst(app({ ...waiting, account: account(null) }))).toBe(false);
     expect(keysFirst(app({ settings: [{ ...KEY, set: "file" }] }))).toBe(false);
+  });
+});
+
+describe("switchPlace", () => {
+  const waiting = { needs: ["Add your key"], settings: [KEY] };
+
+  it("gives an app the owner acts through its switch as a row", () => {
+    expect(switchPlace(app({ account: account("212") }))).toBe("row");
+    expect(switchPlace(app({ canSwitch: false }))).toBeNull();
+  });
+
+  // Polymarket, with $408.58 there and its keys not given, said On beside "Add your keys"
+  // though it couldn't trade (2026-12-02, Halo council); and it must still be able to go off
+  // without them (2026-11-25).
+  it("puts turning off in the menu while it is on and waits for its keys, and the row back once off", () => {
+    expect(switchPlace(app({ ...waiting, account: account("408.58") }))).toBe("menu");
+    expect(switchPlace(app(waiting))).toBe("menu");
+    expect(switchPlace(app({ ...waiting, on: false }))).toBe("row");
+  });
+});
+
+describe("accountWord", () => {
+  const holding = (name: string, detail: string) => ({
+    id: name,
+    name,
+    detail,
+    logoUrl: null,
+    usdValue: "4000.00",
+  });
+
+  // Aave's sheet said $4,000, then "Savings on Aave, 4,000 USDC" under it (2026-12-02, Halo
+  // council: one number once).
+  it("says a lone holding that is the account itself as a word under the sheet's number", () => {
+    const aave = app({
+      name: "Aave",
+      account: { ...account("4000.00"), holdings: [holding("Savings on Aave", "4,000 USDC")] },
+    });
+    expect(accountWord(aave)).toEqual({ word: "Savings", detail: "4,000 USDC" });
+  });
+
+  it("keeps anything else as a row: a named holding, or several", () => {
+    const bet = holding("Will the Fed cut rates in December?", "Yes, 620 shares on Venue");
+    expect(accountWord(app({ account: { ...account("408.58"), holdings: [bet] } }))).toBeNull();
+    const two = [holding("Savings on Venue", "1 USDC"), holding("Cash", "US dollars")];
+    expect(accountWord(app({ account: { ...account("2"), holdings: two } }))).toBeNull();
+    expect(accountWord(app())).toBeNull();
   });
 });

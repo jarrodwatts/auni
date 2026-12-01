@@ -1,6 +1,7 @@
 "use client";
 
 import type { AppJob, AppWire } from "@auni/shared";
+import { Layers } from "lucide-react";
 import { useState } from "react";
 
 import { Fold, FoldChevron, Tip } from "@/components/page/page";
@@ -51,20 +52,18 @@ export function byJob(apps: readonly AppWire[]): readonly {
   }).filter((group) => group.apps.length > 0);
 }
 
-/** How many of their marks the folded row shows, overlapping, before its count says the rest. */
-const STACKED = 5;
-
 /**
- * The services Auni uses on its own, folded into one row under the owner's apps: their marks
- * overlapping, and its name (how many, and any that waits on the owner, read aloud; a key shows
- * on that one's own row, open). Open, the same
+ * The services Auni uses on its own, folded into one quiet row under the owner's apps: one mark
+ * of layers, not theirs, so their colours never compete with the apps that hold the owner's money
+ * (2026-12-02, Halo council), and its name (how many, and any that waits on the owner, read
+ * aloud; a key shows on that one's own row, open). Open, their logos show, and the same
  * stage holds a part for each job (routing a trade, moving cash across chains, pricing a token,
  * watching the clock and the market) under its name. None has a switch, since turning one off
  * would quietly break what depends on it. Any of them opens its sheet, which shows the job as a
  * scene.
  *
  *   +----------------------------------------+
- *   | (o)(o)(o)(o)(o) Behind the scenes     › |
+ *   | (≡) Behind the scenes                  › |
  *   |----------------------------------------|      open
  *   | Trades                                 |
  *   | (o) A router 🔑   (o) Another  ...      |
@@ -92,15 +91,11 @@ export function BehindTheScenes({
         onClick={() => setOpen((shown) => !shown)}
         className="flex min-h-16 w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
       >
-        <span aria-hidden className="flex flex-none items-center">
-          {all.slice(0, STACKED).map((app, index) => (
-            <span
-              key={app.id}
-              className={cn("flex rounded-inner bg-wash p-0.5", index > 0 && "-ms-2.5")}
-            >
-              <AppMark id={app.id} name={app.name} size={28} />
-            </span>
-          ))}
+        <span
+          aria-hidden
+          className="grid size-10 flex-none place-items-center rounded-full bg-raised text-ink"
+        >
+          <Layers className="size-4.5" />
         </span>
         <span
           id="apps-behind"

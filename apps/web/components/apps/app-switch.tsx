@@ -1,8 +1,8 @@
 "use client";
 
 import type { AppWire } from "@auni/shared";
-import { Info, LoaderCircle, Power } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { LoaderCircle, LockKeyhole, Power } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Tip } from "@/components/page/page";
@@ -15,30 +15,33 @@ import { keysFirst, waitingFor } from "./app-standing";
 import { turningOff } from "./turning-off";
 
 /**
- * An app's switch, as one row of its sheet's last stage: On or Off, and the switch, always side
- * by side. Off, Auni is offered none of it and it stops listening; what the owner has there stays
- * theirs and stays in the portfolio. So with money there the row first turns into a question,
- * and where off would be unsafe (leveraged positions only its own tools can close) into why,
- * with the way out. What on or off means, and what it still waits for, is one hover away and
- * read after the switch's name. Whoever draws it puts it in a stage (`Group`). Waiting on keys
- * with nothing there, it draws nothing: the key form is the one thing to do.
- *
- *   | (⏻) On                           (==) |       | Turn <app> off? (i)             |
- *                                                   | [  Keep on  ] [  Turn it off  ] |
+ * An app's switch, and what pressing it off asks first. Off, Auni is offered none of the app and
+ * it stops listening; what the owner has there stays theirs and stays in the portfolio. With
+ * money there it first asks, with what off does to that money beside the answers; where off
+ * would be unsafe (leveraged positions only its own tools can close) it says why, with the way
+ * out. `useTurning` holds that moment, `SwitchRow` draws the switch and `DecisionPanel` what it asks.
+ * `AppSwitch` is the two in one place, the decision in the row's, as Settings draws it; an app's
+ * sheet places them itself.
  */
-export function AppSwitch({
-  app,
-  name,
-  busy,
-  onAsk,
-}: {
-  readonly app: AppWire;
-  readonly name: string;
-  /** A chat is starting, so nothing else may. */
-  readonly busy: boolean;
-  /** Starts a chat with this message. */
-  readonly onAsk: (prompt: string) => void;
-}) {
+export interface Turning {
+  /** What the sheet asks before anything changes, while it asks. */
+  readonly decision: Decision | null;
+  readonly pending: boolean;
+  /** The last try didn't reach core, so nothing changed. */
+  readonly failed: boolean;
+  /** The switch was pressed (or "Turn off" picked from a menu). */
+  readonly flip: (on: boolean) => void;
+  /** The way back: nothing changes. */
+  readonly keep: () => void;
+  /** Turn it off now, money there or not. */
+  readonly confirm: () => void;
+}
+
+type Decision =
+  | { readonly kind: "question"; readonly title: string; readonly outcome: string }
+  | { readonly kind: "refused"; readonly why: string; readonly fix: string | null };
+
+export function useTurning(app: AppWire, name: string): Turning {
   const switchApp = useSwitchApp();
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
@@ -46,10 +49,6 @@ export function AppSwitch({
   const [refusal, setRefusal] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const off = turningOff(app, name);
-  // On with something still missing, its keys too, is still on: what it waits for is said with
-  // what on means, never in the switch's place; and it can still be turned off, money there or
-  // not, without giving the keys first.
-  const waits = app.on ? waitingFor(app) : null;
 
   const turn = async (on: boolean) => {
     setPending(true);
@@ -64,125 +63,188 @@ export function AppSwitch({
       setPending(false);
     }
   };
-  const flip = (on: boolean) => {
-    setRefusal(null);
-    if (on || off.kind === "free") void turn(on);
-    else setAsking(true);
-  };
-  const keep = () => {
-    setAsking(false);
-    setRefusal(null);
-  };
-
-  const refused =
+  const decision: Decision | null =
     refusal !== null
-      ? { title: `${name} can't be turned off yet`, why: refusal, fix: null }
-      : asking && off.kind === "refused"
+      ? { kind: "refused", why: refusal, fix: null }
+      : asking && off.kind !== "free"
         ? off
         : null;
+  return {
+    decision,
+    pending,
+    failed,
+    flip: (on) => {
+      setRefusal(null);
+      if (on || off.kind === "free") void turn(on);
+      else setAsking(true);
+    },
+    keep: () => {
+      setAsking(false);
+      setRefusal(null);
+    },
+    confirm: () => void turn(false),
+  };
+}
+
+/**
+ * The switch as one row of a stage: the power mark, the app's name (what it switches, as a
+ * settings row names its thing; the switch says on or off itself), and the switch. While it
+ * can't be turned off, the mark is a lock and the switch holds still. What on or off means, and
+ * what it still waits for, is one hover away and read after the switch's name. Whoever draws it
+ * puts it in a stage (`Group`).
+ *
+ *   | (⏻) Its name                       (==) |
+ */
+export function SwitchRow({
+  app,
+  name,
+  turning,
+  locked = false,
+}: {
+  readonly app: AppWire;
+  readonly name: string;
+  readonly turning: Turning;
+  /** It can't be turned off now, and the sheet says why. */
+  readonly locked?: boolean;
+}) {
+  // On with something still missing, its keys too, is still on: what it waits for is said with
+  // what on means, never in the switch's place.
+  const waits = app.on ? waitingFor(app) : null;
   const means = waits
     ? `${waits.says}. ${waits.under}`
     : app.on
       ? `Auni can use ${name} when it helps`
       : `Auni won't use ${name}. Anything you hold there stays yours.`;
-
-  // Waiting on keys with nothing there, the key form is the one thing to do.
-  if (keysFirst(app)) return null;
+  const Mark = locked ? LockKeyhole : Power;
   return (
-    <AutoHeight>
-      {refused ? (
-        <Ask testId="app-switch-refused" title={refused.title} tip={refused.why}>
-          <Button variant="secondary" className={ON_WASH} onClick={keep}>
-            Keep on
-          </Button>
-          {refused.fix ? (
-            <Button disabled={busy} onClick={() => onAsk(refused.fix)}>
-              Plan to close it
-            </Button>
-          ) : (
-            <Button disabled={pending} onClick={() => void turn(false)}>
-              {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-              Try again
-            </Button>
-          )}
-        </Ask>
-      ) : asking && off.kind === "question" ? (
-        <Ask testId="app-switch-question" title={off.title} tip={off.says.join(" ")}>
-          <Button variant="secondary" className={ON_WASH} disabled={pending} onClick={keep}>
-            Keep on
-          </Button>
-          <Button disabled={pending} onClick={() => void turn(false)}>
-            {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-            {pending ? "Turning off" : "Turn it off"}
-          </Button>
-        </Ask>
-      ) : (
-        <div className="flex min-h-12 items-center gap-3 px-4 py-2 sm:min-h-11">
-          <Power aria-hidden className="size-4 flex-none text-ink-3" />
-          <Tip tip={means}>
-            <span className="min-w-0 flex-1 text-body font-medium text-ink sm:text-ui">
-              {app.on ? "On" : "Off"}
-            </span>
-          </Tip>
-          {/* What on or off means, read after the switch's name. */}
-          <span id={`app-switch-${app.id}`} className="sr-only">
-            {means}
-          </span>
-          {/* Named for what it turns on and off, not by its state ("On"), which it says itself. */}
-          <Switch
-            aria-label={name}
-            aria-describedby={`app-switch-${app.id}`}
-            checked={app.on}
-            disabled={pending}
-            onCheckedChange={flip}
-            data-testid="app-switch"
-          />
-        </div>
-      )}
-      {failed ? (
-        <p role="alert" className="px-4 pb-3 text-caption text-danger">
-          That didn&apos;t reach Auni, so nothing changed. Try again.
-        </p>
-      ) : null}
-    </AutoHeight>
+    <div className="flex min-h-12 items-center gap-3 px-4 py-2 sm:min-h-11">
+      <Mark aria-hidden className="size-4 flex-none text-ink-3" />
+      <Tip tip={means}>
+        <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
+          {name}
+        </span>
+      </Tip>
+      {/* What on or off means, read after the switch's name. */}
+      <span id={`app-switch-${app.id}`} className="sr-only">
+        {means}
+      </span>
+      <Switch
+        aria-label={name}
+        aria-describedby={`app-switch-${app.id}`}
+        checked={app.on}
+        disabled={turning.pending || locked}
+        onCheckedChange={turning.flip}
+        data-testid="app-switch"
+      />
+    </div>
   );
+}
+
+/**
+ * What pressing the switch asks, as a part of a stage, left like the rows round it: its line
+ * (the question, or why it must stay on, in core's words), what off does to the money there
+ * under it, and the two answers as equal halves, the way back first. It takes the focus as it
+ * opens, so the keyboard stays where the owner is.
+ *
+ *   | Turn off?                              |
+ *   | Your money stays where it is           |
+ *   | [    Keep on    ] [     Turn off     ]  |
+ */
+export function DecisionPanel({
+  decision,
+  turning,
+  busy,
+  onAsk,
+}: {
+  readonly decision: Decision;
+  readonly turning: Turning;
+  /** A chat is starting, so nothing else may. */
+  readonly busy: boolean;
+  /** Starts a chat with this message. */
+  readonly onAsk: (prompt: string) => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => panel.current?.focus(), []);
+  const { pending } = turning;
+  const working = pending ? <LoaderCircle aria-hidden className="animate-spin" /> : null;
+  return (
+    <div
+      ref={panel}
+      tabIndex={-1}
+      role="alert"
+      data-testid={decision.kind === "question" ? "app-switch-question" : "app-switch-refused"}
+      className="flex flex-col gap-3.5 p-4 outline-none"
+    >
+      <p className="flex flex-col">
+        <span className="text-body font-medium text-pretty text-ink sm:text-ui">
+          {decision.kind === "question" ? decision.title : decision.why}
+        </span>
+        {decision.kind === "question" ? (
+          <span className="text-ui text-ink-2">{decision.outcome}</span>
+        ) : null}
+      </p>
+      <div className="grid grid-cols-2 gap-2.5">
+        <Button variant="secondary" className={ON_WASH} disabled={pending} onClick={turning.keep}>
+          Keep on
+        </Button>
+        {decision.kind === "question" ? (
+          <Button disabled={pending} onClick={turning.confirm}>
+            {working}
+            {pending ? "Turning off" : "Turn off"}
+          </Button>
+        ) : decision.fix ? (
+          // A chat that plans the close, whose move is a card of its own to hold.
+          <Button disabled={busy} onClick={() => onAsk(decision.fix!)}>
+            Close first
+          </Button>
+        ) : (
+          <Button disabled={pending} onClick={turning.confirm}>
+            {working}
+            Try again
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** That a try didn't reach core, under the row or the decision it came from. */
+export function TurnFailed({ turning }: { readonly turning: Turning }) {
+  return turning.failed ? (
+    <p role="alert" className="px-4 pb-3 text-caption text-danger">
+      That didn&apos;t reach Auni, so nothing changed. Try again.
+    </p>
+  ) : null;
 }
 
 /** The other way's pill on the stage's wash: raised out of it, as a field there is. */
 const ON_WASH = "bg-raised hover:bg-raised/70";
 
 /**
- * The switch's row turned into a question: its title in the middle (what it means one tap away,
- * on the (i)), and its two answers as equal halves, the way back first.
+ * An app's switch with what it asks in the row's place, as Settings draws it. Waiting on keys
+ * with nothing there, it draws nothing: the key form is the one thing to do.
  */
-function Ask({
-  testId,
-  title,
-  tip,
-  children,
+export function AppSwitch({
+  app,
+  name,
+  busy,
+  onAsk,
 }: {
-  readonly testId: string;
-  readonly title: string;
-  readonly tip: string;
-  readonly children: ReactNode;
+  readonly app: AppWire;
+  readonly name: string;
+  readonly busy: boolean;
+  readonly onAsk: (prompt: string) => void;
 }) {
+  const turning = useTurning(app, name);
+  if (keysFirst(app)) return null;
   return (
-    <div
-      role="alert"
-      data-testid={testId}
-      className="flex flex-col items-center gap-3 p-4 text-center sm:gap-4 sm:pt-5"
-    >
-      <Tip tip={tip}>
-        <p
-          tabIndex={0}
-          className="flex w-fit items-center gap-1.5 rounded-full text-body font-medium text-balance text-ink focus-ring sm:text-ui"
-        >
-          {title}
-          <Info aria-hidden className="size-4 flex-none text-ink-3" />
-          <span className="sr-only">. {tip}</span>
-        </p>
-      </Tip>
-      <div className="grid w-full grid-cols-2 gap-2.5">{children}</div>
-    </div>
+    <AutoHeight>
+      {turning.decision ? (
+        <DecisionPanel decision={turning.decision} turning={turning} busy={busy} onAsk={onAsk} />
+      ) : (
+        <SwitchRow app={app} name={name} turning={turning} />
+      )}
+      <TurnFailed turning={turning} />
+    </AutoHeight>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import { appListing, type AppSettingWire, type AppWire } from "@auni/shared";
-import { ArrowUpRight, Check, KeyRound, LoaderCircle } from "lucide-react";
+import { ArrowUpRight, Check, KeyRound, LoaderCircle, LockKeyhole } from "lucide-react";
 import { useState, type ReactNode, type Ref } from "react";
 
 import { Auni } from "@/components/brand/auni";
 import { AutoHeight } from "@/components/motion/auto-height";
-import { Fold, FoldChevron, Group, Tip } from "@/components/page/page";
-import { SecretInput, SecretNote, secretRefusal } from "@/components/private-input/secret-input";
+import { Group, Tip } from "@/components/page/page";
+import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { clearAppSecret, saveAppSecrets, useRefreshApps } from "@/lib/data/apps";
 import { cn } from "@/lib/utils";
@@ -16,24 +16,26 @@ import { AppMark } from "./app-mark";
 import { keysNeeded } from "./app-standing";
 import { Section } from "./sheet-section";
 
-/** How big a key form's two buttons are: `lg` where the form is the sheet, `md` inside a row. */
+/** How big a key form's main button is: `lg` where the form is the sheet, `md` inside a part of it. */
 type FormSize = "md" | "lg";
 
 /**
- * The keys an app still needs, each pasted into a private field with the app's logo at its start:
- * saved to Auni's settings file on this computer, in use from Auni's next step with no restart,
- * and never shown again. Under the fields, where they go (one tap away on the lock), then one
- * button: the way to the site the keys come from (where to find them there one hover away) until
- * something is pasted, and Save once it is.
+ * The keys an app still needs, each pasted into a private field: saved to Auni's settings file on
+ * this computer, in use from Auni's next step with no restart, and never shown again. Each field
+ * is named for what it is, without the app's name its sheet says already, and a lock marks it
+ * private until what's pasted has a key's shape, when the app's logo and a tick take its place.
+ * Under the fields, the way to the site the keys come from, as a quiet link (where to find them
+ * there one hover away), then Save, the one main action, faint until something is pasted.
  *
- *   | (logo) Its API key               👁 |
- *        🔒 Stays on this computer
- *   [            Get a key ↗           ]     then     [               Save               ]
+ *   | (🔒) API key                       👁 |
+ *                 Get a key ↗
+ *   [               Save key               ]
  */
 export function AppKeysNeeded({
   app,
   focusRef,
   onSaved,
+  cancel,
   size = "lg",
 }: {
   readonly app: AppWire;
@@ -41,6 +43,8 @@ export function AppKeysNeeded({
   readonly focusRef?: Ref<HTMLInputElement>;
   /** Told once every key it asked for is saved. */
   readonly onSaved?: () => void;
+  /** The way back, beside Save, for a form opened from a button. */
+  readonly cancel?: ReactNode;
   readonly size?: FormSize;
 }) {
   const needed = keysNeeded(app);
@@ -57,10 +61,10 @@ export function AppKeysNeeded({
         href={link}
         target="_blank"
         rel="noreferrer"
-        className={buttonVariants({ variant: "primary", size, className: "w-full" })}
+        className={buttonVariants({ variant: "link", className: "self-center text-ui" })}
       >
         {needed.length > 1 ? "Get keys" : "Get a key"}
-        <ArrowUpRight aria-hidden />
+        <ArrowUpRight aria-hidden className="size-4" />
       </a>
     </Tip>
   ) : null;
@@ -68,11 +72,12 @@ export function AppKeysNeeded({
     <section aria-label={`${needed.length > 1 ? "Keys" : "Key"} to use ${app.name}`}>
       <KeyForm
         settings={needed}
-        mark={<AppMark id={app.id} name={app.name} size={24} />}
+        app={app}
         focusRef={focusRef}
         onSaved={onSaved}
         help={link ? [] : help}
         where={where}
+        cancel={cancel}
         size={size}
       />
     </section>
@@ -80,13 +85,13 @@ export function AppKeysNeeded({
 }
 
 /**
- * The keys an app holding the owner's money could still take, behind one row of its sheet's last
- * stage: the owner may not want to give them, so the money there comes first and the fields are
- * one tap away.
+ * The keys an app holding the owner's money still needs before it can trade, as its sheet's main
+ * action under the money: one ink pill, which opens their fields in its place. The money there
+ * comes first, and the owner may not want to give them.
  *
- *   | (🔑) Add your keys                › |
+ *   [            🔑 Add keys to trade            ]
  */
-export function KeysToAdd({
+export function AddKeys({
   app,
   onSaved,
 }: {
@@ -96,26 +101,28 @@ export function KeysToAdd({
   const [open, setOpen] = useState(false);
   const count = keysNeeded(app).length;
   if (count === 0) return null;
-  const panel = `app-keys-${app.id}`;
   return (
-    <div>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panel}
-        onClick={() => setOpen((shown) => !shown)}
-        className="flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-2 text-left transition-colors sm:min-h-11 duration-150 ease-standard focus-ring-inset hover:bg-hover"
-      >
-        <KeyRound aria-hidden className="size-4 flex-none text-ink-3" />
-        <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
-          {count > 1 ? "Add your keys" : "Add your key"}
-        </span>
-        <FoldChevron open={open} />
-      </button>
-      <Fold open={open} id={panel} className="px-4 pt-4 pb-4">
-        <AppKeysNeeded app={app} size="md" onSaved={onSaved} />
-      </Fold>
-    </div>
+    <AutoHeight>
+      {open ? (
+        <div className="pt-1">
+          <AppKeysNeeded
+            app={app}
+            size="md"
+            onSaved={onSaved}
+            cancel={
+              <Button variant="secondary" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <Button className="w-full" onClick={() => setOpen(true)} data-testid="app-add-keys">
+          <KeyRound aria-hidden />
+          {count > 1 ? "Add keys to trade" : "Add a key to trade"}
+        </Button>
+      )}
+    </AutoHeight>
   );
 }
 
@@ -159,7 +166,7 @@ export function AppSettings({
       <Group>
         {rest.map((setting) =>
           setting.field ? (
-            <KeyRow key={setting.key} setting={setting} />
+            <KeyRow key={setting.key} setting={setting} app={app} />
           ) : (
             <FileRow key={setting.key} setting={setting} settingsFile={settingsFile} />
           ),
@@ -173,16 +180,31 @@ export function AppSettings({
 type TypedKeys = Readonly<Record<string, string>>;
 
 /**
+ * What a pasted key looks like: one unbroken run of a key's characters, long enough to be one.
+ * An app says no shape of its own for its keys, so this is the shape every key has; a sentence,
+ * a half-copied key or a stray word doesn't take the tick.
+ */
+const KEY_SHAPE = /^[\w.:+/=-]{16,}$/u;
+
+/** A key's name as its field says it, without the app's name the sheet says already: "API key". */
+function fieldName(label: string, app: Pick<AppWire, "name"> | undefined): string {
+  const named = app ? `${app.name} ` : null;
+  if (!named || !label.startsWith(named) || label.length === named.length) return label;
+  const rest = label.slice(named.length);
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
+/**
  * One field for each key, stacked, each named by what it is until something is typed (its name
  * read aloud always), and one Save for all of them. What is typed lives in this component alone
  * and goes only to core's `/private/:id`, all of it in one request, which saves none of it if the
  * service refuses one; core's refusal is said in its own fixed words, which never repeat what was
- * typed. `where` is the way to the site the keys come from, in Save's place until something is
- * typed; `cancel` the way back, beside Save.
+ * typed. `where` is the way to the site the keys come from, between the fields and Save; `cancel`
+ * the way back, beside Save.
  */
 function KeyForm({
   settings,
-  mark,
+  app,
   focusRef,
   help = [],
   where,
@@ -192,8 +214,8 @@ function KeyForm({
   onDone,
 }: {
   readonly settings: readonly AppSettingWire[];
-  /** Whose keys these are, at each field's start. */
-  readonly mark?: ReactNode;
+  /** Whose keys these are: its logo shows in a field once what's pasted there looks right. */
+  readonly app?: Pick<AppWire, "id" | "name">;
   readonly focusRef?: Ref<HTMLInputElement> | undefined;
   /** Where to get them, said under the fields where no link to the site does. */
   readonly help?: readonly string[];
@@ -231,45 +253,55 @@ function KeyForm({
   };
 
   return (
-    <div className="flex flex-col gap-4" data-testid="app-key-form">
+    <div className="flex flex-col gap-3" data-testid="app-key-form">
       <div className="flex flex-col gap-2">
-        {settings.map((setting, index) => (
-          <SecretInput
-            key={setting.key}
-            label={setting.label}
-            value={typed[setting.key] ?? ""}
-            placeholder={setting.label}
-            disabled={saving}
-            labelHidden
-            mark={mark}
-            {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
-            onChange={(value) => setTyped((before) => ({ ...before, [setting.key]: value }))}
-            onEnter={() => void save()}
-          />
-        ))}
+        {settings.map((setting, index) => {
+          const value = typed[setting.key] ?? "";
+          const looksRight = KEY_SHAPE.test(value.trim());
+          return (
+            <SecretInput
+              key={setting.key}
+              label={setting.label}
+              value={value}
+              placeholder={fieldName(setting.label, app)}
+              disabled={saving}
+              labelHidden
+              format={KEY_SHAPE}
+              mark={
+                looksRight && app ? (
+                  <AppMark id={app.id} name={app.name} size={24} />
+                ) : (
+                  <span className="grid size-6 place-items-center text-ink-3">
+                    <LockKeyhole className="size-4" />
+                  </span>
+                )
+              }
+              {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
+              onChange={(next) => setTyped((before) => ({ ...before, [setting.key]: next }))}
+              onEnter={() => void save()}
+            />
+          );
+        })}
       </div>
+      {/* Where what is typed goes, which the lock in each field shows. */}
+      <p className="sr-only">Saved only on this computer. Your AI never sees it.</p>
       {refused ? (
         <p role="alert" className="text-center text-caption text-danger">
           {refused}
         </p>
-      ) : (
-        <SecretNote />
-      )}
+      ) : null}
       {help.map((line) => (
         <p key={line} className="text-center text-caption text-ink-2">
           <Linked text={line} />
         </p>
       ))}
-      <div className={cn("grid gap-2.5", cancel ? "grid-cols-2" : "grid-cols-1")}>
+      {where}
+      <div className={cn("mt-1 grid gap-2.5", cancel ? "grid-cols-2" : "grid-cols-1")}>
         {cancel}
-        {where && filled.length === 0 && !saving ? (
-          where
-        ) : (
-          <Button size={size} disabled={filled.length === 0 || saving} onClick={() => void save()}>
-            {saving ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-            {saving ? "Saving" : "Save"}
-          </Button>
-        )}
+        <Button size={size} disabled={filled.length === 0 || saving} onClick={() => void save()}>
+          {saving ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+          {saving ? "Saving" : settings.length > 1 ? "Save keys" : "Save key"}
+        </Button>
       </div>
     </div>
   );
@@ -279,7 +311,13 @@ function KeyForm({
  * A key the app has, or could take: that it is saved (never its value), and a way to replace it
  * or clear it.
  */
-function KeyRow({ setting }: { readonly setting: AppSettingWire }) {
+function KeyRow({
+  setting,
+  app,
+}: {
+  readonly setting: AppSettingWire;
+  readonly app: Pick<AppWire, "id" | "name">;
+}) {
   const refreshApps = useRefreshApps();
   const [typing, setTyping] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -296,6 +334,7 @@ function KeyRow({ setting }: { readonly setting: AppSettingWire }) {
         <div className="px-4 py-4">
           <KeyForm
             settings={[setting]}
+            app={app}
             onDone={() => setTyping(false)}
             cancel={
               <Button variant="secondary" onClick={() => setTyping(false)}>

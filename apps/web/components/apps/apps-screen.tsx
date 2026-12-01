@@ -28,18 +28,18 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
 
 /**
  * Apps: the services the owner acts through, each a tile with its logo, its name and what they
- * hold there, and the one thing it waits on them for in its corner; under them, folded into one
- * row, the services Auni uses on its own. Their AI, their wallet and their chats live in
+ * hold there, and a key in its corner while it waits for theirs; under them, folded into one
+ * quiet row, the services Auni uses on its own. Their AI, their wallet and their chats live in
  * Settings. Any app opens its sheet, which the address keeps (`?app=<id>`), so a link can open
  * one.
  *
  *   +-----------+ +-----------+ +-----------+ +-----------+
- *   | [logo]    | | [logo]    | | [logo] 🔑3| | [logo]  🔑|
+ *   | [logo]    | | [logo]    | | [logo]  🔑| | [logo]  🔑|
  *   |           | |           | |           | |           |
  *   | A venue   | | Another   | | A third   | | A feed    |
  *   | $4,000    | | $1,523.49 | | $408.58   | |           |
  *   +-----------+ +-----------+ +-----------+ +-----------+
- *   | (o)(o)(o)(o)(o) Behind the scenes             12  › |
+ *   | (≡) Behind the scenes                            › |
  */
 export function AppsScreen() {
   const apps = useApps();
@@ -90,7 +90,7 @@ export function AppsScreen() {
   return (
     <Tips>
       <section className="relative flex h-full min-h-0 min-w-0 flex-col">
-        <PlaceHeader root title="Apps" />
+        <PlaceHeader root title="Apps" className={ON_THE_GRID} />
         <PageScroll>
           {apps.isError && !apps.data ? (
             <ThreadFailureNotice failure={READ_FAILURE} onRetry={() => void apps.refetch()} />
@@ -125,6 +125,14 @@ export function AppsScreen() {
   );
 }
 
+/**
+ * The title on the tiles' left edge (2026-12-02, Halo council: the title started 20px in and
+ * the grid 64). The page's column is 56rem in the middle of the scroller, inside its padding and
+ * the 6px each side its scrollbar keeps; the header still clears the sidebar's toggle.
+ */
+const ON_THE_GRID =
+  "pl-[calc(1rem+6px)] md:pl-[max(var(--header-start,20px),calc(1.5rem+6px),calc((100%-56rem)/2))]";
+
 /** The tiles' grid, in a `@container`: two to a line on a phone, four where the page is wide. */
 const TILES = "grid grid-cols-2 gap-3 @lg:grid-cols-3 @2xl:grid-cols-4";
 
@@ -156,8 +164,8 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
         </span>
         <span
           className={cn(
-            "truncate text-ui tabular-nums",
-            money ? (app.on ? "text-ink" : "text-ink-2") : "text-ink-2",
+            "truncate text-ui font-medium tabular-nums",
+            money && app.on ? "text-ink" : "text-ink-2",
           )}
         >
           {money ?? <span aria-hidden>&nbsp;</span>}

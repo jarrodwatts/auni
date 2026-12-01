@@ -1,38 +1,31 @@
 import { listed, type AppJob, type AppWire } from "@auni/shared";
-import {
-  ArrowRight,
-  BellRing,
-  Coins,
-  Eye,
-  Hourglass,
-  MessageCircle,
-  MousePointerClick,
-  PieChart,
-  ReceiptText,
-  Send,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, BellRing, Check } from "lucide-react";
 import { Fragment } from "react";
 
+import { LogoImage, NoMark } from "@/components/brand/marks";
 import { Group, Tip } from "@/components/page/page";
 
-import { AppMark } from "./app-mark";
 import { Section } from "./sheet-section";
 
 /**
- * One beat of a job's scene: what happens, behind a glyph, or behind the app's own mark, in a
- * word or two (`short`) with the whole of it one hover away (`says`).
+ * One step of a job's scene, drawn as the real thing it is, with its whole sentence one hover
+ * away (`says`): the owner's words as their bubble, a card as a tiny card with its hold, a
+ * token's or a network's own logo, a figure as Auni shows one, a done tick, or a ping.
  */
-interface Beat {
-  readonly icon: LucideIcon | "app";
-  readonly short: string;
-  readonly says: string;
-}
+type Step = { readonly says: string } & (
+  | { readonly kind: "words"; readonly words: string }
+  /** A card, with the trade it shows (from one coin to another) when it shows one. */
+  | { readonly kind: "card"; readonly trade?: readonly [string, string] }
+  | { readonly kind: "logo"; readonly src: string }
+  | { readonly kind: "figure"; readonly figure: string }
+  | { readonly kind: "done" }
+  | { readonly kind: "ping" }
+);
 
 /**
  * Each job an app can do for Auni itself: its name over the apps that do it, and the job as a
- * scene of three beats, what sets it off, what the app does, and what the owner sees.
+ * scene of two steps, what goes in and what comes out, the app itself the arrow between them
+ * (its logo is the sheet's, above, said once).
  */
 export const JOBS: Record<
   AppJob,
@@ -41,41 +34,34 @@ export const JOBS: Record<
     readonly short: string;
     /** The job said after "Also", for an app shown under another of its jobs: "prices tokens". */
     readonly does: string;
-    readonly scene: (name: string) => readonly [Beat, Beat, Beat];
+    readonly scene: (name: string) => readonly [Step, Step];
   }
 > = {
   thinks: {
     short: "Thinks",
     does: "thinks",
     scene: (name) => [
-      { icon: MessageCircle, short: "You say", says: "You say something to Auni" },
-      { icon: "app", short: "Thinks", says: `${name} thinks it through` },
-      {
-        icon: ReceiptText,
-        short: "Auni answers",
-        says: "Auni answers, or puts a card in front of you",
-      },
+      { kind: "words", words: "How am I doing?", says: "You say something to Auni" },
+      { kind: "card", says: `${name} thinks it through, and Auni answers or puts a card to you` },
     ],
   },
   keys: {
     short: "Keys",
     does: "keeps your keys",
     scene: (name) => [
-      { icon: MousePointerClick, short: "You allow", says: "You allow a move on its card" },
-      { icon: "app", short: "Signs", says: `${name} signs exactly what the card showed` },
-      { icon: Send, short: "Money moves", says: "Only then does your money move" },
+      { kind: "card", says: "You allow a move on its card" },
+      { kind: "done", says: `${name} signs exactly what the card showed, and only then` },
     ],
   },
   trades: {
     short: "Trades",
     does: "routes trades",
     scene: (name) => [
-      { icon: MessageCircle, short: "You ask", says: "You ask for a swap or a stock" },
-      { icon: "app", short: "Quotes", says: `Auni asks ${name} what it would cost` },
+      { kind: "words", words: "Buy MON", says: "You ask for a swap or a stock" },
       {
-        icon: ReceiptText,
-        short: "Your card",
-        says: "The best price Auni finds goes on your card",
+        kind: "card",
+        trade: ["/brand/tokens/usdc.svg", "/brand/tokens/mon.png"],
+        says: `${name} quotes it, and the best price goes on your card`,
       },
     ],
   },
@@ -83,55 +69,44 @@ export const JOBS: Record<
     short: "Moves cash",
     does: "moves cash",
     scene: (name) => [
+      { kind: "logo", src: "/brand/chains/base.svg", says: "Your cash is on one network" },
       {
-        icon: Coins,
-        short: "Cash moves",
-        says: "Your cash is on one network and needed on another",
+        kind: "logo",
+        src: "/brand/chains/monad.svg",
+        says: `${name} carries it to the one it's needed on`,
       },
-      { icon: "app", short: "Carries it", says: `${name} carries it across` },
-      { icon: Hourglass, short: "Lands", says: "Auni waits for it to land, then carries on" },
     ],
   },
   prices: {
     short: "Prices",
     does: "prices tokens",
     scene: (name) => [
-      { icon: Wallet, short: "A token", says: "Auni finds a token in your wallet" },
-      {
-        icon: "app",
-        short: "Names it",
-        says: `Auni asks ${name} what it is and what it's worth`,
-      },
-      { icon: PieChart, short: "Its value", says: "You see it by name, with its current value" },
+      { kind: "logo", src: "/brand/tokens/usdc.svg", says: "A token in your wallet" },
+      { kind: "figure", figure: "$1.00", says: `${name} names it and says what it's worth` },
     ],
   },
   watches: {
     short: "Watches",
     does: "watches the market",
     scene: (name) => [
-      { icon: Eye, short: "You ask", says: "You ask Auni to keep an eye on something" },
-      { icon: "app", short: "Watches", says: `${name} keeps watching for it` },
-      {
-        icon: BellRing,
-        short: "Auni tells you",
-        says: "When it hits, Auni wakes up and tells you",
-      },
+      { kind: "words", words: "Tell me if BTC drops", says: "You ask Auni to watch for something" },
+      { kind: "ping", says: `${name} keeps watching, and Auni tells you when it happens` },
     ],
   },
 };
 
 /**
- * What an app does for Auni itself, in one stage: each job a part, under its name, as three stops
- * left to right with the app in the middle (each stop's whole sentence one hover away). The other
- * apps that do the same job are in Apps, behind the scenes, not here. One that another app is
- * doing the job of says who, in place of a scene that isn't playing.
+ * What an app does for Auni itself, in one stage: each job a part, its name over its scene in
+ * the middle, the scene two steps with an arrow between. The other apps that do the same job are
+ * in Apps, behind the scenes, not here. One that another app is doing the job of says who, in
+ * place of a scene that isn't playing.
  *
  *   +-------------------------------------+
- *   | Trades                              |
- *   |   (o)   ->   [app]   ->   (o)       |
- *   | You ask     Quotes     Your card    |
+ *   |               Trades                |
+ *   |      ( Buy MON )  ->  [card]        |
  *   |-------------------------------------|
- *   | Prices ...                          |
+ *   |               Prices                |
+ *   |        (usdc)  ->  $1.00            |
  *   +-------------------------------------+
  */
 export function AppJobs({
@@ -180,33 +155,21 @@ export function AppJobs({
         <section
           key={job}
           aria-label={JOBS[job].short}
-          className="flex flex-col gap-4 px-4 pt-3.5 pb-5"
+          className="flex flex-col items-center gap-4 px-4 pt-4 pb-5 text-center"
         >
           <h3 className="text-caption font-medium text-ink-2">{JOBS[job].short}</h3>
-          <ol className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-start">
-            {JOBS[job].scene(app.name).map((beat, step) => (
-              <Fragment key={beat.says}>
-                {step > 0 ? (
-                  <li aria-hidden className="grid h-10 place-items-center text-ink-3">
+          <ol className="flex items-center justify-center gap-4">
+            {JOBS[job].scene(app.name).map((step, at) => (
+              <Fragment key={step.says}>
+                {at > 0 ? (
+                  <li aria-hidden className="grid place-items-center text-ink-3">
                     <ArrowRight className="size-4" />
                   </li>
                 ) : null}
-                <Tip tip={beat.says}>
-                  <li className="flex min-w-0 flex-col items-center gap-2 text-center text-caption text-ink-2">
-                    {beat.icon === "app" ? (
-                      <AppMark id={app.id} name={app.name} size={40} />
-                    ) : (
-                      <span
-                        aria-hidden
-                        className="grid size-10 place-items-center rounded-full bg-raised text-ink"
-                      >
-                        <beat.icon className="size-4.5" />
-                      </span>
-                    )}
-                    <span className={beat.icon === "app" ? "font-medium text-ink" : undefined}>
-                      {beat.short}
-                      <span className="sr-only">: {beat.says}</span>
-                    </span>
+                <Tip tip={step.says}>
+                  <li tabIndex={0} className="flex h-12 items-center rounded-inner focus-ring">
+                    <StepPicture step={step} />
+                    <span className="sr-only">{step.says}</span>
                   </li>
                 </Tip>
               </Fragment>
@@ -214,13 +177,71 @@ export function AppJobs({
           </ol>
           {/* How it stands now: the login it thinks on, when its limit lifts. */}
           {index === 0 && app.standing ? (
-            <p className="text-center text-caption text-ink-2">{app.standing}</p>
+            <p className="text-caption text-ink-2">{app.standing}</p>
           ) : null}
-          {job === "thinks" && rule ? (
-            <p className="text-center text-caption text-ink-2">{rule}</p>
-          ) : null}
+          {job === "thinks" && rule ? <p className="text-caption text-ink-2">{rule}</p> : null}
         </section>
       ))}
     </Group>
   );
+}
+
+/** A step as the thing itself, small, on the stage's wash. */
+function StepPicture({ step }: { readonly step: Step }) {
+  switch (step.kind) {
+    case "words":
+      // The owner's bubble, raised out of the wash as a field there is.
+      return (
+        <span aria-hidden className="rounded-field bg-raised px-3 py-1.5 text-ui text-ink">
+          {step.words}
+        </span>
+      );
+    case "card":
+      // A card: what it moves (a line of words, or one coin to another) over its hold, the main
+      // action's ink pill.
+      return (
+        <span
+          aria-hidden
+          className="flex h-12 w-16 flex-col justify-end gap-1.5 rounded-inner bg-raised p-2"
+        >
+          {step.trade ? (
+            <span className="flex items-center justify-center gap-1 text-ink-3">
+              <LogoImage src={step.trade[0]} size={14} fallback={<NoMark size={14} />} />
+              <ArrowRight className="size-2.5" strokeWidth={2.5} />
+              <LogoImage src={step.trade[1]} size={14} fallback={<NoMark size={14} />} />
+            </span>
+          ) : (
+            <span className="h-1.5 w-2/3 rounded-full bg-ink/15" />
+          )}
+          <span className="h-2.5 w-full rounded-full bg-ink" />
+        </span>
+      );
+    case "logo":
+      return (
+        <span aria-hidden className="flex">
+          <LogoImage src={step.src} size={36} fallback={<NoMark size={36} />} />
+        </span>
+      );
+    case "figure":
+      return (
+        <span aria-hidden className="text-title font-medium text-ink tabular-nums">
+          {step.figure}
+        </span>
+      );
+    case "done":
+      return (
+        <span aria-hidden className="grid size-9 place-items-center rounded-full bg-ink text-paper">
+          <Check className="size-4.5" strokeWidth={2.5} />
+        </span>
+      );
+    case "ping":
+      return (
+        <span
+          aria-hidden
+          className="grid size-9 place-items-center rounded-full bg-raised text-ink"
+        >
+          <BellRing className="size-4.5" />
+        </span>
+      );
+  }
 }

@@ -1,11 +1,11 @@
 "use client";
 
 import type { AppWire } from "@auni/shared";
-import { Info, LoaderCircle } from "lucide-react";
+import { Info, LoaderCircle, Power } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { AutoHeight } from "@/components/motion/auto-height";
-import { Group, SettingRow, Tip } from "@/components/page/page";
+import { Tip } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { CoreApiError } from "@/lib/core";
@@ -15,11 +15,16 @@ import { keysFirst, waitingFor } from "./app-standing";
 import { turningOff } from "./turning-off";
 
 /**
- * An app's switch, as a settings row: On or Off (or what it still waits for), and the switch.
- * Off, Auni is offered none of it and it stops listening; what the owner has there stays theirs
- * and stays in the portfolio. So with money there the sheet first asks, and where off would be
- * unsafe (leveraged positions only its own tools can close) it says why and offers the way out.
- * What on or off means is one hover away, and read after the switch's name.
+ * An app's switch, as one row of its sheet's last stage: On or Off, and the switch, always side
+ * by side. Off, Auni is offered none of it and it stops listening; what the owner has there stays
+ * theirs and stays in the portfolio. So with money there the row first turns into a question,
+ * and where off would be unsafe (leveraged positions only its own tools can close) into why,
+ * with the way out. What on or off means, and what it still waits for, is one hover away and
+ * read after the switch's name. Whoever draws it puts it in a stage (`Group`). Waiting on keys
+ * with nothing there, it draws nothing: the key form is the one thing to do.
+ *
+ *   | (⏻) On                           (==) |       | Turn <app> off? (i)             |
+ *                                                   | [  Keep on  ] [  Turn it off  ] |
  */
 export function AppSwitch({
   app,
@@ -41,8 +46,9 @@ export function AppSwitch({
   const [refusal, setRefusal] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const off = turningOff(app, name);
-  // On with something still missing, its keys too, is said as that, never as ready; and it can
-  // still be turned off, money there or not, without giving the keys first.
+  // On with something still missing, its keys too, is still on: what it waits for is said with
+  // what on means, never in the switch's place; and it can still be turned off, money there or
+  // not, without giving the keys first.
   const waits = app.on ? waitingFor(app) : null;
 
   const turn = async (on: boolean) => {
@@ -63,6 +69,10 @@ export function AppSwitch({
     if (on || off.kind === "free") void turn(on);
     else setAsking(true);
   };
+  const keep = () => {
+    setAsking(false);
+    setRefusal(null);
+  };
 
   const refused =
     refusal !== null
@@ -70,76 +80,67 @@ export function AppSwitch({
       : asking && off.kind === "refused"
         ? off
         : null;
-  const means =
-    waits?.under ??
-    (app.on
+  const means = waits
+    ? `${waits.says}. ${waits.under}`
+    : app.on
       ? `Auni can use ${name} when it helps`
-      : `Auni won't use ${name}. Anything you hold there stays yours.`);
+      : `Auni won't use ${name}. Anything you hold there stays yours.`;
 
-  // Waiting on keys with nothing there, the key form above is the one thing to do.
+  // Waiting on keys with nothing there, the key form is the one thing to do.
   if (keysFirst(app)) return null;
   return (
     <AutoHeight>
       {refused ? (
-        <Notice testId="app-switch-refused" title={refused.title} tip={refused.why}>
+        <Ask testId="app-switch-refused" title={refused.title} tip={refused.why}>
+          <Button variant="secondary" className={ON_WASH} onClick={keep}>
+            Keep on
+          </Button>
           {refused.fix ? (
-            <Button size="sm" disabled={busy} onClick={() => onAsk(refused.fix)}>
+            <Button disabled={busy} onClick={() => onAsk(refused.fix)}>
               Plan to close it
             </Button>
           ) : (
-            <Button size="sm" disabled={pending} onClick={() => void turn(false)}>
+            <Button disabled={pending} onClick={() => void turn(false)}>
               {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
               Try again
             </Button>
           )}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setAsking(false);
-              setRefusal(null);
-            }}
-          >
+        </Ask>
+      ) : asking && off.kind === "question" ? (
+        <Ask testId="app-switch-question" title={off.title} tip={off.says.join(" ")}>
+          <Button variant="secondary" className={ON_WASH} disabled={pending} onClick={keep}>
             Keep on
           </Button>
-        </Notice>
-      ) : asking && off.kind === "question" ? (
-        <Notice testId="app-switch-question" title={off.title} tip={off.says.join(" ")}>
-          <Button size="sm" disabled={pending} onClick={() => void turn(false)}>
+          <Button disabled={pending} onClick={() => void turn(false)}>
             {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
             {pending ? "Turning off" : "Turn it off"}
           </Button>
-          <Button variant="secondary" size="sm" disabled={pending} onClick={() => setAsking(false)}>
-            Keep on
-          </Button>
-        </Notice>
+        </Ask>
       ) : (
-        <Group>
-          <SettingRow
-            title={waits?.says ?? (app.on ? "On" : "Off")}
-            tip={means}
-            control={
-              <>
-                {/* What on or off means, read after the switch's name. */}
-                <span id={`app-switch-${app.id}`} className="sr-only">
-                  {means}
-                </span>
-                {/* Named for what it turns on and off, not by its state ("On"), which it says itself. */}
-                <Switch
-                  aria-label={name}
-                  aria-describedby={`app-switch-${app.id}`}
-                  checked={app.on}
-                  disabled={pending}
-                  onCheckedChange={flip}
-                  data-testid="app-switch"
-                />
-              </>
-            }
+        <div className="flex min-h-12 items-center gap-3 px-4 py-2 sm:min-h-11">
+          <Power aria-hidden className="size-4 flex-none text-ink-3" />
+          <Tip tip={means}>
+            <span className="min-w-0 flex-1 text-body font-medium text-ink sm:text-ui">
+              {app.on ? "On" : "Off"}
+            </span>
+          </Tip>
+          {/* What on or off means, read after the switch's name. */}
+          <span id={`app-switch-${app.id}`} className="sr-only">
+            {means}
+          </span>
+          {/* Named for what it turns on and off, not by its state ("On"), which it says itself. */}
+          <Switch
+            aria-label={name}
+            aria-describedby={`app-switch-${app.id}`}
+            checked={app.on}
+            disabled={pending}
+            onCheckedChange={flip}
+            data-testid="app-switch"
           />
-        </Group>
+        </div>
       )}
       {failed ? (
-        <p role="alert" className="mt-2 px-1 text-caption text-danger">
+        <p role="alert" className="px-4 pb-3 text-caption text-danger">
           That didn&apos;t reach Auni, so nothing changed. Try again.
         </p>
       ) : null}
@@ -147,8 +148,14 @@ export function AppSwitch({
   );
 }
 
-/** A quiet alert in place of the switch: what turning it off means, and the two ways on. */
-function Notice({
+/** The other way's pill on the stage's wash: raised out of it, as a field there is. */
+const ON_WASH = "bg-raised hover:bg-raised/70";
+
+/**
+ * The switch's row turned into a question: its title in the middle (what it means one tap away,
+ * on the (i)), and its two answers as equal halves, the way back first.
+ */
+function Ask({
   testId,
   title,
   tip,
@@ -163,18 +170,19 @@ function Notice({
     <div
       role="alert"
       data-testid={testId}
-      className="flex gap-2.5 rounded-stage border border-hairline px-3.5 py-3 text-ui"
+      className="flex flex-col items-center gap-3 p-4 text-center sm:gap-4 sm:pt-5"
     >
-      <Info aria-hidden className="mt-0.5 size-4 flex-none text-ink-2" />
-      <div className="min-w-0 flex-1">
-        <Tip tip={tip}>
-          <p className="w-fit font-medium text-ink">
-            {title}
-            <span className="sr-only">. {tip}</span>
-          </p>
-        </Tip>
-        <div className="mt-2.5 flex flex-wrap gap-2">{children}</div>
-      </div>
+      <Tip tip={tip}>
+        <p
+          tabIndex={0}
+          className="flex w-fit items-center gap-1.5 rounded-full text-body font-medium text-balance text-ink focus-ring sm:text-ui"
+        >
+          {title}
+          <Info aria-hidden className="size-4 flex-none text-ink-3" />
+          <span className="sr-only">. {tip}</span>
+        </p>
+      </Tip>
+      <div className="grid w-full grid-cols-2 gap-2.5">{children}</div>
     </div>
   );
 }

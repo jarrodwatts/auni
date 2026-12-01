@@ -194,13 +194,15 @@ describe("turningOff", () => {
     expect(turningOff(app({ account: account(null) }), "Venue")).toEqual({ kind: "free" });
   });
 
-  it("first says what off means when money sits there", () => {
+  // The sheet's big number is the money there, so what off means never says it again
+  // (2026-12-02, Halo: "$4,000 twice").
+  it("first asks when money sits there, saying what off means without its amount", () => {
     expect(turningOff(app({ account: account("212") }), "Venue")).toEqual({
       kind: "question",
       title: "Turn Venue off?",
       says: [
-        "Auni will stop acting there.",
-        "Your $212 stays yours, and anything you already allowed still finishes.",
+        "Auni stops acting there.",
+        "What you hold stays yours, and anything you already allowed still finishes.",
       ],
     });
   });

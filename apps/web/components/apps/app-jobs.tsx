@@ -15,8 +15,7 @@ import {
 } from "lucide-react";
 import { Fragment } from "react";
 
-import { IconTile, Tip } from "@/components/page/page";
-import { Button } from "@/components/ui/button";
+import { Group, Tip } from "@/components/page/page";
 
 import { AppMark } from "./app-mark";
 import { Section } from "./sheet-section";
@@ -122,32 +121,46 @@ export const JOBS: Record<
 };
 
 /**
- * What an app does for Auni itself, each job as three stops left to right with the app in the
- * middle (each stop's whole sentence one hover away), and under it the other apps Auni turns to
- * for the same job, each a way into its own sheet. One that another app is doing the job of says
- * who, in place of a scene that isn't playing.
+ * What an app does for Auni itself, in one stage: each job a part, under its name, as three stops
+ * left to right with the app in the middle (each stop's whole sentence one hover away). The other
+ * apps that do the same job are in Apps, behind the scenes, not here. One that another app is
+ * doing the job of says who, in place of a scene that isn't playing.
+ *
+ *   +-------------------------------------+
+ *   | Trades                              |
+ *   |   (o)   ->   [app]   ->   (o)       |
+ *   | You ask     Quotes     Your card    |
+ *   |-------------------------------------|
+ *   | Prices ...                          |
+ *   +-------------------------------------+
  */
 export function AppJobs({
   app,
   apps,
-  onOpen,
   whichBrain,
 }: {
   readonly app: AppWire;
   /** Every app in this Auni, to name the others that do the same job. */
   readonly apps: readonly AppWire[];
-  readonly onOpen: (id: string) => void;
   /** Core's one sentence on which brain answers, said under a brain's scene. */
   readonly whichBrain: string | null;
 }) {
   // A brain says the rule that picks it; any other app's job is plain from its scene.
   const rule = app.jobs.includes("thinks") ? whichBrain : null;
-  const doing = (job: AppJob) =>
-    apps
-      .filter((other) => other.id !== app.id && other.inUse && other.jobs.includes(job))
-      .toSorted((a, b) => a.name.localeCompare(b.name));
   if (!app.inUse) {
-    const names = [...new Set(app.jobs.flatMap((job) => doing(job).map(({ name }) => name)))];
+    const names = [
+      ...new Set(
+        apps
+          .filter(
+            (other) =>
+              other.id !== app.id &&
+              other.inUse &&
+              other.jobs.some((job) => app.jobs.includes(job)),
+          )
+          .map(({ name }) => name)
+          .toSorted((a, b) => a.localeCompare(b)),
+      ),
+    ];
     return (
       <Section title="Not in use">
         <p className="text-ui text-ink-2">
@@ -161,53 +174,53 @@ export function AppJobs({
       </Section>
     );
   }
-  return app.jobs.map((job, index) => {
-    const others = doing(job);
-    return (
-      <Section key={job} title={JOBS[job].short}>
-        <ol className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-start gap-1 rounded-field border border-hairline/70 px-2 py-3">
-          {JOBS[job].scene(app.name).map((beat, step) => (
-            <Fragment key={beat.says}>
-              {step > 0 ? (
-                <li aria-hidden className="grid h-6 place-items-center text-ink-3">
-                  <ArrowRight className="size-3.5" />
-                </li>
-              ) : null}
-              <Tip tip={beat.says}>
-                <li className="flex min-w-0 flex-col items-center gap-1.5 text-center text-caption text-ink-2">
-                  {beat.icon === "app" ? (
-                    <AppMark id={app.id} name={app.name} size={24} />
-                  ) : (
-                    <IconTile small>
-                      <beat.icon />
-                    </IconTile>
-                  )}
-                  <span className={beat.icon === "app" ? "font-medium text-ink" : undefined}>
-                    {beat.short}
-                    <span className="sr-only">: {beat.says}</span>
-                  </span>
-                </li>
-              </Tip>
-            </Fragment>
-          ))}
-        </ol>
-        {/* How it stands now: the login it thinks on, when its limit lifts. */}
-        {index === 0 && app.standing ? (
-          <p className="text-caption text-ink-2">{app.standing}</p>
-        ) : null}
-        {others.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-caption text-ink-2">Also</span>
-            {others.map((other) => (
-              <Button key={other.id} variant="secondary" size="xs" onClick={() => onOpen(other.id)}>
-                <AppMark id={other.id} name={other.name} size={14} />
-                {other.name}
-              </Button>
+  return (
+    <Group>
+      {app.jobs.map((job, index) => (
+        <section
+          key={job}
+          aria-label={JOBS[job].short}
+          className="flex flex-col gap-4 px-4 pt-3.5 pb-5"
+        >
+          <h3 className="text-caption font-medium text-ink-2">{JOBS[job].short}</h3>
+          <ol className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-start">
+            {JOBS[job].scene(app.name).map((beat, step) => (
+              <Fragment key={beat.says}>
+                {step > 0 ? (
+                  <li aria-hidden className="grid h-10 place-items-center text-ink-3">
+                    <ArrowRight className="size-4" />
+                  </li>
+                ) : null}
+                <Tip tip={beat.says}>
+                  <li className="flex min-w-0 flex-col items-center gap-2 text-center text-caption text-ink-2">
+                    {beat.icon === "app" ? (
+                      <AppMark id={app.id} name={app.name} size={40} />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="grid size-10 place-items-center rounded-full bg-raised text-ink"
+                      >
+                        <beat.icon className="size-4.5" />
+                      </span>
+                    )}
+                    <span className={beat.icon === "app" ? "font-medium text-ink" : undefined}>
+                      {beat.short}
+                      <span className="sr-only">: {beat.says}</span>
+                    </span>
+                  </li>
+                </Tip>
+              </Fragment>
             ))}
-          </div>
-        ) : null}
-        {job === "thinks" && rule ? <p className="text-caption text-ink-2">{rule}</p> : null}
-      </Section>
-    );
-  });
+          </ol>
+          {/* How it stands now: the login it thinks on, when its limit lifts. */}
+          {index === 0 && app.standing ? (
+            <p className="text-center text-caption text-ink-2">{app.standing}</p>
+          ) : null}
+          {job === "thinks" && rule ? (
+            <p className="text-center text-caption text-ink-2">{rule}</p>
+          ) : null}
+        </section>
+      ))}
+    </Group>
+  );
 }

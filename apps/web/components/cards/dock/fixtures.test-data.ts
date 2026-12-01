@@ -92,21 +92,21 @@ export const SELL = action({
 export const CLOSE = action({
   id: "card-close",
   actionReference: "act-close",
-  tool: "hyperliquid_close",
-  venue: "hyperliquid",
-  logoUrl: "https://app.hyperliquid.xyz/coins/BTC.svg",
+  tool: "close_position",
+  venue: "auni",
+  logoUrl: "https://example.com/btc.svg",
   logoName: "BTC",
   amount: usdc(573.34),
   flow: "back",
   lines: [
     { label: "You give", value: "your 3x BTC long (0.01627 BTC) ($1,573.10)" },
-    { label: "You get", value: "about $573.34 in your Hyperliquid cash" },
+    { label: "You get", value: "about $573.34 in your exchange cash" },
   ],
   card: face({
     title: "Close your 3x BTC long",
     note: "back, if it all closes",
     action: "Close long",
-    context: "Hyperliquid",
+    context: "Your exchange",
     figures: [
       { role: "pays", label: "Size", value: "0.01627 BTC" },
       { label: "Gain", value: "+$73.47", tone: "gain" },

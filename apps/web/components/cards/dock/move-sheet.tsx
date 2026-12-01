@@ -761,10 +761,7 @@ export function Marks({
   );
 }
 
-/**
- * One mark a sheet wears: a money card's, an app's, one of Auni's own glyphs, or, for a thing
- * with no logo of its own, its initial.
- */
+/** One mark a sheet wears: a money card's (its initial, with no logo), an app's, or Auni's own. */
 export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size: number }) {
   if (mark.kind === "app") return <AppMark id={mark.app} name={mark.name} size={size} />;
   if (mark.kind === "glyph") {
@@ -778,15 +775,6 @@ export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readon
       </span>
     );
   }
-  if (mark.kind === "initials" && size >= 16)
-    return (
-      <span
-        className="flex flex-none items-center justify-center rounded-full bg-ink text-caption font-semibold text-paper"
-        style={{ width: size, height: size }}
-      >
-        {mark.name.trim().charAt(0).toUpperCase()}
-      </span>
-    );
   return <MarkFace mark={mark} size={size} />;
 }
 

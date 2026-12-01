@@ -107,10 +107,10 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     const sheet = sheetOf(CLOSE);
     expect(sheet.caption).toBe("Close 3x BTC long");
     expect(sheet.hero).toEqual({ value: "$573.34", qualifier: "about", money: true });
-    expect(sheet.sub).toBe("back to your Hyperliquid cash");
+    expect(sheet.sub).toBe("back to your exchange cash");
     expect(sheet.gain).toEqual({ value: "+$73.47", label: "gain" });
     // Its coin wears the venue its cash lands in.
-    expect(sheet.badge).toEqual({ kind: "integration", integration: "hyperliquid" });
+    expect(sheet.badge).toEqual({ kind: "integration", integration: "auni" });
     expect([sheet.verb, sheet.done]).toEqual(["close", "Closed"]);
     // Opened: short rows, the money said nowhere again, and no position's worth beside it.
     expect(sheet.details.map((row) => `${row.label}: ${row.value}`)).toEqual([

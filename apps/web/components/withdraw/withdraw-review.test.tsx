@@ -133,11 +133,17 @@ describe("Withdraw's commit is the hold, and never an accident", () => {
   });
 
   // The warning that money sent on a network the exchange doesn't take is lost sat in a tooltip,
-  // out of sight before the hold that sends it (2026-12-01 review and codex). It is one line now
-  // (Halo council, 2026-12-02): the scene shows the coin and its network.
-  it("says in words what the other side must take", () => {
+  // out of sight before the hold that sends it (2026-12-01 review and codex). The Halo council
+  // (2026-12-02) found the sentence told what the scene shows, so the coin is named under itself,
+  // in words at rest by the hold, and a screen reader hears the whole question.
+  it("names in words what the other side must take", () => {
     show();
-    expect(host.textContent).toContain("Your exchange must take USDC on Monad.");
+    const named = [...host.querySelectorAll("p")].find((line) =>
+      line.textContent?.startsWith("USDC on Monad"),
+    );
+    expect(named?.querySelector(".sr-only")?.textContent).toContain(
+      "Your exchange must take USDC on Monad.",
+    );
   });
 
   // Withdraw asked only when it knew whose the place was, and a chat's send asks always: the two

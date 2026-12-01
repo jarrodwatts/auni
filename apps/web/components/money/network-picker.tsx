@@ -2,6 +2,7 @@
 
 import type { NetworkKey } from "@auni/shared";
 import { Check, ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 
 import {
   DropdownMenu,
@@ -30,7 +31,10 @@ export interface PickedNetwork {
  * where it is whichever is picked.
  *
  *   pill   Add money's, centred over the code:       ( (M) Monad v )
- *   chip   inside an address field, where it labels the address as one on that network
+ *   chip   inside an address field, raised off it:   [ (M) Monad v ]  the address is on Monad
+ *
+ * `face` draws the pick some other way, where it names more than the network: money for a card
+ * is "( (usdc) USDC on Base v )", and picking another network is what changes it.
  */
 export function NetworkSelect({
   label,
@@ -39,6 +43,7 @@ export function NetworkSelect({
   value,
   onChange,
   look = "pill",
+  face,
   className,
 }: {
   /** What the choice is for, for a screen reader: "Network to send on". */
@@ -49,6 +54,8 @@ export function NetworkSelect({
   readonly value: NetworkKey;
   readonly onChange: (key: NetworkKey) => void;
   readonly look?: "pill" | "chip";
+  /** What the button shows in place of the network's mark and name; its mark in `network-stack`. */
+  readonly face?: ReactNode;
   readonly className?: string;
 }) {
   const picked = [...networks, ...more].find(({ key }) => key === value) ?? networks[0];
@@ -60,10 +67,7 @@ export function NetworkSelect({
       {network.takes ? (
         <span className="text-caption text-ink-2 sm:text-caption">{network.takes}</span>
       ) : null}
-      <Check
-        aria-hidden
-        className={cn("size-4 text-auni", network.key !== value && "invisible")}
-      />
+      <Check aria-hidden className={cn("size-4 text-auni", network.key !== value && "invisible")} />
     </DropdownMenuItem>
   );
   return (
@@ -75,14 +79,18 @@ export function NetworkSelect({
           "auni-touch-target inline-flex max-w-full items-center rounded-full font-medium whitespace-nowrap text-ink transition-colors duration-150 ease-standard focus-ring",
           look === "pill"
             ? "h-10 gap-2 bg-wash ps-1.5 pe-3 text-body hover:bg-ink/8 data-[state=open]:bg-ink/8 sm:h-9 sm:ps-1 sm:text-ui"
-            : "-ms-1 h-8 gap-1.5 ps-1 pe-2 text-body hover:bg-hover data-[state=open]:bg-hover sm:h-7 sm:text-ui",
+            : "h-8 gap-1.5 bg-raised ps-1 pe-2 text-body shadow-knob hover:bg-raised/70 data-[state=open]:bg-raised/70 sm:h-7 sm:text-ui",
           className,
         )}
       >
-        <span data-slot="network-stack" className="flex">
-          <NetworkMark network={picked} size={look === "pill" ? 28 : 20} />
-        </span>
-        {picked.name}
+        {face ?? (
+          <>
+            <span data-slot="network-stack" className="flex">
+              <NetworkMark network={picked} size={look === "pill" ? 28 : 20} />
+            </span>
+            {picked.name}
+          </>
+        )}
         <ChevronDown aria-hidden className="size-4 text-ink-3" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="min-w-60">

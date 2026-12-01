@@ -115,7 +115,9 @@ export function MoneySheetBar({
         <span />
       ) : (
         <span className="flex min-w-0 items-center justify-center gap-1.5">
-          <DialogTitle className="text-center text-heading text-balance text-ink">{title}</DialogTitle>
+          <DialogTitle className="text-center text-heading text-balance text-ink">
+            {title}
+          </DialogTitle>
           {tip ? (
             <Tip tip={tip.words}>
               <button
@@ -157,35 +159,46 @@ export function MoneySheetBody({
 }
 
 /**
- * An address whole, as a sheet's hero shows one: every character in groups of four, as every
- * address money goes to is (`addressGroups`), in two even lines whose groups stand in columns,
- * centred as a block. An EVM address's `0x` hangs faint before the first line, so both lines are
- * the same groups of four and the block sits true:
+ * An address whole: every character in groups of four, as every address money goes to is
+ * (`addressGroups`), in two lines. An EVM address's `0x` sits faint in the block's own start, so
+ * both lines are five groups of four whose groups stand in columns, and the block's edge is the
+ * `0x`'s, never past it:
  *
- *        0x3dFf BD72 50bf F2cD 4F57
- *          8a31 5cfA 55e8 31c0 cFF3
+ *      centre (a sheet's hero)               start (inside a field, at its inset)
+ *    0x3dFf BD72 50bf F2cD 4F57           [ 0x2222 2222 2222 2222 2222
+ *      8a31 5cfA 55e8 31c0 cFF3           [   2222 2222 2222 2222 2222
  *
- * The groups are spaced, not split by spaces, so a copy of it is the address itself.
+ * An address of an odd count of groups (Solana's eleven) breaks six over five; centred, each line
+ * is, so the block keeps a shape. The groups are spaced, not split by spaces, so a copy of it is
+ * the address itself.
  */
 export function AddressBlock({
   address,
+  align = "center",
   className,
 }: {
   readonly address: string;
+  readonly align?: "center" | "start";
   readonly className?: string;
 }) {
   const groups = addressGroups(address);
   const half = Math.ceil(groups.length / 2);
+  const hex = groups[0]?.startsWith("0x") ?? false;
   return (
     <p
       data-address=""
-      className={cn("mx-auto w-fit font-mono text-ui text-ink select-all", className)}
+      className={cn(
+        "w-fit font-mono text-ui text-ink select-all",
+        align === "center" ? "mx-auto text-center" : "text-start",
+        hex && "ps-[2ch]",
+        className,
+      )}
     >
       {[groups.slice(0, half), groups.slice(half)].map((line, row) => (
         <span key={row} className="block whitespace-nowrap">
           {line.map((group, index) => (
             <span key={index} data-group="" className="inline-block pe-[0.6ch] last:pe-0">
-              {row === 0 && index === 0 && group.startsWith("0x") ? (
+              {row === 0 && index === 0 && hex ? (
                 <>
                   <span className="-ms-[2ch] text-ink-3">0x</span>
                   {group.slice(2)}

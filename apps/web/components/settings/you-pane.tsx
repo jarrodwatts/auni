@@ -4,7 +4,6 @@ import type { BriefSchedule } from "@auni/shared";
 import { Globe, LoaderCircle, Plus, X } from "lucide-react";
 import { useState } from "react";
 
-import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useOwner } from "@/components/auth/owner-provider";
 import { OwnerInitial } from "@/components/brand/owner-initial";
 import { MoneyFeedback } from "@/components/cards/dock/feedback-settings";
@@ -28,14 +27,12 @@ import { cn } from "@/lib/utils";
 
 import { briefChoice, briefFor, type BriefChoice } from "./brief";
 import {
-  ChatMark,
   Disclosure,
   Refusal,
   RowButton,
   Saved,
   SAVED_MS,
   Setting,
-  SettingLink,
   SETTINGS_INPUT,
   SettingsGroup,
   useJumpTarget,
@@ -174,7 +171,6 @@ function Messages() {
   const me = useMe();
   const { setOwner } = useOwner();
   const update = useUpdateMe();
-  const { openSettings } = useAppDialogs();
   const choice = briefChoice(me.brief);
   const at = me.brief?.at ?? "08:00";
   const paired = me.channels.filter((channel) => channel.paired);
@@ -185,7 +181,7 @@ function Messages() {
   };
 
   return (
-    <SettingsGroup title="Messages">
+    <SettingsGroup id={paired.length > 0 ? undefined : "setting-home"} title="Messages">
       <Setting
         id="setting-brief"
         label="Daily brief"
@@ -225,17 +221,8 @@ function Messages() {
           />
         </Setting>
       ) : null}
-      {paired.length === 0 ? (
-        // With no chat app paired, Auni writes only here: Telegram's off, set up in Devices.
-        <SettingLink
-          id="setting-home"
-          icon={<ChatMark id="telegram" name="Telegram" size={24} />}
-          label="Telegram"
-          tip="Auni messages you there too, when a move lands or a watch fires"
-          value="Off"
-          onClick={() => openSettings("devices")}
-        />
-      ) : (
+      {/* Where Auni writes besides here, once a chat app is paired; setting one up is Devices'. */}
+      {paired.length > 0 ? (
         <Setting
           id="setting-home"
           label="Messages go to"
@@ -253,7 +240,7 @@ function Messages() {
             onChange={(picked) => update.mutate({ home_channel: picked || null })}
           />
         </Setting>
-      )}
+      ) : null}
     </SettingsGroup>
   );
 }
@@ -529,7 +516,7 @@ function Look() {
   };
 
   return (
-    <SettingsGroup title="Look">
+    <SettingsGroup title="Look and sound">
       <Disclosure
         id="setting-look"
         row

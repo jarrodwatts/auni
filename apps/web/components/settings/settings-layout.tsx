@@ -85,11 +85,11 @@ export interface SceneEnd {
 /**
  * Two things and whether anything joins them, as a small scene in the middle of a pane's top, in
  * place of a sentence saying so (which is one hover away, and read aloud): this computer and the
- * owner's phone. Joined, an ink line runs between them; not yet, only a faint track, and the end
- * not joined is a fainter disc. An end can be pressed, to join it.
+ * owner's phone. Joined, an ink line runs between them; not yet, nothing does, and the end not
+ * joined is a fainter disc. An end can be pressed, to join it.
  *
- *     (laptop) ────────── (phone)          (laptop) ·········· ( phone )
- *      evo-t1           Your phone           evo-t1          Connect phone
+ *     (laptop) ────────── (phone)          (laptop)              ( phone )
+ *      evo-t1           Your phone           evo-t1           Connect phone
  */
 export function Scene({
   start,
@@ -107,7 +107,7 @@ export function Scene({
       <span className="flex items-start">
         <SceneMark {...start} />
         <span aria-hidden className="mt-7 flex w-14 items-center sm:w-20">
-          <span className={cn("h-px flex-1", joined ? "bg-ink/35" : "bg-hairline")} />
+          {joined ? <span className="h-px flex-1 bg-ink/35" /> : null}
         </span>
         <SceneMark {...end} />
       </span>

@@ -63,7 +63,7 @@ export function ReportDialog({
         aria-describedby={undefined}
       >
         <DialogHeader>
-          {/* Core's heading names the app ("Report a problem with Aave"); the issue's own title
+          {/* Core's heading names what it is about ("Report a problem with" an app); the issue's title
               under it says so already, so the sheet's says only what it is. */}
           <DialogTitle>Report a problem</DialogTitle>
         </DialogHeader>

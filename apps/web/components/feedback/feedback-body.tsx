@@ -222,7 +222,7 @@ export function FeedbackActions({
       variant={stacked ? "ghost" : "secondary"}
       size={stacked ? "sm" : size}
       onClick={draft.copy}
-      className={cn(stacked && "text-ink-2")}
+      className={cn(stacked && "text-ink")}
     >
       {draft.copied ? <Check aria-hidden /> : null}
       {draft.copied ? "Copied" : "Copy report"}

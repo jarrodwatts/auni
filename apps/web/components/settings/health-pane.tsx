@@ -114,7 +114,7 @@ function Checks() {
         aria-label="Checks"
         data-landing={lit || undefined}
         className={cn(
-          "flex flex-col items-center gap-2 rounded-stage pt-2 pb-1 text-center outline-none",
+          "flex flex-col items-center gap-2 rounded-stage pt-2 pb-4 text-center outline-none",
           LANDING,
         )}
       >
@@ -134,6 +134,12 @@ function Checks() {
           {title}
           {one ? <span className="sr-only">. {sentence(one.says)}</span> : null}
         </h2>
+        {/* Which chat holds it, where there's one: what Review opens. */}
+        {one?.chats.length === 1 && one.chats[0]!.title ? (
+          <p className="-mt-1 max-w-full truncate text-body text-ink-2 sm:text-ui">
+            {one.chats[0]!.title}
+          </p>
+        ) : null}
         {one ? (
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} size="md" />

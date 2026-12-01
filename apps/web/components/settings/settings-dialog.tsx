@@ -189,7 +189,7 @@ export function SettingsDialog({
             <div
               ref={page}
               key={section ?? "list"}
-              className="flex flex-col gap-7 px-3 pt-3 pb-4 sm:px-6 sm:pb-7"
+              className="flex flex-col gap-6 px-3 pt-3 pb-4 sm:px-6 sm:pb-7"
             >
               {Pane ? (
                 <JumpedTo.Provider value={jumped}>

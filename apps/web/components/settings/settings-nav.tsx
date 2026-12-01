@@ -24,7 +24,7 @@ import { paneOf, searchSettings, SETTINGS_PANES, type SettingsSearchItem } from 
  * Settings' list, the one place a pane opens from: the owner as their initial and name, then
  * each other pane with how that part stands at its end, so the list is an overview
  * as well as a way in: the AI Auni thinks with, how many networks the wallet takes money on, the
- * computer Auni runs on, and whether Health needs the owner. Its search opens from the bar (or
+ * computer Auni runs on, and how many things Health needs the owner to check. Its search opens from the bar (or
  * `/`, Cmd/Ctrl+F) over them; while something is typed, what it finds stands in their place, and
  * picking one opens its pane at that setting. The arrows and Enter pick; Escape closes it.
  */
@@ -225,7 +225,7 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
       ) : null,
     wallet: networks > 0 ? <span className="text-ink-2">{networks} networks</span> : null,
     devices: <span className="text-ink-2">{me.reach.machine}</span>,
-    health: needs.length > 0 ? <span className="text-ink">Needs you</span> : null,
+    health: needs.length > 0 ? <span className="text-ink">{needs.length} to check</span> : null,
   };
 
   return (

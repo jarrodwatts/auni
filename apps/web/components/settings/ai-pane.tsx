@@ -110,7 +110,7 @@ function Thinker({
 }) {
   return (
     <Tip tip={says}>
-      <figure className="flex flex-col items-center pt-1 pb-2 text-center">
+      <figure className="-mt-2 flex flex-col items-center pb-2 text-center">
         {/* A logo only where the AI has one of its own: a stand-in mark would name nothing. */}
         {ready.some(({ id }) => hasMark(id)) ? (
           <span className="mb-3 flex -space-x-2">

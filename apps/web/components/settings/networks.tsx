@@ -54,7 +54,7 @@ export function Networks() {
           />
         ))}
       </SettingsGroup>
-      <SettingsGroup title="Alchemy" tip="One key for every network without a URL of your own">
+      <SettingsGroup label="Alchemy">
         <Secret
           mark={
             <span className="grid size-6 place-items-center text-ink-2">
@@ -62,6 +62,7 @@ export function Networks() {
             </span>
           }
           label="Alchemy key"
+          tip="One key for every network without a URL of your own"
           now={
             data.alchemy.source === "environment"
               ? "From your environment"
@@ -85,6 +86,7 @@ export function Networks() {
 function Secret({
   mark,
   label,
+  tip,
   now,
   was,
   field,
@@ -94,6 +96,8 @@ function Secret({
 }: {
   readonly mark: ReactNode;
   readonly label: string;
+  /** What it is, one hover away. */
+  readonly tip?: string;
   /** Where it reads from now, at the row's end. */
   readonly now: string;
   /** Where it reads through now, said in the open field: a URL's host, never the whole URL. */
@@ -134,13 +138,14 @@ function Secret({
       <span className="flex flex-none">{mark}</span>
       <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
         {label}
+        {tip ? <span className="sr-only">. {tip}</span> : null}
       </span>
       <span className="min-w-0 truncate text-body text-ink-2 sm:text-ui">{now}</span>
     </>
   );
 
   if (!field)
-    return <div className="flex min-h-13 items-center gap-3 px-4 py-3">{row}</div>;
+    return <div className="flex min-h-12 items-center gap-3 px-4 py-2.5">{row}</div>;
   return (
     <div data-chain={chain}>
       <button
@@ -148,7 +153,7 @@ function Secret({
         aria-expanded={open}
         aria-label={now ? `${label}: ${now}` : label}
         onClick={() => setOpen(!open)}
-        className="flex min-h-13 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
       >
         {row}
         <FoldChevron open={open} />

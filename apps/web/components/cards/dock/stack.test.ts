@@ -21,7 +21,7 @@ describe("several cards in one chat", () => {
     expect(stackOrder(forward, ["a", "b"])).toEqual(["a", "b"]);
   });
 
-  it("shows two behind the front, each a 6px edge and 4% smaller, and the rest not at all", () => {
+  it("shows two behind the front, each a 20px edge and 4% smaller, and the rest not at all", () => {
     expect(placeOf(0, 300, 300)).toEqual({ y: 0, scale: 1, shown: true });
     // A taller card behind still shows only its top edge above the front's.
     expect(placeOf(1, 340, 300)).toEqual({
@@ -39,7 +39,7 @@ describe("several cards in one chat", () => {
 
   it("takes the front's height and an edge for each shown behind it", () => {
     expect(dockHeight(300, 0)).toBe(300);
-    expect(dockHeight(300, 1)).toBe(306);
-    expect(dockHeight(300, 5)).toBe(312);
+    expect(dockHeight(300, 1)).toBe(320);
+    expect(dockHeight(300, 5)).toBe(340);
   });
 });

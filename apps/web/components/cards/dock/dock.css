@@ -1,3 +1,10 @@
+/* Once a sheet has docked in a chat (dock-stage.ts), a chat shorter than its pane sits at its foot
+   rather than at the top over an empty gap: on the sheet, which answers its last words, and on the
+   box once the sheet has gone. A chat taller than its pane scrolls as it always does. */
+[data-chat-seated] [data-slot="conversation-content"] {
+  justify-content: flex-end;
+}
+
 /* The money moment's one CSS animation: the spinner's turn, at a steady 800ms (direction.md 7.3).
    Everything else in the moment moves through Web Animations on transform and opacity. */
 @keyframes auni-dock-spin {

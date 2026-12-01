@@ -1,10 +1,11 @@
 /**
  * Several cards waiting in one chat (direction.md 3): one sheet, oldest in front, in core's
- * creation order. Each waiting behind it shows as a 6px edge, each 4% smaller, two at most, and
- * every one is whole behind the front, so whatever reveals it shows its words.
+ * creation order. Each waiting behind it shows as a 20px edge in the wash that names it (its marks
+ * and caption), each 4% smaller, two at most, and every one is whole behind the front, so
+ * whatever reveals it shows its words.
  *
- *     ┌──────────────────────┐   ← third: 12px above the front's top, 92%
- *    ┌────────────────────────┐  ← second: 6px above, 96%
+ *     ┌──── (C)(N) Buy Coinbase… ────┐   ← third: 40px above the front's top, 92%
+ *    ┌───── (C)(N) Buy Coinbase… ─────┐  ← second: 20px above, 96%
  *   ┌──────────────────────────┐ ← the front: at rest, whole size
  *   │        Buy Nvidia        │
  *   │          $1,500          │
@@ -13,7 +14,7 @@
 /** How many waiting cards show behind the front. */
 const BEHIND_SHOWN = 2;
 /** How much of each shows above the one in front of it, in px. */
-export const EDGE_PX = 6;
+export const EDGE_PX = 20;
 /** How much smaller each is than the one in front of it. */
 export const STEP_SCALE = 0.04;
 

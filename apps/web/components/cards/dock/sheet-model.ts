@@ -51,6 +51,8 @@ export interface DetailRow {
   readonly mark?: MoneyCardMark;
   /** A sentence rather than a value: it reads across the whole row. */
   readonly prose?: boolean;
+  /** What the value holds on, said under it: "back, if it all closes". */
+  readonly note?: string;
 }
 
 interface SheetLeg {
@@ -200,12 +202,18 @@ const sureOf = (figure: Figure) => figure.label.split(",")[1]?.trim() || null;
 
 /**
  * The other side of the move, in its own unit (direction.md 5): what a buy gets ("about 1.43
- * NVDA"), what a sale, a close or a stake gives ("310 shares", "0.0163 BTC, 3x", "60 MON"). Only
- * "about" is said before it, since the hero is the estimate the owner weighs; a bound ("up to",
- * "at least") is the details'. A move with no exchange says its first figure ("Take-profit
- * $3,050.00").
+ * NVDA"), what a sale or a close gives ("310 shares", "0.01627 BTC, 3x"). Only "about" is said
+ * before it, since the hero is the estimate the owner weighs; a bound ("up to", "at least") is
+ * the details'. A side the caption already says is passed over for the other: "Stake 60 MON with
+ * Kintsu" says what it gets, "60 sMON", never "60 MON" twice. A move with no exchange says its
+ * first figure ("Take-profit $3,050.00").
  */
-export function subOf(figures: readonly Figure[], amount: string, verb: string): string | null {
+export function subOf(
+  figures: readonly Figure[],
+  amount: string,
+  verb: string,
+  caption = "",
+): string | null {
   const shown = figures.map((figure) => ({
     ...figure,
     value: figure.value.replaceAll(AMOUNT, amount),
@@ -213,7 +221,8 @@ export function subOf(figures: readonly Figure[], amount: string, verb: string):
   const pays = shown.find((figure) => figure.role === "pays");
   const gets = shown.find((figure) => figure.role === "gets");
   const other = [pays, gets].filter(
-    (side): side is NonNullable<typeof side> => side !== undefined && side.value !== amount,
+    (side): side is NonNullable<typeof side> =>
+      side !== undefined && side.value !== amount && !caption.includes(side.value),
   );
   // Neither side is the dollars: a buy names what it gets, anything else what it gives.
   const side =
@@ -229,19 +238,23 @@ export function subOf(figures: readonly Figure[], amount: string, verb: string):
 }
 
 /**
- * A quantity as a sheet's sub line says it: its number to three significant figures, and whole
- * from 100 up ("1.4297 NVDA" reads "1.43 NVDA", "0.01627 BTC, 3x" reads "0.0163 BTC, 3x"). One
- * not led by a number reads as it is. The exact figure is in the details.
+ * A quantity as a sheet's sub line says it: whole from 100 up, exact up to four significant
+ * figures, and past that cut to three ("1.4297 NVDA" reads "1.43 NVDA"). So a figure the details
+ * say exactly ("0.01627 BTC, 3x") reads the same at rest, never as a second number for one
+ * thing. One not led by a number reads as it is.
  */
 export function shortQuantity(value: string): string {
   const match = /^(\d[\d,]*(?:\.\d+)?)(.*)$/su.exec(value);
   if (!match) return value;
   const number = Number(match[1]!.replaceAll(",", ""));
   if (!Number.isFinite(number)) return value;
+  const figures = match[1]!.replace(/[^\d]/gu, "").replace(/^0+/u, "").length;
   const short =
     number >= 100
       ? Math.round(number).toLocaleString("en-US")
-      : new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 }).format(number);
+      : figures <= 4
+        ? match[1]!
+        : new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 }).format(number);
   return `${short}${match[2]}`;
 }
 
@@ -306,10 +319,12 @@ function detailsOf(card: ActionCardWire, amount: string, takesProof: boolean): D
  * A face's own figures past what the hero and sub line say (its price, the worst price it is held
  * to, what it costs), and either side whose bound is more than "about" ("You sell, up to 310
  * shares"), which their summary leaves out. The amount's own note, what it holds on ("at least,
- * if all 310 sell"), goes with the figure that says the amount, else on a row of its own. Each
- * said once: one a row before it already says is left out.
+ * if all 310 sell"), goes with the figure that says the amount; else under core's line that
+ * already says it ("You get: about $573.34 in your cash", then "back, if it all closes"), so the
+ * amount isn't said a third time; else on a row of its own. Each said once: one a row before it
+ * already says is left out.
  */
-function figureRows(face: CardFace, amount: string, before: readonly DetailRow[]): DetailRow[] {
+function figureRows(face: CardFace, amount: string, before: DetailRow[]): DetailRow[] {
   const rows: DetailRow[] = [];
   let note = face.note ?? null;
   for (const figure of face.figures) {
@@ -325,7 +340,11 @@ function figureRows(face: CardFace, amount: string, before: readonly DetailRow[]
       ...(figure.tone ? { tone: figure.tone } : {}),
     });
   }
-  return note ? [{ label: "Amount", value: `${amount} ${note}` }, ...rows] : rows;
+  if (!note) return rows;
+  const saying = before.findIndex((row) => !row.prose && !row.note && row.value.includes(amount));
+  if (saying < 0) return [{ label: "Amount", value: `${amount} ${note}` }, ...rows];
+  before[saying] = { ...before[saying]!, note };
+  return rows;
 }
 
 /** One of core's lines as a detail: an address is drawn to be checked, a permission stands out. */
@@ -355,15 +374,21 @@ const BUTTON_WORDS = 4;
 const wordCount = (text: string | null | undefined) =>
   text ? text.split(/\s+/u).filter(Boolean).length : 0;
 
+/** Words cut to `room` of them (one at least), with an ellipsis where they were cut. */
+function cutTo(words: string, room: number): string {
+  const each = words.split(/\s+/u).filter(Boolean);
+  const keep = Math.max(1, room);
+  return each.length > keep ? `${each.slice(0, keep).join(" ")}…` : each.join(" ");
+}
+
 /**
  * A bet's caption as direction.md 5 draws one, "Sell Fed cut, Yes": its verb, its market's name
  * cut to what the sheet's word budget leaves, and its side. The whole question is the first row
  * of its details.
  */
 function betCaption(verb: string, market: string, side: string | null, others: number): string {
-  const room = Math.max(1, WORDS_AT_REST - BUTTON_WORDS - others - 1 - (side ? 1 : 0));
-  const words = market.split(/\s+/u).filter(Boolean);
-  const name = words.length > room ? `${words.slice(0, room).join(" ")}…` : words.join(" ");
+  const room = WORDS_AT_REST - BUTTON_WORDS - others - 1 - (side ? 1 : 0);
+  const name = cutTo(market, room);
   return side ? `${verb} ${name}, ${side}` : `${verb} ${name}`;
 }
 
@@ -437,18 +462,28 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     ? { value: amount, qualifier: qualifierOf(card.flow), money: true }
     : { value: lone?.value ?? captionOf(face.title), qualifier: null, money: Boolean(lone) };
   const send = withdrawal || pick ? null : sendOf(card);
-  let sub = send?.sub ?? (money ? subOf(face.figures, amount, verbs.verb) : (lone?.label ?? null));
   const verbWord = captionOf(face.title).split(" ")[0] ?? "";
-  const caption = send
-    ? send.caption
-    : pick
-      ? betCaption(
-          verbWord,
-          marketName(pick.name),
-          pick.tag,
-          wordCount(hero.qualifier) + 1 + wordCount(sub),
-        )
-      : captionOf(face.title);
+  // A bet is its side, "Sell Yes", over the market it is on, said at rest in place of its shares
+  // (which its details keep): which bet it is matters more than how many shares.
+  const bet = pick?.tag ? `${verbWord} ${pick.tag}` : null;
+  const plain = send ? send.caption : (bet ?? captionOf(face.title));
+  let sub =
+    send?.sub ??
+    (pick && bet
+      ? cutTo(marketName(pick.name), WORDS_AT_REST - BUTTON_WORDS - wordCount(bet) - 1)
+      : money
+        ? subOf(face.figures, amount, verbs.verb, plain)
+        : (lone?.label ?? null));
+  // What its receipt row is titled while it settles: the bet whole, as its row has room for.
+  const asked = pick
+    ? betCaption(
+        verbWord,
+        marketName(pick.name),
+        pick.tag,
+        wordCount(hero.qualifier) + 1 + wordCount(subOf(face.figures, amount, verbs.verb)),
+      )
+    : plain;
+  const caption = pick && !bet ? asked : plain;
   const network = withdrawal ? NETWORKS[withdrawal.network].name : null;
   const warning = warningOf(card, {
     question:
@@ -492,7 +527,11 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     to,
     legs: [],
     warning,
-    context: pick ? null : face.context,
+    // Where it runs, unless a detail already names it ("in your exchange cash").
+    context:
+      pick || details.some((row) => face.context && row.value.includes(face.context))
+        ? null
+        : face.context,
     details: pick ? [{ label: "Market", value: pick.name, prose: true }, ...details] : details,
     ...verbs,
     commit: "hold",
@@ -501,7 +540,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
       title: face.receipt.title,
       amount: face.receipt.amount === null || !money ? null : amount,
     },
-    asked: caption,
+    asked,
     aria: [
       caption,
       hero.qualifier ? `${hero.qualifier} ${hero.value}` : hero.value,
@@ -595,11 +634,13 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
       // and the worst price a bet may fill at (which its run is held to), and what it costs.
       const pick = leg.card.pick;
       const lines = leg.lines.map(lineRow);
+      // First: a note it takes goes under one of its lines.
+      const figures = figureRows(leg.card, amount, lines);
       return [
         row,
         ...(pick ? [{ label: "Market", value: pick.name, prose: true }] : []),
         ...lines,
-        ...figureRows(leg.card, amount, lines),
+        ...figures,
         ...(leg.perp ? [perpRow(leg.perp)] : []),
       ];
     }),

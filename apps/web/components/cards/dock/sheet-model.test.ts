@@ -26,7 +26,10 @@ import {
   type SheetModel,
 } from "./sheet-model";
 
-/** The words a sheet says at rest: caption, hero, sub line, and its one warning (7.7). */
+/**
+ * The words a sheet says at rest: caption, hero, sub line, and its one warning (7.7). The hero's
+ * "about" is drawn as a small "~", no word.
+ */
 function wordsAtRest(model: SheetModel): { readonly rest: number; readonly warning: number } {
   const count = (text: string | null | undefined) =>
     text ? text.split(/\s+/u).filter(Boolean).length : 0;
@@ -34,7 +37,6 @@ function wordsAtRest(model: SheetModel): { readonly rest: number; readonly warni
   return {
     rest:
       count(model.caption) +
-      count(model.hero.qualifier) +
       1 +
       (legs > 0 ? legs : count(model.sub)) +
       4 /* Decline, Hold to buy */,
@@ -62,15 +64,18 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect(sheetOf(BUY).details[1]?.value).toContain("at least 1.4154 NVDAx");
   });
 
-  it("says what comes back from a sale as about, its shares as the other side", () => {
+  // "Sell Fed cut…, Yes" cut the very words that say which bet it is to fit its side in (Halo
+  // audit #46): a bet is its side, over the market it is on.
+  it("says what comes back from a sale as about, and a bet as its side over its market", () => {
     const sheet = sheetOf(SELL);
     expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
-    // "Up to" is a bound, which the details keep: at rest it is the shares it gives.
-    expect(sheet.sub).toBe("310 shares");
-    // Its market cut to the words the sheet has room for, its side after (direction.md 5).
-    expect(sheet.caption).toBe("Sell Fed cut…, Yes");
+    expect(sheet.caption).toBe("Sell Yes");
+    // Which bet, said at rest; its shares, "up to 310", are a bound, which the details keep.
+    expect(sheet.sub).toBe("Fed cut rates in December");
     expect(sheet.verb).toBe("sell");
     expect(sheet.details[0]).toMatchObject({ label: "Market" });
+    // Its receipt row, which has the room, still names it whole while it settles.
+    expect(sheet.asked).toBe("Sell Fed cut…, Yes");
   });
 
   // A bet's sale read "about $191.68" and "310 shares", and its details said neither that it sells
@@ -93,18 +98,35 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     );
   });
 
+  // Opened, a close said $573.34 three times: big, in core's "You get", and on an Amount row of
+  // the web's own for its note (Halo audit #31). The note goes under the line that says it.
+  it("says the amount's own condition under core's line that already says the amount", () => {
+    const details = sheetOf({
+      ...CLOSE,
+      lines: [...CLOSE.lines, { label: "You get", value: "about $573.34 in your exchange cash" }],
+    }).details;
+    expect(details).toContainEqual({
+      label: "You get",
+      value: "about $573.34 in your exchange cash",
+      note: "back, if it all closes",
+    });
+    expect(details.filter((row) => row.value.includes("$573.34"))).toHaveLength(1);
+  });
+
   it("says a close's money as about, and what it closes at its leverage", () => {
     const sheet = sheetOf(CLOSE);
     expect(sheet.hero.qualifier).toBe("about");
-    expect(sheet.sub).toBe("0.0163 BTC, 3x");
+    // Exactly as its details say it: a second number for one thing reads as two things.
+    expect(sheet.sub).toBe("0.01627 BTC, 3x");
     expect([sheet.verb, sheet.done]).toEqual(["close", "Closed"]);
     expect(sheet.details.find((row) => row.label === "Gain so far")?.tone).toBe("gain");
   });
 
   it("keeps a stake nothing vouches for but its simulation flagged at rest", () => {
     const sheet = sheetOf(STAKE);
-    // Both sides are coins: a stake says what it puts in.
-    expect(sheet.sub).toBe("60 MON");
+    // Both sides are coins: a stake says what it puts in, unless its caption already says that
+    // ("Stake 60 MON with Kintsu"), when it says what it gets.
+    expect(sheet.sub).toBe("60 sMON");
     expect(sheet.warning).toEqual({ icon: "shield", text: "Observed in simulation" });
     expect(sheet.details.find((row) => row.label === "Contract")?.address).toBe(true);
   });
@@ -413,10 +435,12 @@ describe("the words a sheet is made of", () => {
   });
 
   // direction.md 5: the sub line is the other side in its own unit, "about 8.28 NVDA", never
-  // the card's whole "about 8.2763 shares"; the exact figure is in the details.
-  it("says a quantity to three figures, whole from 100 up", () => {
+  // the card's whole "about 8.2763 shares"; the exact figure is in the details. One short enough
+  // to read whole reads exactly, so the details never give it a second way (Halo audit #31).
+  it("says a quantity whole up to four figures, past that to three, whole from 100 up", () => {
     expect(shortQuantity("8.2763 NVDA")).toBe("8.28 NVDA");
-    expect(shortQuantity("0.01627 BTC, 3x")).toBe("0.0163 BTC, 3x");
+    expect(shortQuantity("10.2935 NVDA")).toBe("10.3 NVDA");
+    expect(shortQuantity("0.01627 BTC, 3x")).toBe("0.01627 BTC, 3x");
     expect(shortQuantity("0.000012345 ETH")).toBe("0.0000123 ETH");
     expect(shortQuantity("310 shares")).toBe("310 shares");
     expect(shortQuantity("1,234.5678 USDC")).toBe("1,235 USDC");

@@ -8,7 +8,8 @@ import { animate, Channel, fade, FILL } from "./motion";
  * pill itself, its fill of Auni's light and the bloom under it, and the shade reduced motion
  * darkens with. A press shows in the frame the finger lands: down to 0.97, the light pouring in
  * from the leading edge with its bloom spreading under it, and at the arming instant a spring
- * back up to 1 under the finger (the detent). Every money-out commit in Auni moves through this
+ * back up to 1 under the finger (the detent), as its words turn to "Let go to buy" (`data-armed`
+ * on the hold, which the pill's words read). Every money-out commit in Auni moves through this
  * one: a card's sheet, a receipt's Try again, and Withdraw.
  */
 export class PillMotion {
@@ -49,7 +50,14 @@ export class PillMotion {
    */
   pressDown(armMs: number, startTime: number): void {
     this.hold.dataset.pressed = "";
-    this.fill.tween(0, 1, FILL_MS, FILL, { startTime, minLeftMs: MIN_LEFT_MS });
+    delete this.hold.dataset.armed;
+    // Full under a press still down is armed, the instant the hold arms (hold.ts): its words say
+    // to let go. On the fill's own timeline, so the words never run ahead of the light.
+    void this.fill
+      .tween(0, 1, FILL_MS, FILL, { startTime, minLeftMs: MIN_LEFT_MS })
+      .then((full) => {
+        if (full && this.hold.dataset.pressed !== undefined) this.hold.dataset.armed = "";
+      });
     if (this.reduced()) return this.darken(armMs);
     const now = this.press.halt();
     const arm = armMs / 1000;
@@ -86,6 +94,7 @@ export class PillMotion {
   /** Let go before arming, slid off or cancelled: the press lifts and the fill drains back. */
   release(startTime?: number): void {
     delete this.hold.dataset.pressed;
+    delete this.hold.dataset.armed;
     if (this.reduced()) void fade(this.dark, 0, 120);
     else this.press.spring(1, "quick", startTime === undefined ? {} : { startTime });
     this.fill.spring(0, "quick", {

@@ -13,9 +13,9 @@ const factSourceSchema = z.object({
 export type FactSource = z.infer<typeof factSourceSchema>;
 
 /**
- * How wide a starting point's line may be, in pixels, as a phone 360 wide draws the rows: the
- * room the web's layout leaves there (274), less 6 to spare. The web's starting-points.test.ts
- * holds its layout to it.
+ * How wide a starting point's line may be, in pixels at PHONE_TEXT_PX, as a phone 360 wide draws
+ * the rows. The web draws them at 14px, a little narrower, in the room its layout leaves there
+ * (266), and its starting-points.test.ts holds that layout to it with 6 to spare.
  */
 export const LINE_WIDTH_PX = 268;
 /** The rows' text size on a phone, where room is shortest. */

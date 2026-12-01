@@ -9,52 +9,49 @@ import { cn } from "@/lib/utils";
 export const COMPOSER_BOX_SLOT = "composer-box";
 
 /**
- * Where a chip's sheet stands: 8px clear of the box the chip sits in, never over the box's own
- * words:
+ * Where a chip's sheet stands, clear of the box the chip sits in, never over the box's own words:
  *
- *   over    a chat's box: above it; the conversation behind steps back meanwhile (composer.css)
- *   under   a new take's box: under it, where the question above stays in sight; the starting
+ *   over    a chat's box: 8px above it, where a money sheet docks, over the conversation on its
+ *           float shadow alone
+ *   under   a new take's box: 16px under it, where the question above stays in sight, far enough
+ *           that the wash box and the white sheet never read as one double box; the starting
  *           points step aside meanwhile (TakeHero)
  *
- * Side to side, a sheet that grants money (Spending's) is the box's own width, centred on it,
- * as every money sheet is; a menu (the AI's) is tucked to its chip's side. On a phone every
- * sheet is the box's width.
+ * Side to side a sheet hangs from its own chip's end of the box, at its own width, so it reads as
+ * come from that chip and shares an edge with the box: Spending's (at the foot's start) from the
+ * box's start, the AI's (by Send) from its end. Over a chat, Spending's is the box's width, as the
+ * money sheet that docks there is, so no half of a line reads beside it. On a phone every sheet
+ * is the box's width.
+ *
+ *   .----------------------------------------.
+ *   | (hand) Ask first          Opus v   (^) |
+ *   '----------------------------------------'
+ *   .-----------------.         .------------.
+ *   |   Spending's    |         |   the AI's |
+ *   '-----------------'         '------------'
  */
 export type BoxSheet = "over" | "under";
 
-/** Wider than a phone: a menu stands by its chip from here (Tailwind's `sm`). */
-const BY_CHIP = "(min-width: 40rem)";
-
 /**
- * What a chip's sheet is placed by: the box the chip sits in up and down, so the sheet stands off
- * its edge, and across either its chip, or (`whole`, and on a phone always) the box itself, whose
- * width the sheet can then take (`--radix-popover-trigger-width`). Measured afresh each time the
- * sheet is placed; its context element lets the placing follow the box's scrolling ancestors.
+ * What a chip's sheet is placed by: the box the chip sits in, whose edges the sheet stands off
+ * and hangs from (`align`), and whose width a phone's sheet takes (`--radix-popover-trigger-width`).
+ * Measured afresh each time the sheet is placed; its context element lets the placing follow the
+ * box's scrolling ancestors.
  */
-export function BoxAnchor({
-  chip,
-  whole = false,
-}: {
-  readonly chip: RefObject<HTMLElement | null>;
-  readonly whole?: boolean;
-}) {
+export function BoxAnchor({ chip }: { readonly chip: RefObject<HTMLElement | null> }) {
   const box = useMemo(
     () => ({
       current: {
-        getBoundingClientRect: () => {
-          const across = chip.current?.getBoundingClientRect() ?? new DOMRect();
-          const frame = chip.current?.closest(`[data-slot="${COMPOSER_BOX_SLOT}"]`);
-          if (!frame) return across;
-          const edges = frame.getBoundingClientRect();
-          if (whole || !matchMedia(BY_CHIP).matches) return edges;
-          return new DOMRect(across.x, edges.y, across.width, edges.height);
-        },
+        getBoundingClientRect: () =>
+          (
+            chip.current?.closest(`[data-slot="${COMPOSER_BOX_SLOT}"]`) ?? chip.current
+          )?.getBoundingClientRect() ?? new DOMRect(),
         get contextElement() {
           return chip.current ?? undefined;
         },
       },
     }),
-    [chip, whole],
+    [chip],
   );
   return <Popover.Anchor virtualRef={box} />;
 }
@@ -69,7 +66,7 @@ export function ComposerPopoverContent({
   className,
   box = "over",
   ease = false,
-  sideOffset = 8,
+  sideOffset = box === "under" ? 16 : 8,
   collisionPadding = 12,
   onOpenAutoFocus,
   ...props

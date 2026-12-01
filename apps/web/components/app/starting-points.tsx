@@ -1,7 +1,7 @@
 "use client";
 
 import { appListing, STARTING_POINTS, type FactSource } from "@auni/shared";
-import { Compass } from "lucide-react";
+import { ChevronRight, Compass, type LucideIcon } from "lucide-react";
 import { useEffect } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
@@ -29,14 +29,36 @@ const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 const ROW =
   "flex min-h-11 w-full items-center gap-2.5 rounded-full px-3 text-left text-ui sm:min-h-9";
 
+/** A way in that isn't a point but a step of its own (first run's Bring your wallet). */
+export interface StepWayIn {
+  readonly label: string;
+  readonly icon: LucideIcon;
+  readonly onSelect: () => void;
+}
+
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
  * wearing a picture of what it's about. The rows stand left-aligned in a block centred under the
  * box, so the page keeps the hero's one axis while their pictures still line up. Picking one puts
- * its words in the box (pickStartingPoint).
+ * its words in the box (pickStartingPoint). A `step` takes the last point's place, as many rows
+ * either way, its chevron saying it opens a page rather than filling the box.
  */
-export function StartingPoints() {
+export function StartingPoints({ step }: { readonly step?: StepWayIn }) {
   const { points, observedAt, waiting } = useStartingPoints();
+  const shown = step ? STARTING_POINTS - 1 : STARTING_POINTS;
+  const stepRow = step ? (
+    <button
+      type="button"
+      onClick={step.onSelect}
+      className={`${ROW} transition-colors duration-150 ease-standard hover:bg-wash focus-ring-inset`}
+    >
+      <span aria-hidden className="flex h-5 flex-none items-center">
+        <WayDisc icon={step.icon} />
+      </span>
+      <span className="min-w-0 truncate text-ink">{step.label}</span>
+      <ChevronRight aria-hidden className="-ms-1 size-4 flex-none text-ink-3" />
+    </button>
+  ) : null;
 
   if (waiting)
     return (
@@ -45,7 +67,7 @@ export function StartingPoints() {
         aria-label="Finding places to start"
         className="mx-auto flex w-fit max-w-full flex-col gap-0.5"
       >
-        {WAITING_WIDTHS.map((width) => (
+        {WAITING_WIDTHS.slice(0, shown).map((width) => (
           <div key={width} className={ROW}>
             <span className="flex h-5 flex-none items-center">
               <Skeleton className="size-5 rounded-full" />
@@ -55,13 +77,14 @@ export function StartingPoints() {
             </span>
           </div>
         ))}
+        {stepRow}
       </div>
     );
 
   return (
     <TooltipProvider>
       <ul aria-label="Starting points" className="mx-auto flex w-fit max-w-full flex-col gap-0.5">
-        {points.map((point) => {
+        {points.slice(0, shown).map((point) => {
           const source = seenOn(point.sources, observedAt);
           const row = (
             <button
@@ -93,6 +116,7 @@ export function StartingPoints() {
             </li>
           );
         })}
+        {stepRow ? <li>{stepRow}</li> : null}
       </ul>
     </TooltipProvider>
   );
@@ -125,11 +149,7 @@ export function StartingPointsReady() {
  * never a second Auni under the one over the question (a 16px Auni read as a blue dot).
  */
 function PointImage({ image }: { readonly image: string | null }) {
-  const way = (
-    <span className="grid size-5 place-items-center rounded-full bg-wash text-ink-2">
-      <Compass className="size-3" strokeWidth={2.25} />
-    </span>
-  );
+  const way = <WayDisc icon={Compass} />;
   return (
     <span aria-hidden className="flex h-5 flex-none items-center">
       {image ? <LogoImage src={image} size={PICTURE} fallback={way} /> : way}
@@ -159,4 +179,13 @@ export function seenOn(sources: readonly FactSource[], observedAt: string | null
   if (!observedAt) return from!;
   const at = new Date(observedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return `${from} at ${at}`;
+}
+
+/** A way in to Auni itself, as a picture: its glyph on a disc the size of a logo. */
+function WayDisc({ icon: Icon }: { readonly icon: LucideIcon }) {
+  return (
+    <span className="grid size-5 place-items-center rounded-full bg-wash text-ink-2">
+      <Icon className="size-3" strokeWidth={2.25} />
+    </span>
+  );
 }

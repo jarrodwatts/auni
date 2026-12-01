@@ -16,10 +16,14 @@ import { cn } from "@/lib/utils";
  * Halo's secret field: a wash field, 56px on a phone and 48 at sm, radius 16, with the service's
  * logo at its start (`mark`), and at its end a tick once what's pasted has the service's shape
  * (`format`, checked here and nowhere else, or `checked` by whoever read it) and, once something
- * is typed, the eye that shows it, 44px to tap. No paragraph under it: where it goes is one tap away on `SecretNote`.
+ * is typed, the eye that shows it, 44px to tap. Hidden, what's typed shows as a block for every
+ * four characters, as a key shows in groups of four, never a row of dots. A field whose secret
+ * is pasted, not typed, offers Paste in the eye's place until it holds one (`paste`). No
+ * paragraph under it: where it goes is one tap away on `SecretNote`.
  *
  *   +-------------------------------------------+
- *   | (logo)  ••••••••••••••••••          ✓  👁  |
+ *   | (logo)  Paste your private key   (Paste)  |
+ *   | (logo)  ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬     ✓  👁  |
  *   +-------------------------------------------+
  */
 export function SecretInput({
@@ -34,6 +38,7 @@ export function SecretInput({
   mark,
   format,
   checked = false,
+  paste = false,
   inputRef,
   className,
 }: {
@@ -53,6 +58,8 @@ export function SecretInput({
   readonly format?: RegExp;
   /** Whoever holds it read what's typed and it's right (core checked a wallet's keys): a tick. */
   readonly checked?: boolean;
+  /** Its secret comes pasted: a Paste button at its end while it's empty. */
+  readonly paste?: boolean;
   /** For whoever puts the cursor in it. */
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string;
@@ -60,6 +67,19 @@ export function SecretInput({
   const id = useId();
   const [visible, setVisible] = useState(false);
   const matches = checked || (format !== undefined && format.test(value.trim()));
+  const masked = !visible && value.length > 0;
+  // What's on the clipboard, read at the owner's tap; where the browser won't say, the field
+  // takes their own paste instead.
+  const pasteIn = () => {
+    const field = document.getElementById(id);
+    navigator.clipboard
+      .readText()
+      .then((text) => {
+        if (text.trim()) onChange(text.trim());
+        else field?.focus();
+      })
+      .catch(() => field?.focus());
+  };
   return (
     <label
       className={cn(
@@ -90,28 +110,42 @@ export function SecretInput({
             {mark}
           </span>
         ) : null}
-        <input
-          ref={inputRef}
-          id={id}
-          type={visible ? "text" : "password"}
-          value={value}
-          placeholder={placeholder}
-          disabled={disabled}
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          data-1p-ignore
-          data-lpignore="true"
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") onEnter?.();
-          }}
-          className={cn(
-            "h-full min-w-0 flex-1 bg-transparent font-mono text-body text-ink outline-none placeholder:font-sans placeholder:text-ink-2 disabled:text-ink-2 sm:text-ui",
-            inline && "focus-ring-inset",
-          )}
-        />
+        <span className="relative flex h-full min-w-0 flex-1">
+          <input
+            ref={inputRef}
+            id={id}
+            type={visible ? "text" : "password"}
+            value={value}
+            placeholder={placeholder}
+            disabled={disabled}
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            data-1p-ignore
+            data-lpignore="true"
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") onEnter?.();
+            }}
+            className={cn(
+              "h-full w-full min-w-0 bg-transparent font-mono text-body text-ink outline-none placeholder:font-sans placeholder:text-ink-2 disabled:text-ink-2 sm:text-ui",
+              inline && "focus-ring-inset",
+              // Hidden, the blocks over it are what shows: its own dots and caret are not drawn.
+              masked && "text-transparent caret-transparent",
+            )}
+          />
+          {masked ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 flex items-center gap-1 overflow-hidden"
+            >
+              {Array.from({ length: Math.ceil(value.length / 4) }, (_, block) => (
+                <span key={block} className="h-1.5 w-3 flex-none rounded-full bg-ink-3" />
+              ))}
+            </span>
+          ) : null}
+        </span>
         {matches ? (
           <span className="grid size-5 flex-none place-items-center rounded-full bg-ink text-paper">
             <Check aria-hidden className="size-3" strokeWidth={3} />
@@ -133,6 +167,14 @@ export function SecretInput({
             ) : (
               <Eye aria-hidden className="size-4.5" />
             )}
+          </button>
+        ) : paste && !disabled ? (
+          <button
+            type="button"
+            onClick={pasteIn}
+            className="auni-touch-target relative me-1 flex h-8 flex-none items-center rounded-full bg-paper px-3.5 text-ui font-medium text-ink transition-colors hover:bg-hover focus-ring"
+          >
+            Paste
           </button>
         ) : (
           <span aria-hidden className="size-11 flex-none sm:size-10" />

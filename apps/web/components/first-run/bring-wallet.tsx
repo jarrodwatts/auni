@@ -10,9 +10,10 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { LockKeyhole, Plus, Wallet } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { NetworkMark } from "@/components/money/portal/network-mark";
+import type { StepWayIn } from "@/components/app/starting-points";
 import { useMe, useRefreshMe } from "@/components/personalization/use-me";
 import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
 import { Address } from "@/components/ui/address";
@@ -33,53 +34,41 @@ const EVM_MARKS: readonly NetworkKey[] = ["monad", "base", "ethereum"];
 
 /**
  * First run's wallet, while core offers to take one the owner already has (before the first
- * take, with no wallet yet): one more way to start, under the take's starting points and drawn as
- * one, a little apart (it opens a step, where they fill the box). Without it the take makes them
- * one, which needs no saying.
+ * take, with no wallet yet): the last of the take's ways in, a step of its own (`step`, its
+ * chevron saying so), and that step (`page`). Without it the take makes them one, which needs no
+ * saying.
  *
  *   (B) BTC fell 1.7% today. Why?
- *   (w) Bring your wallet
+ *   (w) Bring your wallet >
  */
-export function BringWalletPoint() {
+export function useBringWallet(): { readonly step?: StepWayIn; readonly page: ReactNode } {
   const wallet = useSetup().data?.wallet;
   const [open, setOpen] = useState(false);
-  if (!wallet?.bring || wallet.addresses) return null;
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={`flex min-h-11 w-full items-center gap-2.5 rounded-full px-3 text-left text-ui sm:min-h-9 mt-6 transition-colors duration-150 ease-standard hover:bg-ink/[0.09] focus-ring-inset`}
-      >
-        <span aria-hidden className="flex h-5 flex-none items-center">
-          <span className="grid size-4 place-items-center rounded-full bg-wash text-ink-2">
-            <Wallet className="size-2.5" strokeWidth={2.5} />
-          </span>
-        </span>
-        <span className="min-w-0 text-ink">Bring your wallet</span>
-      </button>
-      <BringWallet field={wallet.bring} open={open} onOpenChange={setOpen} />
-    </>
-  );
+  if (!wallet?.bring || wallet.addresses) return { page: null };
+  return {
+    step: { label: "Bring your wallet", icon: Wallet, onSelect: () => setOpen(true) },
+    page: <BringWallet field={wallet.bring} open={open} onOpenChange={setOpen} />,
+  };
 }
 
 /**
  * For an owner who already has a wallet: its keys, into the wallet's private field, as a
- * first-run step of its own, the whole page, with a way back. Auni rests with its eyes shut
- * while a key is in the field. What keys it takes is shown once one is read, not said before:
- * the networks' marks and the whole address it signs for under the field, and a tick in it. Only then
- * is there a wallet to use, so only then is there a button. Where the key goes is the lock line
- * under it (Halo's board), core's words one hover away.
+ * first-run step of its own, the whole page, with a way back. Pasting is all there is to do, so
+ * the field offers Paste itself, and the way on is there from the start, faint until a key is
+ * read. What keys it takes is shown once one is read, not said before: a tick in the field, and
+ * under it the networks' marks and the whole address it signs for. Where the key goes is the lock
+ * line under the field (Halo's board), core's words one hover away. Auni winces at a key core
+ * won't take.
  *
  *   <
  *                  (o)
  *           Bring your wallet
- *   [ ••••••••••••••••••••••••   ✓  (eye) ]
+ *   [ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬   ✓  (eye) ]    Paste, in the eye's place, while it's empty
+ *       (lock) Stays on this computer
  *   [ (M)(B)(E)                     (i) ]    a wash card; core's notes behind the (i)
  *   [ 0x8Ae2 41C9 07fD 3b6e 95A0        ]
  *   [ c1d7 2f84 e63B 0059 8A08          ]
- *       (lock) Stays on this computer
- *   (          Use this wallet           )
+ *   (          Use this wallet           )    on a phone, at the foot of the screen
  *              + Add a Solana key              while the key has no Solana one
  */
 function BringWallet({
@@ -91,38 +80,20 @@ function BringWallet({
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 }) {
-  const [holding, setHolding] = useState(false);
   return (
-    <DialogPrimitive.Root
-      open={open}
-      onOpenChange={(next) => {
-        // Shut, the field goes with what was in it.
-        if (!next) setHolding(false);
-        onOpenChange(next);
-      }}
-    >
+    // Shut, the field goes with what was in it: the step's content unmounts.
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           data-slot="dialog-content"
           onOpenAutoFocus={focusDialogTitle}
           className="fixed inset-0 z-50 bg-paper outline-none duration-200 ease-standard data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none"
         >
-          <FirstRunStage
-            dialog
-            mascot={holding ? "asleep" : "idle"}
-            title="Bring your wallet"
-            back={
-              <DialogPrimitive.Close asChild>
-                <BackButton />
-              </DialogPrimitive.Close>
-            }
-          >
-            <DialogDescription className="sr-only">
-              Paste its private key: a Monad, Base or Ethereum key, a Solana key, or both.{" "}
-              {field.goes}
-            </DialogDescription>
-            <BringKeys field={field} onHolding={setHolding} onDone={() => onOpenChange(false)} />
-          </FirstRunStage>
+          <DialogDescription className="sr-only">
+            Paste its private key: a Monad, Base or Ethereum key, a Solana key, or both.{" "}
+            {field.goes}
+          </DialogDescription>
+          <BringKeys field={field} onDone={() => onOpenChange(false)} />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -130,18 +101,16 @@ function BringWallet({
 }
 
 /**
- * The wallet's private field: one place to paste, read as it lands, with the addresses the keys
- * sign for, then one button. A whole EVM key with no Solana one may add a Solana key on its own.
- * What's pasted lives here alone and goes only to core's `/private/:id`.
+ * The step's page and the wallet's private field on it: one place to paste, read as it lands,
+ * with the addresses the keys sign for, then one button. A whole EVM key with no Solana one may
+ * add a Solana key on its own. What's pasted lives here alone and goes only to core's
+ * `/private/:id`.
  */
 function BringKeys({
   field,
-  onHolding,
   onDone,
 }: {
   readonly field: PrivateFieldWire;
-  /** Whether a key is in the field now. */
-  readonly onHolding: (holding: boolean) => void;
   readonly onDone: () => void;
 }) {
   const me = useMe();
@@ -179,7 +148,6 @@ function BringKeys({
       await acceptPrivate(field.id, bringValues(keys, solana));
       setKeys("");
       setSolana("");
-      onHolding(false);
       refreshMe();
       void queryClient.invalidateQueries({ queryKey: ["setup"] });
       // What was read before these keys came in says nothing of what they hold.
@@ -192,65 +160,76 @@ function BringKeys({
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <SecretInput
-        label="Your private key"
-        labelHidden
-        value={keys}
-        placeholder="Paste your private key"
-        disabled={bringing}
-        checked={checked !== null}
-        onChange={(value) => {
-          setKeys(value);
-          setError(null);
-          onHolding(value.length > 0 || solana.length > 0);
-        }}
-        onEnter={() => void bring()}
-      />
-      {solanaToo && addingSolana ? (
-        <SecretInput
-          label="Your Solana key"
-          labelHidden
-          value={solana}
-          placeholder="Paste your Solana private key"
-          disabled={bringing}
-          onChange={(value) => {
-            setSolana(value);
-            setError(null);
-            onHolding(keys.length > 0 || value.length > 0);
-          }}
-          onEnter={() => void bring()}
-        />
-      ) : null}
-      {error ? (
-        <p role="alert" className="px-4 text-center text-ui text-pretty text-danger">
-          {error}
-        </p>
-      ) : checked ? (
-        <WalletRead preview={checked.preview} notes={checked.notes} />
-      ) : null}
-      <KeyStays machine={whereAuniRuns(me.reach)} says={field.goes} />
-      {checked ? (
-        <div className="mt-1 flex flex-col items-center gap-1">
+    <FirstRunStage
+      dialog
+      mascot={error ? "oops" : "idle"}
+      title="Bring your wallet"
+      back={
+        <DialogPrimitive.Close asChild>
+          <BackButton />
+        </DialogPrimitive.Close>
+      }
+      action={
+        <div className="flex flex-col items-center gap-1">
           <Button
             size="lg"
             className="w-full"
-            disabled={bringing}
+            disabled={!checked || bringing}
             aria-busy={bringing}
             onClick={() => void bring()}
           >
             {bringing ? "Saving wallet" : "Use this wallet"}
           </Button>
           {/* A Solana key of its own, beside an EVM key that has none: the quiet other way. */}
-          {solanaToo && !addingSolana ? (
+          {checked && solanaToo && !addingSolana ? (
             <Button variant="ghost" className="text-ink-2" onClick={() => setAddingSolana(true)}>
               <Plus aria-hidden />
               Add a Solana key
             </Button>
           ) : null}
         </div>
-      ) : null}
-    </div>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <SecretInput
+          paste
+          label="Your private key"
+          labelHidden
+          value={keys}
+          placeholder="Paste your private key"
+          disabled={bringing}
+          checked={checked !== null}
+          onChange={(value) => {
+            setKeys(value);
+            setError(null);
+          }}
+          onEnter={() => void bring()}
+        />
+        {solanaToo && addingSolana ? (
+          <SecretInput
+            paste
+            label="Your Solana key"
+            labelHidden
+            value={solana}
+            placeholder="Paste your Solana private key"
+            disabled={bringing}
+            onChange={(value) => {
+              setSolana(value);
+              setError(null);
+            }}
+            onEnter={() => void bring()}
+          />
+        ) : null}
+        <KeyStays machine={whereAuniRuns(me.reach)} says={field.goes} />
+        {error ? (
+          <p role="alert" className="px-4 text-center text-ui text-pretty text-danger">
+            {error}
+          </p>
+        ) : checked ? (
+          <WalletRead preview={checked.preview} notes={checked.notes} />
+        ) : null}
+      </div>
+    </FirstRunStage>
   );
 }
 

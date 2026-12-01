@@ -1,8 +1,8 @@
 "use client";
 
 import type { SignInView } from "@auni/shared";
-import { ArrowUpRight, Check, Copy, LockKeyhole } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight, Check, LockKeyhole } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import { Tip } from "@/components/page/page";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -12,17 +12,16 @@ import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { signInPage } from "./sign-in-page";
 
 /**
- * A CLI's own sign-in, as the two things the owner does with it, one under the other: a page to
- * open (on any device), and what goes between it and the CLI. Codex shows a code to enter on its
- * page: the code, big enough to read across a room, and the page, whose button copies the code
- * on its way so pasting it there is all that's left. Claude Code's
- * page gives a code back, which the owner pastes into its prompt here (`PromptSignIn`). Until the
- * CLI says where its page is, its place holds still.
+ * A CLI's own sign-in, as the two things the owner does with it, one under the other: what goes
+ * between its page and the CLI, and the page to open (on any device). Codex shows a code to enter
+ * on its page: the code, in a field of its own that copies it at a tap, and the page, whose
+ * button copies it too on its way, so pasting it there is all that's left. Claude Code's page
+ * gives a code back, which the owner pastes into its prompt here (`PromptReply`). Until the CLI
+ * says where its page is, its place holds still. First run draws the same parts on its own
+ * stage, the page's button at a phone's foot.
  *
- *     +---------------------------+
- *     |      AUNI-DEMO  [c]       |      the code, copied by a tap, for a page opened elsewhere
- *     +---------------------------+
- *     (    Open example.com  ->    )     the main action, which copies the code on its way
+ *     [ AUNI-DEMO               (Copy) ]     the code, copied by a tap, for a page opened elsewhere
+ *     (    Open sign-in page  ->      )     the main action, which copies the code on its way
  */
 export function BrainSignIn({
   view,
@@ -33,16 +32,30 @@ export function BrainSignIn({
   readonly name: string;
   readonly machine: string;
 }) {
-  if (view === null) return <Opening />;
-  return view.kind === "code" ? (
-    <CodeSignIn view={view} />
-  ) : (
-    <PromptSignIn view={view} name={name} machine={machine} />
+  const clipboard = useClipboardCopy();
+  if (view === null) return <OpeningSignIn />;
+  if (view.kind === "code")
+    return (
+      <div className="flex flex-col gap-3">
+        <SignInCode
+          code={view.code}
+          copied={clipboard.copiedValue === view.code}
+          onCopy={() => clipboard.copy(view.code)}
+        />
+        <OpenSignInPage url={view.url} onOpen={() => clipboard.copy(view.code)} />
+      </div>
+    );
+  const page = signInPage(view.output);
+  return (
+    <div className="flex flex-col gap-3">
+      {page ? <OpenSignInPage url={page} /> : <OpeningSignIn />}
+      <PromptReply view={view} name={name} machine={machine} />
+    </div>
   );
 }
 
 /** Where the page's button will be, held while the CLI starts: the same pill, not yet ready. */
-function Opening() {
+export function OpeningSignIn() {
   return (
     <span
       aria-busy
@@ -57,59 +70,78 @@ function Opening() {
   );
 }
 
-/** A page's host, as a person checks where a button takes them: "auth.openai.com". */
-function host(url: string): string {
-  return new URL(url).host;
-}
-
 /**
- * Codex's device sign-in: the code to enter, and its page. Open copies the code as it goes, so
- * pasting it there is all that's left; a tap on the code copies it again, for a page opened on
- * another device.
+ * The page to sign in on, as the one ink pill: named for what it opens, the AI's mark at its
+ * start where there's no row beside it to say whose (`mark`). It opens in a new tab.
  */
-function CodeSignIn({ view }: { readonly view: Extract<SignInView, { kind: "code" }> }) {
-  const clipboard = useClipboardCopy();
-  const copied = clipboard.copiedValue === view.code;
+export function OpenSignInPage({
+  url,
+  mark,
+  onOpen,
+}: {
+  readonly url: string;
+  readonly mark?: ReactNode;
+  readonly onOpen?: () => void;
+}) {
   return (
-    <div className="flex flex-col gap-4">
-      {/* The code and its copy, one centred group: a tap anywhere on the stage copies it. */}
-      <button
-        type="button"
-        onClick={() => clipboard.copy(view.code)}
-        className="flex h-18 items-center justify-center gap-3 rounded-field bg-well px-4 transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
-      >
-        <span className="sr-only">Code to enter: </span>
-        <code className="font-mono text-title font-medium tracking-[0.08em] text-ink">
-          {view.code}
-        </code>
-        {copied ? (
-          <Check aria-hidden className="size-4 text-ink" />
-        ) : (
-          <Copy aria-hidden className="size-4 text-ink-2" />
-        )}
-        <span className="sr-only">{copied ? "Copied" : "Copy"}</span>
-      </button>
-      <a
-        href={view.url}
-        target="_blank"
-        rel="noreferrer"
-        onClick={() => clipboard.copy(view.code)}
-        className={buttonVariants({ size: "lg", className: "w-full" })}
-      >
-        Open {host(view.url)}
-        <ArrowUpRight aria-hidden />
-      </a>
-    </div>
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onOpen}
+      className={buttonVariants({ size: "lg", className: "w-full" })}
+    >
+      {mark}
+      Open sign-in page
+      <ArrowUpRight aria-hidden />
+    </a>
   );
 }
 
 /**
- * A CLI's own sign-in prompt (Claude Code's): open the page it printed, then paste the code that
- * page gives back. What is pasted lives in this component alone, goes only to core's private
- * field for this sign-in, and on to the CLI's prompt; the CLI prints no echo of it, so it shows
- * nowhere. What the CLI printed is there to read, folded, for when it says something else.
+ * Codex's device code, as a field holding it with its one action at its end, as a secret's field
+ * holds Paste: a tap anywhere on it copies the code, and its Copy says Copied once it has. Large
+ * enough to read across a room, at the system's 20/28.
+ *
+ *   [ AUNI-DEMO               (Copy) ]
  */
-function PromptSignIn({
+export function SignInCode({
+  code,
+  copied,
+  onCopy,
+}: {
+  readonly code: string;
+  readonly copied: boolean;
+  readonly onCopy: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onCopy}
+      className="flex h-14 w-full items-center gap-3 rounded-field bg-well ps-5 pe-3 text-left transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
+    >
+      <span className="sr-only">Code to enter: </span>
+      <code className="min-w-0 flex-1 truncate font-mono text-title font-medium text-ink">
+        {code}
+      </code>
+      <span
+        aria-live="polite"
+        className="flex h-8 flex-none items-center gap-1 rounded-full bg-paper px-3.5 text-ui font-medium text-ink"
+      >
+        {copied ? <Check aria-hidden className="size-4" /> : null}
+        {copied ? "Copied" : "Copy"}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * A CLI's own sign-in prompt (Claude Code's): the code its page gives back, pasted here. What is
+ * pasted lives in this component alone, goes only to core's private field for this sign-in, and
+ * on to the CLI's prompt; the CLI prints no echo of it, so it shows nowhere. What the CLI printed
+ * is there to read, folded, for when it says something else.
+ */
+export function PromptReply({
   view,
   name,
   machine,
@@ -121,7 +153,6 @@ function PromptSignIn({
   const [line, setLine] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const page = signInPage(view.output);
 
   const send = () => {
     if (!line.trim() || sending) return;
@@ -135,19 +166,6 @@ function PromptSignIn({
 
   return (
     <div className="flex flex-col gap-3">
-      {page ? (
-        <a
-          href={page}
-          target="_blank"
-          rel="noreferrer"
-          className={buttonVariants({ size: "lg", className: "w-full" })}
-        >
-          Open {host(page)}
-          <ArrowUpRight aria-hidden />
-        </a>
-      ) : (
-        <Opening />
-      )}
       <form
         className="flex h-14 items-center gap-3 rounded-field bg-well ps-4 pe-1.5 focus-field sm:h-12"
         onSubmit={(event) => {

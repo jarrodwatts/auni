@@ -176,6 +176,11 @@ interface ComposerProps {
   readonly sendLabel?: string;
   /** Keeps the box grounded and typeable while holding submit until messages finish loading. */
   readonly sendDisabled?: boolean;
+  /**
+   * A box with no controls (first run's take): one line with Send at its end, a pill, growing
+   * with the words; Send stays at the foot of the last line.
+   */
+  readonly oneLine?: boolean;
   readonly onCaretActivity?: (target: AuniLookTarget) => void;
   readonly onStop?: () => void;
   readonly onSubmit: (message: string) => void | Promise<void>;
@@ -224,6 +229,7 @@ function ComposerBox({
   placeholder,
   sendDisabled = false,
   sendLabel = "Send",
+  oneLine = false,
 }: Omit<ComposerProps, "below" | "dock" | "resetKey">) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -304,7 +310,7 @@ function ComposerBox({
   return (
     <form
       data-slot={COMPOSER_BOX_SLOT}
-      className={COMPOSER_BOX_CLASS_NAME}
+      className={cn(COMPOSER_BOX_CLASS_NAME, oneLine && "flex items-end")}
       onClick={(event) => {
         // A click in one of its menus (a portal on the page) reaches here through React's tree:
         // only a tap on the box itself focuses the draft.
@@ -318,14 +324,14 @@ function ComposerBox({
           <ComposerLeadContext value={leadControls}>{lead}</ComposerLeadContext>
         </div>
       ) : null}
-      <div className={COMPOSER_BODY_CLASS_NAME}>
+      <div className={cn(COMPOSER_BODY_CLASS_NAME, oneLine && "min-w-0 flex-1 pe-2 pb-4")}>
         <label className="sr-only" htmlFor="auni-message">
           {label}
         </label>
         <textarea
           id="auni-message"
           ref={inputRef}
-          rows={2}
+          rows={oneLine ? 1 : 2}
           value={message}
           maxLength={MAXIMUM_MESSAGE_CHARACTERS}
           onChange={(event) => {
@@ -340,11 +346,15 @@ function ComposerBox({
           className={cn(
             COMPOSER_INPUT_CLASS_NAME,
             "overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
+            oneLine && "min-h-[calc(1lh+8px)]",
           )}
         />
       </div>
-      <div className={COMPOSER_FOOT_CLASS_NAME}>
-        <div className="flex min-w-0 flex-1 items-center gap-0.5">{controls}</div>
+      {/* One line: Send in from the pill's end by as much as it is from the top and foot. */}
+      <div className={cn(COMPOSER_FOOT_CLASS_NAME, oneLine && "flex-none p-2 sm:p-2.5")}>
+        {oneLine ? null : (
+          <div className="flex min-w-0 flex-1 items-center gap-0.5">{controls}</div>
+        )}
         {showStop ? (
           <StopButton
             pending={stopPhase === "pending"}

@@ -4,11 +4,13 @@ import { ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
+import { Auni } from "@/components/brand/auni";
 import { OwnerInitial } from "@/components/brand/owner-initial";
 import { depositAddresses } from "@/components/money/portal/deposit-addresses";
 import { hasMark } from "@/components/integrations/integration-mark";
 import { Group } from "@/components/page/page";
 import { useMe } from "@/components/personalization/use-me";
+import { shortAddress } from "@/components/ui/address";
 import { Button } from "@/components/ui/button";
 import { UNNAMED_OWNER } from "@/lib/account-display";
 import type { SettingsSection } from "@/lib/app-links";
@@ -17,16 +19,15 @@ import { depositNetworks } from "@/lib/data/portfolio";
 import { useDiagnostics } from "@/lib/data/system";
 import { cn } from "@/lib/utils";
 
-import { healthOf } from "./health";
+import { firstClause, healthOf } from "./health";
 import { paneOf, searchSettings, SETTINGS_PANES, type SettingsSearchItem } from "./settings-search";
 
 /**
  * Settings' list, the one place a pane opens from: the owner as their initial and name, then
- * each other pane with how that part stands at its end, so the list is an overview
- * as well as a way in: the AI Auni thinks with, how many networks the wallet takes money on, the
- * computer Auni runs on, and how many things Health needs the owner to check. Its search opens from the bar (or
- * `/`, Cmd/Ctrl+F) over them; while something is typed, what it finds stands in their place, and
- * picking one opens its pane at that setting. The arrows and Enter pick; Escape closes it.
+ * each other pane with how that part stands at its end, so the list is an overview as well as a
+ * way in. Its search opens from the keyboard (`/`, Cmd/Ctrl+F) over them; while something is
+ * typed, what it finds stands in their place, and picking one opens its pane at that setting.
+ * The arrows and Enter pick; Escape closes it.
  */
 export function SettingsNav({
   finding,
@@ -34,7 +35,7 @@ export function SettingsNav({
   onPick,
   onJump,
 }: {
-  /** The search is open: its field shows over the panes (the bar's search, `/` or Cmd/Ctrl+F). */
+  /** The search is open: its field shows over the panes (`/` or Cmd/Ctrl+F). */
   readonly finding: boolean;
   readonly onFinding: (open: boolean) => void;
   readonly onPick: (pane: SettingsSection) => void;
@@ -187,7 +188,11 @@ export function SettingsNav({
   );
 }
 
-/** The panes, each a row with how its part stands at the end. */
+/**
+ * The panes, each a row with how its part stands at its end: the AI Auni thinks with (its logo
+ * leads the row), the wallet's address in its short form, the computer Auni runs on, and what
+ * Health needs of the owner (Auni asking leads that row, where a heart rests otherwise).
+ */
 function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void }) {
   const me = useMe();
   const brains = useBrains();
@@ -195,37 +200,33 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
   const ready = (brains.data?.rows ?? []).filter(
     ({ row, task }) => !task && (row.state === "ready" || row.state === "resting"),
   );
-  const networks = depositAddresses(depositNetworks(me.wallets)).flatMap(
-    ({ networks: each }) => each,
-  ).length;
+  const [address] = depositAddresses(depositNetworks(me.wallets));
   const { needs } = healthOf(diagnostics.data?.findings ?? []);
   // For developers opens from Health, not from here.
   const [you, ...rest] = SETTINGS_PANES.filter(({ parent }) => !parent);
+  const [thinker] = ready;
 
+  const leads: Partial<Record<SettingsSection, ReactNode>> = {
+    ai: thinker && hasMark(thinker.row.id) ? <AppMark id={thinker.row.id} size={24} /> : undefined,
+    health: needs.length > 0 ? <Auni state="needs-you" size={20} /> : undefined,
+  };
   const ends: Partial<Record<SettingsSection, ReactNode>> = {
-    // Each AI ready, as its logo; one without a logo, by its name.
     ai:
       ready.length > 0 ? (
-        <span className="flex items-center gap-1.5">
-          {ready.map(({ row }) =>
-            hasMark(row.id) ? (
-              <span key={row.id} className="flex">
-                <AppMark id={row.id} name={row.name} size={22} />
-                <span className="sr-only">{row.name}</span>
-              </span>
-            ) : (
-              <span key={row.id} className="text-ink-2">
-                {row.name}
-              </span>
-            ),
-          )}
-        </span>
+        <span className="text-ink-2">{ready.map(({ row }) => row.name).join(", ")}</span>
       ) : brains.data ? (
         <span className="text-ink-2">Not set up</span>
       ) : null,
-    wallet: networks > 0 ? <span className="text-ink-2">{networks} networks</span> : null,
+    wallet: address ? (
+      <span className="font-mono text-ink-2">{shortAddress(address.address)}</span>
+    ) : null,
     devices: <span className="text-ink-2">{me.reach.machine}</span>,
-    health: needs.length > 0 ? <span className="text-ink">{needs.length} to check</span> : null,
+    health:
+      needs.length > 0 ? (
+        <span className="text-ink">
+          {needs.length === 1 ? firstClause(needs[0]!.says) : healthOf(needs).headline}
+        </span>
+      ) : null,
   };
 
   return (
@@ -243,7 +244,11 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
           <PaneRow
             key={pane.id}
             onClick={() => onPick(pane.id)}
-            lead={<pane.icon aria-hidden className="size-5 text-ink-2" strokeWidth={1.75} />}
+            lead={
+              leads[pane.id] ?? (
+                <pane.icon aria-hidden className="size-5 text-ink-2" strokeWidth={1.75} />
+              )
+            }
             label={pane.label}
             end={ends[pane.id]}
           />
@@ -278,9 +283,7 @@ function PaneRow({
         {described ? <span className="sr-only">{described}: </span> : null}
         {label}
       </span>
-      {end ? (
-        <span className="flex flex-none items-center text-body sm:text-ui">{end}</span>
-      ) : null}
+      {end ? <span className="flex flex-none items-center text-body sm:text-ui">{end}</span> : null}
       <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
     </button>
   );

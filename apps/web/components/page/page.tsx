@@ -212,7 +212,7 @@ export function SettingsSection({
 
 /**
  * A group: Halo's wash stage, its rows under hairlines, clipped so a hovered first or last row
- * keeps its corners. `lit` pulses it twice, where a search landed.
+ * keeps its corners. `lit` washes it in Auni's colour, where a search or a link landed.
  */
 export function Group({
   lit = false,
@@ -232,9 +232,9 @@ export function Group({
   );
 }
 
-/** Where a search lands: an inset ring in Auni's colour, twice. */
+/** Where a search lands: Auni's selection wash, easing in and out while it's lit. */
 export const LANDING =
-  "data-landing:motion-safe:animate-[auni-landing_650ms_ease-in-out_2] data-landing:motion-reduce:outline-2 data-landing:motion-reduce:-outline-offset-2 data-landing:motion-reduce:outline-auni";
+  "transition-shadow duration-500 ease-standard data-landing:landing-wash motion-reduce:transition-none";
 
 /**
  * A setting: what it is (a title, maybe something beside it, its tip one hover away, at most one

@@ -23,9 +23,18 @@ export function useMoneyHaptics() {
   return useStoredFlag(HAPTICS_KEY, true);
 }
 
-/** Whether this device can vibrate at all: Settings shows the switch only where it does something. */
+/**
+ * Whether this device can vibrate at all: Settings shows the switch only where it does something.
+ * A computer's Chrome has `navigator.vibrate` and no motor to run, so it counts only on a touch
+ * screen.
+ */
 export function canVibrate(): boolean {
-  return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+  return (
+    typeof navigator !== "undefined" &&
+    typeof navigator.vibrate === "function" &&
+    typeof matchMedia === "function" &&
+    matchMedia("(pointer: coarse)").matches
+  );
 }
 
 function on(key: string): boolean {

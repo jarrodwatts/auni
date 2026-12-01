@@ -8,10 +8,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
+  SheetClose,
   focusDialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,9 +22,18 @@ import { FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feedback-bo
 
 /**
  * A problem the owner reports themselves, from a move that failed or from an app's sheet, as one
- * Halo sheet: its title, the issue as GitHub will show it, and Open on GitHub the whole width of
- * its foot, with Copy report as quiet words under it. Core says what it would post from its own records; what
- * happened is theirs to say on GitHub's form, which opens with the rest filled in.
+ * Halo sheet with Settings' bar (its title in the middle, the round close at its end): the issue
+ * as GitHub will show it, in a small wash preview led by the app's logo, and Review on GitHub
+ * the whole width of its foot, with Copy report as quiet words under it. Core says what it would
+ * post from its own records; what happened is theirs to say on GitHub's form, which opens with
+ * the rest filled in.
+ *
+ *   +-------------------------------------+
+ *   |          Report a problem       (x) |
+ *   |  [ (logo) The app           0.3.0 ] |
+ *   |  [ (gh)  Review on GitHub         ] |
+ *   |             Copy report             |
+ *   +-------------------------------------+
  */
 export function ReportDialog({
   about,
@@ -52,7 +62,8 @@ export function ReportDialog({
     <Dialog open={about !== null} onOpenChange={onOpenChange}>
       <DialogContent
         sheetOnPhone
-        className="flex flex-col gap-6 sm:max-w-[440px]"
+        showCloseButton={false}
+        className="flex flex-col gap-0 p-0 sm:max-w-[440px] sm:p-0 max-sm:p-0"
         // Its title first, so no ring shows on a control the owner hasn't reached yet.
         onOpenAutoFocus={focusDialogTitle}
         onCloseAutoFocus={(event) => {
@@ -62,48 +73,63 @@ export function ReportDialog({
         }}
         aria-describedby={undefined}
       >
-        <DialogHeader>
-          {/* Core's heading names what it is about ("Report a problem with" an app); the issue's title
-              under it says so already, so the sheet's says only what it is. */}
-          <DialogTitle>Report a problem</DialogTitle>
-        </DialogHeader>
-        {report.data ? (
-          <Report feedback={report.data} />
-        ) : report.isError ? (
-          <>
-            <p role="alert" className="text-body text-ink-2 sm:text-ui" data-testid="report-dialog">
-              Couldn&apos;t put it together. Nothing was sent.
-            </p>
-            <DialogFooter>
-              <Button variant="secondary" size="lg" asChild>
-                <a href={feedbackBlankUrl("bug")} target="_blank" rel="noreferrer">
-                  Write it
-                  <ArrowUpRight aria-hidden />
-                </a>
-              </Button>
-              <Button size="lg" disabled={report.isFetching} onClick={() => void report.refetch()}>
-                {report.isFetching ? "Trying again" : "Try again"}
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
-          <>
-            <div
-              role="status"
-              aria-label="Putting the report together"
-              className="flex flex-col gap-2 py-1"
-              data-testid="report-dialog"
-            >
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-3.5 w-56" />
-            </div>
-            <DialogFooter>
-              <Button size="lg" disabled>
-                Open on GitHub
-              </Button>
-            </DialogFooter>
-          </>
-        )}
+        {/* Core's heading names what it is about ("Report a problem with" an app); the preview
+            under it says so already, so the sheet's says only what it is. */}
+        <header className="grid h-14 flex-none grid-cols-[48px_minmax(0,1fr)_48px] items-center px-2 sm:h-16 sm:px-3">
+          <span />
+          <DialogTitle className="truncate text-center text-heading">Report a problem</DialogTitle>
+          <DialogClose asChild>
+            <SheetClose className="justify-self-end" />
+          </DialogClose>
+        </header>
+        {/* The foot pads itself to the sheet's edge (DialogFooter); what's over it, here. */}
+        <div className="flex min-h-0 flex-col gap-5">
+          {report.data ? (
+            <Report feedback={report.data} />
+          ) : report.isError ? (
+            <>
+              <p
+                role="alert"
+                className="px-5 pt-1 text-body text-ink-2 sm:px-6 sm:text-ui"
+                data-testid="report-dialog"
+              >
+                Couldn&apos;t put it together. Nothing was sent.
+              </p>
+              <DialogFooter>
+                <Button variant="secondary" size="lg" asChild>
+                  <a href={feedbackBlankUrl("bug")} target="_blank" rel="noreferrer">
+                    Write it
+                    <ArrowUpRight aria-hidden />
+                  </a>
+                </Button>
+                <Button
+                  size="lg"
+                  disabled={report.isFetching}
+                  onClick={() => void report.refetch()}
+                >
+                  {report.isFetching ? "Trying again" : "Try again"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <div
+                role="status"
+                aria-label="Putting the report together"
+                className="flex flex-col gap-2 px-5 py-1 sm:px-6"
+                data-testid="report-dialog"
+              >
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-3.5 w-56" />
+              </div>
+              <DialogFooter>
+                <Button size="lg" disabled>
+                  Review on GitHub
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -113,7 +139,10 @@ function Report({ feedback }: { readonly feedback: Feedback }) {
   const draft = useFeedbackDraft(feedback);
   return (
     <>
-      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto" data-testid="report-dialog">
+      <div
+        className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pt-1 sm:px-6"
+        data-testid="report-dialog"
+      >
         <FeedbackPosted draft={draft} />
       </div>
       <DialogFooter>

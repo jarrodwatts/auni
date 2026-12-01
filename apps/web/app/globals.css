@@ -295,14 +295,9 @@ button:not(:disabled),
   }
 }
 
-/* Where a search lands in Settings (or a link names a setting): an inset ring in Auni's
-   colour, in and out twice (components/page/page.tsx LANDING). */
-@keyframes auni-landing {
-  0%,
-  100% {
-    box-shadow: inset 0 0 0 2px transparent;
-  }
-  50% {
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--auni) 70%, transparent);
-  }
+/* Where a search lands in Settings (or a link names a setting): Auni's selection wash, an inset
+   shadow, so it lies over the surface's own fill, under what's on it, inside its corners
+   (components/page/page.tsx LANDING). */
+@utility landing-wash {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--auni) 10%, transparent);
 }

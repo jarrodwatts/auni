@@ -1,17 +1,16 @@
 "use client";
 
-import type { DoctorFindingWire } from "@auni/shared";
+import { AUNI_REPO_URL, type DoctorFindingWire } from "@auni/shared";
 import {
-  ArrowUpRight,
   Bug,
-  Code,
+  CircleArrowUp,
   LoaderCircle,
+  RefreshCw,
   ShieldCheck,
   SquareTerminal,
-  Tag,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
@@ -24,35 +23,20 @@ import { useAbout, useCheckUpdate, useDiagnostics, useRunRepair } from "@/lib/da
 import { cn } from "@/lib/utils";
 
 import { HeldMove } from "./held-move";
-import { chatLinks, healthOf, partName } from "./health";
-import {
-  Setting,
-  SettingLink,
-  SettingsGroup,
-  useJumpTarget,
-} from "./settings-layout";
-
-const REPO = "https://github.com/jarrodwatts/auni";
+import { chatLinks, firstClause, healthOf, partName, sentence } from "./health";
+import { OutLink, Setting, SettingLink, SettingsGroup, useJumpTarget } from "./settings-layout";
 
 /**
  * Health: Auni itself, at rest while everything works, or asking, with the one thing that needs
- * the owner and its fix (several, as a list); then help, and For developers, a pane of its own,
- * where every check is, with when it last looked. The checks run each time Health opens.
+ * the owner named as the owner knows it and its fix (several, as a list); then one group of what
+ * else lives here: updates, reporting a problem, how money stays safe, and For developers, a
+ * pane of its own, where every check is. The checks run each time Health opens.
  */
 export function HealthPane() {
-  const { openSettings } = useAppDialogs();
   return (
     <>
       <Checks />
       <Help />
-      <SettingsGroup label="For developers">
-        <SettingLink
-          icon={<SquareTerminal strokeWidth={1.75} />}
-          label="For developers"
-          tip="Networks, every check, logs and the terminal's commands"
-          onClick={() => openSettings("developers")}
-        />
-      </SettingsGroup>
     </>
   );
 }
@@ -97,9 +81,12 @@ function Checks() {
     }
   };
 
+  // One move held in one chat is named as the owner knows it, that chat's own title, with what
+  // it needs under it; anything else one says as itself.
+  const chat = one?.chats.length === 1 ? one.chats[0]!.title : null;
   const title = diagnostics.data
     ? one
-      ? firstClause(one.says)
+      ? (chat ?? firstClause(one.says))
       : headline
     : diagnostics.isError
       ? "Couldn't run the checks"
@@ -114,7 +101,7 @@ function Checks() {
         aria-label="Checks"
         data-landing={lit || undefined}
         className={cn(
-          "flex flex-col items-center gap-2 rounded-stage pt-2 pb-2 text-center outline-none",
+          "flex flex-col items-center rounded-stage pt-2 pb-2 text-center outline-none",
           LANDING,
         )}
       >
@@ -130,18 +117,17 @@ function Checks() {
           }
           size={56}
         />
-        <h2 className="mt-1 text-title text-balance text-ink" aria-live="polite">
+        <h2 className="mt-3 max-w-full text-title text-balance text-ink" aria-live="polite">
           {title}
           {one ? <span className="sr-only">. {sentence(one.says)}</span> : null}
         </h2>
-        {/* Which chat holds it, where there's one: what Review opens. */}
-        {one?.chats.length === 1 && one.chats[0]!.title ? (
-          <p className="-mt-1 max-w-full truncate text-body text-ink-2 sm:text-ui">
-            {one.chats[0]!.title}
+        {chat ? (
+          <p aria-hidden className="text-body text-ink-2 sm:text-ui">
+            {firstClause(one!.says)}
           </p>
         ) : null}
         {one ? (
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} size="md" />
           </div>
         ) : null}
@@ -209,59 +195,44 @@ function Fixes({
   ));
 }
 
-/** A finding's words up to their first stop, as a row's one line: "1 move needs checking". */
-function firstClause(says: string): string {
-  const [first = says] = says.split(/(?<=\w)(?:\. |: )/u);
-  return first.charAt(0).toUpperCase() + first.slice(1);
-}
-
-/** A finding's words as a sentence: its first letter up, a full stop at its end. */
-function sentence(says: string): string {
-  const said = says.charAt(0).toUpperCase() + says.slice(1);
-  return /[.!?]$/u.test(said) ? said : `${said}.`;
-}
-
 /**
- * The version running, as a row that checks for a newer one when pressed; once one is out,
- * which, and how to take it.
+ * Updates, as one row: pressed, it asks whether a newer Auni is out. The version running is
+ * named only with what it means: "Up to date" once a check found nothing newer, or the new one
+ * that's out, with how to take it.
  */
 function Version() {
   const about = useAbout(true);
   const check = useCheckUpdate();
   const data = about.data;
   const named = (version: string) => version.replace(/^v/u, "");
-  const runtime = data ? ` Node ${data.nodeVersion} on ${data.platform} ${data.arch}.` : "";
-  const tip =
-    (data?.checkout
-      ? "From source: pull main for the latest."
-      : data?.update.checked && !data.update.available
-        ? "Up to date."
-        : "Free and open source, with no fees.") + runtime;
+  const runtime = data
+    ? `Auni ${named(data.version)}, on Node ${data.nodeVersion}, ${data.platform} ${data.arch}.`
+    : undefined;
+  const tip = data?.checkout ? `${runtime} From source: pull main for the latest.` : runtime;
   if (data?.update.available && data.update.latest)
     return (
       <Setting
         id="setting-version"
-        lead={<Tag aria-hidden className="size-5 text-ink-2" strokeWidth={1.75} />}
+        lead={<CircleArrowUp aria-hidden className="size-5 text-ink-2" strokeWidth={1.75} />}
         label={`${named(data.update.latest)} is out`}
         tip={tip}
         hint={data.update.note ?? undefined}
         under={<CopyLine value="auni update" command />}
-      >
-        <span className="text-body text-ink-2 tabular-nums sm:text-ui">
-          {named(data.version)}
-        </span>
-      </Setting>
+      />
     );
+  const current = check.isSuccess && data?.update.checked;
   return (
     <SettingLink
       id="setting-version"
-      icon={<Tag />}
-      label={check.isPending ? "Checking for updates" : "Check for updates"}
+      icon={<RefreshCw className={cn(check.isPending && "animate-spin")} />}
+      label={
+        check.isPending ? "Checking for updates" : current ? "Up to date" : "Check for updates"
+      }
       tip={tip}
       disabled={check.isPending}
       onClick={() => check.mutate()}
       end={
-        data ? (
+        current && data ? (
           <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">
             {named(data.version)}
           </span>
@@ -273,30 +244,24 @@ function Version() {
   );
 }
 
+/** Everything else Health holds, in one group: updates, help, and For developers. */
 function Help() {
-  const links: readonly { label: string; href: string; icon: ReactNode }[] = [
-    { label: "Report a problem", href: `${REPO}/issues/new`, icon: <Bug /> },
-    { label: "How your money stays safe", href: `${REPO}/blob/main/SECURITY.md`, icon: <ShieldCheck /> },
-    { label: "Auni's code", href: REPO, icon: <Code /> },
-  ];
+  const { openSettings } = useAppDialogs();
   return (
-    <SettingsGroup id="setting-help" title="Help">
+    <SettingsGroup id="setting-help" label="Help">
       <Version />
-      {links.map((link) => (
-        <a
-          key={link.href}
-          href={link.href}
-          target="_blank"
-          rel="noreferrer"
-          className="flex min-h-13 items-center gap-3 px-4 py-3 text-body font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-hover sm:text-ui"
-        >
-          <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
-            {link.icon}
-          </span>
-          <span className="min-w-0 flex-1 truncate">{link.label}</span>
-          <ArrowUpRight aria-hidden className="size-4 flex-none text-ink-3" />
-        </a>
-      ))}
+      <OutLink icon={<Bug />} label="Report a problem" href={`${AUNI_REPO_URL}/issues/new`} />
+      <OutLink
+        icon={<ShieldCheck />}
+        label="How your money stays safe"
+        href={`${AUNI_REPO_URL}/blob/main/SECURITY.md`}
+      />
+      <SettingLink
+        icon={<SquareTerminal strokeWidth={1.75} />}
+        label="For developers"
+        tip="Networks, every check, logs, Auni's code and the terminal's commands"
+        onClick={() => openSettings("developers")}
+      />
     </SettingsGroup>
   );
 }

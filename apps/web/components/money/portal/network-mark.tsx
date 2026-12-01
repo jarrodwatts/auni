@@ -14,10 +14,12 @@ const MARKS: Readonly<
 > = {
   solana: { disc: "bg-plate-ink", fill: 0.58 },
   // Marks that are a whole disc of their own (Base's is its round network mark, never its plain
-  // square, which reads as a picture that failed to load). BNB Chain's disc is near-black, so in
-  // the dark it takes the line a mark wears there, as every dark tile does, or its edge is lost.
+  // square, which reads as a picture that failed to load; Polygon's purple tile, cut round, is its
+  // disc). BNB Chain's disc is near-black, so in the dark it takes the line a mark wears there,
+  // as every dark tile does, or its edge is lost.
   robinhood: { disc: "", fill: 1 },
   base: { disc: "", fill: 1 },
+  polygon: { disc: "", fill: 1 },
   bnb: { disc: "ring-1 ring-mark-line ring-inset", fill: 1 },
 };
 const MARK = { disc: MARK_DISC, fill: 0.68 };

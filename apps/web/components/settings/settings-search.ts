@@ -17,15 +17,13 @@ export interface SettingsPane {
   readonly icon: LucideIcon;
   /** The pane it opens from, where it isn't the list's own. */
   readonly parent?: SettingsSection;
-  /** It holds little: the sheet narrows to it on a computer's screen. */
-  readonly compact?: boolean;
 }
 
 export const SETTINGS_PANES: readonly SettingsPane[] = [
   { id: "you", label: "You", icon: UserRound },
-  { id: "ai", label: "Your AI", icon: Sparkles, compact: true },
-  { id: "wallet", label: "Your wallet", icon: WalletMinimal },
-  { id: "devices", label: "Your devices", icon: Smartphone },
+  { id: "ai", label: "AI", icon: Sparkles },
+  { id: "wallet", label: "Wallet", icon: WalletMinimal },
+  { id: "devices", label: "Devices", icon: Smartphone },
   { id: "health", label: "Health", icon: HeartPulse },
   { id: "developers", label: "For developers", icon: SquareTerminal, parent: "health" },
 ];
@@ -109,6 +107,12 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   },
   {
     section: "ai",
+    target: "setting-model",
+    title: "Model",
+    words: ["model", "opus", "sonnet", "gpt", "default", "new take", "smarter", "faster"],
+  },
+  {
+    section: "ai",
     target: "setting-first-brain",
     title: "Which AI goes first",
     words: ["preferred", "brain", "claude", "codex", "order", "usage limit", "fallback"],
@@ -128,8 +132,18 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "devices",
     target: "setting-phone",
-    title: "Use Auni on your phone",
-    words: ["phone", "mobile", "tailscale", "remote", "https", "qr", "away", "laptop"],
+    title: "Add a phone or browser",
+    words: [
+      "phone",
+      "mobile",
+      "tailscale",
+      "remote",
+      "https",
+      "qr",
+      "away",
+      "laptop",
+      "use auni on your phone",
+    ],
   },
   {
     section: "devices",

@@ -1,21 +1,11 @@
 "use client";
 
 import type { AppWire, RemoteAccessWire } from "@auni/shared";
-import {
-  ArrowUpRight,
-  Laptop,
-  Link2,
-  LoaderCircle,
-  Monitor,
-  Power,
-  Smartphone,
-  Server,
-} from "lucide-react";
-import { useContext, useState } from "react";
+import { ArrowUpRight, LoaderCircle, Monitor, Plus, Power, Smartphone, Server } from "lucide-react";
+import { useState } from "react";
 
 import { AppSheet } from "@/components/apps/app-sheet";
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
-import { Group } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { CopyLine } from "@/components/ui/copy-line";
@@ -39,15 +29,11 @@ import { browserName, lastSeen } from "./sessions";
 import {
   ChatMark,
   Disclosure,
-  JumpedTo,
   Refusal,
   RowButton,
-  Scene,
-  SceneDisc,
   Setting,
   SettingLink,
   SettingsGroup,
-  useJumpTarget,
 } from "./settings-layout";
 
 const TAILSCALE_DOWNLOAD = "https://tailscale.com/download";
@@ -59,10 +45,18 @@ const said = (error: unknown, otherwise: string) =>
   error instanceof CoreApiError && error.detail ? error.detail : otherwise;
 
 /**
- * Your devices: where Auni runs and how the owner reaches it, as a scene (this computer, and
- * their phone, joined once Tailscale joins them, the phone opening its one step); under it, the
- * rest of reaching Auni (a chat app, keeping it running, moving it to a computer that stays on),
- * and the browsers signed in. Each row is a name and how it stands, its detail on a tap.
+ * Your devices: the computer Auni runs on, with what it does there (talk in a chat app, keep
+ * running, move to a computer that stays on), then the browsers that reach it and the one way to
+ * add another, a phone's or this computer's. Each row is a name and how it stands, its detail on
+ * a tap. Both groups are named: the computer by its own name, the browsers as browsers.
+ *
+ *   evo-t1
+ *   [ (tg) Set up Telegram                     > ]
+ *   [ (o)  Keep Auni running                 (o) ]
+ *   [ (#)  Move to another computer            > ]
+ *   Browsers
+ *   [ (C)  Chrome on Linux              This one ]
+ *   [ (+)  Add a phone or browser              > ]
  */
 export function DevicesPane() {
   const remote = useRemoteAccess(true);
@@ -75,7 +69,13 @@ export function DevicesPane() {
         Checking this computer
       </div>
     );
-  return <Devices data={remote.data} recheck={() => void remote.refetch()} checking={remote.isFetching} />;
+  return (
+    <Devices
+      data={remote.data}
+      recheck={() => void remote.refetch()}
+      checking={remote.isFetching}
+    />
+  );
 }
 
 function Devices({
@@ -87,49 +87,10 @@ function Devices({
   readonly recheck: () => void;
   readonly checking: boolean;
 }) {
-  const reached = data.mode === "tailscale";
   const local = data.mode === "local";
-  // The phone's one step opens under the scene from its phone; a search or a link that lands on
-  // it opens it too.
-  const jump = useContext(JumpedTo);
-  const [phone, setPhone] = useState(jump?.target === "setting-phone");
-  const [landed, setLanded] = useState(jump?.n);
-  if (jump?.n !== landed) {
-    setLanded(jump?.n);
-    if (jump?.target === "setting-phone") setPhone(true);
-  }
   return (
     <>
-      <Scene
-        start={{
-          mark: (
-            <SceneDisc on>
-              <Laptop aria-hidden strokeWidth={1.75} />
-            </SceneDisc>
-          ),
-          name: data.machine,
-          on: true,
-        }}
-        end={{
-          mark: (
-            <SceneDisc on={reached}>
-              <Smartphone aria-hidden strokeWidth={1.75} />
-            </SceneDisc>
-          ),
-          name: reached ? "Your phone" : "Connect phone",
-          on: reached,
-          onPress: () => setPhone(!phone),
-          pressed: phone,
-        }}
-        joined={reached}
-        says={
-          reached
-            ? `Auni runs on ${data.machine}. Open it from any of your devices on Tailscale.`
-            : `Auni runs on ${data.machine}, and only this computer reaches it for now.`
-        }
-      />
-      {phone ? <Phone data={data} recheck={recheck} checking={checking} /> : null}
-      <SettingsGroup label="Reaching Auni">
+      <SettingsGroup title={data.machine} tip={`Auni runs on ${data.machine}`}>
         <Chats />
         <Running data={data} />
         {local ? (
@@ -143,14 +104,14 @@ function Devices({
           </Disclosure>
         ) : null}
       </SettingsGroup>
-      {local ? <Browsers data={data} /> : null}
+      <Browsers data={data} recheck={recheck} checking={checking} />
     </>
   );
 }
 
 /**
- * Reaching Auni from the owner's phone, through Tailscale, opened from the scene's phone: the one
- * thing it still needs, and once it works, where to open it and its code for a phone's camera.
+ * Reaching Auni from the owner's phone, through Tailscale: the one thing it still needs, and once
+ * it works, where to open it and its code for a phone's camera.
  */
 function Phone({
   data,
@@ -171,7 +132,6 @@ function Phone({
   const ts = data.tailscale;
   const url = ts.url ?? (data.mode === "tailscale" ? data.address : null);
   const live = ts.configured || ts.served;
-  const { ref, lit } = useJumpTarget<HTMLDivElement>("setting-phone");
   const restartAuni =
     data.service.runningAs === "service" || data.service.installed
       ? "auni stop && auni service install"
@@ -299,33 +259,27 @@ function Phone({
     );
 
   return (
-    <Group id="setting-phone" ref={ref} tabIndex={-1} lit={lit} className="outline-none">
-      <div className="flex flex-col gap-3 px-4 py-4">
-        {now}
-        {command ? (
-          <>
-            {say("Run this once in your terminal")}
-            <CopyLine value={command} command />
-            <div>
-              <Button size="sm" disabled={enable.isPending} onClick={() => void turnOn()}>
-                I ran it
-              </Button>
-            </div>
-          </>
-        ) : null}
-        {restart ? (
-          <>
-            {say(restart.says)}
-            <CopyLine value={restart.command} command />
-          </>
-        ) : null}
-        {pairAgain ? (
-          <PairAgain then="Then try again." />
-        ) : error ? (
-          <Refusal>{error}</Refusal>
-        ) : null}
-      </div>
-    </Group>
+    <div className="flex flex-col gap-3">
+      {now}
+      {command ? (
+        <>
+          {say("Run this once in your terminal")}
+          <CopyLine value={command} command />
+          <div>
+            <Button size="sm" disabled={enable.isPending} onClick={() => void turnOn()}>
+              I ran it
+            </Button>
+          </div>
+        </>
+      ) : null}
+      {restart ? (
+        <>
+          {say(restart.says)}
+          <CopyLine value={restart.command} command />
+        </>
+      ) : null}
+      {pairAgain ? <PairAgain then="Then try again." /> : error ? <Refusal>{error}</Refusal> : null}
+    </div>
   );
 }
 
@@ -341,17 +295,21 @@ function Chats() {
   const sheet = chats.find((app) => app.id === open);
   return (
     <>
-      {chats.map((app) => (
-        <SettingLink
-          key={app.id}
-          id="setting-telegram"
-          icon={<ChatMark id={app.id} name={app.name} size={24} />}
-          label={app.name}
-          tip={`Talk to Auni on ${app.name}`}
-          value={chatStanding(app)}
-          onClick={() => setOpen(app.id)}
-        />
-      ))}
+      {chats.map((app) => {
+        // Not set up, the row says what pressing it does; else how it stands.
+        const standing = chatStanding(app);
+        return (
+          <SettingLink
+            key={app.id}
+            id="setting-telegram"
+            icon={<ChatMark id={app.id} name={app.name} size={24} />}
+            label={standing ? app.name : `Set up ${app.name}`}
+            tip={`Talk to Auni on ${app.name}`}
+            {...(standing ? { value: standing } : {})}
+            onClick={() => setOpen(app.id)}
+          />
+        );
+      })}
       {sheet ? (
         <AppSheet
           key={sheet.id}
@@ -368,12 +326,12 @@ function Chats() {
   );
 }
 
-/** How a chat app stands, in a word or two. */
-function chatStanding(app: AppWire): string {
+/** How a chat app stands, in a word or two; null while it isn't set up yet. */
+function chatStanding(app: AppWire): string | null {
   if (!app.on) return "Off";
   if (app.pairing === "paired") return "Paired";
   if (app.pairing === "ready") return "Pair it";
-  return "Set up";
+  return null;
 }
 
 /**
@@ -430,7 +388,7 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
           id="setting-running"
           row
           icon={icon}
-          title="Keep running"
+          title="Keep Auni running"
           hint={service.installed ? "On" : "Off"}
         >
           <div className="flex flex-col gap-3">
@@ -442,14 +400,16 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
         <Setting
           id="setting-running"
           inline
-          lead={<span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5">{icon}</span>}
-          label="Keep running"
+          lead={
+            <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5">{icon}</span>
+          }
+          label="Keep Auni running"
           tip={tip}
           under={failed ?? undefined}
         >
           {service.supported ? (
             <Switch
-              aria-label="Keep running"
+              aria-label="Keep Auni running"
               checked={service.installed}
               disabled={busy}
               onCheckedChange={() => void toggle()}
@@ -472,13 +432,52 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
   );
 }
 
-/** The browsers signed in to Auni on this computer, a link to sign in another, and signing out. */
-function Browsers({ data }: { readonly data: RemoteAccessWire }) {
-  const mint = useMintPairingLink();
+/** Each browser's own glyph, in one ink, by the name it goes by. */
+const BROWSER_GLYPHS: Readonly<Record<string, string>> = {
+  Chrome: "/brand/browsers/chrome.svg",
+  Safari: "/brand/browsers/safari.svg",
+  Firefox: "/brand/browsers/firefox.svg",
+};
+
+/** A browser's mark at a row's start: its glyph, or the device it's on where it has none here. */
+function BrowserMark({ name }: { readonly name: string }) {
+  const glyph = BROWSER_GLYPHS[name.split(" on ")[0] ?? ""];
+  const Device = /iphone|android|ipad/iu.test(name) ? Smartphone : Monitor;
+  return (
+    <span aria-hidden className="grid size-6 flex-none place-items-center text-ink-2">
+      {glyph ? (
+        <span
+          className="size-[18px] bg-current"
+          style={{ mask: `url(${glyph}) center / contain no-repeat` }}
+        />
+      ) : (
+        <Device className="size-5" strokeWidth={1.75} />
+      )}
+    </span>
+  );
+}
+
+/**
+ * The browsers that reach Auni: on this computer, each signed in (this one first, "This one";
+ * any other with when it was last used and its sign-out), and the one way to add another, a
+ * phone's through Tailscale or a browser's by a link that works once. Always on through
+ * Tailscale, nothing signs in: there's only the phone's way in.
+ */
+function Browsers({
+  data,
+  recheck,
+  checking,
+}: {
+  readonly data: RemoteAccessWire;
+  readonly recheck: () => void;
+  readonly checking: boolean;
+}) {
   const revoke = useRevokeSession();
   const revokeOthers = useRevokeOtherSessions();
   const [pairAgain, setPairAgain] = useState(false);
+  const local = data.mode === "local";
   const others = data.sessions.filter((session) => !session.current).length;
+  const sessions = data.sessions.toSorted((a, b) => Number(b.current) - Number(a.current));
 
   const guard = async (run: () => Promise<unknown>) => {
     setPairAgain(false);
@@ -491,21 +490,19 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
 
   return (
     <SettingsGroup id="setting-browsers" title="Browsers">
-      {data.sessions.map((session) => {
+      {sessions.map((session) => {
         const name = session.label || browserName(session.userAgent);
-        const Icon = /iphone|android|ipad/iu.test(name) ? Smartphone : Monitor;
         return (
           <Setting
             key={session.id}
             inline
-            lead={<Icon aria-hidden className="size-5 text-ink-2" strokeWidth={1.75} />}
+            lead={<BrowserMark name={name} />}
             label={name}
-            tip={session.current ? "This browser" : undefined}
-            hint={
-              session.current ? undefined : lastSeen(session.lastSeenAt ?? session.createdAt)
-            }
+            hint={session.current ? undefined : lastSeen(session.lastSeenAt ?? session.createdAt)}
           >
-            {session.current ? null : (
+            {session.current ? (
+              <span className="text-body text-ink-2 sm:text-ui">This one</span>
+            ) : (
               <Button
                 variant="ghost"
                 size="sm"
@@ -519,40 +516,20 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
         );
       })}
       <Disclosure
-        id="setting-another-browser"
+        id="setting-phone"
         row
-        icon={<Link2 strokeWidth={1.75} />}
-        title="Sign in another browser"
+        icon={<Plus strokeWidth={1.75} />}
+        title={local ? "Add a phone or browser" : "Open on your phone"}
+        holds={["setting-another-browser"]}
       >
-        {mint.data ? (
-          <div className="flex items-start gap-4">
-            {mint.data.loopback ? null : (
-              <QrCodeCanvas value={mint.data.url} label="QR code for the sign-in link" size={112} />
-            )}
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <CopyLine value={mint.data.url} focused />
-              <p className="text-caption text-ink-2">
-                {mint.data.loopback
-                  ? "Works on this computer only"
-                  : `Works once, until ${new Date(mint.data.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
-              </p>
+        <div className="flex flex-col gap-4">
+          <Phone data={data} recheck={recheck} checking={checking} />
+          {local ? (
+            <div id="setting-another-browser" className="border-t border-hairline pt-4">
+              <SignInLink guard={guard} />
             </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <p className="text-caption text-ink-2">A link that works once, within 15 minutes</p>
-            <div>
-              <Button
-                size="sm"
-                disabled={mint.isPending}
-                onClick={() => void guard(() => mint.mutateAsync({}))}
-              >
-                {mint.isPending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-                Create link
-              </Button>
-            </div>
-          </div>
-        )}
+          ) : null}
+        </div>
       </Disclosure>
       {others > 0 ? (
         <Setting
@@ -577,5 +554,37 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
         </div>
       ) : null}
     </SettingsGroup>
+  );
+}
+
+/** A link that signs another browser in once, within 15 minutes, and its code for a camera. */
+function SignInLink({ guard }: { readonly guard: (run: () => Promise<unknown>) => Promise<void> }) {
+  const mint = useMintPairingLink();
+  if (mint.data)
+    return (
+      <div className="flex items-start gap-4">
+        {mint.data.loopback ? null : (
+          <QrCodeCanvas value={mint.data.url} label="QR code for the sign-in link" size={112} />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <CopyLine value={mint.data.url} focused />
+          <p className="text-caption text-ink-2">
+            {mint.data.loopback
+              ? "Works on this computer only"
+              : `Works once, until ${new Date(mint.data.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
+          </p>
+        </div>
+      </div>
+    );
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-caption text-ink-2">Or sign in a browser with a link</p>
+      <div>
+        <RowButton disabled={mint.isPending} onClick={() => void guard(() => mint.mutateAsync({}))}>
+          {mint.isPending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+          Create link
+        </RowButton>
+      </div>
+    </div>
   );
 }

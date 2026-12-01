@@ -1,17 +1,18 @@
 "use client";
 
-import { NETWORKS, type NetworkKey } from "@auni/shared";
+import { NETWORKS, type NetworkKey, type RpcChainWire, type RpcsWire } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound } from "lucide-react";
+import { Check, KeyRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { NetworkMark } from "@/components/money/portal/network-mark";
-import { Fold, FoldChevron } from "@/components/page/page";
+import { Fold, FoldChevron, Tip } from "@/components/page/page";
 import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
 import { Button } from "@/components/ui/button";
 import { acceptPrivate, clearPrivate } from "@/lib/data/private";
 import { RPCS_KEY, useRpcs } from "@/lib/data/system";
+import { cn } from "@/lib/utils";
 
 import { Refusal, RowButton, SettingsGroup } from "./settings-layout";
 
@@ -23,99 +24,212 @@ const URL_SHAPE = /^https?:\/\/[^\s/]+\.[^\s]+$/u;
 /** An Alchemy API key: 32 letters, figures, dashes and underscores. */
 const ALCHEMY_SHAPE = /^[\w-]{32}$/u;
 
+/** A network's name as its tile has room for: "Robinhood Chain" is "Robinhood". */
+const tileName = (name: string) => name.replace(/ Chain$/u, "");
+
 /**
- * The networks Auni reads and sends on: one Alchemy key for all of them, or a URL of the owner's
- * own for any one. Each is a row, its mark and name; a tap opens its private field (which says
- * where it reads through now), which takes the key or URL once and never shows it again. Which
- * comes first and the file it's saved in are one hover away.
+ * The networks Auni reads and sends on, and the link each reads through: one Alchemy key for all
+ * of them, or a link of the owner's own for any one. Each network is a tile, its mark and name,
+ * ticked where it reads through the owner's own link; pressing one picks it (ringed in Auni's
+ * colour) and opens its private field under the tiles, which takes the link once and never shows
+ * it again. The Alchemy key is the group's last row. Which comes first and the file they're saved
+ * in are one hover away.
+ *
+ *   Network links
+ *   +----------------------------------------------+
+ *   |  (M)✓   (B)✓   (A)✓   (P)✓   (E)✓            |
+ *   |  Monad  Base   Arbit. Polyg. Ether.          |
+ *   |  (U)✓   (I)✓   (R)✓   (B)✓   (S)✓            |
+ *   |----------------------------------------------|
+ *   |  (key) Alchemy key                    Add  > |
+ *   +----------------------------------------------+
  */
 export function Networks() {
   const rpcs = useRpcs(true);
+  const [picked, setPicked] = useState<NetworkKey | null>(null);
   if (!rpcs.data) return null;
   const data = rpcs.data;
+  const chain = data.chains.find(({ key }) => key === picked);
   return (
-    <>
-      <SettingsGroup
-        id="setting-networks"
-        title="Networks"
-        tip={`Each network uses your own URL, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
-      >
-        {data.chains.map((chain) => (
-          <Secret
-            key={chain.key}
-            mark={<NetworkMark network={NETWORKS[chain.key]} size={24} />}
-            label={chain.name}
-            now={chain.envLocked ? `From ${chain.envVar}` : ""}
-            was={chain.customHost ?? SOURCE[chain.source]}
-            field={chain.field}
-            name="url"
-            set={Boolean(chain.customHost)}
-            chain={chain.key}
-          />
-        ))}
-      </SettingsGroup>
-      <SettingsGroup label="Alchemy">
-        <Secret
-          mark={
-            <span className="grid size-6 place-items-center text-ink-2">
-              <KeyRound aria-hidden className="size-5" strokeWidth={1.75} />
-            </span>
-          }
-          label="Alchemy key"
-          tip="One key for every network without a URL of your own"
-          now={
-            data.alchemy.source === "environment"
-              ? "From your environment"
-              : data.alchemy.set
-                ? "Saved"
-                : "Add"
-          }
-          field={data.alchemy.field}
-          name="apiKey"
-          set={data.alchemy.set}
-        />
-      </SettingsGroup>
-    </>
+    <SettingsGroup
+      id="setting-networks"
+      title="Network links"
+      tip={`A tick is a link of your own. Each network uses your own link, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
+    >
+      <div>
+        <ul className="grid grid-cols-5 gap-0.5 p-1.5 sm:gap-2 sm:p-3">
+          {data.chains.map((each) => (
+            <li key={each.key} className="min-w-0">
+              <Tile
+                chain={each}
+                picked={each.key === picked}
+                onPick={() => setPicked(each.key === picked ? null : each.key)}
+              />
+            </li>
+          ))}
+        </ul>
+        <Fold open={chain !== undefined} id="setting-network-link">
+          {chain?.field ? (
+            <LinkField
+              key={chain.key}
+              mark={<NetworkMark network={NETWORKS[chain.key]} size={24} />}
+              label={`${chain.name} link`}
+              was={chain.customHost ?? SOURCE[chain.source]}
+              field={chain.field}
+              name="url"
+              set={Boolean(chain.customHost)}
+              onDone={() => setPicked(null)}
+            />
+          ) : null}
+        </Fold>
+      </div>
+      <Alchemy alchemy={data.alchemy} />
+    </SettingsGroup>
   );
 }
 
 /**
- * One network setting as a row: a tap opens its private field (with the network's mark, and a
- * tick once what's pasted has the shape), Save, and Reset or Remove for one that's set.
+ * One network as a tile: its mark, ticked where it reads through the owner's own link, and its
+ * name. One set from the environment is shown, not pressed: only the environment changes it.
  */
-function Secret({
+function Tile({
+  chain,
+  picked,
+  onPick,
+}: {
+  readonly chain: RpcChainWire;
+  readonly picked: boolean;
+  readonly onPick: () => void;
+}) {
+  const own = chain.customHost !== null || chain.source === "own";
+  const said = `${chain.name}${own ? ", your own link" : ""}`;
+  const body = (
+    <>
+      <span className="relative flex">
+        <NetworkMark network={NETWORKS[chain.key]} size={32} />
+        {own ? (
+          <span
+            aria-hidden
+            className="absolute -end-1 -bottom-1 grid size-4 place-items-center rounded-full bg-ink text-paper ring-2 ring-wash"
+          >
+            <Check className="size-2.5" strokeWidth={3} />
+          </span>
+        ) : null}
+      </span>
+      <span
+        className={cn(
+          "max-w-full truncate text-caption",
+          picked ? "font-medium text-ink" : "text-ink-2",
+        )}
+      >
+        {tileName(chain.name)}
+      </span>
+    </>
+  );
+  const shape = "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-field pt-2.5 pb-2";
+  if (!chain.field)
+    return (
+      <Tip tip={`From ${chain.envVar}, in your environment`}>
+        <span tabIndex={0} aria-label={`${said}, from ${chain.envVar}`} className={shape}>
+          {body}
+        </span>
+      </Tip>
+    );
+  return (
+    <button
+      type="button"
+      aria-label={said}
+      aria-expanded={picked}
+      aria-controls="setting-network-link"
+      onClick={onPick}
+      className={cn(
+        shape,
+        "transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
+        picked && "ring-2 ring-auni ring-inset hover:bg-transparent",
+      )}
+    >
+      {body}
+    </button>
+  );
+}
+
+/** The Alchemy key, one for every network without a link of the owner's own, as a row that opens its field. */
+function Alchemy({ alchemy }: { readonly alchemy: RpcsWire["alchemy"] }) {
+  const [open, setOpen] = useState(false);
+  const now =
+    alchemy.source === "environment" ? "From your environment" : alchemy.set ? "Saved" : "Add";
+  const mark = (
+    <span className="grid size-6 place-items-center text-ink-2">
+      <KeyRound aria-hidden className="size-5" strokeWidth={1.75} />
+    </span>
+  );
+  const row = (
+    <>
+      <span className="flex flex-none">{mark}</span>
+      <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
+        Alchemy key
+        <span className="sr-only">. One key for every network without a link of your own</span>
+      </span>
+      <span className="min-w-0 truncate text-body text-ink-2 sm:text-ui">{now}</span>
+    </>
+  );
+  if (!alchemy.field)
+    return <div className="flex min-h-13 items-center gap-3 px-4 py-2.5">{row}</div>;
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={`Alchemy key: ${now}`}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-13 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+      >
+        {row}
+        <FoldChevron open={open} />
+      </button>
+      <Fold open={open}>
+        <LinkField
+          mark={mark}
+          label="Alchemy key"
+          field={alchemy.field}
+          name="apiKey"
+          set={alchemy.set}
+          onDone={() => setOpen(false)}
+        />
+      </Fold>
+    </div>
+  );
+}
+
+/**
+ * A network's link or the Alchemy key, as its private field (with its mark, and a tick once what's
+ * pasted has the shape), Save, and for one that's set, the way back to the default.
+ */
+function LinkField({
   mark,
   label,
-  tip,
-  now,
   was,
   field,
   name,
   set,
-  chain,
+  onDone,
 }: {
   readonly mark: ReactNode;
   readonly label: string;
-  /** What it is, one hover away. */
-  readonly tip?: string;
-  /** Where it reads from now, at the row's end. */
-  readonly now: string;
-  /** Where it reads through now, said in the open field: a URL's host, never the whole URL. */
+  /** Where it reads through now, said in the empty field: a URL's host, never the whole URL. */
   readonly was?: string;
-  readonly field: string | null;
+  readonly field: string;
   readonly name: "apiKey" | "url";
   readonly set: boolean;
-  readonly chain?: NetworkKey;
+  readonly onDone: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pairAgain, setPairAgain] = useState(false);
 
   const save = async (value: string | null) => {
-    if (!field) return;
     setSaving(true);
     setError(null);
     setPairAgain(false);
@@ -123,8 +237,8 @@ function Secret({
       if (value === null) await clearPrivate(field, name);
       else await acceptPrivate(field, { [name]: value });
       await queryClient.invalidateQueries({ queryKey: RPCS_KEY });
-      setOpen(false);
       setTyped("");
+      onDone();
     } catch (caught) {
       if (mustPairAgain(caught)) setPairAgain(true);
       else setError(secretRefusal(caught));
@@ -133,63 +247,38 @@ function Secret({
     }
   };
 
-  const row = (
-    <>
-      <span className="flex flex-none">{mark}</span>
-      <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
-        {label}
-        {tip ? <span className="sr-only">. {tip}</span> : null}
-      </span>
-      <span className="min-w-0 truncate text-body text-ink-2 sm:text-ui">{now}</span>
-    </>
-  );
-
-  if (!field)
-    return <div className="flex min-h-12 items-center gap-3 px-4 py-2.5">{row}</div>;
   return (
-    <div data-chain={chain}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={now ? `${label}: ${now}` : label}
-        onClick={() => setOpen(!open)}
-        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
-      >
-        {row}
-        <FoldChevron open={open} />
-      </button>
-      <Fold open={open} className="flex flex-col gap-3 px-4 pt-3.5 pb-4">
-        <SecretInput
-          label={name === "url" ? `${label} URL` : label}
-          labelHidden
-          value={typed}
-          mark={mark}
-          format={name === "url" ? URL_SHAPE : ALCHEMY_SHAPE}
-          placeholder={name === "url" ? (was ? `Now ${was}` : "https://") : "Paste your key"}
-          disabled={saving}
-          onChange={(value) => {
-            setTyped(value);
-            setError(null);
-          }}
-          onEnter={() => void (typed.trim() ? save(typed.trim()) : undefined)}
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={!typed.trim() || saving}
-            onClick={() => void save(typed.trim())}
-          >
-            Save
-          </Button>
-          {set ? (
-            <RowButton disabled={saving} onClick={() => void save(null)}>
-              {name === "url" ? "Use Alchemy or public" : "Remove"}
-            </RowButton>
-          ) : null}
-        </div>
-        {error ? <Refusal>{error}</Refusal> : null}
-        {pairAgain ? <PairAgain then="Then save it again." /> : null}
-      </Fold>
+    <div className="flex flex-col gap-3 px-4 pt-3.5 pb-4">
+      <SecretInput
+        label={label}
+        labelHidden
+        value={typed}
+        mark={mark}
+        format={name === "url" ? URL_SHAPE : ALCHEMY_SHAPE}
+        placeholder={name === "url" ? (was ? `Now ${was}` : "https://") : "Paste your key"}
+        disabled={saving}
+        onChange={(value) => {
+          setTyped(value);
+          setError(null);
+        }}
+        onEnter={() => void (typed.trim() ? save(typed.trim()) : undefined)}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          disabled={!typed.trim() || saving}
+          onClick={() => void save(typed.trim())}
+        >
+          Save
+        </Button>
+        {set ? (
+          <RowButton disabled={saving} onClick={() => void save(null)}>
+            {name === "url" ? "Use Alchemy or public" : "Remove"}
+          </RowButton>
+        ) : null}
+      </div>
+      {error ? <Refusal>{error}</Refusal> : null}
+      {pairAgain ? <PairAgain then="Then save it again." /> : null}
     </div>
   );
 }

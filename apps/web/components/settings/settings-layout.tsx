@@ -1,7 +1,7 @@
 "use client";
 
 import { appListing } from "@auni/shared";
-import { Check, ChevronRight } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import {
   createContext,
@@ -29,17 +29,18 @@ import { inputClass } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 /**
- * Settings' parts: a pane's scene (two things and whether they're joined, in the middle), a
- * group (a small label over one wash stage of rows), a setting (one row: what it is, its
- * explanation one hover away, and its control), and a folded section (a quiet heading that opens
- * to what most owners never need, such as the developer's detail). A search result lands on a
- * group, a setting or a folded section by its id: it scrolls into view and pulses, and a fold it
+ * Settings' parts: a group (a small label over one wash stage of rows), a setting (one row: what
+ * it is, its explanation one hover away, and its control), a row that goes somewhere (in Auni,
+ * or outside it), and a folded section (a quiet heading that opens to what most owners never
+ * need, such as the developer's detail). A search result lands on a
+ * group, a setting or a folded section by its id: it scrolls into view and washes in Auni's
+ * colour for a moment, and a fold it
  * lands on or in opens, and stays open until the owner closes it.
  */
 
 /**
- * Where a search landed: the id it went to, and whether its pulse still shows. Each search is a
- * new landing (`n`), so the pulse ending never closes or scrolls anything again.
+ * Where a search landed: the id it went to, and whether its wash still shows. Each search is a
+ * new landing (`n`), so the wash ending never closes or scrolls anything again.
  */
 export interface Jump {
   readonly n: number;
@@ -72,81 +73,6 @@ export function useJumpTarget<T extends HTMLElement>(id: string | undefined) {
   return { ref, lit: landing !== null && jump!.lit };
 }
 
-/** One end of a scene: its mark (56px), and its name under it, quiet while it isn't joined. */
-export interface SceneEnd {
-  readonly mark: ReactNode;
-  readonly name: string;
-  readonly on: boolean;
-  /** Pressing it opens what joins it (the phone's one step); its name reads as a link then. */
-  readonly onPress?: () => void;
-  readonly pressed?: boolean;
-}
-
-/**
- * Two things and whether anything joins them, as a small scene in the middle of a pane's top, in
- * place of a sentence saying so (which is one hover away, and read aloud): this computer and the
- * owner's phone. Joined, an ink line runs between them; not yet, nothing does, and the end not
- * joined is a fainter disc. An end can be pressed, to join it.
- *
- *     (laptop) ────────── (phone)          (laptop)              ( phone )
- *      evo-t1           Your phone           evo-t1           Connect phone
- */
-export function Scene({
-  start,
-  end,
-  joined,
-  says,
-}: {
-  readonly start: SceneEnd;
-  readonly end: SceneEnd;
-  readonly joined: boolean;
-  readonly says: string;
-}) {
-  return (
-    <figure className="flex justify-center pt-3 pb-2">
-      <span className="flex items-start">
-        <SceneMark {...start} />
-        <span aria-hidden className="mt-7 flex w-14 items-center sm:w-20">
-          {joined ? <span className="h-px flex-1 bg-ink/35" /> : null}
-        </span>
-        <SceneMark {...end} />
-      </span>
-      <figcaption className="sr-only">{says}</figcaption>
-    </figure>
-  );
-}
-
-function SceneMark({ mark, name, on, onPress, pressed }: SceneEnd) {
-  const body = (
-    <>
-      <span aria-hidden className="grid size-14 place-items-center">
-        {mark}
-      </span>
-      <span
-        className={cn(
-          "max-w-full truncate text-body sm:text-ui",
-          onPress ? "font-medium text-auni" : on ? "font-medium text-ink" : "text-ink-2",
-        )}
-      >
-        {name}
-      </span>
-    </>
-  );
-  const shape = "flex w-32 flex-col items-center gap-2.5";
-  return onPress ? (
-    <button
-      type="button"
-      aria-expanded={pressed}
-      onClick={onPress}
-      className={cn(shape, "rounded-stage pb-1 focus-ring")}
-    >
-      {body}
-    </button>
-  ) : (
-    <span className={shape}>{body}</span>
-  );
-}
-
 /**
  * A chat app's own logo as the app draws it, with no tile around it (Telegram's is its blue
  * disc): one whose app has none takes its tile.
@@ -171,20 +97,6 @@ export function ChatMark({
       unoptimized
       className="flex-none rounded-full"
     />
-  );
-}
-
-/** A thing in a scene drawn as an icon on a disc: this computer; the phone, faint till it's joined. */
-export function SceneDisc({ on, children }: { readonly on: boolean; readonly children: ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "grid size-14 place-items-center rounded-full [&>svg]:size-6",
-        on ? "bg-wash text-ink" : "bg-wash/60 text-ink-3",
-      )}
-    >
-      {children}
-    </span>
   );
 }
 
@@ -339,6 +251,32 @@ export function SettingLink({
   );
 }
 
+/** A row that opens a page outside Auni in a new tab: its mark, its words, and the out-arrow. */
+export function OutLink({
+  icon,
+  label,
+  href,
+}: {
+  readonly icon: ReactNode;
+  readonly label: string;
+  readonly href: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="flex min-h-13 items-center gap-3 px-4 py-3 text-body font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-hover sm:text-ui"
+    >
+      <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <ArrowUpRight aria-hidden className="size-4 flex-none text-ink-3" />
+    </a>
+  );
+}
+
 /**
  * What most owners never need, folded away: under one quiet heading ("For developers"), or, as
  * a `row` inside a group, under a row of its own ("Move Auni to another computer"). Opened by a
@@ -367,7 +305,7 @@ export function Disclosure({
 }) {
   const jump = useContext(JumpedTo);
   const { ref, lit } = useJumpTarget<HTMLDivElement>(id);
-  // A search that lands on it or inside opens it, once: what's typed inside outlives the pulse.
+  // A search that lands on it or inside opens it, once: what's typed inside outlives the wash.
   const landing =
     jump !== null && (jump.target === id || holds.includes(jump.target)) ? jump.n : null;
   const [shown, setShown] = useState(landing !== null);

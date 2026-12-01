@@ -50,3 +50,15 @@ export function chatLinks(
     label: chats.length === 1 ? "Review" : `Open ${title ?? "untitled chat"}`,
   }));
 }
+
+/** A finding's words up to their first stop, as a row's one line: "1 move needs checking". */
+export function firstClause(says: string): string {
+  const [first = says] = says.split(/(?<=\w)(?:\. |: )/u);
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
+/** A finding's words as a sentence: its first letter up, a full stop at its end. */
+export function sentence(says: string): string {
+  const said = says.charAt(0).toUpperCase() + says.slice(1);
+  return /[.!?]$/u.test(said) ? said : `${said}.`;
+}

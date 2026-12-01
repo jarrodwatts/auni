@@ -1,7 +1,9 @@
 "use client";
 
+import { AUNI_REPO_URL } from "@auni/shared";
 import {
   Archive,
+  Code,
   FolderOpen,
   ListChecks,
   LoaderCircle,
@@ -15,11 +17,12 @@ import { useAbout, useDiagnostics, useLogs } from "@/lib/data/system";
 
 import { partName } from "./health";
 import { Networks } from "./networks";
-import { Disclosure, Refusal, RowButton, SettingsGroup } from "./settings-layout";
+import { Disclosure, OutLink, Refusal, RowButton, SettingsGroup } from "./settings-layout";
 
 /**
- * For developers, opened from Health: the networks Auni reads and sends on, then what a
- * developer reaches for, a row each, folded. Most owners never come here.
+ * For developers, opened from Health: the networks Auni reads and sends on and the link each
+ * reads through, then what a developer reaches for, a row each, folded, and Auni's code. Most
+ * owners never come here.
  */
 export function DevelopersPane() {
   return (
@@ -32,8 +35,8 @@ export function DevelopersPane() {
 
 /**
  * What a developer reaches for, a row each, folded: every check as the terminal says it, the
- * commands that have the owner's AI look into a problem or back Auni up, the recent logs, and
- * where Auni keeps its files.
+ * commands that have the owner's AI look into a problem or back Auni up, the recent logs, where
+ * Auni keeps its files, and its code.
  */
 function Tools() {
   const diagnostics = useDiagnostics(true);
@@ -60,7 +63,9 @@ function Tools() {
               {checkedAt ? `Checked at ${checkedAt}` : null}
             </span>
             <RowButton disabled={diagnostics.isFetching} onClick={() => void diagnostics.refetch()}>
-              {diagnostics.isFetching ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+              {diagnostics.isFetching ? (
+                <LoaderCircle aria-hidden className="animate-spin" />
+              ) : null}
               Check again
             </RowButton>
           </div>
@@ -74,9 +79,7 @@ function Tools() {
                   <span className="block text-ui font-medium text-ink">
                     {partName(finding.check)}
                   </span>
-                  <span className="block text-caption break-words text-ink-2">
-                    {finding.says}
-                  </span>
+                  <span className="block text-caption break-words text-ink-2">{finding.says}</span>
                 </span>
                 {finding.status === "fix" ? <Badge tone="waiting">To fix</Badge> : null}
               </li>
@@ -84,12 +87,7 @@ function Tools() {
           </ul>
         </Disclosure>
       ) : null}
-      <Disclosure
-        id="setting-triage"
-        row
-        icon={<Sparkles />}
-        title="Ask your AI what's wrong"
-      >
+      <Disclosure id="setting-triage" row icon={<Sparkles />} title="Ask your AI what's wrong">
         <CopyLine value="auni triage" command />
       </Disclosure>
       <Disclosure id="setting-backup" row icon={<Archive />} title="Back up and restore">
@@ -109,6 +107,7 @@ function Tools() {
           </div>
         </Disclosure>
       ) : null}
+      <OutLink icon={<Code />} label="Auni's code" href={AUNI_REPO_URL} />
     </SettingsGroup>
   );
 }

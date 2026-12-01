@@ -1,21 +1,35 @@
 "use client";
 
-import { LoaderCircle, Sparkles } from "lucide-react";
+import type { BrainModelWire } from "@auni/shared";
+import { Check, ChevronsUpDown, LoaderCircle, Sparkles } from "lucide-react";
 
+import { useOwner } from "@/components/auth/owner-provider";
 import { AppMark } from "@/components/apps/app-mark";
 import { BrainRow } from "@/components/brains/brain-row";
 import { hasMark } from "@/components/integrations/integration-mark";
 import { SettingsSection, Tip } from "@/components/page/page";
-import { useMe } from "@/components/personalization/use-me";
+import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 import { ChoicePills } from "@/components/ui/choice-pills";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { CoreApiError } from "@/lib/core";
 import { useBrains, useSetPreferredBrain } from "@/lib/data/brains";
 
-import { Refusal, SceneDisc, Setting, SettingsGroup, useJumpTarget } from "./settings-layout";
+import { Refusal, Setting, SettingsGroup, SETTINGS_BUTTON, useJumpTarget } from "./settings-layout";
 
 /**
- * Your AI: the AI Auni thinks with on the owner's own login, ready; then any other the owner can
- * make ready from here as first run does, and, with more than one, which Auni asks first.
+ * Your AI: the AI Auni thinks with on the owner's own login, as its mark and name, ticked while
+ * it's ready; under it the one thing the owner sets here, the model new takes start on. Then any
+ * other AI the owner can make ready from here as first run does, and, with more than one, which
+ * Auni asks first.
+ *
+ *              ( (C)✓ )
+ *            Claude Code
+ *   [ Model              Claude Opus ⇅ ]
  */
 export function AiPane() {
   const me = useMe();
@@ -35,6 +49,8 @@ export function AiPane() {
     ready.length > 0
       ? `Auni thinks with ${thinking}, on ${login}. Auni never reads or keeps your login.`
       : `Auni needs Claude or ChatGPT, on your own login on ${machine}.`;
+  // The model is set where one AI thinks and offers a choice of them.
+  const [only] = ready.length === 1 ? ready : [];
 
   return (
     <>
@@ -54,6 +70,11 @@ export function AiPane() {
         ) : (
           <Thinker ready={ready.map(({ row }) => row)} says={says} />
         )}
+        {only && only.row.models.length > 1 ? (
+          <SettingsGroup label="Model">
+            <Model brain={only.row.id} models={only.row.models} />
+          </SettingsGroup>
+        ) : null}
         {rest.length > 0 ? (
           // Each other AI, as the row that makes it ready.
           <ul className="overflow-hidden rounded-stage wash-surface [&>li]:px-4 [&>li]:py-2 [&>li]:not-first:border-t [&>li]:not-first:border-hairline">
@@ -97,9 +118,9 @@ export function AiPane() {
 }
 
 /**
- * The AI Auni thinks with, in the middle at the pane's top: its logo where it has one, its name,
- * and Ready; with none ready, the empty place one goes, and Not set up. Its login is one hover
- * away.
+ * The AI Auni thinks with, in the middle at the pane's top: its mark (its logo, or the AI's own
+ * glyph where it has none), ticked while it's ready, and its name; with none ready, the empty
+ * place one goes. Its login is one hover away.
  */
 function Thinker({
   ready,
@@ -108,35 +129,105 @@ function Thinker({
   readonly ready: readonly { readonly id: string; readonly name: string }[];
   readonly says: string;
 }) {
+  const [first] = ready;
   return (
     <Tip tip={says}>
-      <figure className="-mt-2 flex flex-col items-center pb-2 text-center">
-        {/* A logo only where the AI has one of its own: a stand-in mark would name nothing. */}
-        {ready.some(({ id }) => hasMark(id)) ? (
-          <span className="mb-3 flex -space-x-2">
-            {ready.map((brain) =>
-              hasMark(brain.id) ? (
-                <AppMark key={brain.id} id={brain.id} name={brain.name} size={56} />
-              ) : null,
-            )}
-          </span>
-        ) : ready.length === 0 ? (
-          <span className="mb-3">
-            <SceneDisc on={false}>
-              <Sparkles aria-hidden strokeWidth={1.75} />
-            </SceneDisc>
-          </span>
-        ) : null}
+      <figure className="flex flex-col items-center gap-3 pt-2 pb-1 text-center">
+        <span className="relative flex">
+          {first && hasMark(first.id) ? (
+            <span className="flex -space-x-3">
+              {ready.map((brain) =>
+                hasMark(brain.id) ? <AppMark key={brain.id} id={brain.id} size={56} /> : null,
+              )}
+            </span>
+          ) : (
+            <span
+              aria-hidden
+              className={
+                first
+                  ? "grid size-14 place-items-center rounded-full bg-wash text-ink [&>svg]:size-6"
+                  : "grid size-14 place-items-center rounded-full bg-wash/60 text-ink-3 [&>svg]:size-6"
+              }
+            >
+              <Sparkles strokeWidth={1.75} />
+            </span>
+          )}
+          {first ? (
+            // Ready: a tick on its mark, in ink, where words would say so.
+            <span
+              aria-hidden
+              className="absolute -end-1 -bottom-1 grid size-5 place-items-center rounded-full bg-ink text-paper ring-2 ring-sheet"
+            >
+              <Check className="size-3" strokeWidth={3} />
+            </span>
+          ) : null}
+        </span>
         <figcaption className="flex flex-col items-center">
-          <span className="text-title text-ink">
-            {ready.length > 0 ? ready.map(({ name }) => name).join(" and ") : "No AI yet"}
+          <span className="text-body font-medium text-ink sm:text-ui">
+            {first ? ready.map(({ name }) => name).join(" and ") : "No AI yet"}
           </span>
-          <span className="text-body text-ink-2 sm:text-ui">
-            {ready.length > 0 ? "Ready" : "Not set up"}
+          {first ? null : <span className="text-body text-ink-2 sm:text-ui">Not set up</span>}
+          <span className="sr-only">
+            {first ? ", ready" : ""}. {says}
           </span>
-          <span className="sr-only">. {says}</span>
         </figcaption>
       </figure>
     </Tip>
+  );
+}
+
+/**
+ * The model a new take starts on, from the ones the AI offers: the owner's default, which a
+ * chat's own picker can change for that chat. Unset, the AI's own default.
+ */
+function Model({
+  brain,
+  models,
+}: {
+  readonly brain: string;
+  readonly models: readonly BrainModelWire[];
+}) {
+  const me = useMe();
+  const { setOwner } = useOwner();
+  const update = useUpdateMe();
+  const chosen = me.defaultModelSelection?.brain === brain ? me.defaultModelSelection.model : null;
+  const current =
+    models.find(({ id }) => id === chosen) ??
+    models.find(({ isDefault }) => isDefault) ??
+    models[0]!;
+  return (
+    <Setting
+      id="setting-model"
+      inline
+      label="Model"
+      tip="New takes start on it; a chat's own picker can change it there"
+    >
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={update.isPending}
+          aria-label={`Model: ${current.name}`}
+          className={SETTINGS_BUTTON}
+        >
+          {current.name}
+          <ChevronsUpDown aria-hidden className="text-ink-2" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {models.map((model) => (
+            <DropdownMenuItem
+              key={model.id}
+              onSelect={() =>
+                update.mutate(
+                  { default_model_selection: { brain, model: model.id } },
+                  { onSuccess: setOwner },
+                )
+              }
+            >
+              <span className="flex-1">{model.name}</span>
+              {model.id === current.id ? <Check aria-hidden className="size-4" /> : null}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </Setting>
   );
 }

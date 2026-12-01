@@ -1,10 +1,19 @@
 "use client";
 
-import { feedbackPost, feedbackSearchUrl, type Feedback, type FeedbackPost } from "@auni/shared";
+import {
+  APP_LISTINGS,
+  feedbackPost,
+  feedbackSearchUrl,
+  type Feedback,
+  type FeedbackPost,
+} from "@auni/shared";
 import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
+import { AppMark } from "@/components/apps/app-mark";
+import { hasMark } from "@/components/integrations/integration-mark";
 import { AutoHeight } from "@/components/motion/auto-height";
+import { Tip } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
@@ -61,32 +70,65 @@ function flipped(set: ReadonlySet<string>, field: string): Set<string> {
 }
 
 /**
- * What will be posted, as the issue itself: its title, and each thing it says under that; what
- * it shows is all that goes (a screen reader hears that nothing of the wallet does, while
- * nothing that could is ticked). Then each optional part as a tick, off until the owner makes it.
+ * The words GitHub's list sorts an issue by, which core puts before its subject ("Bug: " and the
+ * app, apps/core/src/feedback.ts): posted as they are, and left off where the owner reads the
+ * issue, since the sheet or card around it already says which kind it is.
+ */
+const KIND_PREFIX = /^(?:Bug|Idea|App request): /u;
+
+/**
+ * What will be posted, as the issue itself, in a small wash preview: the app it's about as its
+ * logo and name, or its subject, with Auni's version at its end (its build one hover away), then
+ * each other thing it says, quiet. Anything that could point at the owner's wallet (a screen
+ * reader hears that none of it goes, while nothing is ticked) is a tick under it, off until the
+ * owner makes it.
+ *
+ *   +-------------------------------------+
+ *   | (logo)  The app              0.3.0  |
+ *   +-------------------------------------+
  */
 export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
   const { feedback, ticked, post } = draft;
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
-  // The title already says a part that is its own last words (an idea, what happened).
-  const rows = feedback.always.filter(({ value }) => !feedback.title.endsWith(value));
+  const named = feedback.always.find(({ field }) => field === "app")?.value;
+  const app = APP_LISTINGS.find(({ name }) => name === named);
+  const marked = app !== undefined && hasMark(app.id);
+  // The title already says a part that is its own last words (an idea, what happened); the mark
+  // says the app.
+  const rows = feedback.always.filter(
+    ({ field, value }) =>
+      field !== "version" && !(field === "app" && marked) && !feedback.title.endsWith(value),
+  );
+  const version = feedback.always.find(({ field }) => field === "version");
   return (
     <div className="flex flex-col gap-4" data-testid="feedback" data-kind={feedback.kind}>
-      <div className="min-w-0">
-        <p className="text-heading text-pretty text-ink">
-          <span className="sr-only">GitHub issue: </span>
-          {feedback.title}
+      <div className="min-w-0 rounded-stage bg-wash px-4 py-3.5">
+        <p className="flex min-w-0 items-center gap-3 text-body font-medium text-pretty text-ink sm:text-ui">
+          {marked ? <AppMark id={app.id} size={24} /> : null}
+          <span className="min-w-0 flex-1">
+            <span className="sr-only">GitHub issue: </span>
+            {feedback.title.replace(KIND_PREFIX, "")}
+          </span>
+          {version ? (
+            // "0.3.0 (c1f6b3fcd)": the release shown, its build in the tip; both are posted.
+            <Tip tip={`${version.label}: ${version.value}`}>
+              <span className="flex-none font-mono text-caption font-normal text-ink-2">
+                <span className="sr-only">{version.label}: </span>
+                {version.value.split(" ")[0]}
+              </span>
+            </Tip>
+          ) : null}
         </p>
         {ticked.size === 0 ? (
           // What the issue holds is all shown; a screen reader hears that nothing else goes.
           <span className="sr-only">. No amounts, addresses or keys.</span>
         ) : null}
         {rows.length > 0 ? (
-          <dl className="mt-0.5 flex flex-col gap-0.5 text-ui text-ink-2">
+          <dl className="mt-2 flex flex-col gap-0.5 text-caption text-ink-2">
             {rows.map((part) => (
               <div key={part.field} className="flex min-w-0 flex-wrap gap-x-1.5">
                 <dt>{part.label}</dt>
-                <dd className="min-w-0 text-pretty wrap-anywhere">
+                <dd className="min-w-0 text-pretty wrap-anywhere text-ink">
                   {part.reads ?? part.value}
                   {/* The owner's words first; what is posted is the maintainers' name for it. */}
                   {part.reads ? (
@@ -157,7 +199,9 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
         </ul>
       ) : null}
       {post.cut ? (
-        <p className="text-caption text-ink-2">Too long for GitHub&apos;s form: Copy has all of it</p>
+        <p className="text-caption text-ink-2">
+          Too long for GitHub&apos;s form: Copy has all of it
+        </p>
       ) : null}
       {draft.opened ? (
         <p role="status" className="text-caption text-ink-2">
@@ -198,8 +242,8 @@ function FeedbackSearch({ feedback }: { readonly feedback: Feedback }) {
 }
 
 /**
- * Posting it: GitHub's form, filled in, opened for the owner to post (GitHub's mark on it), and
- * a copy of the whole report. `stacked`, the open is the sheet's whole width with the copy as
+ * Posting it: GitHub's form, filled in, opened for the owner to read over and post (GitHub's
+ * mark on it), and a copy of the whole report. `stacked`, the open is the sheet's whole width with the copy as
  * quiet words under it; else the two sit on a row, the open last.
  */
 export function FeedbackActions({
@@ -214,7 +258,7 @@ export function FeedbackActions({
   const open = (
     <Button size={size} onClick={draft.open} className={cn(stacked && "w-full")}>
       <GitHubMark className="size-4.5" />
-      {draft.opened ? "Open again" : "Open on GitHub"}
+      {draft.opened ? "Open again" : "Review on GitHub"}
     </Button>
   );
   const copy = (

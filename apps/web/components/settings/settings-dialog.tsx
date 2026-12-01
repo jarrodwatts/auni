@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, Search } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AutoHeight } from "@/components/motion/auto-height";
@@ -15,7 +15,6 @@ import {
   focusDialogTitle,
 } from "@/components/ui/dialog";
 import type { SettingsSection } from "@/lib/app-links";
-import { cn } from "@/lib/utils";
 
 import { AiPane } from "./ai-pane";
 import { DevelopersPane } from "./developers-pane";
@@ -45,18 +44,19 @@ const PANES: Record<SettingsSection, () => React.JSX.Element> = {
 /**
  * Settings, as one Halo sheet with one thing in it at a time: its list (`?settings=open`), each
  * pane's row showing how that part stands, or a pane, pushed over it. As tall as what it holds
- * (easing as that changes): 600px wide in the middle of a computer's screen, up to 40px from the
- * window's edges; on a phone, up from the bottom edge as every sheet is, clear of the bar above.
- * Its bar has one way on, with the title in the middle: the list's round close (and its search,
- * opposite), or a pane's back to what it opens from (the page behind closes it too, as Escape
- * does).
+ * (easing as that changes), its top edge fixed: 600px wide on a computer's screen, 48px from the
+ * window's top, so moving between the list and a pane never moves the sheet, only its foot; on
+ * a phone, up from the bottom edge as every sheet is, clear of the bar above. Its bar has one way
+ * on, with the title in the middle: the list's round close, or a pane's back to what it opens
+ * from (the page behind closes it too, as Escape does). The list's search opens from the
+ * keyboard (`/`, Cmd/Ctrl+F): five rows need no field at rest.
  *
  *   +--------------------------------------+      +--------------------------------------+
- *   | (/)          Settings            (x) |      |  <             You                   |
- *   |  [ (S) Sam                     >  ]  |      |  [ (S) Sam  UTC                    ] |
- *   |  [ Your AI              (C)    >  ]  |  ->  |  Messages                            |
- *   |  [ Your wallet    10 networks  >  ]  |      |  [ Daily brief  Every day Weekdays ] |
- *   |  [ Health          Needs you   >  ]  |      |  [ Time                     08:00  ] |
+ *   |              Settings            (x) |      |  <             You                   |
+ *   |  [ (S) Sam                     >  ]  |      |  [ (S) Sam                         ] |
+ *   |  [ (C) AI              Claude  >  ]  |  ->  |  [ Daily brief  Every day Weekdays ] |
+ *   |  [ Wallet        0x3dFf...cFF3 >  ]  |      |  [ Time                 08:00 UTC  ] |
+ *   |  [ (!) Health   1 move needs.. >  ]  |      |  [ What Auni knows               >  ] |
  *   +--------------------------------------+      +--------------------------------------+
  */
 export function SettingsDialog({
@@ -105,11 +105,22 @@ export function SettingsDialog({
     if (open) refreshMe();
   }, [open, refreshMe]);
 
-  // Where a search landed pulses for a moment (the setting scrolls itself into view once drawn).
+  // Where a search landed washes in Auni's colour for a moment (the setting scrolls itself into
+  // view once drawn). Where a link landed (n 0) stays washed until the owner does anything, as a
+  // page's linked line stays marked: they came for it, and may look away first.
   useEffect(() => {
     if (!jumped?.lit) return undefined;
-    const done = window.setTimeout(() => setJumped({ ...jumped, lit: false }), FLASH_MS);
-    return () => window.clearTimeout(done);
+    const done = () => setJumped({ ...jumped, lit: false });
+    if (jumped.n > 0) {
+      const timer = window.setTimeout(done, FLASH_MS);
+      return () => window.clearTimeout(timer);
+    }
+    window.addEventListener("pointerdown", done);
+    window.addEventListener("keydown", done);
+    return () => {
+      window.removeEventListener("pointerdown", done);
+      window.removeEventListener("keydown", done);
+    };
   }, [jumped]);
 
   // Each pane and the list open at their top.
@@ -133,16 +144,12 @@ export function SettingsDialog({
 
   const Pane = listing ? null : PANES[section];
   const parent = listing ? null : (paneOf(section).parent ?? null);
-  const back = () =>
-    onSectionChange(parent, trail.from === parent ? "back" : "replace");
+  const back = () => onSectionChange(parent, trail.from === parent ? "back" : "replace");
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent
         sheetOnPhone
-        className={cn(
-          "flex max-h-[calc(100dvh-80px)] w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden p-0 transition-[max-width] duration-300 ease-settle sm:max-w-[600px] sm:p-0 max-sm:max-h-[calc(100dvh-72px)] max-sm:p-0 motion-reduce:transition-none",
-          !listing && paneOf(section).compact && "sm:max-w-[440px]",
-        )}
+        className="flex max-h-[calc(100dvh-96px)] w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden p-0 sm:top-12 sm:max-w-[600px] sm:translate-y-0 sm:p-0 max-sm:max-h-[calc(100dvh-72px)] max-sm:p-0"
         showCloseButton={false}
         onOpenAutoFocus={focusDialogTitle}
         aria-describedby={undefined}
@@ -150,17 +157,7 @@ export function SettingsDialog({
         <Tips>
           <header className="grid h-14 flex-none grid-cols-[48px_minmax(0,1fr)_48px] items-center px-2 sm:h-16 sm:px-3">
             {listing ? (
-              // A wash disc, as the close opposite it is.
-              <Button
-                variant="secondary"
-                size="icon-sm"
-                aria-label="Search settings"
-                aria-expanded={finding}
-                onClick={() => setFinding(!finding)}
-                className="justify-self-start text-ink-2"
-              >
-                <Search aria-hidden />
-              </Button>
+              <span />
             ) : (
               <Button
                 variant="ghost"
@@ -197,12 +194,7 @@ export function SettingsDialog({
                   <Pane />
                 </JumpedTo.Provider>
               ) : (
-                <SettingsNav
-                  finding={finding}
-                  onFinding={setFinding}
-                  onPick={go}
-                  onJump={jump}
-                />
+                <SettingsNav finding={finding} onFinding={setFinding} onPick={go} onJump={jump} />
               )}
             </div>
           </AutoHeight>

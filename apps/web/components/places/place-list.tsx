@@ -81,11 +81,7 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
 
   return (
     <div
-      className={cn(
-        "flex min-h-full flex-col gap-6",
-        page && "pt-2",
-        landing && "auni-stagger-in",
-      )}
+      className={cn("flex min-h-full flex-col gap-6", page && "pt-2", landing && "auni-stagger-in")}
     >
       {nothing ? (
         <p className="px-4 py-10 text-center text-body text-ink-2 md:text-ui">No chats yet</p>

@@ -88,7 +88,12 @@ export function NetworkMark({
             className={cn("grid place-items-center rounded-full", disc)}
             style={{ width: set, height: set }}
           >
-            <Image alt="" height={Math.round(set * fill)} src={network.logo} width={Math.round(set * fill)} />
+            <Image
+              alt=""
+              height={Math.round(set * fill)}
+              src={network.logo}
+              width={Math.round(set * fill)}
+            />
           </span>
         ) : (
           <Image

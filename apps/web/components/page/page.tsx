@@ -310,25 +310,6 @@ export function PressRow({
   return <Tip tip={tip}>{row}</Tip>;
 }
 
-/** A small wash disc around an icon, leading a row: Add money's arrow, the keys' shield. */
-export function IconTile({
-  className,
-  small = false,
-  ...props
-}: React.ComponentProps<"span"> & { readonly small?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "relative grid flex-none place-items-center rounded-full bg-wash text-ink",
-        small ? "size-6 [&>svg]:size-3.5" : "size-10 [&>svg]:size-[18px]",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 /**
  * What a row opens to: its height eases open over 200ms, and what's inside it can't be reached
  * while it's shut. Its clip is positioned, so what's inside it set absolute (a screen reader's
@@ -433,64 +414,4 @@ export function FoldedSection({
       </div>
     </section>
   );
-}
-
-/**
- * One line of a list inside a fold or a sheet: a mark, a name with a line under it, and a figure
- * at the end with maybe a note under that. Given `onClick`, it presses.
- */
-export function DefLine({
-  mark,
-  name,
-  sub,
-  value,
-  note,
-  tip,
-  onClick,
-  className,
-  ...props
-}: Omit<React.ComponentProps<"div">, "onClick"> & {
-  readonly mark?: ReactNode;
-  readonly name: ReactNode;
-  readonly sub?: ReactNode;
-  readonly value?: ReactNode;
-  readonly note?: ReactNode;
-  readonly tip?: ReactNode;
-  readonly onClick?: () => void;
-}) {
-  const body = (
-    <>
-      {mark ? <span className="flex flex-none">{mark}</span> : null}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-ui text-ink">
-          {name}
-          <Said tip={tip} />
-        </span>
-        {sub ? <span className="truncate text-caption text-ink-2">{sub}</span> : null}
-      </span>
-      {value !== undefined || note ? (
-        <span className="flex flex-none flex-col items-end text-right text-ui font-medium whitespace-nowrap text-ink tabular-nums">
-          {value}
-          {note ? <span className="text-caption font-normal text-ink-2">{note}</span> : null}
-        </span>
-      ) : null}
-    </>
-  );
-  const line = onClick ? (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "-mx-2 flex w-[calc(100%+--spacing(4))] min-w-0 cursor-pointer items-center gap-2.5 rounded-field px-2 py-1.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover/60",
-        className,
-      )}
-    >
-      {body}
-    </button>
-  ) : (
-    <div className={cn("flex min-w-0 items-center gap-2.5 py-1.5", className)} {...props}>
-      {body}
-    </div>
-  );
-  return <Tip tip={tip}>{line}</Tip>;
 }

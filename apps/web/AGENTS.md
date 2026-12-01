@@ -21,19 +21,17 @@ network on purpose, as a later `-H` wins.
   states: not paired, link used, Tailscale only, starting, no database, moved), each read again
   by itself until the app can open: Auni, a title and one way on, centred (`gate-screen.tsx`).
 - First run is the owner's first take (`components/first-run/first-take.tsx`, at `/app/new`):
-  the question, a one-line box (the words and Send), the starting points as one centred block,
-  and Bring your wallet in the page's corner while core offers it. Only an AI that can't think
-  stops it (`pick-your-ai.tsx`; one AI's screen is its sign-in). Each step is a stage
-  (`stage.tsx`): centred on a computer, the way on at a phone's foot; the take's (`TakeStage`)
-  keeps Auni, the question and the box where `TakeHero` does. The take's chat finishes it (core's
-  `POST /places/chat`, which makes the wallet, else the first move; `finish.ts` mirrors it); one
-  the owner already has comes in before that (`bring-wallet.tsx`). Chat fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
-- Settings (`components/settings/`): one Halo sheet as tall as what it holds, its top fixed (`settings-dialog.tsx`),
-  one thing at a time: its list (`settings-nav.tsx`: each pane with how it stands; search from the
-  keyboard) or a pane pushed over it, back to the list or closed from its bar. Five panes over `/me`,
-  `/brains`, `/apps` and `/system/*` (`lib/data/system.ts`): You, AI, Wallet, Devices (this
-  computer, its service and handover; then browsers, Telegram and adding a device) and Health (checks, updates, help;
-  network links and tools under For developers); `?settings=<pane>` or `open`. Rows: `settings-layout.tsx`.
+  the question, a one-line box, the starting points, and Bring your wallet in the corner while
+  core offers it. Only an AI that can't think stops it (`pick-your-ai.tsx`). Each step is a
+  stage (`stage.tsx`): centred on a computer, the way on at a phone's foot. The take's chat
+  finishes it (core's `POST /places/chat`, which makes the wallet, else the first move;
+  `finish.ts` mirrors it); a wallet the owner has comes in first (`bring-wallet.tsx`). Chat
+  fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
+- Settings (`components/settings/`): one sheet, its top fixed (`settings-dialog.tsx`), one thing
+  at a time: its list (`settings-nav.tsx`, searchable) or a pane pushed over it. Five panes over
+  `/me`, `/brains`, `/apps` and `/system/*` (`lib/data/system.ts`): You, AI, Wallet, Devices
+  (this computer, its service, handover, browsers, Telegram) and Health (checks, updates, help,
+  For developers); `?settings=<pane>` or `open`. Rows: `settings-layout.tsx`.
 - The owner's AI, made ready from any device: `components/brains/brain-row.tsx`, one row a brain
   on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in
   (`brain-sign-in.tsx`: a code and its page, or the page and a code pasted back to its prompt).
@@ -63,12 +61,11 @@ network on purpose, as a later `-H` wins.
   `money-dock.tsx` holds the waiting cards (the newest in front, the rest as edges over it) and
   `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, 520px wide at most, drawn only from
   the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
-  as quiet words under it; once sent the pill goes back to ink with its tick). Allowing is a hold
-  (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
-  move money. Once answered it folds into its receipt, a wash stub: logos, past tense, money
-  moved (never a price or a sum asked), a second line only when it didn't simply go; one not
-  made says so first ("Didn't buy Coinbase", why under it) (`receipt-row.tsx`, `settle.ts`); its Try
-  again is the same hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
+  as quiet words under it). Allowing is a hold (`hold.ts`, every no-accidental-allow rule,
+  tested); a tap asks only for an ask that can't move money. Once answered it folds into its
+  receipt, a wash stub: logos, past tense, money moved (never a price or a sum asked), a second
+  line only when it didn't simply go (`receipt-row.tsx`, `settle.ts`); its Try again is the same
+  hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
   `dock-board.tsx` keeps a card in exactly one of the two.
   Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for docks too,
   as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act) is
@@ -91,17 +88,15 @@ network on purpose, as a later `-H` wins.
   (`title-echo.ts`). A chat (`chat-place.tsx`) has details (`details-card.tsx`, a float column at
   its right, `thread-inspector-pane.tsx`): its worth, Auto, watches, notes, moves, AI.
   Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`).
-- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card at
-  every width, `controls` along its foot, then Send (an ink circle), `below` it first run's chips,
-  and a `dock` slot on its top edge, behind it, where a chat's money sheet rises from (`resetKey`
-  starts the box afresh, never the dock: a sheet mid-move carries on). A chat's box is a one-line
-  `pill` (`composer-controls.tsx`): the words, Auto's chip while on
-  (`autonomy-picker.tsx`; Auto is granted only by the hold), Send; only words and Send while a
-  card is docked. The AI is picked in place in the chat's details (`model-picker.tsx`: models,
-  Effort five stops), and in a new take's box by Send. Sheets hang off the box
-  (`composer-popover.tsx`); a chat's thread makes room for one.
+- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,
+  `controls` along its foot, then Send (an ink circle), `below` it a new take's points, and a
+  `dock` slot behind its top edge, where a chat's money sheet rises from (`resetKey` starts the
+  box afresh, never the dock). A chat's box, and first run's, is a one-line `pill`
+  (`composer-controls.tsx`): the words, Auto's chip while on (`autonomy-picker.tsx`; Auto is
+  granted only by the hold), Send. The AI is picked in a chat's details (`model-picker.tsx`) and
+  in a new take's box. Sheets hang off the box (`composer-popover.tsx`).
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
-  `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
+  `PageScroll`, `SettingsSection`, `Group`, `SettingRow`, `PressRow`, `Fold`, `FoldedSection`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.
 - Money (`/app`, `components/portfolio/money-screen.tsx`): one centred column under a bar that
   only names it. The total, its change, Withdraw and Add money, the value's calm line
@@ -127,15 +122,16 @@ network on purpose, as a later `-H` wins.
   on a page is a wash stage (`Group`) of rows, each row's mark 16px in. `app/tokens.test.ts` fails a
   colour, size, radius, shadow or weight written in, a retired name, and a pair under AA.
   Motion (`lib/motion.ts`): what the owner can grab rides `springTo` (`settle`, `quick`).
-- Primitives (`components/ui/`), every button a pill: `Button` (`primary` ink, `secondary`
-  wash, `ghost`, `destructive` red words, `danger` a red pill (a confirm's verb), `link` cobalt; `xs` to `lg` 52px, a 44px hit area on touch),
-  `Input`/`inputClass`, `Badge`, `Card`, `Row`/`Rows`, `Section`, `Tooltip`, `DropdownMenu`,
-  `Dialog` (a paper sheet; `DialogFooter` is equal halves or one full width; a confirm opens
-  focused on its question, no answer ringed), `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton`, `Empty`, `CopyLine`, `Address` (groups
-  of four, none standing out; `shortAddress` in lists only), `Money` (half-size cents) and the
-  toaster (`sonner.tsx`: one pill, no icon, under the bar, or on a phone over the tab bar or box and its card; a failure's Try again is its action). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
+- Primitives (`components/ui/`), every button a pill: `Button` (`primary` ink, `secondary` wash,
+  `ghost`, `destructive` red words, `danger` a red pill, `link` cobalt; `xs` to `lg`, 44px to
+  touch), `Input`/`inputClass`, `Badge`, `Card`, `Row`/`Rows`, `Section`, `Tooltip`,
+  `DropdownMenu`, `Dialog` (a paper sheet; `DialogFooter` equal halves or one full width; a
+  confirm opens focused on its question), `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`,
+  `Skeleton`, `Empty`, `CopyLine`, `Address` (fours; `shortAddress` in lists only), `Money`
+  (half-size cents), the toaster (`sonner.tsx`: one pill clear of the bar, tab bar or box; a
+  failure's Try again is its action). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
   its art only in `auni-art.tsx`), never on money; then `Wordmark`, the owner's `OwnerInitial`,
-  and `NoMark`/`AppMark` for a logo with no mark, never initials.
+  and `NoMark` (a lettered disc)/`AppMark` for a logo with no mark.
 - The look: light, unless the owner picks another in Settings (Dark, or
   one an app brings, its theme, copied by `pnpm gen` into `app/app-themes.generated.css`).
   `lib/look.tsx` keeps the choice on the device and wears it as `data-theme`;

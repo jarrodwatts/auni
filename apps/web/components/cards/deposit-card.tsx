@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  DEPOSIT_WAIT_MS,
-  NETWORKS,
-  type DepositCardWire,
-  type NetworkKey,
-} from "@auni/shared";
+import { DEPOSIT_WAIT_MS, NETWORKS, type DepositCardWire, type NetworkKey } from "@auni/shared";
 import { Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -251,10 +246,7 @@ function SendTo({
         type="button"
         onClick={onCopy}
         aria-label={`Copy your ${names} address`}
-        className={cn(
-          buttonVariants({ size: centred ? "md" : "sm", variant: "primary" }),
-          "grid",
-        )}
+        className={cn(buttonVariants({ size: centred ? "md" : "sm", variant: "primary" }), "grid")}
       >
         {/* Both words share one cell, so the button never changes width. */}
         <span className={cn("[grid-area:1/1]", copied && "invisible")}>Copy address</span>

@@ -1,15 +1,7 @@
 "use client";
 
 import type { AppWire, RemoteAccessWire } from "@auni/shared";
-import {
-  ArrowUpRight,
-  Laptop,
-  LoaderCircle,
-  Monitor,
-  Plus,
-  Power,
-  Smartphone,
-} from "lucide-react";
+import { ArrowUpRight, Laptop, LoaderCircle, Monitor, Plus, Power, Smartphone } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 

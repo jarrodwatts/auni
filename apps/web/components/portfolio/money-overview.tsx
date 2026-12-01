@@ -12,7 +12,6 @@ import { ChoicePills } from "@/components/ui/choice-pills";
 import { splitCents } from "@/components/ui/money";
 import type { BalanceHistoryPoint } from "@/lib/data/views";
 import { formatUsdcBalance } from "@/lib/money";
-import { cn } from "@/lib/utils";
 
 import { ChartChange } from "./chart-change";
 import type { ChartRange } from "./chart-ranges";
@@ -89,7 +88,7 @@ export function MoneyOverview({
         onOpenMove={onOpenMove}
         // On the list's own edges: from its marks to its figures. A phone keeps its first
         // screenful for the list, so the line sits closer under the figure there.
-        className="mt-1 w-full px-2 sm:mt-5 sm:px-3"
+        className="mt-1 w-full px-2 sm:mt-4 sm:px-3"
       />
       {ranges.length > 1 ? (
         <ChoicePills
@@ -116,10 +115,9 @@ const RANGE_NAMES: Readonly<Record<ChartRange, string>> = {
 };
 
 /**
- * Money out, then money in, at the bar's end: adding money is the ink pill, at the end, and
- * Withdraw a wash pill before it, on a phone only its arrow in a round button, so the title keeps
- * its room. Withdraw waits until the wallet exists, as Settings does, since there is nothing to
- * send from before that.
+ * Money out, then money in, at the bar's end, each saying what it does at every width: adding
+ * money is the ink pill, at the end, and Withdraw the wash pill before it. Withdraw waits until
+ * the wallet exists, as Settings does, since there is nothing to send from before that.
  */
 export function MoneyActions({ onWithdraw }: { readonly onWithdraw: () => void }) {
   const { addMoneyHref } = useAppDialogs();
@@ -131,10 +129,10 @@ export function MoneyActions({ onWithdraw }: { readonly onWithdraw: () => void }
         size="sm"
         disabled={!wallets?.evm}
         onClick={onWithdraw}
-        className={cn(PILL, "max-sm:w-8 max-sm:px-0")}
+        className={PILL}
       >
         <ArrowUp aria-hidden />
-        <span className="max-sm:sr-only">Withdraw</span>
+        Withdraw
       </Button>
       <Link
         href={addMoneyHref}
@@ -148,8 +146,8 @@ export function MoneyActions({ onWithdraw }: { readonly onWithdraw: () => void }
   );
 }
 
-/** A bar's pill on a phone keeps the bar's 14px, so both fit beside the title. */
-const PILL = "max-sm:h-8 max-sm:gap-1.5 max-sm:px-3 max-sm:text-ui";
+/** A bar's pill on a phone: the bar's 14px and a tighter side, so both fit beside the title. */
+const PILL = "max-sm:h-8 max-sm:gap-1 max-sm:px-3 max-sm:text-ui";
 
 /** The total in Halo's money role: its digits roll, proportional, and its cents are half size at 60%. */
 function TotalFigure({ figure }: { readonly figure: string }) {

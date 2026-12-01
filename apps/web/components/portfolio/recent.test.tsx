@@ -48,11 +48,13 @@ const recent = (items: readonly ActivityItemWire[]) =>
 // "Closed, not confirmed" (2026-12-01 review). Core now names it as asked with no amount, and
 // says what isn't confirmed; every place that shows a move says it too.
 describe("a move the owner closed while it was held", () => {
-  it("reads on Recent as closed, not confirmed, with no amount", () => {
-    const row = recent([move({})]);
-    expect(row).toContain("Buy about $250 of Nvidia");
-    expect(row).toContain("Closed, not confirmed");
-    expect(row).not.toContain("$250.00");
+  // Its name says it was only tried ("Tried to buy Nvidia", core's), so the line under it is its
+  // day and "not confirmed", in ink-2 like every row's day (council, 2026-12-02).
+  it("reads on Recent as not confirmed, after its day, with no amount", () => {
+    const row = recent([move({ title: "Tried to buy Nvidia" })]);
+    expect(row).toContain("Tried to buy Nvidia");
+    expect(row).toContain("Nov 20, not confirmed");
+    expect(row).not.toContain("$250");
   });
 
   it("says which of a card's moves isn't confirmed beside what the rest moved", () => {
@@ -82,7 +84,7 @@ describe("a move the owner closed while it was held", () => {
     ]);
     const spans = [...document.querySelectorAll("span")];
     const words = spans.find(
-      (span) => span.textContent === "Tesla, Apple and Microsoft not confirmed",
+      (span) => span.textContent === "Nov 20, Tesla, Apple and Microsoft not confirmed",
     )!;
     const name = spans.find((span) => span.textContent === "Bought Nvidia")!;
     expect(words.parentElement).toBe(name.parentElement);

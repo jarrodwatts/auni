@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { usdc } from "@/lib/data/usdc";
 import type { Holding } from "@/lib/data/views";
 
-import { moneyView, recentOf, splitDust, takeTimeline } from "./money-groups";
+import { moneyView, recentOf, splitDust } from "./money-groups";
 
 const holding = (id: string, dollars: number): Holding => ({
   id,
@@ -59,15 +59,6 @@ describe("recentOf", () => {
     expect(recentOf(all, "all")).toEqual(all);
     expect(recentOf(all, "trades").map(({ id }) => id)).toEqual(["buy", "stopped"]);
     expect(recentOf(all, "transfers").map(({ id }) => id)).toEqual(["sent", "arrived"]);
-  });
-});
-
-describe("takeTimeline", () => {
-  it("is the take's latest moves, oldest first, and how many came before", () => {
-    const items = ["6", "5", "4", "3", "2", "1"].map((id) => item({ id }));
-    const { moves, earlier } = takeTimeline(items);
-    expect(moves.map(({ id }) => id)).toEqual(["3", "4", "5", "6"]);
-    expect(earlier).toBe(2);
   });
 });
 

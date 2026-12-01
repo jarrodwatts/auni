@@ -97,9 +97,9 @@ function Overview({
   const unread = balances.isError && !balances.data;
 
   return (
-    // On a phone the list dissolves over its last 24px above the tab bar, so a row the window
-    // cuts reads as more below rather than sliced off.
-    <PageScroll className="max-sm:mask-b-from-[calc(100%-24px)]">
+    // On a phone the page ends 12px above the tab bar, and dissolves over those 12px alone: a row
+    // the window cuts reads as more below, and no whole row is washed out.
+    <PageScroll className="max-sm:mask-b-from-[calc(100%-12px)]">
       <div className={COLUMN}>
         {unread ? (
           <ReadFailure onRetry={() => void balances.refetch()} />
@@ -115,17 +115,16 @@ function Overview({
             onOpenMove={open}
           />
         )}
-        <section aria-label="Where your money is" className="mt-1 flex min-w-0 flex-col sm:mt-4">
+        <section aria-label="Where your money is" className="mt-1 flex min-w-0 flex-col sm:mt-3">
           <TakeRows
             takes={takes.data?.takes ?? null}
             failed={takes.isError && !takes.data}
             openTake={openTake}
-            onOpenMove={open}
           />
           <CashRow places={takes.data?.cash ?? []} />
           <OtherRow loose={takes.data?.loose ?? []} />
         </section>
-        <div className="mt-4">
+        <div className="mt-8">
           <Recent activity={activity} onOpen={open} />
         </div>
       </div>

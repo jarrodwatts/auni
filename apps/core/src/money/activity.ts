@@ -249,14 +249,14 @@ function moves(facts: ActivityFacts): Listed[] {
       leg.closed === null && leg.does.kind === "pick" ? [leg.does] : [],
     );
     const asked = card.legs.flatMap((leg) =>
-      leg.closed !== null && leg.does.kind === "pick" ? [leg.closed] : [],
+      leg.closed !== null && leg.does.kind === "pick" ? [{ ...leg.does, asked: leg.closed }] : [],
     );
     return {
       touches: [...new Set(card.legs.flatMap((leg) => leg.touches))],
       item: {
         kind: "move",
         id: card.id,
-        title: only?.text ?? (landed.length > 0 ? titleOf(landed) : askedTitle(asked)),
+        title: only?.text ?? (landed.length > 0 ? titleOf(landed) : triedTitle(asked)),
         subtitle: `${name?.trim() || "Auni"}, ${when(card.at, facts.timeZone)}`,
         category: card.picks.some((pick) => pick.money?.flow === "out") ? "transfer" : "trade",
         amount: only
@@ -289,9 +289,35 @@ function unconfirmed(legs: readonly Leg[]): string | null {
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
-/** A card whose every pick the owner closed while it was held, named as it was asked. */
-function askedTitle(asked: readonly string[]): string {
-  const [first = "", ...rest] = asked;
+/** What each verb a move is named by asks for, as "Tried to" says it: "Sold" asks to "sell". */
+const ASKS: Readonly<Record<string, string>> = {
+  Bought: "buy",
+  Sold: "sell",
+  Opened: "open",
+  Closed: "close",
+  "Closed part of": "close part of",
+  "Placed an order for": "place an order for",
+  "Set stops on": "set stops on",
+  Withdrew: "withdraw",
+  Saved: "save",
+  Used: "use",
+  Wrapped: "wrap",
+  Unwrapped: "unwrap",
+};
+
+/**
+ * A card whose every pick the owner closed while it was held, named as a move is, in the past,
+ * but claiming nothing went: "Tried to sell “Will the Fed cut rates in December?”" (nothing
+ * confirmed it: see closedByOwner). One whose verb this doesn't know is named as it was asked.
+ */
+function triedTitle(picks: readonly (Extract<LegDoes, { kind: "pick" }> & { asked: string })[]) {
+  const tried = picks.map(({ verb, name }) => ({ verb: ASKS[verb], name }));
+  if (
+    tried.length > 0 &&
+    tried.every((pick): pick is { verb: string; name: string } => !!pick.verb)
+  )
+    return `Tried to ${titleOf(tried)}`;
+  const [first = "", ...rest] = picks.map(({ asked }) => asked);
   return rest.length === 0 ? first : `${first} and ${rest.length} more`;
 }
 

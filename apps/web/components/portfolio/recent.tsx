@@ -1,6 +1,6 @@
 "use client";
 
-import type { ActivityItemWire, ActivityWire } from "@auni/shared";
+import { NOT_CONFIRMED, type ActivityItemWire, type ActivityWire } from "@auni/shared";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
@@ -17,10 +17,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 import { RECENT_FILTERS, recentOf, type RecentFilter } from "./money-groups";
+import { MARK } from "./money-rows";
 import { stampAt } from "./value-chart-scale";
 
 /** How many moves show before the owner asks for more, and how many more each time. */
 const PAGE = 6;
+
+/** The list's heading, as legible as the rows under it: a section's name, not a caption. */
+const HEADING = "text-heading text-ink";
 
 /** The list's label for each filter: Recent is all of them. */
 const LABEL: Readonly<Record<RecentFilter, string>> = {
@@ -48,7 +52,8 @@ export function Recent({
   const items = recentOf(all, filter);
   return (
     <section aria-label="Recent" className="flex min-w-0 flex-col gap-1">
-      <div className="flex min-h-8 items-center px-2 sm:px-3">
+      {/* On the marks' edge, the list's own left edge. */}
+      <div className="flex min-h-8 items-center px-[18px] sm:px-[22px]">
         {all.length > 0 ? (
           <FilterMenu
             filter={filter}
@@ -58,7 +63,7 @@ export function Recent({
             }}
           />
         ) : (
-          <h2 className="text-caption font-medium text-ink-2">Recent</h2>
+          <h2 className={HEADING}>Recent</h2>
         )}
       </div>
       {activity.isError && !activity.data ? (
@@ -69,7 +74,7 @@ export function Recent({
         <div className="auni-appear-late">
           {[0, 1, 2].map((key) => (
             <div key={key} className="flex min-h-15 items-center gap-3 px-2 py-2.5 sm:px-3">
-              <span className="flex w-[52px] flex-none justify-center">
+              <span className={MARK}>
                 <Skeleton className="size-8 rounded-full" />
               </span>
               <span className="flex flex-1 flex-col gap-1.5">
@@ -101,8 +106,8 @@ export function Recent({
             <button
               type="button"
               onClick={() => setCount(count + PAGE * 2)}
-              // On the label's edge, so the list's words begin and end on one line.
-              className="ms-2 inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink sm:ms-3"
+              // A link, in cobalt, on the names' edge: the list's words begin on one line.
+              className="ms-[72px] inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline sm:ms-[76px]"
             >
               Show more
             </button>
@@ -124,11 +129,16 @@ function FilterMenu({
   return (
     <DropdownMenu>
       <h2>
-        <DropdownMenuTrigger className="group/filter -mx-1.5 inline-flex h-8 items-center gap-1 rounded-full px-1.5 text-caption font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink data-[state=open]:text-ink">
+        <DropdownMenuTrigger
+          className={cn(
+            HEADING,
+            "group/filter -mx-1.5 inline-flex h-8 items-center gap-1 rounded-full px-1.5 focus-ring",
+          )}
+        >
           {LABEL[filter]}
           <ChevronDown
             aria-hidden
-            className="size-3.5 transition-transform duration-150 group-data-[state=open]/filter:rotate-180"
+            className="size-4 text-ink-3 transition-transform duration-150 group-data-[state=open]/filter:rotate-180"
           />
         </DropdownMenuTrigger>
       </h2>
@@ -153,15 +163,16 @@ function RecentRow({
   readonly fresh: boolean;
   readonly onOpen: () => void;
 }) {
-  // What nothing confirmed of a move stands under its name, where its day would, never beside it.
+  // What nothing confirmed of a move follows its day, under its name, never beside it.
   const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
+  const day = stampAt(Date.parse(item.at), "day");
   return (
     <button
       type="button"
       onClick={onOpen}
       className="flex min-h-15 w-full min-w-0 cursor-pointer items-center gap-3 rounded-stage px-2 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover sm:px-3"
     >
-      <span className="flex w-[52px] flex-none justify-center">
+      <span className={MARK}>
         <ItemMark item={item} size={32} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -169,13 +180,19 @@ function RecentRow({
           {fresh ? <span className="sr-only">New: </span> : null}
           {item.title}
         </span>
-        {unconfirmed ? (
-          <span className="text-caption text-pretty text-ink">{unconfirmed}</span>
-        ) : (
-          <span className="text-caption text-ink-2">{stampAt(Date.parse(item.at), "day")}</span>
-        )}
+        <span className="text-caption text-pretty text-ink-2">
+          {unconfirmed ? `${day}, ${afterDay(unconfirmed)}` : day}
+        </span>
       </span>
       <ItemAmount item={item} className="flex-none text-ui font-medium tabular-nums" />
     </button>
   );
+}
+
+/**
+ * What nothing confirmed of a move, as it reads after its day: "Nov 8, not confirmed" for a move
+ * none of which was (whose name already says it was only tried), "Nov 8, Tesla not confirmed".
+ */
+function afterDay(unconfirmed: string): string {
+  return unconfirmed === NOT_CONFIRMED ? "not confirmed" : unconfirmed;
 }

@@ -248,7 +248,9 @@ describe("a move the owner closed while it was held", () => {
   const closed = (verb: string, name: string, usd: string, asked: string, fields = {}) =>
     pick(verb, name, `${verb} ${name}`, usd, { closed: asked, ...fields });
 
-  it("is named as it was asked, says it isn't confirmed, and counts nothing as moved", () => {
+  // Named as it was asked ("Buy about $250 of Nvidia"), it read in Recent as the one order among
+  // moves that went (council, 2026-12-02): in the past like the rest, it says only that it was tried.
+  it("is named as tried, says it isn't confirmed, and counts nothing as moved", () => {
     const [item] = activityOf(
       facts({
         legs: [
@@ -258,7 +260,7 @@ describe("a move the owner closed while it was held", () => {
       null,
     ).items;
     expect(item).toMatchObject({
-      title: "Buy about $250 of Nvidia",
+      title: "Tried to buy Nvidia",
       amount: null,
       unconfirmed: "Closed, not confirmed",
       receipt: {
@@ -271,6 +273,27 @@ describe("a move the owner closed while it was held", () => {
         ],
       },
     });
+  });
+
+  it("names a card of several closed moves by each, as tried", () => {
+    const [item] = activityOf(
+      facts({
+        legs: [
+          closed("Bought", "Nvidia", "1800.00", "Buy about $1,800 of Nvidia"),
+          closed("Bought", "Tesla", "900.00", "Buy about $900 of Tesla"),
+        ],
+      }),
+      null,
+    ).items;
+    expect(item).toMatchObject({ title: "Tried to buy Nvidia and Tesla", amount: null });
+  });
+
+  it("is named as it was asked when its verb is one it can't say as tried", () => {
+    const [item] = activityOf(
+      facts({ legs: [closed("", "Swap tokens", "5.00", "Swap tokens", { proposalId: null })] }),
+      null,
+    ).items;
+    expect(item).toMatchObject({ title: "Swap tokens", unconfirmed: "Closed, not confirmed" });
   });
 
   it("totals a card by its moves that landed, and names the one closed", () => {

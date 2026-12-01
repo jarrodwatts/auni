@@ -58,23 +58,6 @@ export function recentOf(
   return items.filter((item) => item.category === category);
 }
 
-/** How many of a take's moves its timeline shows: the latest, oldest of them first. */
-const TIMELINE_MOVES = 4;
-
-/**
- * The moves that built a take (its own activity, newest first), oldest first, as many as its
- * timeline shows (the latest), and how many earlier ones it leaves out.
- */
-export function takeTimeline(items: readonly ActivityItemWire[]): {
-  readonly moves: readonly ActivityItemWire[];
-  readonly earlier: number;
-} {
-  return {
-    moves: items.slice(0, TIMELINE_MOVES).toReversed(),
-    earlier: Math.max(0, items.length - TIMELINE_MOVES),
-  };
-}
-
 /**
  * Whether words say the same dollars as `usd`: "30 USDC" and "$30" for a $30 buy, "4,000 USDC" in
  * savings worth $4,000. A view says a figure once.

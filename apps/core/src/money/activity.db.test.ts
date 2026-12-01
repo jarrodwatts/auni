@@ -663,7 +663,7 @@ describe("GET /activity", () => {
 
     const [bridge, gold] = activityWireSchema.parse((await activity()).body).items;
     expect(gold).toMatchObject({
-      title: "Buy about $3 of Tether Gold",
+      title: "Tried to buy Tether Gold",
       amount: null,
       unconfirmed: "Closed, not confirmed",
       receipt: {

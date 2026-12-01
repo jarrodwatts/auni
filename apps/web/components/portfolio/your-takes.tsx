@@ -1,10 +1,8 @@
 "use client";
 
-import { listed, type ActivityItemWire, type ThreadId } from "@auni/shared";
+import { listed, type ThreadId } from "@auni/shared";
 import { useEffect, useRef, useState } from "react";
 
-import { ItemMark } from "@/components/activity/activity-receipt";
-import { useActivity } from "@/components/activity/use-activity";
 import { AssetLogo } from "@/components/brand/marks";
 import { Tip } from "@/components/page/page";
 import { PlaceLink } from "@/components/places/open-place";
@@ -13,29 +11,26 @@ import { chatHref } from "@/lib/app-links";
 import type { Take } from "@/lib/data/takes";
 import { formatUsdcBalance } from "@/lib/money";
 
-import { sameFigure, takeTimeline } from "./money-groups";
-import { FoldingRow, Line, LogoStack } from "./money-rows";
+import { sameFigure } from "./money-groups";
+import { FoldingRow, Line, LogoStack, MARK, ROW_LINK, SplitBar } from "./money-rows";
 import { TakeChange } from "./take-change";
-import { stampAt } from "./value-chart-scale";
 
 /**
  * Each take as a row of Money's list, as plain as Cash's: its logos, its name and what it's worth
- * (its day is the sidebar's to say, the account's period the chart's). A row opens in place to
- * what it holds, or for a take of one holding the moves that built it, and its chat. A take
- * linked to (from its chat) leads the list, open, under the chart.
+ * (its day is the sidebar's to say, the account's period the chart's). A row opens in place, where
+ * it stands in the list, to what it holds and a way to its chat. A take linked to (from its chat)
+ * opens as the page does, brought into view.
  */
 export function TakeRows({
   takes,
   failed,
   openTake,
-  onOpenMove,
 }: {
   /** Null until read. */
   readonly takes: readonly Take[] | null;
   readonly failed: boolean;
   /** A take to open as the page loads (a link from its chat). */
   readonly openTake: ThreadId | null;
-  readonly onOpenMove: (move: ActivityItemWire) => void;
 }) {
   if (failed)
     return (
@@ -44,35 +39,19 @@ export function TakeRows({
       </p>
     );
   if (takes === null) return <SkeletonRows count={3} />;
-  return leading(takes, openTake).map((take) => (
-    <TakeRow
-      key={take.threadId}
-      take={take}
-      initiallyOpen={take.threadId === openTake}
-      onOpenMove={onOpenMove}
-    />
+  return takes.map((take) => (
+    <TakeRow key={take.threadId} take={take} initiallyOpen={take.threadId === openTake} />
   ));
-}
-
-/** The takes, largest first, but the one linked to first of all. */
-function leading(takes: readonly Take[], first: ThreadId | null): readonly Take[] {
-  const linked = takes.find(({ threadId }) => threadId === first);
-  return linked ? [linked, ...takes.filter((take) => take !== linked)] : takes;
 }
 
 function TakeRow({
   take,
   initiallyOpen,
-  onOpenMove,
 }: {
   readonly take: Take;
   readonly initiallyOpen: boolean;
-  readonly onOpenMove: (move: ActivityItemWire) => void;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
-  // A take's moves are read once it is first opened, and kept while it folds away.
-  const [opened, setOpened] = useState(initiallyOpen);
-  if (open && !opened) setOpened(true);
   // A link to this take opens it whenever it's followed, the page already open or not.
   const [asked, setAsked] = useState(initiallyOpen);
   if (asked !== initiallyOpen) {
@@ -81,16 +60,17 @@ function TakeRow({
   }
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Leading the list, it shows under the chart; a page already scrolled away brings it back,
-    // through its own scroller, never the layout around it.
+    // Opened by a link, it comes into view where it stands, through the page's own scroller,
+    // never the layout around it: the whole card, or its top when it's taller than the view.
     const node = row.current;
     const scroller = node?.closest("[data-page-scroller]");
     if (!initiallyOpen || !node || !scroller) return;
-    const top = node.getBoundingClientRect().top;
+    const box = node.getBoundingClientRect();
     const view = scroller.getBoundingClientRect();
-    if (top >= view.top && top <= view.bottom - 120) return;
-    scroller.scrollTop += top - view.top - 16;
+    if (box.top >= view.top && box.bottom <= view.bottom) return;
+    scroller.scrollTop += Math.min(box.top - view.top - 16, box.bottom - view.bottom + 16);
   }, [initiallyOpen]);
+  const [only, second] = take.holdings;
   return (
     <div ref={row} className="scroll-mt-4">
       <FoldingRow
@@ -105,85 +85,37 @@ function TakeRow({
           </Tip>
         }
         name={take.title}
+        // A take of one holding is that holding: where it is, under the take's name.
+        sub={only && !second ? <Where holding={only} /> : undefined}
         value={formatUsdcBalance(take.value)}
       >
-        {opened ? <TakeInside take={take} onOpenMove={onOpenMove} /> : null}
+        {second ? (
+          <>
+            <SplitBar values={take.holdings.map(({ value }) => BigInt(value.baseUnits))} />
+            {take.holdings.map((holding) => (
+              <Holding key={holding.id} holding={holding} />
+            ))}
+          </>
+        ) : null}
+        <PlaceLink href={chatHref(take.threadId)} thread={take.threadId} className={ROW_LINK}>
+          Open chat
+        </PlaceLink>
       </FoldingRow>
     </div>
   );
 }
 
-/**
- * Inside a take, each line carrying its own mark: what it holds, each with its worth; or, for a
- * take of one holding (which the row already is), what savings have earned and the moves that
- * built it, oldest first, each with its day and opening its receipt. Then a quiet way to its chat.
- * Its moves are core's read of this take (not the latest of all, which newer moves elsewhere
- * would push its first ones out of).
- */
-function TakeInside({
-  take,
-  onOpenMove,
-}: {
-  readonly take: Take;
-  readonly onOpenMove: (move: ActivityItemWire) => void;
-}) {
-  const [only] = take.holdings;
+/** Where a take of one holding keeps it, by the holding's name, and what savings have earned. */
+function Where({ holding }: { readonly holding: Take["holdings"][number] }) {
+  const earned = holding.savings && holding.change && holding.change.amount > 0n;
   return (
     <>
-      {take.holdings.length > 1 || !only ? (
-        take.holdings.map((holding) => <Holding key={holding.id} holding={holding} />)
-      ) : (
+      {holding.name}
+      {earned ? (
         <>
-          {only.savings && only.change && only.change.amount > 0n ? (
-            <Line name="Earned" value={<TakeChange change={only.change} />} />
-          ) : null}
-          <Moves take={take.threadId} onOpenMove={onOpenMove} />
+          , <TakeChange change={holding.change!} savings className="text-ink-2" />
         </>
-      )}
-      <PlaceLink
-        href={chatHref(take.threadId)}
-        thread={take.threadId}
-        className="ms-[68px] inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-ink-2 transition-colors duration-150 ease-standard focus-ring hover:text-ink sm:ms-[70px]"
-      >
-        Open chat
-      </PlaceLink>
-    </>
-  );
-}
-
-/** The moves that built a take, the latest few oldest first, each by its own mark and its day. */
-function Moves({
-  take,
-  onOpenMove,
-}: {
-  readonly take: ThreadId;
-  readonly onOpenMove: (move: ActivityItemWire) => void;
-}) {
-  const [all, setAll] = useState(false);
-  const moves = useActivity(take).data?.items ?? [];
-  const timeline = takeTimeline(moves);
-  const shown = all ? moves.toReversed() : timeline.moves;
-  return (
-    <>
-      {!all && timeline.earlier > 0 ? (
-        <Line
-          quiet
-          name={timeline.earlier === 1 ? "1 earlier move" : `${timeline.earlier} earlier moves`}
-          onClick={() => setAll(true)}
-        />
       ) : null}
-      {shown.map((move) => (
-        <Line
-          key={move.id}
-          mark={<ItemMark item={move} size={24} />}
-          name={move.title}
-          // What nothing confirmed of it, under its name, as every list of moves says it.
-          sub={move.kind === "move" && move.unconfirmed ? move.unconfirmed : undefined}
-          // Its day where a holding's worth stands: what it cost is its receipt's to say.
-          value={<span className="text-ink-2">{stampAt(Date.parse(move.at), "day")}</span>}
-          onClick={() => onOpenMove(move)}
-        />
-      ))}
     </>
   );
 }
@@ -233,8 +165,8 @@ export function SkeletonRows({ count }: { readonly count: number }) {
   return (
     <>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="flex min-h-14 items-center gap-3 px-2 py-2.5 sm:px-3">
-          <span className="flex w-[52px] flex-none justify-center">
+        <div key={index} className="flex min-h-13 items-center gap-3 px-2 py-2 sm:px-3">
+          <span className={MARK}>
             <Skeleton className="size-8 rounded-full" />
           </span>
           <Skeleton className="h-3.5 w-2/5" />

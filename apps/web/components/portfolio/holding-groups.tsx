@@ -112,13 +112,7 @@ export function OtherRow({ loose }: { readonly loose: readonly Holding[] }) {
         id="other-holdings"
         open={open}
         onOpenChange={setOpen}
-        mark={
-          loose.length > 0 ? (
-            <LogoStack holdings={loose} />
-          ) : (
-            <OtherTokensMark size={32} />
-          )
-        }
+        mark={loose.length > 0 ? <LogoStack holdings={loose} /> : <OtherTokensMark size={32} />}
         name="Other"
         value={loose.length > 0 ? formatUsdcBalance(total) : undefined}
       >

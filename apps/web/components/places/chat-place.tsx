@@ -95,8 +95,8 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
 }
 
 /**
- * The chat's name in the header: pointed at it shows a chevron, and it opens the chat's menu. On
- * a phone a long name takes a second line rather than losing its end.
+ * The chat's name in the header: pointed at it shows a chevron, and it opens the chat's menu. A
+ * phone, where nothing points, keeps no room for the chevron, so the name has all of it.
  */
 function TitleMenu({ thread }: { readonly thread: Thread }) {
   return (
@@ -112,7 +112,7 @@ function TitleMenu({ thread }: { readonly thread: Thread }) {
           </span>
           <ChevronDown
             aria-hidden
-            className="size-3.5 flex-none text-ink-2 opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 group-focus-visible/title:opacity-100 group-data-[state=open]/title:opacity-100"
+            className="size-3.5 flex-none text-ink-2 opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 group-focus-visible/title:opacity-100 group-data-[state=open]/title:opacity-100 max-md:hidden"
           />
         </button>
       }

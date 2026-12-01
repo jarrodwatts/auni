@@ -14,7 +14,7 @@ describe("Aave's faces", () => {
       "From your wallet on Monad",
     ]);
     expect(face.figures).toEqual([{ label: "Earning now", value: "4.18% a year" }]);
-    expect(face.receipt).toMatchObject({ title: "Saved on Aave", detail: "On Monad" });
+    expect(face.receipt).toMatchObject({ title: "Deposited on Aave", detail: "On Monad" });
     expect(cardFaceSchema.parse(supplyFace("Monad", "4.18"))).toBeTruthy();
   });
 

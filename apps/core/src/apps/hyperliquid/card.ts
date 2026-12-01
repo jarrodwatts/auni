@@ -211,17 +211,16 @@ export function stopsFace(stops: StopsWords): CardFace {
   const removes = each.filter(({ price }) => price === null).map(({ name }) => name);
   const capital = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
   const position = `your ${coin} ${stops.side}`;
-  // Its receipt names the position as every receipt does ("ETH short" by its coin), and a stop
-  // set by its price, which is its figure: "Set ETH take-profit at $3,100".
-  // Whole dollars read without their cents, as a figure in a line: "$3,050".
-  const priced = each.map(({ name, price }) => `${name} at ${price?.replace(/\.00$/u, "")}`);
+  // Its receipt names the position as every receipt does ("ETH short" by its coin): "Set ETH
+  // take-profit". The price it set is the receipt's figure, as it was the sheet's, so it isn't
+  // said twice.
   const [verb, doing, what, done] =
     removes.length === 0
       ? [
           "Set",
           "Setting",
           `a ${sets.join(" and ")} on ${position}`,
-          `Set ${coin} ${listed(priced)}`,
+          `Set ${coin} ${listed(sets)}`,
         ]
       : sets.length === 0
         ? [
@@ -424,7 +423,7 @@ export function withdrawFace(withdraw: WithdrawWords): CardFace {
     ),
     finePrint: `${withdraw.all ? "That is all the cash free there now. " : ""}What your open positions hold as margin stays with them.`,
     receipt: {
-      title: `Brought back from ${about.name}`,
+      title: "Back in your wallet",
       detail: `${arrives} to your wallet on ${to}, after ${about.name}'s ${fee} fee`,
       amount: null,
     },

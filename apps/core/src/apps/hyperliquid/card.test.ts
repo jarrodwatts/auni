@@ -229,7 +229,7 @@ describe("a change of stops' face", () => {
       finePrint:
         "Hyperliquid closes the whole position at the market once its price reaches it, however much the position has grown by then. Nothing moves until then.",
       receipt: {
-        title: "Set ETH take-profit at $3,050",
+        title: "Set ETH take-profit",
         detail: "Take-profit at $3,050.00",
         amount: null,
       },
@@ -240,7 +240,7 @@ describe("a change of stops' face", () => {
       finePrint:
         "Hyperliquid closes the whole position at the market once its price reaches either, however much the position has grown by then. Nothing moves until then.",
       receipt: {
-        title: "Set ETH stop-loss at $3,600 and take-profit at $3,050",
+        title: "Set ETH stop-loss and take-profit",
         detail: "Stop-loss at $3,600.00, take-profit at $3,050.00",
       },
     });
@@ -384,7 +384,7 @@ describe("the faces of cash into and out of Hyperliquid", () => {
       ],
       finePrint: "What your open positions hold as margin stays with them.",
       receipt: {
-        title: "Brought back from Hyperliquid",
+        title: "Back in your wallet",
         detail: "$499 to your wallet on Arbitrum, after Hyperliquid's $1 fee",
         amount: null,
       },

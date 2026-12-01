@@ -2,7 +2,6 @@
 
 import {
   DEPOSIT_WAIT_MS,
-  knownAsset,
   NETWORKS,
   type DepositCardWire,
   type NetworkKey,
@@ -34,22 +33,23 @@ import { QuietRow } from "./dock/receipt-row";
 import { EventMark } from "./event-mark";
 
 /**
- * Where to send money in, as wait_for_deposit shows it: a stub in the thread, the network's logo
- * (a ring breathing out of it while it waits) and "Add money on Base", the coins it takes under
- * that, open on the owner's own address as they send to it: its code, the address whole in groups
- * of four, and Copy. On several
- * networks, a row for each address. Once core lands it, the same stub is its receipt ("$750
- * arrived"), and Auni's reply under it says what's next. A day on, its wait is over (core tells
- * later money in their main chat): it still holds their addresses, folded, and watches for
- * nothing.
+ * Where to send money in, as wait_for_deposit shows it: a card in the thread, the network's logo
+ * (Auni's light breathing round it while it waits) and what to send where, by name ("Add USDC or
+ * ETH on Base": the wrong coin or network costs money, so it is said, not drawn), open on the
+ * owner's own address as they send to it: its code, and beside it the address whole in groups of
+ * four and Copy, the card as wide as that and no wider. On several networks, a row for each
+ * address. Once core lands it, the same stub is its receipt ("$750 arrived"), and Auni's reply
+ * under it says what's next. A day on, its wait is over (core tells later money in their main
+ * chat): it still holds their addresses, folded, and watches for nothing.
  *
- *   ╭──────────────────────────────────────────────────────────────╮
- *   │ (B)  Add money on Base                               ┌────────┐ │
- *   │      (U)(E)                                          │  code  │ │
- *   │      0x3dFf BD72 50bf F2cD 4F57                      │        │ │
- *   │      8a31 5cfA 55e8 31c0 cFF3                        └────────┘ │
- *   │      [Copy address]                                             │
- *   ╰──────────────────────────────────────────────────────────────╯
+ *   ╭─────────────────────────────────────────╮
+ *   │ (B)  Add USDC or ETH on Base            │
+ *   │                                         │
+ *   │ ┌────────┐  0x3dFf BD72 50bf F2cD 4F57  │
+ *   │ │  code  │  8a31 5cfA 55e8 31c0 cFF3    │
+ *   │ │        │                              │
+ *   │ └────────┘  [Copy address]              │
+ *   ╰─────────────────────────────────────────╯
  */
 export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   const { depositNetworks, watchDeposits } = useMoney();
@@ -100,7 +100,9 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
       <Wallet aria-hidden className="size-3.5" strokeWidth={2.25} />
     </span>
   );
-  const title = where ? `${card.title} on ${where.networkName}` : card.title;
+  // Money in general ("Add money") is the coins this network's address takes, by name.
+  const what = where && card.tokens.length === 0 ? `Add ${coinsOn(where.key)}` : card.title;
+  const title = where ? `${what} on ${where.networkName}` : card.title;
   const said = (
     <span aria-live="polite" className="sr-only">
       {copied ? `Copied your ${networkNames(copied.networks)} address.` : ""}
@@ -108,38 +110,38 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   );
   const copy = (address: string) => () => clipboard.copy(address);
 
-  // While it waits, its one address is what the owner came for: open, with nothing to fold. One
-  // left edge, the title's, holds the coins it takes, the address and Copy; the network's mark
-  // hangs before it, a ring breathing out of it while the money is on its way; the code stands
-  // at the right edge, or on a phone between the coins and the address.
+  // While it waits, its one address is what the owner came for: open, with nothing to fold. Its
+  // title heads it; under that, from the card's own edge, the code, and beside it the address
+  // with Copy at the code's foot, at every width. The card is as wide as that (a phone's whole
+  // width, where the address takes three lines), and Auni's light breathes round the network's
+  // mark while the money is on its way.
   if (one && ready && watching && where)
     return (
       <>
         <section
           aria-label={title}
-          className="my-1 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-4 rounded-field bg-wash p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:pe-5"
+          className="my-1 flex w-fit max-w-full min-w-0 flex-col gap-4 rounded-field bg-wash p-4"
         >
-          <span className="col-start-1 row-start-1 flex h-7 items-center">
+          <div className="flex min-w-0 items-center gap-3">
             <span className={styles.listening}>{mark}</span>
-          </span>
-          <div className="col-start-2 row-start-1 flex min-w-0 flex-col gap-1.5">
-            <p className="py-0.5 text-body text-ink">{title}</p>
-            <Takes network={where.key} />
+            <p className="min-w-0 py-0.5 text-body text-pretty text-ink">{title}</p>
             <span className="sr-only">Waiting for it to land.</span>
           </div>
-          <QrCodeCanvas
-            className="col-start-2 row-start-2 justify-self-start bg-plate sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center"
-            label={`QR code for your ${networkNames(one.networks)} address`}
-            size={128}
-            value={one.address}
-          />
-          <SendTo
-            address={one.address}
-            copied={copied === one}
-            names={networkNames(one.networks)}
-            onCopy={copy(one.address)}
-            className="col-start-2 row-start-3 sm:row-start-2"
-          />
+          <div className="flex min-w-0 gap-4">
+            <QrCodeCanvas
+              className="flex-none bg-plate"
+              label={`QR code for your ${networkNames(one.networks)} address`}
+              size={112}
+              value={one.address}
+            />
+            <SendTo
+              address={one.address}
+              copied={copied === one}
+              names={networkNames(one.networks)}
+              onCopy={copy(one.address)}
+              className="flex-1 justify-between"
+            />
+          </div>
         </section>
         {said}
       </>
@@ -257,31 +259,13 @@ function SendTo({
   );
 }
 
-/**
- * The coins a network's address takes, as their marks in a row under its title, so what to send
- * is shown rather than said: its dollars (USDC, then USDT), then its own coin. A screen reader
- * hears them named.
- */
-function Takes({ network }: { readonly network: NetworkKey }) {
+/** The coins a network's address takes, by name: its dollars (USDC, then USDT), then its own. */
+function coinsOn(network: NetworkKey): string {
   const { usdc, usdt, coin } = NETWORKS[network];
-  const coins = [
-    usdc ? { name: "USDC", logo: knownAsset("USDC")?.logoUrl ?? null } : null,
-    usdt ? { name: "USDT", logo: null } : null,
-    { name: coin.asset.symbol, logo: coin.asset.logoUrl },
-  ].filter((one) => one !== null);
-  return (
-    <p className="flex items-center gap-1">
-      <span className="sr-only">Takes {coins.map((one) => one.name).join(", ")}</span>
-      {coins.map((one) => (
-        <LogoImage
-          key={one.name}
-          fallback={<NoMark name={one.name === "USDT" ? "Tether" : one.name} size={20} />}
-          size={20}
-          src={one.logo}
-        />
-      ))}
-    </p>
+  const names = [usdc ? "USDC" : null, usdt ? "USDT" : null, coin.asset.symbol].filter(
+    (name) => name !== null,
   );
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names.join("");
 }
 
 /** The networks a card offers: the one they'll send on, or every one. */

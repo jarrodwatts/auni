@@ -461,11 +461,12 @@ describe("a receipt for a move that failed", () => {
   });
 
   // The old row read "Buy Nvidia  Not sent" with a red cross and nothing at its end, so how much
-  // never showed; and why only once opened (the council, 2026-12-02).
-  it("ends in what was asked, faint, and says it wasn't sent and why at rest", () => {
+  // never showed; and why only once opened (the council, 2026-12-02). Then "Not sent" over "Buy
+  // Nvidia, venue refused it": its first line alone didn't say which move (council round 2).
+  it("ends in what was asked, faint, and says in one line what didn't happen, why under it", () => {
     showFailed("rule");
     // What didn't happen leads, so it can't pass for a buy that went.
-    expect(said()).toBe("Not sent Buy Nvidia, venue refused it");
+    expect(said()).toBe("Didn't buy Nvidia Not accepted");
     expect(amount()).toBe("$250");
     expect(host.querySelector('[data-part="amount"]')?.className).toContain("text-ink-2");
   });
@@ -481,7 +482,7 @@ describe("a receipt for cash carried between the owner's own places", () => {
       card: {
         ...BUY.card,
         title: "Bring cash back from Hyperliquid",
-        receipt: { title: "Brought back from Hyperliquid", detail: null, amount: null },
+        receipt: { title: "Back in your wallet", detail: null, amount: null },
       },
     };
     const client = new QueryClient({
@@ -506,8 +507,51 @@ describe("a receipt for cash carried between the owner's own places", () => {
       ),
     );
     expect(host.querySelector("[data-receipt]")?.textContent).toContain(
-      "Brought back from Hyperliquid$250",
+      "Back in your wallet$250",
     );
     expect(amount()).toBe("$250");
+  });
+});
+
+// "Set ETH take-profit at $3,050" was the one receipt of six with nothing at its end, so the
+// column of figures broke there (council round 2).
+describe("a receipt for a move that moves no money", () => {
+  it("ends in its one figure, faint, as a figure that moved nothing", () => {
+    const stop = {
+      ...BUY,
+      amount: { ...BUY.amount, baseUnits: "0" },
+      card: {
+        ...BUY.card,
+        title: "Set a take-profit on your ETH short",
+        figures: [
+          { label: "Take-profit", value: "$3,050.00" },
+          { label: "Price now", value: "$3,431.20" },
+        ],
+        receipt: { title: "Set ETH take-profit", detail: null, amount: null },
+      },
+    };
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    client.setQueryData(["action", BUY.actionReference], {
+      id: BUY.actionReference,
+      status: "done",
+      phase: null,
+      error: null,
+      failureKind: null,
+      retryable: false,
+      attempts: 1,
+      run: {},
+      txs: [],
+    });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <MoveReceipt card={stop} />
+        </QueryClientProvider>,
+      ),
+    );
+    expect(host.querySelector("[data-receipt]")?.textContent).toContain("Set ETH take-profit$3,050");
+    expect(host.querySelector('[data-part="amount"]')?.className).toContain("text-ink-2");
   });
 });

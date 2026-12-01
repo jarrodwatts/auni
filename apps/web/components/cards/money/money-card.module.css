@@ -49,42 +49,42 @@
   }
 }
 
-/* A mark that waits for money to land on it: a ring of ink breathes out from it, slowly, until
-   the money comes. With reduced motion the ring stands still, a step out from the mark. */
+/* A mark that waits for money to land on it: Auni's light, a soft cobalt halo with no edge,
+   breathes round it, slowly, until the money comes (the hold's bloom, at rest). With reduced
+   motion it glows still. */
 .listening {
   position: relative;
+  isolation: isolate;
   display: flex;
   border-radius: 999px;
 }
 
-.listening::after {
+.listening::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
   border-radius: inherit;
-  box-shadow: 0 0 0 1px var(--color-ink);
-  opacity: 0;
-  animation: money-card-listening 2.4s var(--motion-settle) infinite;
+  box-shadow: 0 0 10px 3px var(--color-auni);
+  opacity: 0.32;
+  animation: money-card-listening 2.4s var(--motion-glide) infinite alternate;
   pointer-events: none;
 }
 
 @keyframes money-card-listening {
-  0% {
-    transform: scale(1);
-    opacity: 0.28;
+  from {
+    opacity: 0.12;
+    transform: scale(0.94);
   }
-  70%,
-  100% {
-    transform: scale(1.7);
-    opacity: 0;
+  to {
+    opacity: 0.4;
+    transform: scale(1.08);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .listening::after {
+  .listening::before {
     animation: none;
-    transform: scale(1.3);
-    opacity: 0.14;
   }
 }
 

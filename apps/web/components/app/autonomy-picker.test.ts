@@ -28,8 +28,8 @@ describe("an Auto budget typed in the box", () => {
 
 describe("the Spending chip", () => {
   it("says Ask first, or Auto, its budget one tap away", () => {
-    expect(spendingLabel({ actMode: "ask_first", budgetUsd: "500" })).toBe("Ask first");
-    expect(spendingLabel({ actMode: "within_limits", budgetUsd: "4000" })).toBe("Auto $4,000");
+    expect(spendingLabel({ actMode: "ask_first" })).toBe("Ask first");
+    expect(spendingLabel({ actMode: "within_limits" })).toBe("Auto");
     expect(formatBudget("12.5")).toBe("$12.50");
     expect(formatBudget("1300.00")).toBe("$1,300");
   });

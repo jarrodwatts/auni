@@ -128,7 +128,7 @@ describe("sentWords", () => {
     const done = sentWords(sent, now("done"));
     expect(done.title).toBe("$0.50 arrived");
     // Theirs, never "your wallet", which is Auni's.
-    expect(done.lede).toMatch(/^Reached your other wallet on Base at \d{1,2}:04[ap]m\.$/u);
+    expect(done.lede).toMatch(/^Reached your other wallet on Base at \d{1,2}:04 [ap]m\.$/u);
   });
 
   // "$120 arrived" for $120 sent between networks, of which the bridge kept $1.25 (review of
@@ -146,7 +146,7 @@ describe("sentWords", () => {
     const done = sentWords(sent, bridged("done"));
     expect(done.title).toBe("About $118.75 arrived");
     expect(done.lede).toMatch(
-      /^Reached your other wallet on Base at \d{1,2}:04[ap]m\. \$120 left your wallet, and moving it between networks cost \$1\.25\.$/u,
+      /^Reached your other wallet on Base at \d{1,2}:04 [ap]m\. \$120 left your wallet, and moving it between networks cost \$1\.25\.$/u,
     );
   });
 
@@ -165,7 +165,7 @@ describe("sentWords", () => {
     const done = sentWords(sent, quotedBefore("done"));
     expect(done.title).toBe("$120 sent");
     expect(done.lede).toMatch(
-      /^Reached your other wallet on Base at \d{1,2}:04[ap]m, less the \$1\.25 fee to move it between networks\.$/u,
+      /^Reached your other wallet on Base at \d{1,2}:04 [ap]m, less the \$1\.25 fee to move it between networks\.$/u,
     );
   });
 

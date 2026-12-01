@@ -433,7 +433,8 @@ export function withdrawFace(withdraw: WithdrawWords): CardFace {
     ),
     finePrint: `${withdraw.all ? "That is all the cash free there now. " : ""}What your open positions hold as margin stays with them.`,
     receipt: {
-      title: "Back in your wallet",
+      // As Money's history names the same move (money/activity.ts cashStep).
+      title: `Brought cash back from ${about.name}`,
       detail: `${arrives} to your wallet on ${to}, after ${about.name}'s ${fee} fee`,
       amount: null,
     },

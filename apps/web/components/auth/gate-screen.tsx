@@ -6,8 +6,9 @@
 import { Check, Copy } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
-import { Auni, type AuniState } from "@/components/brand/auni";
+import { type AuniState } from "@/components/brand/auni";
 import { Opening } from "@/components/brand/opening";
+import { STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
 import { buttonVariants } from "@/components/ui/button";
 import { reducedMotion, springTo } from "@/lib/motion";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
@@ -74,15 +75,7 @@ function useRiseFromLast(group: RefObject<HTMLDivElement | null>): void {
   );
 }
 
-/**
- * The room under Auni at the head of a page before the app. Tittle stands on its box's floor
- * (y 97 of 100, auni-art.tsx) and its tallest poses reach the top, so the box is trimmed nowhere;
- * with words below, 12px more under it make their gap 15px from where it stands. A new drawing
- * retunes this.
- */
-const GATE_AUNI_ROOM = "not-last:mb-3";
-
-/** Auni at the head of a page before the app, at 96px. */
+/** Auni at the head of a page before the app: every whole-page moment's (state-page.tsx). */
 export function GateAuni({
   state,
   follows = false,
@@ -92,14 +85,12 @@ export function GateAuni({
   readonly follows?: boolean;
   readonly className?: string;
 }) {
-  return (
-    <Auni size={96} state={state} follows={follows} className={cn(GATE_AUNI_ROOM, className)} />
-  );
+  return <StateAuni state={state} follows={follows} {...(className ? { className } : {})} />;
 }
 
-/** A gate's title: Halo's 20px title, balanced over two lines when it needs them. */
+/** A gate's title: every whole-page moment's, balanced over two lines when it needs them. */
 export function GateTitle({ children }: { readonly children: ReactNode }) {
-  return <h1 className="max-w-md text-title text-balance">{children}</h1>;
+  return <h1 className={cn(STATE_TITLE, "max-w-md")}>{children}</h1>;
 }
 
 /**
@@ -131,47 +122,37 @@ export function StandalonePage({
   );
 }
 
-/** The way on under a gate's words: one thing to do, centred. */
+/** The way on under a gate's words: every whole-page moment's (state-page.tsx). */
 export function GateWayOn({ children }: { readonly children: ReactNode }) {
-  return <div className="mt-5 flex w-full max-w-md flex-col items-center gap-2">{children}</div>;
+  return <StateWayOn>{children}</StateWayOn>;
 }
 
 /**
  * The first blink of a page while it asks who this browser is, or waits for Auni to answer:
- * Auni alone in the middle of the paper, and `status`, when there's something to say, fading in
- * where a gate's title stands as the two rise together. Nothing shows for the first 150ms, so a
- * quick open draws nothing. `pose="opening"` is the opening: the wordmark becoming Tittle, which
- * ends where GateAuni stands, at its size.
+ * Auni alone in the middle of the paper, with no words either way (what it waits for is
+ * `label`, read aloud), so the two waits read as one moment: the opening, or Auni at work while
+ * it starts. Nothing shows for the first 150ms, so a quick open draws nothing. `pose="opening"`
+ * is the opening: the wordmark becoming Tittle, which ends where GateAuni stands, at its size.
  */
 export function BootShell({
   pose,
   label,
-  status,
 }: {
   readonly pose: AuniState | "opening";
   /** What a screen reader hears for the whole page. */
   readonly label: string;
-  readonly status?: ReactNode;
 }) {
   return (
     <GateFrame role="status" aria-label={label}>
       <div className="flex flex-col items-center auni-appear-late">
         {pose === "opening" ? (
-          // Tittle ends at 8/7 of the word's size: 96px, GateAuni's, with the room under it.
-          <span className={cn("flex", GATE_AUNI_ROOM)}>
-            <Opening size={84} />
+          // Tittle ends at 8/7 of the word's size: 56px, GateAuni's.
+          <span className="flex">
+            <Opening size={49} />
           </span>
         ) : (
           <GateAuni state={pose} />
         )}
-        {status ? (
-          <p
-            aria-hidden
-            className="mt-0.5 flex justify-center text-body text-ink-2 [animation:auni-fade-in_240ms_ease-out_both]"
-          >
-            {status}
-          </p>
-        ) : null}
       </div>
     </GateFrame>
   );
@@ -198,13 +179,13 @@ export function whereToRun(machine: string | null): string | undefined {
 }
 
 /**
- * Something the owner takes elsewhere, as one button, the whole of it the copy: a command for
- * the terminal where Auni runs (`value` itself, in Geist Mono, which says it's typed somewhere),
- * with the copy's mark after it, or a link, said in words (`label`) after that same mark. The
- * mark is quieter than the words, so they are the one bright thing; a tick once copied. As the
- * page's main action (`main`) it is Halo's ink pill; `quiet` is a wash pill, for a copy beside a
- * sheet's own main act (its hold). Under it, one quiet line that never moves the page as it
- * comes or changes: `hint` (where to run it), and once copied `then`, the next step, when the
+ * Something the owner takes elsewhere, as one button, the whole of it the copy, drawn the one
+ * way Auni copies anything (CopyButton's look): the copy's mark first, then what is copied, a
+ * command for the terminal where Auni runs (`value` itself, in Geist Mono, which says it's typed
+ * somewhere) or a link said in words (`label`, "Copy link"); a tick and "Copied" once copied. As
+ * the page's way on (`main`) it is Halo's ink pill, the column's width; `quiet` is a wash pill,
+ * for a copy beside a sheet's own main act. Under it, one quiet line that never moves the page as
+ * it comes or changes: `hint` (where to run it), and once copied `then`, the next step, when the
  * owner needs it. Auni never runs a command for the owner: a fresh pairing link is theirs to make.
  */
 export function CopyPill({
@@ -229,41 +210,29 @@ export function CopyPill({
   const [done, setDone] = useState(false);
   if (copied && !done) setDone(true);
   const main = look === "main";
-  // The copy's mark, quieter than the words; once copied, a tick in their own colour.
-  const mark = copied ? (
-    <Check aria-hidden />
-  ) : (
-    <Copy aria-hidden className={main ? "text-paper/60" : "text-ink-3"} />
-  );
   return (
-    <div className={cn("relative flex max-w-full flex-col items-center gap-2", className)}>
+    <div className={cn("relative flex max-w-full flex-col items-stretch gap-2", className)}>
       <button
         type="button"
         onClick={() => clipboard.copy(value)}
         aria-label={copied ? "Copied" : label ? `${label}: ${value}` : `Copy ${value}`}
         className={cn(
-          buttonVariants({ variant: main ? "primary" : "secondary" }),
-          "h-auto min-h-12 max-w-full whitespace-normal sm:h-auto sm:min-h-11",
+          buttonVariants({ variant: main ? "primary" : "secondary", size: "lg" }),
+          "h-auto min-h-13 max-w-full gap-2 py-2.5 whitespace-normal",
           !main && "bg-well",
-          label ? "min-w-36 gap-2 px-6 sm:px-5" : "gap-3 py-2.5 ps-5 pe-4",
         )}
       >
-        {label ? (
-          <>
-            {mark}
-            {copied ? "Copied" : label}
-          </>
+        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+        {copied ? (
+          "Copied"
+        ) : label ? (
+          label
         ) : (
-          <>
-            <span className="min-w-0 text-left font-mono text-ui font-normal wrap-break-word">
-              {value}
-            </span>
-            {mark}
-          </>
+          <span className="min-w-0 font-mono text-ui font-normal wrap-break-word">{value}</span>
         )}
       </button>
       {clipboard.blocked ? (
-        <p role="alert" className="text-caption text-ink-2">
+        <p role="alert" className="text-center text-caption text-ink-2">
           Copying was blocked: <code className="font-mono text-ink select-all">{value}</code>
         </p>
       ) : null}

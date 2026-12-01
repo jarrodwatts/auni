@@ -1,10 +1,11 @@
 "use client";
 
-import { Archive, MessageCircle } from "lucide-react";
+import { Archive } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Auni } from "@/components/brand/auni";
+import { ListMoney } from "@/components/ui/money";
 import { chatHref } from "@/lib/app-links";
 import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -13,20 +14,19 @@ import { rowStatus, type RowStatus } from "./attention";
 import { ChatMenu, heldBy, MAX_TITLE_CHARS, useTidyChat } from "./chat-menu";
 import { useLongPress } from "./long-press";
 import { PlaceLink } from "./open-place";
-import { hasMarks, ListMoney, PlaceMarks, WaitingFigure } from "./place-marks";
-import { Hint, SIDE_ROW_CLASS_NAME } from "./sidebar-rows";
+import { PlaceMarks } from "./place-marks";
+import { Hint, SIDE_ROW_CLASS_NAME, WordLine } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
-import { waitingRow } from "./waiting-face";
 
 /**
- * One chat, as a line. In the sidebar (`side`): its marks (what waits in it, else what it holds)
- * in one mark's square when the list wears marks, its title on one line (fading out at the row's
- * end when it must, so every row keeps the list's rhythm), and at its end only Auni at work. A
- * pinned chat says so by leading its group. On a phone's Chats (`page`): a row on the paper, a
- * chat that holds nothing wearing the Chats tab's glyph in the marks' column, so every title on
- * the page starts on one edge, and a take's worth at its end. A chat Auni answered since the
- * owner looked reads in ink, the rest in ink-2; a take always in ink, its money live. Pointed
- * at, a sidebar row offers Archive; a right click or a long press opens its menu.
+ * One chat, as a line, the same in the sidebar (`side`) and on a phone's Chats (`page`), only
+ * sized for each: its marks (what waits in it, else what it holds) in one mark's square when
+ * its group wears marks, its title on one line ending on a whole word (WordLine), and at its end
+ * Auni at work or asking, else a take's worth. A chat that holds nothing wears no glyph: its
+ * group's titles start on one edge. A pinned chat says so by leading its group. A chat Auni
+ * answered since the owner looked reads in ink, the rest in ink-2; a take always in ink, its
+ * money live. Pointed at, a sidebar row offers Archive; a right click or a long press opens its
+ * menu.
  */
 export function ChatRow({
   place,
@@ -51,8 +51,6 @@ export function ChatRow({
   const canArchive = variant === "side" && !thread.archived && !heldBy(thread)?.archive;
   const page = variant === "page";
   const lit = active || thread.unread || place.waiting || !!take;
-  // A waiting chat on a phone's list shows its figure, so it is named as Needs you names it.
-  const { title, line } = page ? waitingRow(thread) : { title: thread.title, line: null };
 
   useEffect(() => {
     if (editing || !refocus.current) return;
@@ -74,9 +72,7 @@ export function ChatRow({
 
   const end = shownStatus(status) ? (
     <StatusEnd status={status} />
-  ) : page && place.waiting ? (
-    <WaitingFigure thread={thread} className="font-medium text-ink tabular-nums" />
-  ) : page && take ? (
+  ) : take ? (
     <ListMoney value={formatUsdcBalance(take.value)} />
   ) : null;
 
@@ -110,24 +106,9 @@ export function ChatRow({
             lit && "text-ink",
           )}
         >
-          {page && !hasMarks(place) ? (
-            <span
-              aria-hidden
-              className="flex size-8 flex-none items-center justify-center text-ink-3"
-            >
-              <MessageCircle className="size-5" strokeWidth={1.75} />
-            </span>
-          ) : (
-            <PlaceMarks place={place} size={page ? 32 : 20} slot={slot} />
-          )}
-          <span
-            className={cn(
-              "min-w-0 flex-1",
-              page ? "flex flex-col" : "overflow-hidden whitespace-nowrap auni-fade-end",
-            )}
-          >
-            <span className={page ? "line-clamp-2 text-pretty" : undefined}>{title}</span>
-            {line ? <span className="text-ui text-ink-2">{line}</span> : null}
+          <PlaceMarks place={place} size={page ? 32 : 20} slot={slot} />
+          <span className="min-w-0 flex-1">
+            <WordLine text={thread.title} />
             {thread.pinned ? <span className="sr-only">, pinned</span> : null}
           </span>
           {end ? (

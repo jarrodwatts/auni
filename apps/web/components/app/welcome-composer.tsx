@@ -16,10 +16,11 @@ import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 export const NEW_TAKE_PLACEHOLDER = "I think…";
 
 /**
- * A new take's box, the same box a chat has: the words, then what the take may spend on its own
- * and the AI that will answer them, before Send. Both go with the first message, which starts the
- * take's chat. Their sheets open under the box, as the question stands over it. (First run's
- * box is its own: components/first-run/first-take.tsx.)
+ * A new take's box, the same one-line box a chat has and first run's: the words and Send at rest,
+ * and, once the owner is in it, what the take may spend on its own and the AI that will answer
+ * them beside Send (`data-reveal`, composer.css), Auto always once chosen. Both go with the first
+ * message, which starts the take's chat. Their sheets hang from the box's end, under it where
+ * there's room (a computer's middle) and over it at a phone's foot.
  */
 export function WelcomeComposer({
   onCaretActivity,
@@ -60,26 +61,30 @@ export function WelcomeComposer({
         onCaretActivity={onCaretActivity}
         controls={
           <>
-            <AutonomyPicker
-              shortcut
-              box="under"
-              disabled={busy}
-              actMode={spending.actMode}
-              budgetUsd={spending.budgetUsd}
-              onChange={(next) =>
-                setSpending({
-                  actMode: next.actMode,
-                  budgetUsd: next.budgetUsd ?? spending.budgetUsd,
-                })
-              }
-            />
-            <ModelPicker
-              shortcut
-              box="under"
-              value={modelSelection}
-              onChange={handleModelChange}
-              disabled={busy}
-            />
+            <span data-reveal="" className="items-center">
+              <AutonomyPicker
+                shortcut
+                box="under"
+                disabled={busy}
+                actMode={spending.actMode}
+                budgetUsd={spending.budgetUsd}
+                onChange={(next) =>
+                  setSpending({
+                    actMode: next.actMode,
+                    budgetUsd: next.budgetUsd ?? spending.budgetUsd,
+                  })
+                }
+              />
+            </span>
+            <span data-reveal="" className="items-center">
+              <ModelPicker
+                shortcut
+                box="under"
+                value={modelSelection}
+                onChange={handleModelChange}
+                disabled={busy}
+              />
+            </span>
           </>
         }
         onSubmit={(message) => start(message, undefined, { modelSelection, spending })}

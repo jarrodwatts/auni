@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { AssetLogo } from "@/components/brand/marks";
 import { Tip } from "@/components/page/page";
-import { ListMoney } from "@/components/places/place-marks";
+import { ListMoney } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 
 /**

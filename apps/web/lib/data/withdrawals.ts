@@ -13,6 +13,7 @@ import { isAddress } from "viem";
 
 import { requestCore } from "@/lib/core";
 import { formatUsd } from "@/lib/money";
+import { clockTime } from "@/lib/dates";
 
 /**
  * Withdraw: the cash that can leave, the proposal core records and prices,
@@ -139,8 +140,6 @@ function fromElsewhere(elsewhere: WithdrawCash["elsewhere"]): string {
   return `${rest}: ask Auni to move it back first.`;
 }
 
-const TIME = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-
 /**
  * What Withdraw says once the owner allowed it, from the withdrawal as it stands now (`now`, which
  * the dialog reads again while it runs): on its way, when it lands; that it arrived, where and
@@ -171,11 +170,8 @@ export function sentWords(
   }
   const network = WITHDRAW_NETWORKS.find((entry) => entry.id === review.network)?.name;
   const to = placeName(review.destination) ?? "that address";
-  // "4:04pm", as Activity says a time.
-  const at = TIME.format(new Date(now.updatedAt)).replace(
-    /\s([AP])M$/u,
-    (_, half: string) => `${half.toLowerCase()}m`,
-  );
+  // "4:04 pm", as every time of day is written.
+  const at = clockTime(now.updatedAt);
   return {
     title: lands ? `About ${lands} arrived` : fee ? `${amount} sent` : `${amount} arrived`,
     lede:

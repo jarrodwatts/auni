@@ -54,6 +54,10 @@ function Checks() {
   const { ref, lit } = useJumpTarget<HTMLElement>("setting-checks");
   // One thing to fix is said as itself, its fix under it; several, as a list under their count.
   const [one] = needs.length === 1 && !needs[0]!.heldMove ? needs : [];
+  // What waits in a chat (a move to check) is not Auni's own trouble: it is a row, as Needs you
+  // draws it, its chat named and Review at its end, never Auni asking over the whole pane. Auni
+  // leads only for what is Auni's (a check that failed, a fix to run) or all being well.
+  const inChat = one !== undefined && one.chats.length > 0 && !one.repair;
 
   const fix = async (id: string) => {
     setFixing(id);
@@ -91,6 +95,31 @@ function Checks() {
     : diagnostics.isError
       ? "Couldn't run the checks"
       : "Checking";
+
+  if (inChat)
+    return (
+      <Group
+        ref={ref as React.Ref<HTMLDivElement>}
+        id="setting-checks"
+        tabIndex={-1}
+        aria-label="Checks"
+        lit={lit}
+        className="outline-none"
+      >
+        <Setting
+          inline={one.chats.length <= 1}
+          stacked={one.chats.length > 1}
+          lead={<Auni state="needs-you" size={24} />}
+          label={chat ?? firstClause(one.says)}
+          hint={chat ? firstClause(one.says) : undefined}
+          tip={`${partName(one.check)}: ${sentence(one.says)}`}
+        >
+          <div className="flex flex-wrap gap-2">
+            <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} />
+          </div>
+        </Setting>
+      </Group>
+    );
 
   return (
     <>

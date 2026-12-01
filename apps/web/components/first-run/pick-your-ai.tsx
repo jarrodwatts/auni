@@ -1,12 +1,14 @@
 "use client";
 
 import type { BrainsWire } from "@auni/shared";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
+import { BrainMark } from "@/components/brains/brain-mark";
 import { actionFor, brainNotes, useBrainAction } from "@/components/brains/brain-row";
 import { BrainSignIn } from "@/components/brains/brain-sign-in";
 import { hasMark } from "@/components/integrations/integration-mark";
+import { STATE_AUNI } from "@/components/page/state-page";
 import { Button } from "@/components/ui/button";
 
 import { BackButton, FirstRunStage } from "./stage";
@@ -16,7 +18,8 @@ type Item = BrainsWire["rows"][number];
 /**
  * First run when no AI can think yet, the one thing that stops it, and the first thing the owner
  * sees then (so nothing to go back to). Auni sleeps until one is lent. One AI is no choice, so
- * its screen is its sign-in from the start: the AI itself as the title (its logo and name) and
+ * its screen is its sign-in from the start: the AI itself as the head (its logo where Auni would
+ * stand, its name the title) and
  * the one ink pill that begins it, then, on the same screen under the same title, the code and
  * the page (`SigningIn`). Several are a choice: a pill each, its logo and what it does, and
  * nothing else. The moment an AI can think, first run moves on to the take, Auni awake over the
@@ -66,19 +69,12 @@ function PillMark({ item }: { readonly item: Item }) {
 }
 
 /**
- * The one AI, as its steps' title: its logo and name, so the page shows who the owner signs in
- * to and the pill under it says only what to do ("Sign in", "Install"). One with no logo is its
- * name.
+ * The one AI, as its steps' head: its own mark (its provider's logo, `BrainMark`) where Auni
+ * would stand, and its name as the title, so the page shows who the owner signs in to and the
+ * pill under it says only what to do ("Sign in", "Install").
  */
-function AiTitle({ item }: { readonly item: Item }) {
-  const { id, name } = item.row;
-  if (!hasMark(id)) return name;
-  return (
-    <span className="inline-flex items-center gap-2.5">
-      <AppMark id={id} size={24} />
-      {name}
-    </span>
-  );
+function aiHead(item: Item): { readonly mark: ReactNode; readonly title: string } {
+  return { mark: <BrainMark id={item.row.id} size={STATE_AUNI} />, title: item.row.name };
 }
 
 /**
@@ -95,7 +91,7 @@ function OneAi({ item, machine }: { readonly item: Item; readonly machine: strin
   return (
     <FirstRunStage
       mascot={task?.kind === "failed" || error ? "oops" : installing ? "working" : "asleep"}
-      title={<AiTitle item={item} />}
+      {...aiHead(item)}
       action={
         action || installing ? (
           <Button
@@ -188,7 +184,7 @@ function SigningIn({ item, machine }: { readonly item: Item; readonly machine: s
   return (
     <FirstRunStage
       mascot={!view ? "working" : acted ? "thinking" : "needs-you"}
-      title={<AiTitle item={item} />}
+      {...aiHead(item)}
       back={<BackButton label="Cancel" disabled={asking} onClick={() => run("stop")} />}
       action={
         <>

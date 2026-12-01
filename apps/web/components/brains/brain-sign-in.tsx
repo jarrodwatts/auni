@@ -1,13 +1,14 @@
 "use client";
 
 import type { SignInView } from "@auni/shared";
-import { Check, LockKeyhole } from "lucide-react";
+import { Check, Copy, LockKeyhole } from "lucide-react";
 import { useState } from "react";
 
 import { Tip } from "@/components/page/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { typeIntoSignIn } from "@/lib/data/brains";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
+import { cn } from "@/lib/utils";
 
 import { signInPage } from "./sign-in-page";
 
@@ -94,12 +95,13 @@ function OpenSignInPage({ url, onOpen }: { readonly url: string; readonly onOpen
 
 /**
  * Codex's device code, as a field that is itself the copy: the code in its middle, on the
- * page's one axis, and a tap anywhere on it copies it. "Copy" at its end says so, and becomes
- * "Copied" with a tick once it has (the page's pill copies it too, on its way). Large enough to
+ * page's one axis, and a tap anywhere on it copies it. At its end, every copy's small pill
+ * (CopyButton's look: the copy's mark, then "Copy"), which becomes a tick and "Copied" once it
+ * has (the page's pill copies it too, on its way). Large enough to
  * read across a room and type on another device: Geist Mono at `text-code`, the one size a code
  * is set in.
  *
- *   [            AUNI-DEMO           Copy ]
+ *   [            AUNI-DEMO        ( ⧉ Copy ) ]
  */
 function SignInCode({
   code,
@@ -115,21 +117,18 @@ function SignInCode({
       type="button"
       onClick={onCopy}
       aria-label={`Copy the code ${code}`}
-      className="relative flex h-14 w-full items-center justify-center rounded-field bg-well px-24 transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
+      className="relative flex h-14 w-full items-center justify-center rounded-field bg-well px-20 transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
     >
       <code className="min-w-0 truncate font-mono text-code text-ink">{code}</code>
       <span
         aria-hidden
-        className="absolute inset-y-0 end-4 flex items-center gap-1 text-ui font-medium text-ink"
-      >
-        {copied ? (
-          <>
-            <Check className="size-4" />
-            Copied
-          </>
-        ) : (
-          "Copy"
+        className={cn(
+          buttonVariants({ variant: "secondary", size: "xs" }),
+          "pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 bg-raised",
         )}
+      >
+        {copied ? <Check /> : <Copy />}
+        {copied ? "Copied" : "Copy"}
       </span>
       <span aria-live="polite" className="sr-only">
         {copied ? "Copied" : ""}

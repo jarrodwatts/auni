@@ -7,7 +7,7 @@ import { AppMark } from "@/components/apps/app-mark";
 import { acceptPrivate, askedInputs, checkPrivate } from "@/lib/data/private";
 
 import { FieldButton } from "./field-button";
-import { SecretInput, SecretNote, secretRefusal } from "./secret-input";
+import { KEY_SHAPE, SecretInput, SecretNote, secretRefusal } from "./secret-input";
 
 type Stage =
   | { readonly kind: "typing"; readonly error?: string }
@@ -117,20 +117,32 @@ export function PrivateInput({
 
   return (
     <div className="flex flex-col gap-3">
-      {inputs.map((input, index) => (
-        <SecretInput
-          key={input.name}
-          label={input.label}
-          value={values[input.name] ?? ""}
-          placeholder={headed ? unnamed(input.label, field.app) : input.placeholder}
-          disabled={locked}
-          labelHidden={named && inputs.length === 1}
-          {...(headed ? {} : { mark: <AppMark id={field.app} size={24} /> })}
-          {...(index === 0 && inputRef ? { inputRef } : {})}
-          onChange={(value) => setValues((before) => ({ ...before, [input.name]: value }))}
-          onEnter={() => void next()}
-        />
-      ))}
+      {inputs.map((input, index) => {
+        const value = values[input.name] ?? "";
+        // An app's key, as Apps takes it: its name inside, Paste at its end, and once what's
+        // pasted has a key's shape the app's logo and a tick (a wallet's keys are checked by core).
+        const shaped = !field.confirms && KEY_SHAPE.test(value.trim());
+        return (
+          <SecretInput
+            key={input.name}
+            label={input.label}
+            value={value}
+            placeholder={headed ? unnamed(input.label, field.app) : input.placeholder}
+            disabled={locked}
+            labelHidden={named && inputs.length === 1}
+            paste
+            {...(field.confirms ? {} : { format: KEY_SHAPE })}
+            {...(headed
+              ? shaped
+                ? { mark: <AppMark id={field.app} size={24} /> }
+                : {}
+              : { mark: <AppMark id={field.app} size={24} /> })}
+            {...(index === 0 && inputRef ? { inputRef } : {})}
+            onChange={(next) => setValues((before) => ({ ...before, [input.name]: next }))}
+            onEnter={() => void next()}
+          />
+        );
+      })}
 
       {headed ? null : <SecretNote says={field.goes} />}
 

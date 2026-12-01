@@ -29,9 +29,9 @@ const tileName = (name: string) => name.replace(/ Chain$/u, "");
 
 /**
  * The networks Auni reads and sends on, and the link each reads through: one Alchemy key for all
- * of them, or a link of the owner's own for any one. Each network is a tile, its coin (every
- * network on one white disc, at 24px, so ten logos stay quiet) and its name; a network on a link
- * of the owner's own has an ink ring round its coin, shown rather than said. Pressing one picks
+ * of them, or a link of the owner's own for any one. Each network is a tile, its own mark, bare on
+ * the group's wash at 24px, and its name; a network on a link of the owner's own has an ink ring
+ * round its mark, shown rather than said. Pressing one picks
  * it (ringed in Auni's colour) and opens its private field under the tiles, which says what it
  * reads through now (the link's host, Alchemy or a public one), takes a link once and never shows
  * it again. The Alchemy key is the group's last row. Which comes first and the file they're
@@ -108,11 +108,12 @@ function Tile({
   const said = `${chain.name}${own ? ", your own link" : ""}`;
   const body = (
     <>
+      {/* Each network's own mark, bare on the group's wash: no disc or ring round any of them,
+          only the owner's own link ringed in ink, shown rather than said. */}
       <NetworkMark
         network={NETWORKS[chain.key]}
         size={24}
-        coin
-        className={own ? "ring-ink" : undefined}
+        className={own ? "ring-1 ring-ink ring-offset-2 ring-offset-wash" : undefined}
       />
       <span
         className={cn(

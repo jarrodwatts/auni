@@ -54,7 +54,7 @@ export function CoinOnNetwork({
 }
 
 /**
- * A network's mark. As a `coin`, every network wears one disc, white with its line, its own mark
+ * A network's mark. As a `coin`, every network wears one plain white disc, its own mark
  * set into it the same share (a mark that is a disc or tile of its own cut round, Solana's on its
  * ink), so a row or grid of them reads as one set.
  */
@@ -77,10 +77,7 @@ export function NetworkMark({
     const inked = disc === MARKS.solana?.disc;
     return (
       <span
-        className={cn(
-          "grid flex-none place-items-center rounded-full bg-plate ring-1 ring-mark-line ring-inset",
-          className,
-        )}
+        className={cn("grid flex-none place-items-center rounded-full bg-plate", className)}
         style={{ ...style, width: size, height: size }}
       >
         {inked ? (

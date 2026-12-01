@@ -14,10 +14,9 @@ const SLOW_MS = 75_000;
 /**
  * Auni isn't answering yet: either the page is asking who this browser is (`opening`, usually a
  * blink, so Auni shows only once the wait is real, and alone), or no Auni answers yet
- * (`starting`, Auni at work, and the words), read again every few seconds until it does,
- * when the page carries on by itself. Starting says how long it has waited, so it never looks
- * frozen; a start that takes longer than a first one should becomes a page that says where to see
- * why.
+ * (`starting`, Auni alone at work), read again every few seconds until it does, when the page
+ * carries on by itself. A start that takes longer than a first one should becomes a page that
+ * says how long it has waited and where to see why.
  */
 export function Waking({ step = "opening" }: { readonly step?: "opening" | "starting" }) {
   const machine = useRemoteMachine();
@@ -34,25 +33,8 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
   // Opening is Auni alone, the wordmark becoming Tittle: the owner just opened it, so words
   // would tell them nothing.
   if (step === "opening") return <BootShell pose="opening" label={`Opening Auni${on}`} />;
-  if (!slow)
-    return (
-      <BootShell
-        pose="working"
-        label={`Starting Auni${on}`}
-        status={
-          // The count hangs off the words' end, so they stay put as it grows; a usual start is
-          // over before it shows.
-          <span className="relative">
-            Starting Auni
-            <WaitedFor
-              since={since}
-              from={5}
-              className="absolute top-0 left-full ms-2 text-ink-3"
-            />
-          </span>
-        }
-      />
-    );
+  // Starting is Auni at work, as alone as the opening: the same wait, read aloud.
+  if (!slow) return <BootShell pose="working" label={`Starting Auni${on}`} />;
   return (
     <StandalonePage
       mascot="thinking"
@@ -66,21 +48,12 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
 }
 
 /** How long the page has waited, "12s" or "1m 5s", counting on the tab's shared second. */
-function WaitedFor({
-  since,
-  from = 1,
-  className,
-}: {
-  readonly since: number;
-  /** The second it first shows at. */
-  readonly from?: number;
-  readonly className?: string;
-}) {
+function WaitedFor({ since, className }: { readonly since: number; readonly className?: string }) {
   // From now, not `since`: a count drawn afresh (the slow page's) picks up where the wait is.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => subscribeSecondTick(() => setNow(Date.now())), []);
   const seconds = Math.floor((now - since) / 1_000);
-  if (seconds < from) return null;
+  if (seconds < 1) return null;
   const minutes = Math.floor(seconds / 60);
   return (
     <span className={cn("tabular-nums", className)}>

@@ -38,7 +38,8 @@ it("shows a waiting card's logo and its one figure, the sentence only for its to
   const shown = html
     .match(/<span aria-hidden="true" data-figure=""[^>]*>(.*?)<\/span><span class="sr-only">/u)?.[1]
     ?.replace(/<[^>]+>/gu, "");
-  expect(shown).toBe("$191.68");
+  // An estimate keeps the sheet's tilde.
+  expect(shown).toBe("~$191.68");
   // The sentence is read aloud, never drawn.
   expect(html).toContain(`<span class="sr-only">${SALE}</span>`);
   expect(html.split(SALE)).toHaveLength(2);

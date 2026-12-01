@@ -6,14 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-  SheetClose,
-  focusDialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, SheetBar, focusDialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { readReport, type ReportAbout } from "@/lib/data/feedback";
 
@@ -58,7 +51,7 @@ export function ReportDialog({
       <DialogContent
         sheetOnPhone
         showCloseButton={false}
-        className="flex w-[calc(100vw-32px)] flex-col gap-0 p-0 sm:top-12 sm:max-w-[440px] sm:translate-y-0 sm:p-0 max-sm:p-0"
+        className="flex w-[calc(100vw-32px)] flex-col gap-0 p-0 sm:max-w-[440px] sm:p-0 max-sm:p-0"
         // Its title first, so no ring shows on a control the owner hasn't reached yet.
         onOpenAutoFocus={focusDialogTitle}
         onCloseAutoFocus={(event) => {
@@ -70,18 +63,8 @@ export function ReportDialog({
       >
         {/* Core's heading names what it is about ("Report a problem with" an app); the hero
             under it says so already, so the sheet's says only what it is. */}
-        <header className="grid h-14 flex-none grid-cols-[48px_minmax(0,1fr)_48px] items-center px-2 sm:h-16 sm:px-3">
-          <span />
-          <DialogTitle className="truncate text-center text-heading">Report a problem</DialogTitle>
-          <DialogClose asChild>
-            <SheetClose
-              variant="ghost"
-              size="icon"
-              className="justify-self-end text-ink [&_svg]:size-5"
-            />
-          </DialogClose>
-        </header>
-        <div className="min-h-0 overflow-y-auto px-5 pt-1 pb-5 sm:px-6 sm:pb-6">
+        <SheetBar title="Report a problem" />
+        <div className="min-h-0 overflow-y-auto px-5 pt-4 pb-5 sm:px-6 sm:pb-6">
           {about !== null ? <ReportBody about={about} /> : null}
         </div>
       </DialogContent>

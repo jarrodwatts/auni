@@ -12,6 +12,7 @@ import { TOOL_ICONS, toolAppId } from "@/components/conversation/generic-activit
 import { SiteMarks } from "@/components/conversation/site-marks";
 import { TradeGlyph } from "@/components/integrations/integration-mark";
 import type { Status } from "@/components/motion/status-mark";
+import { ListMoney } from "@/components/ui/money";
 import { observeVisibleAnimation } from "@/lib/visible-animation";
 import { cn } from "@/lib/utils";
 
@@ -102,7 +103,8 @@ export function StepRow({
       </span>
       {step.found ? (
         <span className="min-w-0 truncate font-medium text-ink tabular-nums" ref={found}>
-          {step.found}
+          {splitFound(step.found)[0] ? `${splitFound(step.found)[0]} ` : null}
+          <FoundFigure figure={splitFound(step.found)[1]} />
         </span>
       ) : null}
     </span>
@@ -150,9 +152,15 @@ function Found({ found }: { readonly found: string }) {
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
       {words ? <span>{words}</span> : null}
-      <span className="font-medium text-ink tabular-nums">{figure}</span>
+      <FoundFigure figure={figure} />
     </span>
   );
+}
+
+/** A found's figure: a sum as every list sets money (ListMoney, its cents half size), else as it is. */
+function FoundFigure({ figure }: { readonly figure: string }) {
+  if (/^[-+]?\$[\d,]+(?:\.\d+)?$/u.test(figure)) return <ListMoney value={figure} pad={false} />;
+  return <span className="font-medium text-ink tabular-nums">{figure}</span>;
 }
 
 /**

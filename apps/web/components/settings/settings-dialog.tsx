@@ -1,20 +1,12 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { ReportPane } from "@/components/feedback/report-dialog";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Tips } from "@/components/page/page";
 import { useRefreshMe } from "@/components/personalization/use-me";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  SheetClose,
-  focusDialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, SheetBar, focusDialogTitle } from "@/components/ui/dialog";
 import type { SettingsSection } from "@/lib/app-links";
 
 import { AiPane } from "./ai-pane";
@@ -24,6 +16,7 @@ import { HealthPane } from "./health-pane";
 import { JumpedTo, type Jump } from "./settings-layout";
 import { SettingsNav } from "./settings-nav";
 import { paneOf, type SettingsSearchItem } from "./settings-search";
+import { WalletKeysPane } from "./wallet-keys-dialog";
 import { WalletPane } from "./wallet-pane";
 import { YouPane } from "./you-pane";
 
@@ -38,22 +31,23 @@ const PANES: Record<SettingsSection, () => React.JSX.Element> = {
   health: HealthPane,
   developers: DevelopersPane,
   report: ReportPane,
+  keys: WalletKeysPane,
 };
 
 /**
  * Settings, as one Halo sheet with one thing in it at a time: its list (`?settings=open`), the
  * panes with what needs the owner at a row's end, or a pane, pushed over it. As tall as what it
- * holds (easing as that changes), its top edge fixed: on a computer's screen 440px wide (Report a
- * problem's width too, so the two read as one panel) and 48px from the window's top, so moving
- * between the list and a pane never moves the sheet, only its foot; on a phone, up from the
- * bottom edge as every sheet is, clear of the bar above. Its bar has one way on, with the title
- * in the middle: the list's close, a plain ink cross, or a pane's back to what it opens from (the
- * page behind closes it too, as Escape does). The list's search opens from the keyboard (`/`,
+ * holds (easing as that changes): on a computer's screen 440px wide (Report a problem's width
+ * too, so the two read as one panel), in the middle of the window as every dialog is (Add money,
+ * Withdraw), growing from its middle as a pane is taller; on a phone, up from the bottom edge as
+ * every sheet is, clear of the bar above. Its bar is every sheet's (SheetBar): the title in the
+ * middle and one way on, the list's Close or a pane's Back to what it opens from (the page behind
+ * closes it too, as Escape does). The list's search opens from the keyboard (`/`,
  * Cmd/Ctrl+F): five rows need no field at rest.
  *
  *   +------------------------------+      +------------------------------+
  *   |          Settings          x |      |  <          You              |
- *   |  [ (S) Sam                > ]|      |  [ Daily brief       08:00 ] |
+ *   |  [ (S) Sam                > ]|      |  [ Daily brief       8:00 am ] |
  *   |  [ AI                     > ]|  ->  |  [ Every day  Weekdays  Off ] |
  *   |  [ Wallet                 > ]|      |                              |
  *   |  [ Devices                > ]|      |  [ Name              [Sam] ] |
@@ -147,42 +141,31 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent
         sheetOnPhone
-        className="flex max-h-[calc(100dvh-96px)] w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden p-0 sm:top-12 sm:max-w-[440px] sm:translate-y-0 sm:p-0 max-sm:max-h-[calc(100dvh-72px)] max-sm:p-0"
+        className="flex max-h-[calc(100dvh-96px)] w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[440px] sm:p-0 max-sm:max-h-[calc(100dvh-72px)] max-sm:p-0"
         showCloseButton={false}
         onOpenAutoFocus={focusDialogTitle}
         aria-describedby={undefined}
       >
         <Tips>
-          <header className="grid h-14 flex-none grid-cols-[48px_minmax(0,1fr)_48px] items-center px-2 sm:h-16 sm:px-3">
-            {listing ? (
-              <span />
-            ) : (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={parent ? `Back to ${paneOf(parent).label}` : "All settings"}
-                onClick={back}
-                className="justify-self-start [&_svg]:size-5"
-              >
-                <ChevronLeft aria-hidden />
-              </Button>
-            )}
-            <DialogTitle className="truncate text-center text-heading">
-              {listing ? null : <span className="sr-only">Settings: </span>}
-              {listing ? "Settings" : paneOf(section).label}
-            </DialogTitle>
-            {listing ? (
-              <SheetClose
-                aria-label="Close settings"
-                onClick={close}
-                variant="ghost"
-                size="icon"
-                className="justify-self-end text-ink [&_svg]:size-5"
-              />
-            ) : (
-              <span />
-            )}
-          </header>
+          <SheetBar
+            title={
+              listing ? (
+                "Settings"
+              ) : (
+                <>
+                  <span className="sr-only">Settings: </span>
+                  {paneOf(section).label}
+                </>
+              )
+            }
+            {...(listing
+              ? { onClose: close, closeLabel: "Close settings" }
+              : {
+                  onBack: back,
+                  backLabel: parent ? `Back to ${paneOf(parent).label}` : "All settings",
+                })}
+            className="pb-1"
+          />
           <AutoHeight className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain mask-t-from-[calc(100%-12px)] mask-b-from-[calc(100%-24px)]">
             <div
               ref={page}

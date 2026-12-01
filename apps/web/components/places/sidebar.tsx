@@ -10,13 +10,14 @@ import { useStartNew } from "@/components/app/use-start-conversation";
 import { Auni } from "@/components/brand/auni";
 import { Wordmark } from "@/components/brand/wordmark";
 import { useMoney } from "@/components/money/money-provider";
+import { ListMoney } from "@/components/ui/money";
 import { APPS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
 import { PlaceList } from "./place-list";
-import { ListMoney, PortfolioMark } from "./place-marks";
+import { PortfolioMark } from "./place-marks";
 import { useSearch } from "./search-palette";
 import {
   Hint,

@@ -8,7 +8,6 @@ import { requestComposerFocus } from "@/components/app/composer";
 import { COMPOSER_DOCK_CLASS_NAME } from "@/components/app/composer-shell";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
 import { TRANSCRIPT_COLUMN_CLASS_NAME } from "@/components/app/conversation-history-preview";
-import { ArrivalMoment, loneArrival } from "@/components/app/arrival-moment";
 import { ConversationMessage, type MessageFailure } from "@/components/app/conversation-message";
 import { DayRule, dayLabel } from "@/components/app/day-rule";
 import { EmptyThread } from "@/components/app/empty-thread";
@@ -139,8 +138,6 @@ export function ThreadPane({
         ? pendingAnswer(null, thread?.runningSince)
         : null;
   const turns = answerToCome ? [...visibleMessages, answerToCome] : visibleMessages;
-  // Money in, when it is all the chat holds, is the chat's one moment, centred in it.
-  const lone = historyReady && !answerToCome ? loneArrival(turns) : null;
   // An answer and the stand-in drawn before it share a key, so the first words land in
   // the same component: its clock, folds and steps carry straight on.
   const keys = turnKeys(turns);
@@ -295,8 +292,7 @@ export function ThreadPane({
                 <EmptyThread />
               ) : null}
 
-              {lone ? <ArrivalMoment card={lone} day={dayLabel(turns[0]!, undefined)} /> : null}
-              {(lone ? [] : turns).map((message, index) => {
+              {turns.map((message, index) => {
                 const standIn = message === answerToCome;
                 // Money arriving, say, is no answer: a turn starting meanwhile is told by its own.
                 const live =

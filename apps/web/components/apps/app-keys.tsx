@@ -1,14 +1,19 @@
 "use client";
 
 import { appListing, type AppSettingWire, type AppWire } from "@auni/shared";
-import { ArrowUpRight, Check, KeyRound, LoaderCircle } from "lucide-react";
+import { Check, KeyRound, LoaderCircle } from "lucide-react";
 import { useState, type ReactNode, type Ref } from "react";
 
 import { Auni } from "@/components/brand/auni";
 import { AutoHeight } from "@/components/motion/auto-height";
-import { Group, Tip } from "@/components/page/page";
-import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Group } from "@/components/page/page";
+import {
+  GetKey,
+  KEY_SHAPE,
+  SecretInput,
+  secretRefusal,
+} from "@/components/private-input/secret-input";
+import { Button } from "@/components/ui/button";
 import { clearAppSecret, saveAppSecrets, useRefreshApps } from "@/lib/data/apps";
 import { cn } from "@/lib/utils";
 
@@ -20,17 +25,35 @@ import { Section } from "./sheet-section";
 type FormSize = "md" | "lg";
 
 /**
+ * Where an app's keys come from: the page the app names, else the site its help names, and that
+ * help, said where there is no link. The sheet's head carries the link (GetKey), as a chat's key
+ * card's head does.
+ */
+export function keysFrom(app: AppWire): {
+  readonly link: string | undefined;
+  readonly help: readonly string[];
+  readonly many: boolean;
+} {
+  const needed = keysNeeded(app);
+  const listing = appListing(app.id)?.settings ?? {};
+  const help = [...new Set(needed.flatMap(({ help }) => help ?? []))];
+  const link =
+    needed.flatMap(({ key }) => listing[key]?.link ?? [])[0] ??
+    help.flatMap((line) => siteIn(line) ?? [])[0];
+  return { link, help, many: needed.length > 1 };
+}
+
+/**
  * The keys an app still needs, each pasted into a private field: saved to Auni's settings file on
- * this computer, in use from Auni's next step with no restart, and never shown again. Each field
- * is named over it for what it is, without the app's name its sheet says already, a name that
- * stays once something is pasted; once what's pasted has a key's shape, the app's logo and a tick
- * show in it (empty, it holds only the eye). Beside the first name, as one group with it, the way
- * to the site the keys come from, as a quiet link (where to find them there one hover away).
- * Under the fields, Save, the one main action: the ink pill, faint until something is pasted.
+ * this computer, in use from Auni's next step with no restart, and never shown again. One field
+ * for each, drawn as a chat's key card draws its own (the one key field, SecretInput): its name
+ * inside it, without the app's name its sheet says already, Paste at its end, and once what's
+ * pasted has a key's shape, the app's logo and a tick. Where to get them is the sheet's head's
+ * (GetKey). Under the fields, Save, the one main action: the ink pill, faint until something is
+ * pasted.
  *
- *   API key  Get a key ↗
- *   |                                     👁 |
- *   [                 Save                 ]
+ *   [ API key                         (Paste) ]
+ *   [                 Save                    ]
  */
 export function AppKeysNeeded({
   app,
@@ -50,25 +73,9 @@ export function AppKeysNeeded({
 }) {
   const needed = keysNeeded(app);
   if (needed.length === 0) return null;
-  const listing = appListing(app.id)?.settings ?? {};
-  const help = [...new Set(needed.flatMap(({ help }) => help ?? []))];
-  // Where to get them: the page an app names, else the site its help names.
-  const link =
-    needed.flatMap(({ key }) => listing[key]?.link ?? [])[0] ??
-    help.flatMap((line) => siteIn(line) ?? [])[0];
-  const where = link ? (
-    <Tip tip={help.join(" ") || undefined}>
-      <a
-        href={link}
-        target="_blank"
-        rel="noreferrer"
-        className={cn(buttonVariants({ variant: "link" }), "gap-1 text-caption sm:text-caption")}
-      >
-        {needed.length > 1 ? "Get keys" : "Get a key"}
-        <ArrowUpRight aria-hidden className="size-3.5" />
-      </a>
-    </Tip>
-  ) : null;
+  const { link, help, many } = keysFrom(app);
+  // In the head while the keys are the whole sheet; over the fields where they open under money.
+  const where = link && cancel ? <GetKey href={link} many={many} className="self-end" /> : null;
   return (
     <section aria-label={`${needed.length > 1 ? "Keys" : "Key"} to use ${app.name}`}>
       <KeyForm
@@ -90,7 +97,7 @@ export function AppKeysNeeded({
  * action at its foot, under the money: one ink pill, which opens their fields in its place. The
  * money there comes first, and the owner may not want to give them.
  *
- *   [            🔑 Add keys to trade            ]
+ *   [                🔑 Add keys                 ]
  */
 export function AddKeys({
   app,
@@ -125,7 +132,7 @@ export function AddKeys({
           data-testid="app-add-keys"
         >
           <KeyRound aria-hidden />
-          {count > 1 ? "Add keys to trade" : "Add a key to trade"}
+          {count > 1 ? "Add keys" : "Add key"}
         </Button>
       )}
     </AutoHeight>
@@ -183,13 +190,6 @@ export function AppSettings({
 
 /** What was typed for each key, by the key's name. */
 type TypedKeys = Readonly<Record<string, string>>;
-
-/**
- * What a pasted key looks like: one unbroken run of a key's characters, long enough to be one.
- * An app says no shape of its own for its keys, so this is the shape every key has; a sentence,
- * a half-copied key or a stray word doesn't take the tick.
- */
-const KEY_SHAPE = /^[\w.:+/=-]{16,}$/u;
 
 /** A key's name as its field says it, without the app's name the sheet says already: "API key". */
 function fieldName(label: string, app: Pick<AppWire, "name"> | undefined): string {
@@ -259,32 +259,26 @@ function KeyForm({
 
   return (
     <div className="flex flex-col gap-3" data-testid="app-key-form">
+      {where}
       <div className="flex flex-col gap-3">
         {settings.map((setting, index) => {
           const value = typed[setting.key] ?? "";
           const looksRight = KEY_SHAPE.test(value.trim());
           return (
-            <div key={setting.key} className="flex flex-col gap-2">
-              {/* Its name over it, which stays once something is pasted (the field reads its
-                  whole name aloud); the way to the site the keys come from beside the first's. */}
-              <span className="flex min-h-5 items-center gap-3 ps-1">
-                <span aria-hidden className="text-caption font-medium text-ink-2">
-                  {fieldName(setting.label, app)}
-                </span>
-                {index === 0 ? where : null}
-              </span>
-              <SecretInput
-                label={setting.label}
-                value={value}
-                disabled={saving}
-                labelHidden
-                format={KEY_SHAPE}
-                mark={looksRight && app ? <AppMark id={app.id} name={app.name} size={24} /> : null}
-                {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
-                onChange={(next) => setTyped((before) => ({ ...before, [setting.key]: next }))}
-                onEnter={() => void save()}
-              />
-            </div>
+            <SecretInput
+              key={setting.key}
+              label={setting.label}
+              value={value}
+              disabled={saving}
+              labelHidden
+              paste
+              placeholder={fieldName(setting.label, app)}
+              format={KEY_SHAPE}
+              mark={looksRight && app ? <AppMark id={app.id} name={app.name} size={24} /> : null}
+              {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
+              onChange={(next) => setTyped((before) => ({ ...before, [setting.key]: next }))}
+              onEnter={() => void save()}
+            />
           );
         })}
       </div>

@@ -13,7 +13,7 @@ import {
 } from "@/components/money/portal/deposit-addresses";
 import { addressRowsClass, AddressRow, RowSkeleton } from "@/components/money/portal/portal-parts";
 import { LogoImage, NoMark } from "@/components/brand/marks";
-import { buttonVariants } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { QrCodeCanvas } from "@/components/ui/qr-code";
 import type { DepositNetwork } from "@/lib/data/portfolio";
 import { dollarsToBaseUnits } from "@/lib/data/usdc";
@@ -30,24 +30,22 @@ import { EventMark } from "./event-mark";
  * Where to send money in, as wait_for_deposit shows it: a card in the thread, the network's logo
  * and what to send where, by name ("USDC or ETH on Base": the wrong coin or network costs money,
  * and the network is what a sender picks by name in their exchange, so it is said, not only
- * drawn), open on the owner's own address as they send to it, as a wallet's Receive is: one
- * centred stack of the code, the address whole in two even lines of five groups, and Copy right
- * under it, the card as wide as a phone's at every width. On several networks, a row for each
- * address. Once core lands it, the same stub is its receipt ("$750 arrived"), and Auni's reply
- * under it says what's next. A day on, its wait is over (core tells later money in their main
- * chat): it still holds their addresses, folded, and watches for nothing. Nothing on it says it
- * waits: Auni's words above it do ("I'll tell you the moment it lands"), and a screen reader
- * hears it.
+ * drawn), open on the owner's own address as they send to it, drawn as Add money draws it: one
+ * centred stack of the code on its wash tile, the address whole in two even lines of five
+ * groups, and Copy address under it, the ink pill, as wide as a phone's at every width. On
+ * several networks, a row for each address. Once core lands it, the same stub is its receipt
+ * ("$750 arrived"), and Auni's reply under it says what's next. A day on, its wait is over (core
+ * tells later money in their main chat): it still holds their addresses, folded, and watches for
+ * nothing. Nothing on it says it waits: Auni's words above it do ("I'll tell you the moment it
+ * lands"), and a screen reader hears it.
  *
- *   ╭──────────────────────────────────╮
- *   │     (B) USDC or ETH on Base      │
- *   │           ┌────────┐             │
- *   │           │  code  │             │
- *   │           └────────┘             │
- *   │   0x3dFf BD72 50bf F2cD 4F57     │
- *   │    8a31 5cfA 55e8 31c0 cFF3      │
- *   │         [ Copy address ]         │
- *   ╰──────────────────────────────────╯
+ *          (B) USDC or ETH on Base
+ *              ┌────────┐
+ *              │  code  │
+ *              └────────┘
+ *      0x3dFf BD72 50bf F2cD 4F57
+ *       8a31 5cfA 55e8 31c0 cFF3
+ *   (       ⧉  Copy address        )
  */
 export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   const { depositNetworks, watchDeposits } = useMoney();
@@ -108,14 +106,15 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   );
   const copy = (address: string) => () => clipboard.copy(address);
 
-  // While it waits, its one address is what the owner came for: open, with nothing to fold, as
-  // a wallet's Receive is, one centred stack: what to send where, the code, the address, Copy.
+  // While it waits, its one address is what the owner came for: open, with nothing to fold, drawn
+  // as Add money draws it, one centred stack on the paper: what to send where, the code on its
+  // wash tile, the address, and Copy address as the ink pill the stack's width.
   if (one && ready && watching && where)
     return (
       <>
         <section
           aria-label={title}
-          className="my-1 flex w-full max-w-sm min-w-0 flex-col items-center gap-4 rounded-field bg-wash px-4 pt-4 pb-5 text-center"
+          className="my-1 flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-center"
         >
           <div className="flex min-w-0 items-center justify-center gap-2.5">
             {mark}
@@ -123,18 +122,11 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
             <span className="sr-only">Waiting for it to land.</span>
           </div>
           <QrCodeCanvas
-            className="bg-plate"
             label={`QR code for your ${networkNames(one.networks)} address`}
             size={144}
             value={one.address}
           />
-          <SendTo
-            address={one.address}
-            copied={copied === one}
-            names={networkNames(one.networks)}
-            onCopy={copy(one.address)}
-            centred
-          />
+          <SendTo address={one.address} names={networkNames(one.networks)} centred />
         </section>
         {said}
       </>
@@ -158,12 +150,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
                   size={128}
                   value={one.address}
                 />
-                <SendTo
-                  address={one.address}
-                  copied={copied === one}
-                  names={networkNames(one.networks)}
-                  onCopy={copy(one.address)}
-                />
+                <SendTo address={one.address} names={networkNames(one.networks)} />
               </div>
             ) : (
               <>
@@ -220,38 +207,37 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
 
 /**
  * One network's address, as it is sent to: whole, five groups a line so it reads as two even
- * halves, and right under it one tap to copy it, the ink pill. `centred` is the wait's own card,
- * where Copy is its one action, a phone's full 44px; in a folded stub, a row's pill.
+ * halves, and right under it Copy address, every copy's pill (CopyButton): `centred` is the
+ * wait's own stack, where it is the one action, the stack's width, as Add money's is; in a
+ * folded stub, a row's pill.
  */
 function SendTo({
   address,
-  copied,
   names,
-  onCopy,
   centred = false,
 }: {
   readonly address: string;
-  readonly copied: boolean;
   readonly names: string;
-  readonly onCopy: () => void;
   readonly centred?: boolean;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-3", centred ? "items-center" : "items-start")}>
+    <div
+      className={cn(
+        "flex w-full min-w-0 flex-col gap-3",
+        centred ? "items-stretch" : "items-start",
+      )}
+    >
       <Address
         value={address}
-        className={cn("max-w-[26ch] select-all", centred && "justify-center text-center")}
+        className={cn("max-w-[26ch] select-all", centred && "mx-auto justify-center text-center")}
       />
-      <button
-        type="button"
-        onClick={onCopy}
-        aria-label={`Copy your ${names} address`}
-        className={cn(buttonVariants({ size: centred ? "md" : "sm", variant: "primary" }), "grid")}
-      >
-        {/* Both words share one cell, so the button never changes width. */}
-        <span className={cn("[grid-area:1/1]", copied && "invisible")}>Copy address</span>
-        <span className={cn("[grid-area:1/1]", !copied && "invisible")}>Copied</span>
-      </button>
+      <CopyButton
+        value={address}
+        label="Copy address"
+        named={`your ${names} address`}
+        size={centred ? "lg" : "sm"}
+        className={centred ? "w-full" : undefined}
+      />
     </div>
   );
 }

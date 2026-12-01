@@ -31,6 +31,21 @@ import { cn } from "@/lib/utils";
  * itself into view. On a phone it runs under the floating tab bar (`data-under-tabs`), its end
  * padded clear of it (`--tab-bar-room`, the shell's).
  */
+/**
+ * The one column a page of lists stands in (Money, Needs you, Apps): 36rem in the middle of the
+ * page, so its rows' names and figures read as one line on any screen.
+ */
+export const PAGE_COLUMN = "mx-auto flex w-full max-w-xl min-w-0 flex-col";
+
+/**
+ * The bar over a page in that column (PlaceHeader's `className`): on a wide screen its title on
+ * the column's own left edge, 12px in where its rows' marks start, and its actions ending on the
+ * column's right edge, so title, list and actions share one axis on every page (a title at the
+ * pane's edge over a centred list read as two). Still clear of the sidebar's toggle.
+ */
+export const PAGE_BAR =
+  "md:pl-[max(var(--header-start,20px),calc((100%-36rem)/2+12px))] md:pr-[max(12px,calc((100%-36rem)/2))]";
+
 export function PageScroll({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -190,9 +205,9 @@ export function Group({
 }
 
 /**
- * Where a search or a link lands: Auni's selection tint over the surface, held for a moment and
- * then faded, once (`auni-landing`); with reduced motion, the tint stays while it's lit
- * (globals.css).
+ * Where a search or a link lands: Auni's focus ring inside the surface's edge, held for a moment
+ * and then faded, once (`auni-landing`); with reduced motion, the ring stays while it's lit
+ * (globals.css). Never a tint: no surface in Auni is coloured.
  */
 export const LANDING = "data-landing:motion-safe:animate-[auni-landing_2800ms_ease-out_forwards]";
 

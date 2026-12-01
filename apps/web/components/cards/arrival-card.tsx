@@ -3,7 +3,6 @@
 import type { ArrivalCardWire } from "@auni/shared";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
-import { arrivedUsd } from "@/components/app/arrival-moment";
 
 import { QuietRow } from "./dock/receipt-row";
 import { EventMark } from "./event-mark";
@@ -54,4 +53,9 @@ export function movedLine(card: Pick<ArrivalCardWire, "moved" | "network">): str
   return (
     items.join(" and ") + (card.moved.some(({ network }) => network) ? "" : ` on ${card.network}`)
   );
+}
+
+/** The dollars core's words for an arrival lead with ("$12,000 arrived"), or null. */
+function arrivedUsd(title: string): string | null {
+  return /^\$\d[\d,]*(?:\.\d+)?(?=\s)/u.exec(title)?.[0] ?? null;
 }

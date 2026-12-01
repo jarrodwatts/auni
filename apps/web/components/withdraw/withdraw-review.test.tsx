@@ -135,7 +135,7 @@ describe("Withdraw's commit is the hold, and never an accident", () => {
   // in words at rest by the hold, and a screen reader hears the whole question.
   it("names in words what the other side must take", () => {
     show();
-    const named = [...host.querySelectorAll("p")].find((line) =>
+    const named = [...host.querySelectorAll("span")].find((line) =>
       line.textContent?.startsWith("USDC on Monad"),
     );
     expect(named?.querySelector(".sr-only")?.textContent).toContain(

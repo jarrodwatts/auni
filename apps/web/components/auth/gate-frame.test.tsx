@@ -42,12 +42,18 @@ const group = () => host.querySelector("main > div") as HTMLElement;
 const tall = () => group().offsetHeight;
 
 describe("a page before the app", () => {
-  it("rises from where its group stood as the boot shell's words arrive", () => {
-    act(() => root.render(<BootShell pose="idle" label="Opening Auni" />));
+  it("rises from where its group stood as a line arrives under its title", () => {
+    act(() => root.render(<StandalonePage title="Slow to start">way on</StandalonePage>));
     const alone = tall();
     expect(springTo).not.toHaveBeenCalled();
 
-    act(() => root.render(<BootShell pose="working" label="Starting Auni" status="Starting" />));
+    act(() =>
+      root.render(
+        <StandalonePage title="Slow to start" description="1m 15s">
+          way on
+        </StandalonePage>,
+      ),
+    );
     // Centred, it grew by the words: it starts half that lower, where Auni stood, and rises.
     expect(springTo).toHaveBeenCalledWith(group(), { y: (tall() - alone) / 2 }, { y: 0 });
   });

@@ -8,7 +8,7 @@ import { AssetLogo, LogoImage, NoMark } from "@/components/brand/marks";
 import { SheetMarkFace } from "@/components/cards/dock/move-sheet";
 import type { SheetMark } from "@/components/cards/dock/sheet-model";
 import { TradeGlyph } from "@/components/integrations/integration-mark";
-import { splitCents } from "@/components/ui/money";
+import { ListMoney } from "@/components/ui/money";
 import type { Thread } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
@@ -142,30 +142,8 @@ export function hasMarks({ thread, take }: ChatPlace): boolean {
 }
 
 /**
- * A sum of money in a list's column, by Halo's money rule at a list's size: its dollars in 500,
- * its cents always shown ("$4,000.00" under "$2,932.30") and set as every figure's are, half
- * size, 400, at 60% ink (`cents`), all tabular so a column's dollars line up.
- */
-export function ListMoney({
-  value,
-  className,
-}: {
-  readonly value: string;
-  readonly className?: string;
-}) {
-  const [whole, cents] = splitCents(value);
-  const shown = cents || (/\d$/u.test(whole) ? ".00" : "");
-  return (
-    <span className={cn("font-medium whitespace-nowrap text-ink tabular-nums", className)}>
-      {whole}
-      {shown ? <span className="cents">{shown}</span> : null}
-    </span>
-  );
-}
-
-/**
  * What a chat waits on the owner for, as one figure in the list's column: the waiting card's big
- * number as its sheet says it (an estimate's "about" is the sheet's to say), or the one thing it
+ * number as its sheet says it, an estimate's "about" as the sheet's tilde ("~$573.34"), or the one thing it
  * names (a routine); a question with no card, "Asks you". A key it asks for has none: the row
  * says it under its title (waitingRow). Core's whole sentence is its tooltip, and what a screen
  * reader hears.
@@ -190,7 +168,7 @@ export function WaitingFigure({
       <span data-waiting-figure="" className={cn("flex min-w-0 items-center", className)}>
         <span aria-hidden data-figure="" className="flex min-w-0 items-baseline">
           {face.money ? (
-            <ListMoney value={face.figure} />
+            <ListMoney value={`${face.qualifier ? "~" : ""}${face.figure}`} />
           ) : (
             <span className="truncate font-normal text-ink-2">{face.figure}</span>
           )}

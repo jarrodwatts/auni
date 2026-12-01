@@ -39,7 +39,9 @@ const MORE_CLASS_NAME = "ps-[52px] pe-3 pb-3 text-caption text-ink-2";
 
 /**
  * A row that opens what's under it: `mark`, `label`, `end` (its figure), and a turning chevron.
- * `quiet`, a setting the owner rarely changes: its name in quiet words, not a row's ink.
+ * `quiet`, a setting the owner rarely changes: its name in quiet words, not a row's ink. Open,
+ * what it holds lies on the card itself, as a sheet's list does (never a block of wash inside
+ * the card), and `end` steps out: the choice it named is ticked in the list now.
  */
 export function FoldRow({
   mark,
@@ -57,7 +59,7 @@ export function FoldRow({
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <div className={cn("rounded-stage", open && "bg-hover")}>
+    <div className="rounded-stage">
       <button
         type="button"
         aria-expanded={open}
@@ -71,7 +73,7 @@ export function FoldRow({
       >
         <RowMark>{mark}</RowMark>
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        {end !== undefined ? (
+        {end !== undefined && !open ? (
           <span className="flex-none text-ink-2 tabular-nums">{end}</span>
         ) : null}
         <ChevronDown

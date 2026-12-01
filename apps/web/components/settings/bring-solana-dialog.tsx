@@ -3,7 +3,8 @@
 import { NETWORKS } from "@auni/shared";
 
 import { PairAgain } from "@/components/auth/pair-again";
-import { MoneySheet, MoneySheetBar, MoneySheetBody } from "@/components/money/money-sheet";
+import { MoneySheet, MoneySheetBody } from "@/components/money/money-sheet";
+import { SheetBar } from "@/components/ui/dialog";
 import { NetworkMark } from "@/components/money/portal/network-mark";
 import { PrivateInput } from "@/components/private-input/private-input";
 import { usePrivateField } from "@/components/private-input/use-private-field";
@@ -28,7 +29,7 @@ export function BringSolanaDialog({
 }) {
   return (
     <MoneySheet held open={open} onOpenChange={onOpenChange}>
-      <MoneySheetBar title="Add a Solana key" />
+      <SheetBar title="Add a Solana key" />
       <MoneySheetBody className="pt-5">
         <NetworkMark
           network={{ key: "solana", logo: NETWORKS.solana.logo }}

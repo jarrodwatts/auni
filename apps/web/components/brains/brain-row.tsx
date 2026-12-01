@@ -8,6 +8,7 @@ import { AppMark } from "@/components/apps/app-mark";
 import { Button } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
 import { useBrainAsk } from "@/lib/data/brains";
+import { clockTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 import { BrainSignIn } from "./brain-sign-in";
@@ -28,8 +29,7 @@ const NOT_READY: Record<"not-installed" | "signed-out" | "expired" | "broken", s
 /** "your Claude Max subscription" as the start of a line: "Your Claude Max subscription". */
 const asStart = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
-const time = (at: string) =>
-  new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const time = (at: string) => clockTime(at);
 
 /** Whether a brain can think now: ready, or resting until its limit resets. */
 function brainThinks(row: Item["row"]): boolean {

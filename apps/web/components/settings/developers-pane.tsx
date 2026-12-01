@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { CopyLine } from "@/components/ui/copy-line";
 import { useAbout, useDiagnostics, useLogs } from "@/lib/data/system";
+import { clockTime } from "@/lib/dates";
 
 import { partName } from "./health";
 import { Networks } from "./networks";
@@ -42,10 +43,7 @@ function Tools() {
   const about = useAbout(true);
   const findings = diagnostics.data?.findings ?? [];
   const checkedAt = diagnostics.data
-    ? new Date(diagnostics.data.ranAt).toLocaleTimeString([], {
-        hour: "numeric",
-        minute: "2-digit",
-      })
+    ? clockTime(diagnostics.data.ranAt)
     : null;
   return (
     <SettingsGroup title="Tools">

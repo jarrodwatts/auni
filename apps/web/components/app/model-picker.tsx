@@ -75,10 +75,14 @@ export function listedModelNames(models: readonly string[], brain: string): stri
 }
 
 /**
- * The one name a model goes by, on the chip and in the list alike (`listedModelNames`): "Opus",
- * never "Claude Opus" on the chip and "Opus" under it.
+ * The one name a model goes by everywhere (the composer's chip, its list, a chat's details,
+ * Settings' AI), as `listedModelNames` says it: "Opus", never "Claude Opus" in one place and
+ * "Opus" in another; the AI's own mark beside it says whose.
  */
-function modelName(brain: UsableBrain, model: BrainModelWire): string {
+export function modelName(
+  brain: Pick<UsableBrain, "name" | "models">,
+  model: BrainModelWire,
+): string {
   const names = listedModelNames(
     brain.models.map(({ name }) => name),
     brain.name,

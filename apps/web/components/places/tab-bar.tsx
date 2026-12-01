@@ -70,7 +70,7 @@ export function TabBar({
           aria-hidden
           className="fixed inset-x-0 bottom-0 h-[calc(12px+env(safe-area-inset-bottom))] bg-paper"
         />
-        {/* More's veil sets the page back as search's does; the bar stays in sight over it. */}
+        {/* More's veil is every sheet's; the bar stays in sight over it. */}
         <DialogPrimitive.Overlay className={cn(VEIL_CLASS_NAME, "pointer-events-auto z-0")} />
         <nav
           aria-label="Places"
@@ -127,7 +127,7 @@ export function TabBar({
               <Plus aria-hidden className="size-6" strokeWidth={2} />
             </PlaceLink>
           )}
-          <MoreSheet onDone={() => onMoreChange(false)} />
+          <MoreSheet onDone={() => onMoreChange(false)} last={route.kind === "new"} />
         </nav>
       </div>
     </DialogPrimitive.Root>
@@ -187,13 +187,21 @@ const MORE_ROW =
   "flex h-12 w-full items-center gap-3 rounded-field px-3 text-left text-body font-medium text-ink outline-none transition-colors duration-150 ease-standard hover:bg-hover focus-visible:bg-hover active:bg-hover [-webkit-tap-highlight-color:transparent] [&>svg]:size-5 [&>svg]:text-ink-2";
 
 /**
- * More: what the tab bar has no room for, Apps and Settings, as a short sheet rising from the
- * bar, as wide as it and 8px over it, on its one shadow: the phone's one overlay shape, as
- * search's sheet is. Search is Chats' own (its head, as the sidebar's), and money in and out live
- * on Money. A tap anywhere else closes it; a tap on More again too. It stands in the bar's own
- * layer (no portal), so it moves with the bar and sits over its veil.
+ * More: what the tab bar has no room for, Apps and Settings, as a short sheet rising 8px over
+ * its own tab, its end on the tab's end, as wide as its rows (a menu from the thing pressed, not
+ * a second sheet across the screen), on the one shadow. Search is Chats' own (its head, as the
+ * sidebar's), and money in and out live on Money. A tap anywhere else closes it; a tap on More
+ * again too. It stands in the bar's own layer (no portal), so it moves with the bar and sits
+ * over its veil.
  */
-function MoreSheet({ onDone }: { readonly onDone: () => void }) {
+function MoreSheet({
+  onDone,
+  last,
+}: {
+  readonly onDone: () => void;
+  /** More is the bar's last item (no New take after it, on a new take). */
+  readonly last: boolean;
+}) {
   const { openSettings } = useAppDialogs();
   const sheet = useRef<HTMLDivElement>(null);
 
@@ -210,7 +218,12 @@ function MoreSheet({ onDone }: { readonly onDone: () => void }) {
       onInteractOutside={(event) => {
         if ((event.target as Element | null)?.closest("[data-more]")) event.preventDefault();
       }}
-      className="absolute inset-x-0 bottom-[calc(100%+8px)] origin-bottom rounded-sheet bg-sheet p-2 text-ink shadow-float outline-none duration-200 ease-drawer data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 motion-reduce:animate-none"
+      className={cn(
+        // Its end on More's: the bar's 5px in, and past New take's 52px and the 4px between.
+        "absolute bottom-[calc(100%+8px)] w-48 origin-bottom-right rounded-sheet bg-sheet p-2",
+        last ? "end-[5px]" : "end-[61px]",
+        "text-ink shadow-float outline-none duration-200 ease-drawer data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 motion-reduce:animate-none",
+      )}
     >
       <DialogPrimitive.Title className="sr-only">More</DialogPrimitive.Title>
       <PlaceLink href={APPS_HREF} onClick={onDone} className={MORE_ROW}>

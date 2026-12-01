@@ -13,10 +13,11 @@ import { FoldRow } from "@/components/places/pane-sections";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 
 /**
- * A chat's box: one line at rest, the words and Send. A chat on Auto shows it beside Send, as the
- * bolt and its word: the setting that isn't the default is the one the box says, and opens.
- * Ask first, the default, says nothing here; it is changed in the chat's details, with which AI
- * answers (ChatModel), and an archived chat offers only Restore. While a card waits docked on the
+ * A chat's box: one line at rest, the words and Send, as a new take's is. What the chat may spend
+ * is the same chip in the same place as a new take's box: Ask first beside Send once the owner is
+ * in the box (`data-reveal`, composer.css), Auto always, as the bolt and its word, the setting
+ * that isn't the default being the one the box says at rest. Which AI answers is in the chat's
+ * details (ChatModel), and an archived chat offers only Restore. While a card waits docked on the
  * box, the box is only the words and Send: the card is the thing to decide, and a question about
  * it the thing to write. Send waits while a change to what the chat may spend is being saved: a
  * message sent first ran under the Spending the owner had just left, Auto buying with no sheet
@@ -27,21 +28,21 @@ export function ChatComposer({
   threadId,
   quiet = false,
   ...box
-}: Omit<ComponentProps<typeof Composer>, "controls" | "pill"> & {
+}: Omit<ComponentProps<typeof Composer>, "controls"> & {
   readonly threadId: ThreadId;
   /** A card waits docked on the box: no controls beside the words. */
   readonly quiet?: boolean;
 }) {
   const unsaved = useSpendingUnsaved(threadId);
   const thread = useThread(threadId);
-  const auto = thread?.actMode === "within_limits" && !thread.archived;
   return (
     <Composer
       {...box}
-      pill
       controls={
-        quiet || !auto ? undefined : (
-          <ChatSpending threadId={threadId} disabled={box.disabled || box.sendDisabled} />
+        quiet || !thread || thread.archived ? undefined : (
+          <span data-reveal="" className="items-center">
+            <ChatSpending threadId={threadId} disabled={box.disabled || box.sendDisabled} />
+          </span>
         )
       }
       sendDisabled={box.sendDisabled || unsaved}
@@ -50,19 +51,16 @@ export function ChatComposer({
 }
 
 /**
- * What a chat may spend on its own (Ask first, or Auto), its mark and its word: on the box (`side`
- * unset) a chip, its sheet the box's width; in the chat's details a row of theirs, its sheet
- * opening to `side`. Its word never repeats the budget: the owner's words, the details' meter and
- * the sheet say it. It saves to the chat at once.
+ * What a chat may spend on its own (Ask first, or Auto), its mark and its word, as the box's chip,
+ * its one place, as a new take's is: its sheet hangs over the box. Its word never repeats the
+ * budget: the sheet and the details' meter say it. It saves to the chat at once.
  */
-export function ChatSpending({
+function ChatSpending({
   threadId,
   disabled = false,
-  side,
 }: {
   readonly threadId: ThreadId;
   readonly disabled?: boolean;
-  readonly side?: "top" | "bottom";
 }) {
   const thread = useThread(threadId);
   const changeThread = useChangeThread();
@@ -71,13 +69,11 @@ export function ChatSpending({
   return (
     <AutonomyPicker
       shortcut
-      {...(side ? { side } : { box: "over" as const })}
+      box="over"
       actMode={thread.actMode}
       budgetUsd={thread.budgetUsd}
       freeBudgetUsd={state.data?.freeBudgetUsd ?? null}
       threadTitle={thread.title}
-      budgetShown={false}
-      row={side !== undefined}
       disabled={disabled}
       onChange={(next) =>
         void changeThread(threadId, next).catch(() =>

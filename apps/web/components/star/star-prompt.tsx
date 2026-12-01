@@ -21,7 +21,6 @@ import { cn } from "@/lib/utils";
 /** Where the ask stands: asked, starring, waiting on a tap to open GitHub, or thanking them. */
 export type StarAskState = "ask" | "starring" | "open" | "thanks";
 
-const ASK = "Star Auni?";
 const IDLE_MS = 30_000;
 const THANKS_MS = 5_000;
 /** Kept while the tab lives, so a reload doesn't ask again. */
@@ -122,12 +121,13 @@ export function dismissStar(): void {
 }
 
 /**
- * The ask, in the Apps page's flow under its apps: a quiet line at the page's left edge, as wide
- * as what it says, not one more row like an app's. The question, then its answer and its close
- * side by side: Star, the ink pill, wears GitHub's mark, so where the star goes is shown, not
- * said. The ask comes once, so closing it is the answer "no", read out as Dismiss.
+ * The ask, in the Apps page's flow under its apps, at the page's left edge, as wide as what it
+ * says, not one more row like an app's: one action that is the ask itself, Star on GitHub, a
+ * quiet wash pill wearing GitHub's mark (a maintainer's request never weighs what an owner's own
+ * task does), and its close beside it. The ask comes once, so closing it is the answer "no",
+ * read out as Dismiss.
  *
- *   Star Auni?  ((gh) Star)  x
+ *   ((gh) Star on GitHub)  x
  */
 export function StarAsk({ className }: { readonly className?: string }) {
   const ask = useSyncExternalStore(starAsk.subscribe, starAsk.now, () => null);
@@ -139,19 +139,19 @@ export function StarAsk({ className }: { readonly className?: string }) {
       data-star-ask={ask}
       className={cn("flex min-w-0 items-center gap-3", className)}
     >
-      <p className="text-body text-ink-2 sm:text-ui">
-        {ask === "thanks" ? "Thanks for the star" : ASK}
-      </p>
-      {ask === "thanks" ? null : (
+      {ask === "thanks" ? (
+        <p className="text-body text-ink-2 sm:text-ui">Thanks for the star</p>
+      ) : (
         <span className="flex flex-none items-center gap-1">
           <Button
             size="sm"
+            variant="secondary"
             disabled={ask === "starring"}
             onClick={ask === "open" ? openGitHub : () => void star()}
             className="pl-3.5 sm:pl-3"
           >
             <GitHubMark />
-            {ask === "starring" ? "Starring" : ask === "open" ? "Open GitHub" : "Star"}
+            {ask === "starring" ? "Starring" : ask === "open" ? "Open GitHub" : "Star on GitHub"}
           </Button>
           <Button
             variant="ghost"

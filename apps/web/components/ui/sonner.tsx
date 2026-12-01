@@ -14,20 +14,20 @@ import { useMediaQuery } from "@/lib/use-viewport";
 
 /**
  * Toasts, Halo's: one at a time, a paper pill on the float shadow, as wide as its words and 44px
- * tall, centred over the column the owner reads (a chat's messages, else the page), never in the
- * bar, so no title is ever under it (`sonner.css`). On a computer it drops in under the bar; on a
- * phone it rises from the foot, 12px over what stands there (useFoot), where Undo is under the
- * thumb: the tab bar, or in a chat the box and any card docked on it, never over a card's hold.
+ * tall, centred over the column the owner reads (a chat's messages, else the page), in one place
+ * at every width: rising from the foot, 12px over what stands there (useFoot), where Undo is
+ * under the thumb and the eye already is: the box and any card docked on it in a chat, the tab
+ * bar on a phone, else the page's own foot. Never over a card's hold.
  *
- *   computer: 12px under the bar                phone: 12px over the tab bar, or the box
+ *   computer: 12px over the box                 phone: 12px over the tab bar, or the box
  *   +-----------------------------------+       +----------------------+
  *   | New take                          |       | Chats                |
- *   |    (  Chat archived  ( Undo ) )   |       |  ...                 |
- *   |                                   |       | ( Chat archived (Undo) )
- *   |                                   |       | ( tabs ........ ) (+)
+ *   |                                   |       |  ...                 |
+ *   |    (  Chat archived  ( Undo ) )   |       | ( Chat archived (Undo) )
+ *   |  ( Ask Auni                 (^) ) |       | ( tabs ........ ) (+)
  *
- * It closes after five seconds unless it's pointed at, or swiped back the way it came. No close
- * button: it goes by itself, or by its action.
+ * It closes after five seconds unless it's pointed at, or swiped back down. No close button: it
+ * goes by itself, or by its action.
  *
  * Its words say what happened, with no icon in front of them (a status icon before words is
  * not Halo's); only something under way shows Auni working. An action sits at its end as an ink
@@ -38,19 +38,19 @@ const Toaster = ({ ...props }: ToasterProps) => {
   const phone = useMediaQuery(PHONE);
   const shelf = useRef<HTMLElement>(null);
   useFoot(shelf, phone);
-  const edge = phone ? { bottom: "var(--auni-toast-foot, 86px)" } : { top: UNDER_BAR };
+  const edge = { bottom: `var(--auni-toast-foot, ${phone ? 86 : CLEAR * 2}px)` };
   return (
     <Sonner
       ref={shelf}
       theme="light"
       className="toaster auni-toaster group"
-      position={phone ? "bottom-center" : "top-center"}
+      position="bottom-center"
       offset={edge}
       mobileOffset={{ ...edge, right: 16, left: 16 }}
       gap={8}
       visibleToasts={1}
       duration={5_000}
-      swipeDirections={[phone ? "bottom" : "top"]}
+      swipeDirections={["bottom"]}
       containerAriaLabel="Notifications"
       icons={{ loading: <Auni state="working" size={24} /> }}
       style={
@@ -68,14 +68,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
 /** Under this width the shell is a phone's: a tab bar, and a chat pushed over it. */
 const PHONE = "(max-width: 767px)";
-/** A toast's top on a computer: under the bar's 52px, 12px clear of it. */
-const UNDER_BAR = 52 + 12;
-/** The room a toast keeps above what stands at a phone's foot. */
+/** The room a toast keeps above what stands at the foot. */
 const CLEAR = 12;
+/** How near the window's foot something must end to be what a toast stands over. */
+const AT_FOOT = 160;
 
 /**
- * Where a phone's toast stands (`--auni-toast-foot`, from the window's foot): 12px over the
- * lowest of what stands there, the tab bar (`data-tab-bar`) or a chat's box (`data-slot=
+ * Where a toast stands (`--auni-toast-foot`, from the window's foot), at every width: 12px over
+ * the lowest of what stands there, the tab bar (`data-tab-bar`) or a chat's box (`data-slot=
  * "composer"`), and over a card docked on the box (the room it takes, `--money-dock`). Read as a
  * toast comes, as the page changes (an archive leaves the chat for the list, whose tab bar
  * stands where the box did) and as the window does.
@@ -83,7 +83,6 @@ const CLEAR = 12;
 function useFoot(shelf: RefObject<HTMLElement | null>, phone: boolean) {
   const page = usePathname();
   useEffect(() => {
-    if (!phone) return;
     let frame = 0;
     const measure = () => {
       frame = 0;
@@ -91,7 +90,9 @@ function useFoot(shelf: RefObject<HTMLElement | null>, phone: boolean) {
         ...document.querySelectorAll<HTMLElement>('[data-tab-bar], [data-slot="composer"]'),
       ]
         .map((el) => ({ el, box: el.getBoundingClientRect() }))
-        .filter(({ box }) => box.height > 0)
+        // Only what stands at the foot: a new take's box in the middle of a computer's page is
+        // no foot, and a toast over it would cover the question.
+        .filter(({ box }) => box.height > 0 && window.innerHeight - box.bottom < AT_FOOT)
         .toSorted((a, b) => b.box.bottom - a.box.bottom)[0];
       if (!foot) return shelf.current?.style.removeProperty("--auni-toast-foot");
       const docked = Number.parseFloat(getComputedStyle(foot.el).getPropertyValue("--money-dock"));

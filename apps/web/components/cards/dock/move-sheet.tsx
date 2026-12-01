@@ -764,10 +764,11 @@ export function MoveSheet(props: MoveSheetProps) {
 }
 
 /**
- * A card waiting behind the front, as its edge (stack.ts): the top 44px of its own sheet, a step
- * narrower, standing out over the front's top, with one line on it, its marks, what it does and
- * its money, "(N) Buy Nvidia $250". The edge is the button that brings it forward; nothing on it
- * looks like opening more of the sheet in front.
+ * A card waiting behind the front, as a row of its own in the 44px its edge takes over the front
+ * (stack.ts): a pill on the float shadow, 8px clear of the front's top, its marks, what it does
+ * and its money, "(N) Buy Nvidia $250", never a sheet peeking behind the one in front. The pill
+ * is the button that brings it forward to review; nothing on it looks like opening more of the
+ * sheet in front.
  */
 export function WaitingLine({
   model,
@@ -790,12 +791,10 @@ export function WaitingLine({
       onClick={onBringForward}
       data-part="waiting"
       className={cn(
-        "group/line absolute top-0 z-[4] flex h-11 items-center justify-center gap-2 rounded-t-sheet px-8 text-ui font-medium whitespace-nowrap text-ink-2 transition-[color,opacity] duration-200 hover:text-ink focus-ring-inset",
+        "group/line absolute top-0 left-1/2 z-[4] flex h-9 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-sheet px-4 text-ui font-medium whitespace-nowrap text-ink-2 shadow-float transition-[color,opacity] duration-200 hover:text-ink focus-ring",
         // It comes in once the sheets have crossed over, never over the one coming forward.
         shown ? "opacity-100 delay-150" : "pointer-events-none opacity-0",
       )}
-      // On its sheet's edge, which is narrower the further back it waits (dock.css).
-      style={{ insetInline: `${EDGE_INSET[edge] ?? 0}%` }}
     >
       <Marks marks={model.marks} size={20} on="sheet" />
       <span className="min-w-0 truncate text-ink">{model.caption}</span>
@@ -808,9 +807,6 @@ export function WaitingLine({
     </button>
   );
 }
-
-/** How far in each side a waiting card's edge stands, in % of its width, by how far back it is. */
-const EDGE_INSET: readonly number[] = [0, 2.5, 5];
 
 /** What a plan that partly went says on its bar: "Partly bought", or of a mix, "Partly done". */
 function partlyWord(model: SheetModel): string {

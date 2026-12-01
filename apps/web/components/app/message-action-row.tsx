@@ -7,6 +7,7 @@ import { Check, Copy } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { clockTime } from "@/lib/dates";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +63,7 @@ export function MessageTimestamp({
             dateTime={createdAt}
             suppressHydrationWarning
           >
-            {sent.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+            {clockTime(sent)}
           </time>
         </TooltipTrigger>
         <TooltipContent>{FULL_DATE.format(sent)}</TooltipContent>

@@ -24,6 +24,7 @@ import {
   useRevokeSession,
   useUninstallService,
 } from "@/lib/data/system";
+import { clockTime } from "@/lib/dates";
 
 import { KeepRunning } from "./always-on-pane";
 import { browserName, lastSeen } from "./sessions";
@@ -618,7 +619,7 @@ function SignInLink({ guard }: { readonly guard: (run: () => Promise<unknown>) =
           <p className="text-caption text-ink-2">
             {mint.data.loopback
               ? "Works on this computer only"
-              : `Works once, until ${new Date(mint.data.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
+              : `Works once, until ${clockTime(mint.data.expiresAt)}`}
           </p>
         </div>
       </div>

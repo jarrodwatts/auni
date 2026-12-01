@@ -12,3 +12,20 @@
 :root:has([data-spending-sheet]) [data-auto-left] {
   display: none;
 }
+
+/*
+ * Chips that wait for the owner to be in the box (a new take's Ask first and AI, a chat's Ask
+ * first): the box is one line at rest, and they come in beside Send once the box has focus, a
+ * chip's sheet is open, words are in it, or a chip holds what isn't the default (Auto), which
+ * always shows.
+ */
+[data-slot="composer-box"] [data-reveal] {
+  display: none;
+}
+
+[data-slot="composer-box"]:focus-within [data-reveal],
+[data-slot="composer-box"]:has([aria-expanded="true"]) [data-reveal],
+[data-slot="composer-box"]:has(textarea:not(:placeholder-shown)) [data-reveal],
+[data-slot="composer-box"] [data-reveal]:has([data-mode="auto"]) {
+  display: flex;
+}

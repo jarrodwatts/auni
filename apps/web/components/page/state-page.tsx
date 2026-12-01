@@ -1,0 +1,64 @@
+import type { ReactNode } from "react";
+
+import { Auni, type AuniState } from "@/components/brand/auni";
+import { cn } from "@/lib/utils";
+
+/**
+ * A whole page that is one moment rather than a list (a gate, a first-run step, a page that
+ * isn't there), drawn one way wherever it shows: Auni at 56px, 16px over a 20/600 title, what
+ * the moment shows under it (a code, a field, a QR), and its one way on 24px under that, a
+ * 52px pill the width of one column of 20rem, centred, at every width. The parts are here so
+ * each page that lays itself out (a gate's rise, a step's still head) still draws them alike.
+ *
+ *              (o)            56px, 16px under it
+ *        Pair this browser    20/600
+ *   (    ⧉  auni pair     )   lg pill, 20rem, 24px under the words
+ */
+
+/** Auni's size on a whole-page moment. */
+export const STATE_AUNI = 56;
+
+/** The one column a page's moment stands in, its way on as wide. */
+export const STATE_COLUMN = "mx-auto w-full max-w-[20rem]";
+
+/** A whole-page moment's title. */
+export const STATE_TITLE = "text-center text-title text-balance text-ink";
+
+/** Auni at the head of a whole-page moment. */
+export function StateAuni({
+  state,
+  follows = false,
+  className,
+}: {
+  readonly state: AuniState;
+  readonly follows?: boolean;
+  readonly className?: string;
+}) {
+  return (
+    <Auni
+      size={STATE_AUNI}
+      state={state}
+      follows={follows}
+      // 16px to the title under it.
+      className={cn("not-last:mb-4", className)}
+    />
+  );
+}
+
+/**
+ * The way on under a moment's words: one thing to do, 24px under them, as a `Button size="lg"`
+ * (or a CopyPill) as wide as the column.
+ */
+export function StateWayOn({
+  children,
+  className,
+}: {
+  readonly children: ReactNode;
+  readonly className?: string;
+}) {
+  return (
+    <div className={cn(STATE_COLUMN, "mt-6 flex flex-col items-stretch gap-2", className)}>
+      {children}
+    </div>
+  );
+}

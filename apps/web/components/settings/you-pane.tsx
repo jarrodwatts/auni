@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { UNNAMED_OWNER } from "@/lib/account-display";
 import { browserWallet, connect } from "@/lib/browser-wallet";
 import { CoreApiError } from "@/lib/core";
+import { wallClock } from "@/lib/dates";
 import { LOOKS, useLook } from "@/lib/look";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +45,15 @@ const VALUE_FIELD =
 
 /** A segmented control on a group's wash: its track a step darker, so every choice has its edge. */
 const SEGMENTS = "bg-hover";
+
+/** Every half hour of a day as "HH:MM", with the time set now among them if it is another. */
+function briefTimes(now: string): readonly string[] {
+  const halves = Array.from({ length: 48 }, (_, at) => {
+    const hours = String(Math.floor(at / 2)).padStart(2, "0");
+    return `${hours}:${at % 2 === 0 ? "00" : "30"}`;
+  });
+  return halves.includes(now) ? halves : [...halves, now].toSorted();
+}
 
 /** Core's own words when it turns something down, else ours. */
 function refusal(error: unknown, otherwise: string): string {
@@ -137,7 +147,7 @@ function Name() {
  * is already local and its zone goes unsaid; only where they differ (the zone saved elsewhere,
  * not yet this browser's) is it named beside the time.
  *
- *   [ Daily brief                       [08:00] ]
+ *   [ Daily brief                     [8:00 am] ]
  *   [ ( Every day |  Weekdays  |     Off      ) ]
  */
 function Messages() {
@@ -174,22 +184,22 @@ function Messages() {
               ) : (
                 <span className="sr-only">Time zone: {zone}</span>
               )}
-              <input
-                type="time"
+              {/* Its time as every time is written (clockTime: "8:00 am"), never the browser's
+                  own clock face, which reads "08:00" on a 24-hour one. Every half hour. */}
+              <select
                 aria-label="Brief time"
                 title={`On your clock, in your time zone (${zone})`}
                 value={at}
                 disabled={update.isPending}
-                onChange={(event) => {
-                  if (/^\d{2}:\d{2}$/u.test(event.target.value))
-                    void setBrief(choice, event.target.value);
-                }}
-                // No browser clock: typing or the phone's own picker sets it.
-                className={cn(
-                  VALUE_FIELD,
-                  "w-[84px] [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-datetime-edit]:justify-center",
-                )}
-              />
+                onChange={(event) => void setBrief(choice, event.target.value)}
+                className={cn(VALUE_FIELD, "w-auto cursor-pointer appearance-none")}
+              >
+                {briefTimes(at).map((time) => (
+                  <option key={time} value={time}>
+                    {wallClock(time)}
+                  </option>
+                ))}
+              </select>
             </span>
           ) : undefined
         }

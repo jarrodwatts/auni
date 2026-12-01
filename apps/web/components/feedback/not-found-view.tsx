@@ -1,18 +1,20 @@
 import Link from "next/link";
 
-import { Auni } from "@/components/brand/auni";
+import { STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 
 /**
- * A link that leads nowhere: Auni, caught out, over a plain title, and one way on, at the optical
- * middle of the space it has (Empty). Auni is small, so the words and the way on lead; it leans
- * after the pointer, so the moment has life without a word more. Inside the app the sidebar
- * stays beside it.
+ * A link that leads nowhere, drawn as every whole-page moment is (state-page.tsx, a gate's or a
+ * first-run step's): Auni, caught out, over the title, and one way on, at the optical middle of
+ * the space it has (Empty). Auni leans after the pointer, so the moment has life without a word
+ * more. Inside the app the sidebar stays beside it; on a phone there, the tab bar's New take is
+ * the way on, so the page doesn't say it twice.
  *
  *          (Auni, oops)
  *        Page not found
- *         ( New take )
+ *   (       New take       )
  *
  * The way on goes to a page that is always there (`to`: a new take, unless said), never back
  * through the browser's history, which may lead out of Auni: a link from elsewhere, an old
@@ -20,22 +22,22 @@ import { Empty, EmptyContent, EmptyMedia, EmptyTitle } from "@/components/ui/emp
  */
 export function NotFoundView({
   title = "Page not found",
-  to = { href: "/app/new", label: "New take" },
+  to,
 }: {
   readonly title?: string;
   readonly to?: { readonly href: string; readonly label: string };
 }) {
+  const way = to ?? { href: "/app/new", label: "New take" };
   return (
     <Empty>
-      <EmptyMedia mascot>
-        <Auni state="oops" size={56} follows />
-      </EmptyMedia>
-      <EmptyTitle as="h1">{title}</EmptyTitle>
-      <EmptyContent>
-        <Button asChild className="min-w-32">
-          <Link href={to.href}>{to.label}</Link>
+      <StateAuni state="oops" follows />
+      <h1 className={STATE_TITLE}>{title}</h1>
+      {/* In the app (no `to`), a phone's tab bar holds New take already. */}
+      <StateWayOn className={cn(!to && "max-md:hidden")}>
+        <Button asChild size="lg" className="w-full">
+          <Link href={way.href}>{way.label}</Link>
         </Button>
-      </EmptyContent>
+      </StateWayOn>
     </Empty>
   );
 }

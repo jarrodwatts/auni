@@ -644,18 +644,15 @@ export function QuietRow({
 }
 
 /**
- * A receipt's money as Halo sets money, at a row's size: the dollars and the `$` as digits, the
- * cents a step down and lighter ("$529" then ".40"), so the eye reads the dollars first, as on
- * the sheet it folded from.
+ * A receipt's money as every list sets it (`ListMoney`): the dollars and the `$` as digits, the
+ * cents half size and lighter ("$529" then ".40"), as it moved, never padded.
  */
 export function Amount({ value }: { readonly value: string }) {
   const [whole, cents] = splitCents(value);
   return (
     <>
       {whole}
-      {cents ? (
-        <span className="text-caption font-normal tracking-normal text-ink-2">{cents}</span>
-      ) : null}
+      {cents ? <span className="cents">{cents}</span> : null}
     </>
   );
 }

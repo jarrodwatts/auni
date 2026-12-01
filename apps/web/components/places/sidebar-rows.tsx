@@ -17,13 +17,37 @@ export const ICON_BUTTON_CLASS_NAME =
   "auni-touch-target inline-grid size-8 flex-none place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring [&_svg]:size-4";
 
 /**
- * One row of the sidebar, Halo's: 36px, one line (a title too long for it fades out at its end,
- * never an ellipsis or a second line), its words 14/20 in ink-2 until it is pointed at or open,
+ * One row of the sidebar, Halo's: 36px, one line (a title too long for it ends on its last whole
+ * word, WordLine, never mid-word, an ellipsis or a second line), its words 14/20 in ink-2 until it is pointed at or open,
  * when it sits on paper out of the wash, its words ink at 500. On a phone a row is 44px with
  * 16px words.
  */
 export const SIDE_ROW_CLASS_NAME =
   "group/side flex min-h-9 w-full min-w-0 items-center gap-2 rounded-inner px-3 py-2 text-left text-ui text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring-inset aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-ink max-md:min-h-11 max-md:text-body";
+
+/**
+ * A title on one line that ends on a whole word when it can't all fit ("Every Friday, tell me
+ * how the", never "how the we"): its words wrap onto a second line that is never shown. The
+ * whole title is what a screen reader hears.
+ */
+export function WordLine({
+  text,
+  className,
+}: {
+  readonly text: string;
+  readonly className?: string;
+}) {
+  return (
+    <>
+      <span aria-hidden className={cn("auni-word-line", className)}>
+        {text.split(/\s+/u).map((word, at) => (
+          <span key={at}>{word}</span>
+        ))}
+      </span>
+      <span className="sr-only">{text}</span>
+    </>
+  );
+}
 
 /** The shortcut's own words on this computer: "⌘K" on a Mac, "Ctrl+K" elsewhere. */
 export function shortcut(keys: {

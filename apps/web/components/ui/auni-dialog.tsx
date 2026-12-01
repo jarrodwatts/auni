@@ -9,7 +9,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /** A dialog of Auni's own: Halo's sheet (dialog.tsx), 448px wide, its words padded in. */
@@ -20,18 +19,26 @@ export const auniDialogTitleClass = "text-title text-ink";
 export const auniDialogDescriptionClass = "mt-1.5 text-body text-ink-2 sm:text-ui";
 
 /**
- * A confirm's or a notice's sheet: its question, then its answers, 24px under it. 448px wide.
+ * A confirm's or a notice's sheet: its question centred, then its answers, 24px under it. 448px
+ * wide. Every two-way confirm in Auni has this one shape (a move's sheet, turning an app off,
+ * money landed): the question on the middle axis, the answer that does it as one full-width
+ * pill, and the other way as quiet words under it.
+ *
+ *            Delete this chat?
+ *       Money and past moves stay.
+ *   (           Delete            )
+ *               Cancel
  */
-const askingClass = "gap-6 sm:max-w-md";
+const askingClass = "gap-6 text-center sm:max-w-md";
 
 /**
  * Asks before something that's hard to take back: the question, at most one short line (8 words
- * or fewer), then Cancel, a wash pill, and the verb, a red pill (`danger`): Halo's one red fill,
- * so taking something away never looks like a routine ink action. Focus lands on
- * the question (AlertDialogContent), so nothing looks chosen and a stray Enter keeps things as
- * they are. It opens from state, not a Radix trigger, so a dialog opened by a button
- * that stays on screen passes that button as `returnFocus`: else a keyboard user who cancels
- * loses their place. Without one, focus goes where the dialog would send it.
+ * or fewer), then the verb, a red pill (`danger`): Halo's one red fill, so taking something away
+ * never looks like a routine ink action; and Cancel, quiet words under it. Focus lands on the
+ * question (AlertDialogContent), so nothing looks chosen and a stray Enter keeps things as they
+ * are. It opens from state, not a Radix trigger, so a dialog opened by a button that stays on
+ * screen passes that button as `returnFocus`: else a keyboard user who cancels loses their
+ * place. Without one, focus goes where the dialog would send it.
  */
 export function ConfirmDialog({
   open,
@@ -62,18 +69,20 @@ export function ConfirmDialog({
           returnFocus.current?.focus();
         }}
       >
-        <AlertDialogHeader>
+        <AlertDialogHeader className="items-center text-center">
           <AlertDialogTitle className={cn(auniDialogTitleClass, "line-clamp-2 break-words")}>
             {title}
           </AlertDialogTitle>
           <AlertDialogDescription>{body}</AlertDialogDescription>
         </AlertDialogHeader>
-        <DialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <div className="flex flex-col items-stretch gap-1">
           <AlertDialogAction variant="danger" onClick={onConfirm}>
             {verb}
           </AlertDialogAction>
-        </DialogFooter>
+          <AlertDialogCancel variant="ghost" className="text-ink-2 hover:text-ink">
+            Cancel
+          </AlertDialogCancel>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -97,15 +106,13 @@ export function NoticeDialog({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent sheetOnPhone className={askingClass}>
-        <AlertDialogHeader>
+        <AlertDialogHeader className="items-center text-center">
           <AlertDialogTitle className={cn(auniDialogTitleClass, "line-clamp-2 break-words")}>
             {title}
           </AlertDialogTitle>
           <AlertDialogDescription>{body}</AlertDialogDescription>
         </AlertDialogHeader>
-        <DialogFooter>
-          <AlertDialogAction>Got it</AlertDialogAction>
-        </DialogFooter>
+        <AlertDialogAction className="w-full">Got it</AlertDialogAction>
       </AlertDialogContent>
     </AlertDialog>
   );

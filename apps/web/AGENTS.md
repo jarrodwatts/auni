@@ -36,11 +36,11 @@ network on purpose, as a later `-H` wins.
   on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in
   (`brain-sign-in.tsx`: a code and its page, or the page and a code pasted back to its prompt).
   First run's ask for a brain and a brain's sheet both show it.
-- A new take (`/app/new`): `components/app/conversation-welcome.tsx`, the hero (`TakeHero`: the
-  box's top 5rem above the middle, Auni and the question over it, nothing moving it), the chat's
-  own box with Spending in it (sent with the first message as `actMode` and `budgetUsd`), and the
-  starting points core wrote (`starting-points.tsx`, a centred block of rows, stepping aside
-  while a sheet the box opened is up).
+- A new take (`/app/new`): `components/app/conversation-welcome.tsx`, on first run's own stage
+  (`TakeStage`: the box's top 5rem above the middle, at a phone's foot, Auni and the question
+  over it), the chat's own box with Spending in it (sent with the first message as `actMode`
+  and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, a centred block
+  of rows, stepping aside while a sheet the box opened is up).
 - A chat's timeline (`components/conversation/`): each answer is Auni at 20px in its margin, its
   state saying where the answer is (`turn-body.tsx`), and its words; while it runs, one line of
   the step under way. Once it ends, its steps fold behind the marks of where it went and how
@@ -84,17 +84,17 @@ network on purpose, as a later `-H` wins.
   one pill); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`): a row
   per card in a centred column. The shell sets `--sidebar-width`, `--header-start` and
   `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
-  Every place wears `PlaceHeader`; a chat's title waits while the first words it repeats show
-  (`title-echo.ts`). A chat (`chat-place.tsx`) has details (`details-card.tsx`, a float column at
-  its right, `thread-inspector-pane.tsx`): its worth, Auto, watches, notes, moves, AI.
+  Every place wears `PlaceHeader`; every chat's names it. A chat (`chat-place.tsx`) has details
+  (`details-card.tsx`, a float column at its right, `thread-inspector-pane.tsx`): its worth,
+  Auto, watches, notes, moves, AI.
   Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`).
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,
-  `controls` along its foot, then Send (an ink circle), `below` it a new take's points, and a
-  `dock` slot behind its top edge, where a chat's money sheet rises from (`resetKey` starts the
-  box afresh, never the dock). A chat's box, and first run's, is a one-line `pill`
-  (`composer-controls.tsx`): the words, Auto's chip while on (`autonomy-picker.tsx`; Auto is
-  granted only by the hold), Send. The AI is picked in a chat's details (`model-picker.tsx`) and
-  in a new take's box. Sheets hang off the box (`composer-popover.tsx`).
+  one line at rest, the words, `controls`, then Send (an ink circle), and a `dock` slot behind
+  its top edge, where a chat's money sheet rises from (`resetKey` starts the box afresh, never
+  the dock). Its chips wait for focus (`data-reveal`, `composer.css`): Ask first or Auto
+  (`autonomy-picker.tsx`; Auto is granted only by the hold, and always shows), and in a new
+  take's box the AI (`model-picker.tsx`; a chat's is in its details). Sheets hang off the box
+  (`composer-popover.tsx`).
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `SettingsSection`, `Group`, `SettingRow`, `PressRow`, `Fold`, `FoldedSection`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.

@@ -32,8 +32,11 @@ export function Recent({
   const items = activity.data?.items ?? [];
   return (
     <section aria-label="Recent" className="flex min-w-0 flex-col gap-1">
-      {/* On the marks' edge, the list's own left edge. */}
-      <h2 className="px-[18px] text-heading text-ink sm:px-[22px]">Recent</h2>
+      {/* Every group's label (Takes, Chats, a settings group, search's): 12/500 in ink-2, on the
+          marks' edge, the list's own left edge. */}
+      <h2 className="flex min-h-7 items-center px-[18px] text-caption font-medium text-ink-2 sm:px-[22px]">
+        Recent
+      </h2>
       {activity.isError && !activity.data ? (
         <p className="px-2 text-ui text-ink-2 sm:px-3">
           Couldn&apos;t load your recent moves. Your money is untouched.

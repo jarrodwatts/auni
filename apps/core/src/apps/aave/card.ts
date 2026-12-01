@@ -32,7 +32,8 @@ export function withdrawFace(chain: string): CardFace {
     figures: figures({ label: "Arrives", value: "At once, as cash" }),
     finePrint: "Asking for all of it takes the interest earned up to now too.",
     receipt: {
-      title: "Back in your wallet",
+      // As Money's history names the same move (money/activity.ts cashStep).
+      title: "Brought cash back from savings",
       detail: `On ${chain}`,
       amount: "back",
     },

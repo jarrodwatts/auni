@@ -11,7 +11,7 @@ import {
 } from "@/components/cards/dock/fixtures.test-data";
 import { sheetOf } from "@/components/cards/dock/sheet-model";
 
-import { titleSays, waitingFace, waitingRow } from "./waiting-face";
+import { waitingFace, waitingRow } from "./waiting-face";
 
 const SAYS = "Sell up to 310 shares, at least $191.68 back if all 310 sell";
 
@@ -71,42 +71,29 @@ describe("a waiting card as its chat's row says it", () => {
   });
 });
 
-// "Buy $250 of Nvidia" then "$250.00" said one number twice in one row (2026-12-02 council).
-describe("titleSays", () => {
-  it("finds the figure's sum in the title, however its cents and commas are written", () => {
-    expect(titleSays("Buy $250 of Nvidia", "$250.00")).toBe(true);
-    expect(titleSays("Put $1,200.50 into gold", "$1,200.50")).toBe(true);
-    expect(titleSays("Move $2700 to cash", "$2,700.00")).toBe(true);
-  });
-
-  it("leaves a different sum, or none, to the figure", () => {
-    expect(titleSays("Buy $30 of gold", "$30.12")).toBe(false);
-    expect(titleSays("Double down on AI", "$2,700.00")).toBe(false);
-    expect(titleSays("Buy $250 of Nvidia", "Elfa key")).toBe(false);
-  });
-});
-
 // "Buy $250 of Nvidia" was the one move with no figure in its column, its sum in its title
 // instead, and "Add Elfa key" took the column and squeezed its question onto two lines on a
 // phone (2026-12-02 council).
 describe("waitingRow", () => {
-  it("names a chat whose title says its sum by its card's caption, so the figure says it", () => {
+  // "Buy $250 of Nvidia" stood beside $500, while the card in front bought Coinbase and Nvidia
+  // (2026-12-02 consistency council): a row names the card it opens, not the chat's first words.
+  it("names a chat waiting on a move by what that move does, as its sheet says it", () => {
     expect(sheetOf(BUY).caption).not.toMatch(/\$/u);
     expect(waitingRow({ title: "Buy $250 of Nvidia", waiting: { says: "", card: BUY } })).toEqual({
       title: sheetOf(BUY).caption,
       line: null,
     });
+    expect(
+      waitingRow({ title: "Sell half of my Fed bet", waiting: { says: "", card: SELL } }).title,
+    ).toBe(sheetOf(SELL).caption);
   });
 
-  it("keeps the chat's own title when it says no sum, or another", () => {
-    const sell = { says: "", card: SELL };
-    expect(waitingRow({ title: "Sell half of my Fed bet", waiting: sell }).title).toBe(
-      "Sell half of my Fed bet",
-    );
-    expect(waitingRow({ title: "Buy $30 of gold", waiting: { says: "", card: BUY } }).title).toBe(
-      "Buy $30 of gold",
-    );
+  it("keeps the chat's own title for a card that moves no money, or none", () => {
     expect(waitingRow({ title: "Pearl?", waiting: null })).toEqual({ title: "Pearl?", line: null });
+    expect(
+      waitingRow({ title: "What's the story with SOL?", waiting: { says: "", card: SECRET } })
+        .title,
+    ).toBe("What's the story with SOL?");
   });
 
   it("says the key a chat asks for under its title", () => {

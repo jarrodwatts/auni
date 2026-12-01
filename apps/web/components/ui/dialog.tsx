@@ -5,7 +5,7 @@
 "use client";
 
 import * as React from "react";
-import { XIcon } from "lucide-react";
+import { ChevronLeft, XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
@@ -30,9 +30,14 @@ export const dialogViewportFitClass =
 export const dialogOverlayClass =
   "fixed inset-0 z-50 bg-scrim duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none";
 
-/** The sheet itself, in the middle of the screen, easing in from 98% over 200ms. */
+/**
+ * The sheet itself, in the middle of the page it stands over (the shell's <main>, beside the
+ * sidebar, as search's sheet is: globals.css `auni-over-page`), easing in from 98% over 200ms.
+ * Centred on the window instead, the page's own centred figures (Money's total) peeked out
+ * beside every dialog as stray digits.
+ */
 export const dialogContentClass =
-  "group/dialog-content fixed top-[50%] left-[50%] z-50 grid translate-x-[-50%] translate-y-[-50%] gap-5 rounded-sheet bg-sheet p-6 text-ink shadow-float outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 motion-reduce:animate-none sm:max-w-md sm:p-7";
+  "auni-over-page group/dialog-content fixed top-[50%] left-[50%] z-50 grid translate-x-[-50%] translate-y-[-50%] gap-5 rounded-sheet bg-sheet p-6 text-ink shadow-float outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 motion-reduce:animate-none sm:max-w-md sm:p-7";
 
 /**
  * On a phone: up from the bottom edge, 12px off it and off each side (the phone's floating
@@ -112,10 +117,99 @@ function DialogContent({
 /** A sheet's round close: a quiet wash disc with a cross, for keyboards and pointers alike. */
 function SheetClose({ className, ...props }: React.ComponentProps<typeof Button>) {
   return (
-    <Button variant="secondary" size="icon-sm" className={cn("text-ink-2", className)} {...props}>
+    <Button
+      variant="secondary"
+      size="icon-sm"
+      aria-label="Close"
+      className={cn("text-ink-2", className)}
+      {...props}
+    >
       <XIcon aria-hidden />
-      <span className="sr-only">Close</span>
     </Button>
+  );
+}
+
+/**
+ * A sheet's bar, the one every sheet with a title in it wears (Settings and its panes, Add money,
+ * Withdraw, the wallet's keys, Report a problem): its title centred, 16/600, and one round wash
+ * disc at one inset, 32px (36 on a phone). The first sheet of a flow has Close at the bar's end;
+ * a step inside one (a settings pane, Withdraw's review, the keys from Wallet) has Back at its
+ * start instead, never both: Escape and a tap outside still close it. `description` is said to a
+ * screen reader only: the sheet shows, it doesn't explain. `aside` hangs just after the title
+ * without moving it off the middle (the keys' countdown).
+ *
+ *   |  (<)          You                      |    a step
+ *   |               Settings            (x)  |    the first sheet
+ */
+function SheetBar({
+  title,
+  description,
+  aside,
+  onBack,
+  backLabel = "Back",
+  onClose,
+  closeLabel = "Close",
+  className,
+}: {
+  /** None where the sheet's hero carries its own (`DialogTitle`), as money for a card does. */
+  readonly title?: React.ReactNode;
+  readonly description?: React.ReactNode;
+  /** What sits just after the title. */
+  readonly aside?: React.ReactNode;
+  /** A step back, as the bar's one control, at its start. */
+  readonly onBack?: () => void;
+  readonly backLabel?: string;
+  /** What closing does beyond closing the dialog (its own state). */
+  readonly onClose?: () => void;
+  readonly closeLabel?: string;
+  readonly className?: string;
+}) {
+  return (
+    <div
+      data-slot="sheet-bar"
+      className={cn(
+        "grid flex-none grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 px-3 pt-3 sm:grid-cols-[2rem_minmax(0,1fr)_2rem] sm:px-4 sm:pt-4",
+        className,
+      )}
+    >
+      <span className="flex justify-start">
+        {onBack ? (
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            className="text-ink-2"
+            aria-label={backLabel}
+            onClick={onBack}
+          >
+            <ChevronLeft aria-hidden />
+          </Button>
+        ) : null}
+      </span>
+      {title === undefined ? (
+        <span />
+      ) : (
+        <span className="flex min-w-0 justify-center">
+          <span className="relative min-w-0">
+            <DialogTitle className="truncate text-center text-heading text-ink">
+              {title}
+            </DialogTitle>
+            {aside ? (
+              <span className="absolute start-full top-1/2 ms-2 -translate-y-1/2">{aside}</span>
+            ) : null}
+          </span>
+        </span>
+      )}
+      <span className="flex justify-end">
+        {onBack ? null : (
+          <DialogPrimitive.Close asChild>
+            <SheetClose aria-label={closeLabel} onClick={onClose} />
+          </DialogPrimitive.Close>
+        )}
+      </span>
+      {description ? (
+        <DialogDescription className="sr-only">{description}</DialogDescription>
+      ) : null}
+    </div>
   );
 }
 
@@ -200,6 +294,7 @@ export {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  SheetBar,
   SheetClose,
   focusDialogTitle,
 };

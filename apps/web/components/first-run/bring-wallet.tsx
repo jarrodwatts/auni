@@ -8,7 +8,7 @@ import {
   type PrivateFieldWire,
 } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, LockKeyhole, Plus, Wallet } from "lucide-react";
+import { LockKeyhole, Plus, Wallet } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -58,20 +58,20 @@ export function useBringWallet(): { readonly way?: ReactNode; readonly page: Rea
 /**
  * For an owner who already has a wallet: its keys, into the wallet's private field, as a
  * first-run step of its own, the whole page, with a way back. Pasting is all there is to do, so
- * the field offers Paste itself, and the way on is there from the start: the ink pill, faint
- * until a key is read. What keys it takes is shown once one is read, not said before: under the
- * field the networks' marks and the whole address it signs for, with a tick for a key whose
- * format matched (a tick in the field crowded its end beside the eye). Where the key goes is one
- * line just over the way on (Halo's board), core's words one hover away. Auni winces at a key
- * core won't take.
+ * the field offers Paste itself, which becomes the tick once core reads what's pasted as a key,
+ * as every key field's does (SecretInput), and the way on is there from the start: the ink
+ * pill, faint until a key is read. What keys it takes is shown once one is read, not said
+ * before: under the field the networks' marks and the whole address it signs for. Where the key
+ * goes is one line just over the way on, the field, the line and the button one group, core's
+ * words one hover away. Auni winces at a key core won't take.
  *
  *   <
  *                  (o)
  *           Bring your wallet
- *   [ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬    (eye) ]    Paste, in the eye's place, while it's empty
- *   [ (M)(B)(E)  0x8Ae2 41C9 07fD 3b6e 95A0   ✓ ]    a wash card
- *   [            c1d7 2f84 e63B 0059 8A08    (i) ]    core's notes behind the (i)
- *       (lock) Stays on this computer               on a phone, these two at the foot
+ *   [ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬  ✓ (eye) ]    Paste, in the eye's place, while it's empty
+ *   [ (M)(B)(E)  0x8Ae2 41C9 07fD 3b6e 95A0  (i) ]    a wash card; core's notes behind the (i)
+ *   [            c1d7 2f84 e63B 0059 8A08        ]
+ *       (lock) Stays on this computer
  *   (          Use this wallet           )
  *              + Add a Solana key              while the key has no Solana one
  */
@@ -205,6 +205,8 @@ function BringKeys({
           label="Your private key"
           labelHidden
           value={keys}
+          // Paste becomes the tick once core reads it as a key, as every key field's does.
+          checked={checked !== null}
           placeholder="Private key"
           disabled={bringing}
           onChange={(value) => {
@@ -284,14 +286,10 @@ function WalletRead({
         <div key={address} className="flex items-start gap-3">
           <NetworkMarks keys={networks} size={20} />
           <Address value={address} className="flex-1" />
-          {/* The end column: a tick for each format that matched, core's notes under the first. */}
-          <span className="-my-0.5 flex w-6 flex-none flex-col items-center">
-            <span className="grid size-6 place-items-center">
-              <Check aria-hidden className="size-4 text-ink" />
-              <span className="sr-only">Read</span>
-            </span>
-            {index === 0 ? tip : null}
-          </span>
+          {/* Core's notes behind the (i), at the first line's end: the tick is the field's. */}
+          {index === 0 && tip ? (
+            <span className="-my-0.5 flex w-6 flex-none flex-col items-center">{tip}</span>
+          ) : null}
         </div>
       ))}
     </div>

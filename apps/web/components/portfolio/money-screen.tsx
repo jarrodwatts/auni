@@ -11,7 +11,7 @@ import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useStartNew } from "@/components/app/use-start-conversation";
 import { Auni } from "@/components/brand/auni";
 import { useMoney } from "@/components/money/money-provider";
-import { PageScroll, Tips } from "@/components/page/page";
+import { PAGE_BAR, PAGE_COLUMN, PageScroll, Tips } from "@/components/page/page";
 import { PlaceHeader } from "@/components/places/place-header";
 import { usePlaces } from "@/components/places/use-places";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -25,9 +25,6 @@ import { Recent } from "./recent";
 import { useChartWindow, useLiveEnd } from "./use-chart-window";
 import { usePortfolio, useTakes } from "./use-portfolio";
 import { SkeletonRows, TakeRows } from "./your-takes";
-
-/** Money's column: narrow enough that a row's name and its figure read as one line. */
-const COLUMN = "mx-auto flex w-full max-w-xl min-w-0 flex-col";
 
 /**
  * Money, on one centred column under a bar with money out and in at its end: the total, what it
@@ -53,6 +50,7 @@ export function MoneyScreen({ openTake }: { readonly openTake: ThreadId | null }
         <PlaceHeader
           root
           title="Money"
+          className={PAGE_BAR}
           actions={
             page === "overview" ? <MoneyActions onWithdraw={() => setWithdrawing(true)} /> : null
           }
@@ -100,7 +98,7 @@ function Overview({
     // On a phone the page runs under the floating tab bar (the shell's `data-under-tabs`), and its
     // first screen ends on Recent's first move.
     <PageScroll>
-      <div className={COLUMN}>
+      <div className={PAGE_COLUMN}>
         {unread ? (
           <ReadFailure onRetry={() => void balances.refetch()} />
         ) : (
@@ -189,7 +187,7 @@ function NothingYet() {
 function MoneyLoading() {
   return (
     <PageScroll className="auni-appear-late" aria-busy="true">
-      <div className={COLUMN}>
+      <div className={PAGE_COLUMN}>
         <div className="flex flex-col items-center">
           <Skeleton className="h-16 w-64 rounded-field" />
           <Skeleton className="mt-3 h-4 w-28" />

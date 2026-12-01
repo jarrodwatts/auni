@@ -1,21 +1,20 @@
 "use client";
 
-import { Check, Copy, Import, KeyRound, Plus } from "lucide-react";
+import { Import, KeyRound, Plus } from "lucide-react";
 import { useState } from "react";
 
+import { useAppDialogs } from "@/components/app/app-dialogs";
 import { depositAddresses, networkNames } from "@/components/money/portal/deposit-addresses";
 import { NetworkMark } from "@/components/money/portal/network-mark";
 import { Tip } from "@/components/page/page";
 import { useAddMissingKey, useMe, useRefreshMe } from "@/components/personalization/use-me";
 import { Address } from "@/components/ui/address";
-import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { useApps } from "@/lib/data/apps";
 import { depositNetworks } from "@/lib/data/portfolio";
-import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 
 import { BringSolanaDialog } from "./bring-solana-dialog";
 import { SettingLink, SettingsGroup } from "./settings-layout";
-import { WalletKeysDialog } from "./wallet-keys-dialog";
 
 /**
  * Your wallet: the addresses it takes money on, each whole in groups of four under the network
@@ -29,7 +28,8 @@ export function WalletPane() {
   const apps = useApps();
   const refreshMe = useRefreshMe();
   const addKey = useAddMissingKey();
-  const [open, setOpen] = useState<"keys" | "bring" | null>(null);
+  const { openSettings } = useAppDialogs();
+  const [open, setOpen] = useState<"bring" | null>(null);
   const [added, setAdded] = useState(false);
   const addresses = depositAddresses(depositNetworks(wallets));
   const has = addresses.length > 0;
@@ -64,7 +64,7 @@ export function WalletPane() {
           label="Show your keys"
           tip={`${keeper?.does ?? `Kept on ${me.reach.machine}`}. Auni checks it's you before it shows them.`}
           disabled={!has}
-          onClick={() => setOpen("keys")}
+          onClick={() => openSettings("keys")}
         />
         {walletLacks ? (
           <SettingLink
@@ -101,10 +101,6 @@ export function WalletPane() {
           }}
         />
       ) : null}
-      <WalletKeysDialog
-        open={open === "keys"}
-        onOpenChange={(next) => setOpen(next ? "keys" : null)}
-      />
     </>
   );
 }
@@ -115,17 +111,15 @@ const SHOWN = 3;
 /**
  * One address as the owner checks one: its header, the marks of the networks it takes money on
  * (the first three, Monad leading the EVM address's, then a coin counting the rest, every one
- * named one hover away and read aloud), a copy at the header's end, and the whole address under
- * it in groups of four, in two even lines where the sheet is narrow. Both addresses are drawn
- * the same way.
+ * named one hover away and read aloud), Copy at the header's end (every copy's pill, CopyButton),
+ * and the whole address under it in groups of four, in two even lines where the sheet is narrow.
+ * Both addresses are drawn the same way.
  *
- *   (M)(B)(A)(+6)                                     (copy)
+ *   (M)(B)(A)(+6)                                  ( ⧉ Copy )
  *   0x3dFf BD72 50bf F2cD 4F57
  *   8a31 5cfA 55e8 31c0 cFF3
  */
 function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[number]) {
-  const clipboard = useClipboardCopy();
-  const copied = clipboard.copiedValue === address;
   const [first] = networks;
   if (!first) return null;
   const many = networks.length > 1;
@@ -157,22 +151,15 @@ function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[
             ) : null}
           </span>
         </Tip>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => clipboard.copy(address)}
-          aria-label={copied ? "Copied" : `Copy your ${many ? "EVM" : first.networkName} address`}
-          className="-me-1.5 text-ink-2"
-        >
-          {copied ? <Check aria-hidden className="text-ink" /> : <Copy aria-hidden />}
-        </Button>
+        <CopyButton
+          value={address}
+          variant="secondary"
+          size="xs"
+          named={`your ${many ? "EVM" : first.networkName} address`}
+          className="-me-1 bg-raised"
+        />
       </div>
       <Address value={address} halves />
-      {clipboard.blocked ? (
-        <p role="alert" className="text-caption text-ink-2">
-          Copying was blocked. Select it to copy it.
-        </p>
-      ) : null}
     </div>
   );
 }

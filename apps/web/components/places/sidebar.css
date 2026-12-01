@@ -12,6 +12,20 @@
   mask-image: var(--auni-list-fade);
 }
 
+/* A title on one line that ends on a whole word (WordLine): words that don't fit wrap onto a
+   second line, which is never shown, so the line never stops mid-word. */
+.auni-word-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.28em;
+  height: 1lh;
+  overflow: hidden;
+}
+
+.auni-word-line > span {
+  white-space: nowrap;
+}
+
 /* A line too long for its row fades out over its last 20px instead of ending in an ellipsis. */
 .auni-fade-end {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);

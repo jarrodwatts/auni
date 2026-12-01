@@ -1,12 +1,12 @@
 "use client";
 
-import type { BrainModelWire, BrainRowWire } from "@auni/shared";
-import { Check, ChevronDown, LoaderCircle, Sparkles } from "lucide-react";
+import type { BrainRowWire } from "@auni/shared";
+import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 
 import { useOwner } from "@/components/auth/owner-provider";
-import { AppMark } from "@/components/apps/app-mark";
+import { modelName } from "@/components/app/model-picker";
+import { BrainMark } from "@/components/brains/brain-mark";
 import { BrainRow } from "@/components/brains/brain-row";
-import { hasMark } from "@/components/integrations/integration-mark";
 import { Group, LANDING, SettingsSection, Tip } from "@/components/page/page";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 import { ChoicePills } from "@/components/ui/choice-pills";
@@ -32,7 +32,7 @@ import { Refusal, Setting, SettingsGroup, SETTINGS_BUTTON, useJumpTarget } from 
  *
  *            (logo)
  *         Claude Code
- *       ( Claude Opus v )
+ *           ( Opus v )       the model by the one name the composer and a chat's details say
  */
 export function AiPane() {
   const me = useMe();
@@ -67,7 +67,8 @@ export function AiPane() {
           className="gap-3 outline-none"
         >
           {only ? (
-            <BrainHero row={only.row} picks={picks} />          ) : ready.length > 0 ? (
+            <BrainHero row={only.row} picks={picks} />
+          ) : ready.length > 0 ? (
             <Group>
               {ready.map(({ row }) => (
                 <Setting
@@ -154,7 +155,7 @@ function BrainHero({
           <span className="sr-only">. {login(row, picks)}</span>
         </h3>
       </Tip>
-      {picks ? <Model brain={row.id} models={row.models} /> : null}
+      {picks ? <Model brain={row} /> : null}
     </div>
   );
 }
@@ -168,36 +169,12 @@ function login(
 }
 
 /**
- * An AI's mark: its own logo, or, for one with none (the demo's), the AI glyph on a quiet tile of
- * the logo's shape.
- */
-function BrainMark({ id, size }: { readonly id: string; readonly size: 24 | 48 }) {
-  if (hasMark(id)) return <AppMark id={id} size={size} />;
-  return size === 24 ? (
-    <span aria-hidden className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5">
-      <Sparkles strokeWidth={1.75} />
-    </span>
-  ) : (
-    <span
-      aria-hidden
-      className="grid size-12 place-items-center rounded-field bg-wash text-ink ring-1 ring-mark-line ring-inset"
-    >
-      <Sparkles className="size-6" strokeWidth={1.5} />
-    </span>
-  );
-}
-
-/**
  * The model a new take starts on, from the ones the AI offers: the owner's default, which a
  * chat's own picker can change for that chat. Unset, the AI's own default.
  */
-function Model({
-  brain,
-  models,
-}: {
-  readonly brain: string;
-  readonly models: readonly BrainModelWire[];
-}) {
+function Model({ brain: row }: { readonly brain: Extract<BrainRowWire, { state: "ready" }> }) {
+  const brain = row.id;
+  const models = row.models;
   const me = useMe();
   const { setOwner } = useOwner();
   const update = useUpdateMe();
@@ -210,10 +187,10 @@ function Model({
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={update.isPending}
-        aria-label={`Model for new takes: ${current.name}`}
+        aria-label={`Model for new takes: ${modelName(row, current)}`}
         className={SETTINGS_BUTTON}
       >
-        {current.name}
+        {modelName(row, current)}
         <ChevronDown aria-hidden className="text-ink-2" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -227,7 +204,7 @@ function Model({
               )
             }
           >
-            <span className="flex-1">{model.name}</span>
+            <span className="flex-1">{modelName(row, model)}</span>
             {model.id === current.id ? <Check aria-hidden className="size-4" /> : null}
           </DropdownMenuItem>
         ))}

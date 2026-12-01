@@ -116,8 +116,8 @@ const RANGE_NAMES: Readonly<Record<ChartRange, string>> = {
 
 /**
  * Money out, then money in, at the bar's end, their arrows a pair: adding money is the ink pill,
- * its arrow down, at the end, and Withdraw the wash one before it, its arrow up (on a phone its
- * arrow alone, a round button, its name read aloud). Withdraw waits until the wallet exists, as
+ * its arrow down, at the end, and Withdraw the wash one before it, its arrow up, both named at
+ * every width. Withdraw waits until the wallet exists, as
  * Settings does, since there is nothing to send from before that. "+" is a new take's alone.
  */
 export function MoneyActions({ onWithdraw }: { readonly onWithdraw: () => void }) {
@@ -125,15 +125,9 @@ export function MoneyActions({ onWithdraw }: { readonly onWithdraw: () => void }
   const { wallets } = useMe();
   return (
     <div className="flex items-center gap-2">
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={!wallets?.evm}
-        onClick={onWithdraw}
-        className="max-sm:size-9 max-sm:px-0"
-      >
+      <Button variant="secondary" size="sm" disabled={!wallets?.evm} onClick={onWithdraw}>
         <ArrowUp aria-hidden />
-        <span className="max-sm:sr-only">Withdraw</span>
+        Withdraw
       </Button>
       <Link href={addMoneyHref} scroll={false} className={buttonVariants({ size: "sm" })}>
         <ArrowDown aria-hidden />

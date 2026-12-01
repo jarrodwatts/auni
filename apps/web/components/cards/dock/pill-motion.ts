@@ -26,14 +26,14 @@ export class PillMotion {
     this.press = new Channel(1, [{ el: hold, style: (s) => ({ transform: `scale(${s})` }) }]);
     // A full-width layer of light slid in from the left, behind the pill's words; under the
     // pill, the bloom grows from the left as wide as the light, let down 6px and soft, never
-    // brighter than 45%: a little more than the board's 35%, so the light reads as filling.
+    // brighter than the board's 30%: the one glow in Auni, so it stays a bloom, never a halo.
     this.fill = new Channel(0, [
       { el: fill, style: (p) => ({ transform: `translateX(${(p - 1) * 100}%)` }) },
       {
         el: bloom,
         style: (p) => ({
           transform: `translateY(6px) scaleX(${Math.max(0, p)})`,
-          opacity: String(Math.min(0.45, Math.max(0, p) * 0.8)),
+          opacity: String(Math.min(0.3, Math.max(0, p) * 0.6)),
         }),
       },
     ]);

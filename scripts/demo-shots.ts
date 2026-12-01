@@ -527,11 +527,19 @@ const BRING_WALLET: Opener = {
 };
 
 /**
+ * The owner in a new take's box, as a tap puts them there: its chips (Ask first, the AI) come in
+ * beside Send only then (composer.css `data-reveal`). A chat's box has its Auto chip at rest.
+ */
+const FOCUS_BOX = `document.querySelector('[data-slot="welcome-composer"] textarea')?.focus();
+  await new Promise((done) => setTimeout(done, 150));`;
+
+/**
  * Which AI answers, opened: a new take's sheet from its chip in the box; a chat's choices folded
  * open in place under the AI row of its details.
  */
 const AI_PICKER: Opener = {
   does: `(async () => {
+  ${FOCUS_BOX}
   const shown = (el) => el.getClientRects().length > 0;
   const chip = [...document.querySelectorAll('[aria-label$="Change the AI."]')].find(shown);
   if (chip) {
@@ -553,7 +561,8 @@ const AI_PICKER: Opener = {
 const SPENDING_CHIP = `document.querySelector('[data-slot="composer"] [data-testid="autonomy-picker"]')`;
 const SPENDING_SHEET = `document.querySelector('[role="dialog"][aria-label="Spending"]')`;
 const SPENDING: Opener = {
-  does: `(() => {
+  does: `(async () => {
+  ${FOCUS_BOX}
   const chip = ${SPENDING_CHIP};
   chip?.click();
   return chip !== null;
@@ -569,6 +578,7 @@ const SPENDING: Opener = {
  */
 const AUTO_ON: Opener = {
   does: `(async () => {
+  ${FOCUS_BOX}
   const chip = ${SPENDING_CHIP};
   chip?.click();
   await new Promise((done) => setTimeout(done, 800));

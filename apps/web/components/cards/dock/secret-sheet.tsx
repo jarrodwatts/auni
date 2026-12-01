@@ -1,13 +1,13 @@
 "use client";
 
-import { APP_LISTINGS } from "@auni/shared";
-import { ArrowUpRight, ChevronUp } from "lucide-react";
+import { ChevronUp } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { PairAgain } from "@/components/auth/pair-again";
 import { FieldButton } from "@/components/private-input/field-button";
 import { PrivateInput } from "@/components/private-input/private-input";
+import { GetKey } from "@/components/private-input/secret-input";
 import { usePrivateField } from "@/components/private-input/use-private-field";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,7 @@ import { PlainSheet, type DockedSheet } from "./sheet-motion";
  *
  *   .--------------------------------------------------.
  *   | (E) Paste your Elfa key           Get a key  ↗   |
- *   | [                                         (eye)] |
+ *   | [ API key                              (Paste) ] |   the same field as Apps' (KeyForm)
  *   | (                    Save                      ) |
  *   |                     Decline                      |
  *   '--------------------------------------------------'
@@ -150,17 +150,7 @@ export function SecretSheet({
         <div ref={top} className="relative transition-opacity duration-200">
           <div className="flex h-7 min-w-0 items-center gap-2.5 text-start text-heading text-ink">
             <SheetHead model={model} />
-            {link ? (
-              <a
-                href={link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="auni-touch-target relative flex flex-none items-center gap-1 rounded-full text-ui font-medium text-auni hover:underline focus-ring"
-              >
-                {getKey(card.app ?? (loaded.kind === "ready" ? loaded.field.app : undefined))}
-                <ArrowUpRight aria-hidden className="size-3.5" strokeWidth={2.4} />
-              </a>
-            ) : null}
+            {link ? <GetKey href={link} /> : null}
           </div>
           {model.context ? (
             <p id={whyId} className="sr-only">
@@ -237,11 +227,4 @@ function SheetHead({ model }: { readonly model: SheetModel }) {
       <span className="min-w-0 flex-1 truncate">{model.caption}</span>
     </>
   );
-}
-
-/** Where to get one, by the app's name: "Get an Elfa key"; "Get a key" for one the web can't name. */
-function getKey(app: string | undefined): string {
-  const name = APP_LISTINGS.find(({ id }) => id === app)?.name;
-  if (!name) return "Get a key";
-  return `Get ${/^[aeiou]/iu.test(name) ? "an" : "a"} ${name} key`;
 }

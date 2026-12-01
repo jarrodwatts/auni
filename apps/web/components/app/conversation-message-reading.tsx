@@ -2,7 +2,7 @@
 
 import { useTakes } from "@/components/portfolio/use-portfolio";
 import { HoldsMarks } from "@/components/places/pane-holdings";
-import { ListMoney } from "@/components/places/place-marks";
+import { ListMoney } from "@/components/ui/money";
 import { takeValue } from "@/components/places/use-takes";
 import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";

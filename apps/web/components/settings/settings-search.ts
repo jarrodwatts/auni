@@ -1,6 +1,7 @@
 import {
   Bug,
   HeartPulse,
+  KeyRound,
   Smartphone,
   Sparkles,
   SquareTerminal,
@@ -26,6 +27,7 @@ export const SETTINGS_PANES: readonly SettingsPane[] = [
   { id: "wallet", label: "Wallet", icon: WalletMinimal },
   { id: "devices", label: "Devices", icon: Smartphone },
   { id: "health", label: "Health", icon: HeartPulse },
+  { id: "keys", label: "Private key", icon: KeyRound, parent: "wallet" },
   { id: "developers", label: "For developers", icon: SquareTerminal, parent: "health" },
   { id: "report", label: "Report a problem", icon: Bug, parent: "health" },
 ];
@@ -43,7 +45,7 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "you",
     target: "setting-name",
-    title: "Your name",
+    title: "Name",
     words: ["name", "profile", "call"],
   },
   {
@@ -63,25 +65,25 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "you",
     target: "setting-known",
-    title: "What Auni knows about you",
+    title: "What Auni knows",
     words: ["memory", "context", "profile", "interests", "personalization", "summary"],
   },
   {
     section: "you",
     target: "setting-x",
-    title: "Your X handle",
+    title: "X handle",
     words: ["twitter", "x", "social", "handle", "personalization", "ideas"],
   },
   {
     section: "you",
     target: "setting-watched",
-    title: "Wallets Auni watches",
+    title: "Other wallets",
     words: ["watch", "watch-only", "wallet", "metamask", "rabby", "ens", "holdings", "elsewhere"],
   },
   {
     section: "you",
     target: "setting-look",
-    title: "Light or dark",
+    title: "Look",
     words: ["theme", "dark", "light", "look", "appearance", "mode", "colour", "color"],
   },
   {
@@ -100,7 +102,7 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "ai",
     target: "setting-brains",
-    title: "Your AI",
+    title: "AI",
     words: ["brain", "ai", "claude", "codex", "chatgpt", "model", "sign in", "login", "install"],
   },
   {

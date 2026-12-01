@@ -15,7 +15,6 @@ import {
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useMe } from "@/components/personalization/use-me";
 import { dialogOverlayClass } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 import { WithdrawDialog } from "@/components/withdraw/withdraw-dialog";
 
 import { SearchPanel } from "./search-panel";
@@ -38,12 +37,11 @@ export function useSearch(): SearchContextValue {
 }
 
 /**
- * What the shell's overlays (search, More) lay over the page, the same at every width: the paper
- * at 70%, softly blurred, so what's behind steps back to a calm haze rather than greying under a
- * scrim with half-cut figures and chart lines reading at the sheet's edges. The sheet's own
- * shadow gives its edge.
+ * What the shell's overlays (search, More) lay over the page: the one veil every dialog and sheet
+ * lays (`dialogOverlayClass`, the soft ink scrim), so a sheet over the page reads the same
+ * whichever one it is.
  */
-export const VEIL_CLASS_NAME = cn(dialogOverlayClass, "bg-paper/70 backdrop-blur-sm");
+export const VEIL_CLASS_NAME = dialogOverlayClass;
 
 /** The places search offers again once they've been opened: Money, Apps, Needs you, or a chat. */
 const PLACE_PATH = /^\/app(?:\/apps|\/needs-you|\/chat\/[^/]+)?$/u;

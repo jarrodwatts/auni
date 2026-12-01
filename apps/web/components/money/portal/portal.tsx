@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { AssetLogo } from "@/components/brand/marks";
 import { Button } from "@/components/ui/button";
-import { DialogClose, DialogTitle } from "@/components/ui/dialog";
+import { DialogClose, DialogTitle, SheetBar } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
 import type { FundingNeed } from "@/lib/app-links";
 import { coinArt } from "@/lib/coin-art";
@@ -21,7 +21,7 @@ import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
 import { landedTotal, stillNeeded } from "../deposit-watch";
-import { AddressBlock, MoneySheetBar, MoneySheetBody } from "../money-sheet";
+import { AddressBlock, MoneySheetBody } from "../money-sheet";
 import { NetworkSelect, type PickedNetwork } from "../network-picker";
 import {
   depositAddresses,
@@ -86,7 +86,7 @@ interface PortalProps {
  * What to send on each network is beside it in the network's list, and the watch for the money
  * is said to a screen reader alone. When money lands, the bar and the code fall away and a coin
  * of what arrived flies in from its network's mark to where the code was, which ticks; what came
- * in counts up under it, signed ("+$250"), with Add more and Done. Money for a card is the USDC
+ * in counts up under it, signed ("+$250"), with Done and, quiet under it, Add more. Money for a card is the USDC
  * on the network the card is short on, and nothing else: its amount leads, with "USDC on Base"
  * under it as that amount's caption, not a choice (other money comes in by Add money itself).
  * While what came in falls short, the amount is what's left and the watch goes on.
@@ -165,7 +165,7 @@ export function Portal({
       {/* The bar folds away with the code once the money is in: Done is the way out then. */}
       <div className="auni-portal-fold" inert={done}>
         <div>
-          <MoneySheetBar
+          <SheetBar
             title={need ? undefined : "Add money"}
             description={
               need
@@ -261,10 +261,18 @@ export function Portal({
 
       <div className="flex flex-col items-center gap-3 px-5 pb-5 sm:px-6 sm:pb-6">
         {done ? (
-          <div className="grid w-full auto-cols-fr grid-flow-col gap-2.5 *:w-full">
+          // Every confirm's shape: the way on as one full-width pill, the other way as quiet
+          // words under it.
+          <div className="flex w-full flex-col items-stretch gap-1">
+            <DialogClose asChild>
+              <Button size="lg" className="w-full">
+                Done
+              </Button>
+            </DialogClose>
             <Button
               size="lg"
-              variant="secondary"
+              variant="ghost"
+              className="text-ink-2 hover:text-ink"
               onClick={() => {
                 setAddingAfter(landed.length);
                 // The amount goes inert as the code comes back; the address is what's wanted next.
@@ -273,9 +281,6 @@ export function Portal({
             >
               Add more
             </Button>
-            <DialogClose asChild>
-              <Button size="lg">Done</Button>
-            </DialogClose>
           </div>
         ) : (
           <Button

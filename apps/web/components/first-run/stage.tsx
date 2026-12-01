@@ -5,36 +5,32 @@ import type { ComponentProps, ReactNode, Ref } from "react";
 
 import { Auni, type AuniHandle, type AuniState } from "@/components/brand/auni";
 import { Tip } from "@/components/page/page";
+import { STATE_COLUMN, STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-/** A step's column: a phone's width on any screen. */
-const COLUMN = "mx-auto w-full max-w-[22.5rem]";
-
 /**
  * Each first-run step before the take (lending Auni their AI, signing in to it, bringing a
- * wallet) as one place: Auni, a title under it, what the step shows, and its one way on
- * (`action`). Auni and the title hold still while what's under them comes and goes (the code once
- * a sign-in starts, the wallet once a key is read): they stand a third of the way down the room
- * the page leaves, and the rest flows from under the title, so only a step too tall for the room
- * lifts them. On a phone the way on sits at the thumb, as a
- * chat's box does, with whatever goes with it just over it (the code it copies, the line that
- * says where a key stays). A step that can be left has a way back in the page's own top corner.
+ * wallet) as one place, drawn as every whole-page moment is (state-page.tsx: a gate, a page that
+ * isn't there): Auni, a title under it, what the step shows, and its one way on (`action`)
+ * right under that, a pill the column's width, at every width, so a field, the line on where
+ * it goes and the button that sends it read as one group. Auni and the title hold still while
+ * what's under them comes and goes (the code once a sign-in starts, the wallet once a key is
+ * read): they stand a third of the way down the room the page leaves, and the rest flows from
+ * under the title, so only a step too tall for the room lifts them. A step that can be left has
+ * a way back in the page's own top corner.
  *
- *   computer                                phone
- *   <                                       <
+ *   <
  *                  (o)
- *            Bring your wallet                         (o)
- *   [ Private key              (Paste) ]         Bring your wallet
- *       (lock) Stays on this computer      [ Private key            (Paste) ]
+ *            Bring your wallet
+ *   [ Private key              (Paste) ]
+ *       (lock) Stays on this computer
  *   (          Use this wallet         )
- *
- *                                              (lock) Stays on this computer
- *                                          (        Use this wallet         )
  */
 export function FirstRunStage({
   mascot,
+  mark,
   title,
   back,
   dialog = false,
@@ -42,40 +38,41 @@ export function FirstRunStage({
   children,
 }: {
   readonly mascot: AuniState;
-  /** Words, or an AI's mark and name. */
+  /**
+   * Who the step is about when it isn't Auni (the owner's AI, as its own logo, `BrainMark`), in
+   * Auni's place: the mascot is Auni alone.
+   */
+  readonly mark?: ReactNode;
   readonly title: ReactNode;
   /** The way back, when the step can be left (`BackButton`). */
   readonly back?: ReactNode;
   /** The step is a dialog's whole page: its title is the dialog's. */
   readonly dialog?: boolean;
-  /** The one way on: under the rest on a computer, at the foot of a phone's screen. */
+  /** The one way on, under the rest. */
   readonly action?: ReactNode;
   readonly children?: ReactNode;
 }) {
-  const heading = (
-    <h1 className="text-center text-title text-balance text-ink outline-none">{title}</h1>
-  );
+  const heading = <h1 className={cn(STATE_TITLE, "outline-none")}>{title}</h1>;
   return (
     <section className="relative h-full min-h-0 overflow-hidden bg-paper">
       <div className="absolute inset-0 flex flex-col overflow-y-auto px-4 pt-16 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-12 sm:pb-16">
         {/* Rows: room over Auni and the title, them, and room under them that what the step
-            shows flows into, at 1:2. The way on is in that room too, at its foot on a phone, so
-            Auni and the title stand at the same height on every step however much the way on
-            holds; only a step too tall for the room lifts them. */}
+            shows flows into, at 1:2, so Auni and the title stand at the same height on every
+            step however much the way on holds; only a step too tall for the room lifts them. */}
         <div className="grid flex-1 grid-rows-[1fr_auto_2fr]">
-          <div className={cn(COLUMN, "row-start-2 flex flex-col items-center")}>
-            <Auni state={mascot} size={56} />
-            <div className="mt-6">
-              {dialog ? <DialogTitle asChild>{heading}</DialogTitle> : heading}
-            </div>
+          <div className={cn(STATE_COLUMN, "row-start-2 flex flex-col items-center")}>
+            {mark ? (
+              <span aria-hidden className="mb-4 flex">
+                {mark}
+              </span>
+            ) : (
+              <StateAuni state={mascot} />
+            )}
+            {dialog ? <DialogTitle asChild>{heading}</DialogTitle> : heading}
           </div>
-          <div className="row-start-3 flex flex-col pt-8 sm:pt-10">
-            {children ? <div className={COLUMN}>{children}</div> : null}
-            {action ? (
-              <div className={cn(COLUMN, "mt-auto pt-4 sm:mt-0", children ? "sm:pt-5" : "sm:pt-0")}>
-                {action}
-              </div>
-            ) : null}
+          <div className="row-start-3 flex flex-col">
+            {children ? <div className={cn(STATE_COLUMN, "mt-6")}>{children}</div> : null}
+            {action ? <StateWayOn>{action}</StateWayOn> : null}
           </div>
         </div>
       </div>
@@ -85,7 +82,7 @@ export function FirstRunStage({
 }
 
 /**
- * The first take's place, as a new take's (conversation-welcome.tsx's `TakeHero`): on a computer
+ * Where every take begins, first run's and each new take's (conversation-welcome.tsx): on a computer
  * the box's top edge 5rem above the middle of the page, Auni and the question just over it and
  * the starting points just under it, neither in its flow. On a phone the box is at the thumb,
  * where a chat's is, the points just over it, and Auni and the question in the middle of the rest,
@@ -112,6 +109,7 @@ export function TakeStage({
   box,
   points,
   corner,
+  preview = false,
 }: {
   /** Auni reads along: it leans toward what this handle points it at (the take's caret). */
   readonly auni?: Ref<AuniHandle>;
@@ -121,10 +119,19 @@ export function TakeStage({
   readonly box: ReactNode;
   readonly points?: ReactNode;
   readonly corner?: ReactNode;
+  /**
+   * The page's loading state: it looks the same but takes nothing in (a tap would land on
+   * controls about to be replaced).
+   */
+  readonly preview?: boolean;
 }) {
   const anchored = points != null;
   return (
-    <section className="relative h-full min-h-0 overflow-hidden bg-paper">
+    <section
+      className="relative h-full min-h-0 overflow-hidden bg-paper"
+      inert={preview}
+      aria-busy={preview || undefined}
+    >
       <div
         className={cn(
           "absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-12",
@@ -158,11 +165,12 @@ export function TakeStage({
             </div>
             <h1 className="text-center text-question text-balance text-ink">{question}</h1>
           </div>
-          <div className="relative flex flex-col">
+          <div className="group/hero relative flex flex-col">
             {box}
             {points ? (
-              // On a short phone there's no room over the box, so they follow it.
-              <div className="absolute inset-x-0 bottom-full pb-3 sm:static sm:pt-6 sm:pb-0 [@media(max-height:35rem)]:static [@media(max-height:35rem)]:pt-3 [@media(max-height:35rem)]:pb-0">
+              // On a short phone there's no room over the box, so they follow it. While a sheet
+              // the box opened stands here, they step aside: the sheet never cuts across them.
+              <div className="absolute inset-x-0 bottom-full pb-3 transition-opacity duration-150 ease-standard group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:pointer-events-none group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:opacity-0 sm:static sm:pt-6 sm:pb-0 [@media(max-height:35rem)]:static [@media(max-height:35rem)]:pt-3 [@media(max-height:35rem)]:pb-0">
                 {points}
               </div>
             ) : null}
@@ -172,6 +180,11 @@ export function TakeStage({
       {corner ? <div className="absolute end-3 top-3 z-10 sm:end-5 sm:top-5">{corner}</div> : null}
     </section>
   );
+}
+
+/** The question a take begins with, the same on first run and every new take: by name once known. */
+export function takeQuestion(name: string | null | undefined): string {
+  return name ? `What’s your take, ${name}?` : "What’s your take?";
 }
 
 /**

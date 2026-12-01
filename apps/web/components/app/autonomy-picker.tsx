@@ -1,7 +1,7 @@
 "use client";
 
 import type { ThreadActMode } from "@auni/shared";
-import { ChevronRight, Hand, Info, Minus, Plus, Zap } from "lucide-react";
+import { Hand, Info, Minus, Plus, Zap } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 
@@ -15,7 +15,6 @@ import {
 } from "@/components/app/composer-popover";
 import { HoldPill } from "@/components/cards/dock/hold-pill";
 import { Tip } from "@/components/page/page";
-import { DETAIL_ROW, RowMark } from "@/components/places/pane-sections";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -80,13 +79,11 @@ export function SpendingIcon({ auto }: { readonly auto: boolean }) {
 }
 
 /**
- * The chip's words: "Ask first", or Auto with the budget it may spend ("Auto $500"), so the
- * hold that granted it is confirmed by what it granted.
+ * The chip's words, the same in a new take's box and a chat's: "Ask first" or "Auto". The budget
+ * is the sheet's one figure, said there and in a chat's details, never on the chip too.
  */
-export function spendingLabel(spending: Spending): string {
-  return spending.actMode === "within_limits"
-    ? `Auto ${formatBudget(spending.budgetUsd)}`
-    : "Ask first";
+export function spendingLabel(spending: Pick<Spending, "actMode">): string {
+  return spending.actMode === "within_limits" ? "Auto" : "Ask first";
 }
 
 /** What Auto never does alone, one tap from where it is granted. */
@@ -111,8 +108,8 @@ const STILL_ASKS = "Withdrawals, bridges and perps still ask first";
  *                                                Switch to Ask first   once Auto is on
  *
  * In the reply box (`box` says where its sheet stands) the chip is the hand and its words, quiet,
- * or on Auto the bolt and the budget lifted out of the wash ("Auto $500"): the setting that isn't
- * the default is the one that stands out. A chat's one-line box shows its mark alone (`bare`).
+ * or on Auto the bolt and "Auto" lifted out of the wash: the setting that isn't the default is
+ * the one that stands out. A chat's one-line box shows its mark alone (`bare`).
  * Its sheet is as wide as what it holds: centred under a new take's box, on the hero's axis;
  * over a chat, from the box's end, above the chip (BoxSheet).
  */
@@ -124,10 +121,7 @@ export function AutonomyPicker({
   onChange,
   disabled = false,
   box,
-  side = "bottom",
   shortcut = false,
-  budgetShown = true,
-  row = false,
 }: {
   readonly actMode: ThreadActMode;
   readonly budgetUsd: string;
@@ -140,20 +134,10 @@ export function AutonomyPicker({
     readonly budgetUsd?: string;
   }) => void | Promise<void>;
   readonly disabled?: boolean;
-  /** In the reply box, and where its sheet stands (BoxSheet). */
-  readonly box?: BoxSheet;
-  /** Outside a box (a chat's details card, at the chat's top), the side its sheet opens to. */
-  readonly side?: "top" | "bottom";
+  /** Where its sheet stands off the reply box it sits in (BoxSheet). */
+  readonly box: BoxSheet;
   /** Opens with Ctrl+Shift+A (Cmd on a Mac): the box's own chip, not a second copy elsewhere. */
   readonly shortcut?: boolean;
-  /**
-   * The chip names Auto's budget ("Auto $500"): where the hold that grants it is, so the owner
-   * sees what it granted. A chat's own chip says "Auto" alone: the owner's words, its details'
-   * meter and the sheet say the budget, and a figure said once is enough.
-   */
-  readonly budgetShown?: boolean;
-  /** In a chat's details: a row of theirs (its mark in their column, its word, a chevron). */
-  readonly row?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const auto = actMode === "within_limits";
@@ -185,7 +169,7 @@ export function AutonomyPicker({
   }
 
   const budget = budgetFrom(typed);
-  const label = budgetShown || !auto ? spendingLabel({ actMode, budgetUsd }) : "Auto";
+  const label = spendingLabel({ actMode });
   // Auto already on at this very budget: there is nothing to hold for.
   const unchanged = auto && budget !== null && Number(budget) === Number(budgetUsd);
 
@@ -212,51 +196,33 @@ export function AutonomyPicker({
         setOpen(next);
       }}
     >
-      {box ? <BoxAnchor chip={chip} /> : null}
+      <BoxAnchor chip={chip} />
       <Popover.Trigger asChild ref={chip}>
-        {row ? (
-          <button
-            type="button"
-            disabled={disabled}
-            data-testid="autonomy-picker"
-            data-mode={auto ? "auto" : "ask"}
-            aria-haspopup="dialog"
-            aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
-            className={cn(DETAIL_ROW, "font-medium hover:bg-hover focus-ring-inset")}
-          >
-            <RowMark>
-              <SpendingIcon auto={auto} />
-            </RowMark>
-            <span className="min-w-0 flex-1 truncate">{label}</span>
-            <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
-          </button>
-        ) : (
-          <ComposerControl
-            disabled={disabled}
-            on={Boolean(box) && auto}
-            data-testid="autonomy-picker"
-            data-mode={auto ? "auto" : "ask"}
-            aria-haspopup="dialog"
-            aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
-          >
-            {auto ? <Zap aria-hidden className="text-current" /> : <Hand aria-hidden />}
-            <span className="truncate">{label}</span>
-          </ComposerControl>
-        )}
+        <ComposerControl
+          disabled={disabled}
+          on={auto}
+          data-testid="autonomy-picker"
+          data-mode={auto ? "auto" : "ask"}
+          aria-haspopup="dialog"
+          aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
+        >
+          {auto ? <Zap aria-hidden className="text-current" /> : <Hand aria-hidden />}
+          <span className="truncate">{label}</span>
+        </ComposerControl>
       </Popover.Trigger>
       <ComposerPopoverContent
         ref={setSheet}
         box={box}
-        align={box === "over" ? "end" : "center"}
+        // From the box's end, by its chip, over a chat's box or under a new take's alike.
+        align="end"
         aria-label="Spending"
         data-spending-sheet=""
         className={cn(
           "flex flex-col rounded-sheet px-4 pt-4 sm:w-96",
           // Ask first, as quiet words 48px tall, brings its own room under it.
           auto ? "pb-1" : "pb-4",
-          box ? "w-(--radix-popover-trigger-width)" : "w-[calc(100vw-1.5rem)]",
+          "w-(--radix-popover-trigger-width)",
         )}
-        {...(box ? {} : { side })}
       >
         <p className="flex h-6 items-center justify-center gap-1.5 text-heading text-ink [&>svg]:size-4">
           <Zap aria-hidden />

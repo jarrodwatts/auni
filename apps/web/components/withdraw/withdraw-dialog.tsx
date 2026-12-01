@@ -17,17 +17,18 @@ import {
 
 import { Auni } from "@/components/brand/auni";
 import { AssetLogo } from "@/components/brand/marks";
-import {
-  AddressBlock,
-  MoneySheet,
-  MoneySheetBar,
-  MoneySheetBody,
-} from "@/components/money/money-sheet";
+import { AddressBlock, MoneySheet, MoneySheetBody } from "@/components/money/money-sheet";
 import { NetworkName, NetworkSelect } from "@/components/money/network-picker";
 import { useRefreshMoney } from "@/components/portfolio/use-portfolio";
 import { shortAddress } from "@/components/ui/address";
 import { Button } from "@/components/ui/button";
-import { DialogClose, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import {
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  SheetBar,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -203,7 +204,7 @@ export function WithdrawDialog({
         <Sent words={sentWords(sent, sentNow)} failed={sentNow.status === "failed"} />
       ) : step.kind === "review" ? (
         <>
-          <MoneySheetBar
+          <SheetBar
             title="Withdraw"
             description="Check where it goes: money sent to the wrong address can't come back."
             onBack={back}
@@ -217,10 +218,7 @@ export function WithdrawDialog({
         </>
       ) : (
         <>
-          <MoneySheetBar
-            title="Withdraw"
-            description="Send USDC to an exchange or another wallet."
-          />
+          <SheetBar title="Withdraw" description="Send USDC to an exchange or another wallet." />
           <form className="flex min-w-0 flex-col" onSubmit={(event) => void review(event)}>
             <MoneySheetBody className="gap-6 pt-6 sm:pt-7">
               <div className="flex flex-col items-center gap-3">
@@ -353,7 +351,9 @@ function AmountField({
       className="flex max-w-full cursor-text items-baseline justify-center text-money-hero"
     >
       <span className="sr-only">Amount in dollars</span>
-      <span aria-hidden className={over ? "text-ink-3" : amount ? "text-ink" : "text-ink-2"}>
+      {/* Over the limit it stays the owner's figure, in ink: the line under it says the limit,
+          beside the one tap that fixes it (Use $5,270), and the shake says it once. */}
+      <span aria-hidden className={amount ? "text-ink" : "text-ink-2"}>
         $
       </span>
       <input
@@ -366,7 +366,7 @@ function AmountField({
         aria-invalid={over || undefined}
         className={cn(
           "min-w-[0.6em] bg-transparent outline-none [field-sizing:content] placeholder:text-ink-2",
-          over ? "text-ink-3" : "text-ink",
+          "text-ink",
           amount ? "caret-ink" : "caret-transparent",
         )}
       />
@@ -433,12 +433,13 @@ function CashLine({
 /**
  * A new address, as one field on the sheet holding the address and one control. Empty, that is
  * the places money went before (`places`, when there are any), one tap away at its end; with
- * anything in it, the (x) that clears it. Pasted, it shows whole in groups of four, and the
- * network it's on labels it from just above: Solana's by its shape, or for an EVM address the one
- * picked for it (the same address is on every EVM network, so only the owner knows which their
- * exchange takes). Typing again shows it raw. Everything starts 16px in.
+ * anything in it, the (x) that clears it. Pasted, it shows whole in groups of four. The network
+ * it's on labels it from just above from the start, where review keeps it too: Solana's by its
+ * shape, or for an EVM address the one picked for it (the same address is on every EVM network,
+ * so only the owner knows which their exchange takes). Typing again shows it raw. Everything
+ * starts 16px in.
  *
- *                                                 (M) Monad v
+ *   (M) Monad v                                   (M) Monad v
  *   [ Paste address                     (h) ]    [ 0x2222 2222 2222 2222 2222  (x)      ]
  *                                                 [ 2222  2222  2222  2222  2222         ]
  */
@@ -462,24 +463,23 @@ function AddressField({
   const grouped = fits && !typing;
   return (
     <div className="flex flex-col gap-1.5">
-      {fits ? (
-        <div className="flex ps-2.5">
-          {network === "solana" ? (
-            <NetworkName
-              network={{ key: "solana", name: "Solana", logo: NETWORKS.solana.logo }}
-              className="ps-1.5"
-            />
-          ) : (
-            <NetworkSelect
-              look="label"
-              label="Network it's on"
-              networks={EVM_CHIPS}
-              value={network}
-              onChange={(key) => onNetwork(key as WithdrawNetwork)}
-            />
-          )}
-        </div>
-      ) : null}
+      {/* The network beside the destination from the start, as review keeps it: one place. */}
+      <div className="flex ps-2.5">
+        {network === "solana" && fits ? (
+          <NetworkName
+            network={{ key: "solana", name: "Solana", logo: NETWORKS.solana.logo }}
+            className="ps-1.5"
+          />
+        ) : (
+          <NetworkSelect
+            look="label"
+            label="Network it's on"
+            networks={EVM_CHIPS}
+            value={network}
+            onChange={(key) => onNetwork(key as WithdrawNetwork)}
+          />
+        )}
+      </div>
       {/* Ringed while its address is typed in, not while the places are picked. */}
       <div className="flex min-h-13 items-center gap-2 rounded-field bg-well py-2.5 ps-4 pe-3 outline-2 outline-offset-0 outline-auni outline-none has-[input:focus-visible]:outline-solid">
         <label className={cn("flex min-w-0 cursor-text items-center", !grouped && "flex-1")}>

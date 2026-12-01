@@ -4,10 +4,8 @@ import { Check, Copy, Eye, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
-import { MoneySheet, MoneySheetBar, MoneySheetBody } from "@/components/money/money-sheet";
 import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
-import { DialogFooter } from "@/components/ui/dialog";
 import { revealWalletKeys } from "@/lib/data/me";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
@@ -23,40 +21,26 @@ const ABOUT =
   "Save it where only you can reach. It hides again after 60 seconds, and a copy leaves your clipboard 60 seconds later while Auni is open. Auni will never ask for your key, and a move made with it has no card to tap and no undo.";
 
 /**
- * Hands over the wallet's keys, so the money is the owner's whatever happens to Auni, in one
- * sheet and one reveal. The warning comes before the secret; the key reads as one string, in
- * two lines of eight groups (four lines of four where a phone is too narrow for that):
+ * Hands over the wallet's keys, so the money is the owner's whatever happens to Auni: a pane of
+ * Settings, Wallet's own step (its bar's Back returns there), so the keys swap in for the wallet
+ * in the one sheet, never a second sheet over it. The warning comes before the secret; the key
+ * reads as one string, in two lines of eight groups (four lines of four where a phone is too
+ * narrow for that), and the minute it shows runs down beside Copy:
  *
- *                   Private key (42)             (x)     the minute it shows, once it does
+ *    (<)               Private key
  *          Anyone with this can take your money.
  *    +----------------------------------------------+
  *    |  8ae2 9511 764d eab2 3e7c 0f01 3e5c eac5     |     hidden, each character a small block
  *    |  b7d8 b937 df20 f1ef 8990 83d7 5d4a 8a08     |     in its place: ▪▪▪▪ ▪▪▪▪ ▪▪▪▪ ...
  *    +----------------------------------------------+
- *    [                    Show                      ]     then Copy, while it shows
+ *    [              Copy private key            ] (42)   Show, while it's hidden
  *
  * Core shows a key only to a request that proves the owner is there, so someone at a browser
  * paired long ago, say an unlocked laptop, can't read it off this button alone: Show asks for it
  * then, and a browser with no proof to give is shown how to pair again. The key lives only in
- * this sheet's state, which goes when it closes; a tap outside doesn't close it by accident. Which
- * wallet it signs for is the one the sheet was opened from; with two keys, the pills name each.
+ * this pane's state, which goes when it closes. With two keys, the pills name each.
  */
-export function WalletKeysDialog({
-  open,
-  onOpenChange,
-}: {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
-}) {
-  return (
-    <MoneySheet held stacked open={open} onOpenChange={onOpenChange}>
-      <ShowKeys />
-    </MoneySheet>
-  );
-}
-
-/** The sheet's inside, drawn afresh each time it opens, so no key carries over. */
-function ShowKeys() {
+export function WalletKeysPane() {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pairAgain, setPairAgain] = useState(false);
@@ -80,44 +64,27 @@ function ShowKeys() {
     }
   };
 
-  const plural = reveal.list.length > 1;
   return (
-    <>
-      <MoneySheetBar
-        title={plural ? "Private keys" : "Private key"}
-        description={ABOUT}
-        aside={
-          reveal.shown ? (
-            <Countdown
-              left={reveal.left}
-              label={`Hide the ${reveal.key.label} key`}
-              onHide={reveal.hide}
-            />
-          ) : null
-        }
-      />
-      <MoneySheetBody className="items-center gap-4 pt-1 sm:pt-2">
-        <p className="text-center text-body text-ink-2 sm:text-ui">
-          Anyone with this can take your money.
+    <div className="flex flex-col items-center gap-4">
+      <p className="text-center text-body text-ink-2 sm:text-ui">
+        Anyone with this can take your money.
+      </p>
+      <p className="sr-only">{ABOUT}</p>
+      {reveal.list.length > 1 ? <KeyPills reveal={reveal} /> : null}
+      <KeyStage value={reveal.key.value} shown={reveal.shown} />
+      {pairAgain ? <PairAgain className="w-full" then="Then tap Show again." /> : null}
+      {error ? (
+        <p role="alert" className="text-center text-body text-danger sm:text-ui">
+          {error}
         </p>
-        {plural ? <KeyPills reveal={reveal} /> : null}
-        <KeyStage value={reveal.key.value} shown={reveal.shown} />
-        {pairAgain ? <PairAgain className="w-full" then="Then tap Show again." /> : null}
-        {error ? (
-          <p role="alert" className="text-center text-body text-danger sm:text-ui">
-            {error}
-          </p>
-        ) : null}
-      </MoneySheetBody>
-      <DialogFooter>
-        <KeyAction
-          reveal={reveal}
-          variant="primary"
-          checking={checking}
-          onShow={() => void show()}
-        />
-      </DialogFooter>
-    </>
+      ) : null}
+      <KeyActionRow
+        reveal={reveal}
+        variant="primary"
+        checking={checking}
+        onShow={() => void show()}
+      />
+    </div>
   );
 }
 
@@ -252,7 +219,7 @@ function KeyAction({
           }}
         >
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-          {copied ? "Copied" : "Copy"}
+          {copied ? "Copied" : reveal.list.length > 1 ? "Copy this key" : "Copy private key"}
         </Button>
       ) : (
         <Button
@@ -316,17 +283,39 @@ export function WalletKeyList({
     <div className={cn("flex w-full flex-col gap-4", className)}>
       {reveal.list.length > 1 ? <KeyPills reveal={reveal} /> : null}
       <KeyStage value={reveal.key.value} shown={reveal.shown} />
-      <div className="flex items-start gap-3">
-        <KeyAction reveal={reveal} variant={copy} />
-        {reveal.shown ? (
-          <Countdown
-            left={reveal.left}
-            label={`Hide the ${reveal.key.label} key`}
-            onHide={reveal.hide}
-            className="mt-3"
-          />
-        ) : null}
-      </div>
+      <KeyActionRow reveal={reveal} variant={copy} />
+    </div>
+  );
+}
+
+/** The key's one action, and while it shows, the minute it shows for running down beside it. */
+function KeyActionRow({
+  reveal,
+  variant,
+  checking,
+  onShow,
+}: {
+  readonly reveal: KeyReveal;
+  readonly variant: "primary" | "secondary";
+  readonly checking?: boolean;
+  readonly onShow?: () => void;
+}) {
+  return (
+    <div className="flex w-full items-start gap-3">
+      <KeyAction
+        reveal={reveal}
+        variant={variant}
+        checking={checking ?? false}
+        {...(onShow ? { onShow } : {})}
+      />
+      {reveal.shown ? (
+        <Countdown
+          left={reveal.left}
+          label={`Hide the ${reveal.key.label} key`}
+          onHide={reveal.hide}
+          className="mt-3"
+        />
+      ) : null}
     </div>
   );
 }

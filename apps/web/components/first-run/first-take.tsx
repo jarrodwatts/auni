@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { ASK_FIRST } from "@/components/app/autonomy-picker";
 import { Composer } from "@/components/app/composer";
@@ -8,12 +8,13 @@ import { StartingPoints } from "@/components/app/starting-points";
 import { useStartConversation } from "@/components/app/use-start-conversation";
 import { type AuniHandle, type AuniLookTarget } from "@/components/brand/auni";
 import { useMe } from "@/components/personalization/use-me";
+import { Button } from "@/components/ui/button";
 import { useBrains } from "@/lib/data/brains";
 
 import { useBringWallet } from "./bring-wallet";
 import { nothingThinks } from "./first-run";
 import { PickYourAi } from "./pick-your-ai";
-import { TakeStage } from "./stage";
+import { FirstRunStage, TakeStage, takeQuestion } from "./stage";
 import { whereAuniRuns } from "./where";
 
 /**
@@ -45,15 +46,16 @@ const FIRST_TAKE_PLACEHOLDER = "I think…";
  * it on a phone). While the owner may bring a wallet they have, that way in is not a take, so it
  * stands out of it, in the page's corner, and the take stays as it is.
  *
- * A start that fails gives the words back to the box. Then Auni winces and says so, and nothing
- * else is offered: the words over Send are the one way on, the box and what's over it the whole
- * page. (A screen reader hears why, in core's words.)
+ * A start that fails is a whole-page moment, drawn as every other is (a gate, a page that isn't
+ * there): Auni wincing, the title saying so, and the one way on named for what it does, Send
+ * again, with Edit as the quiet other way, which brings the words back to the box. (A screen
+ * reader hears why, in core's words.)
  *
  *                                (Bring wallet)
  *                     (o)                                    (><)
  *              What’s your take?                       Didn’t go through
- *   ( I think…                           (^) )   ( Gold keeps climbing                (^) )
- *          (B) BTC fell 1.7% today. Why?
+ *   ( I think…                           (^) )   (          Send again          )
+ *          (B) BTC fell 1.7% today. Why?                       Edit
  *          (P) A December rate cut at 66%. Test it
  */
 function Question() {
@@ -61,43 +63,71 @@ function Question() {
   const trackCaret = useCallback((target: AuniLookTarget) => {
     auni.current?.lookAt(target);
   }, []);
+  const { name } = useMe();
   const { busy, error, start } = useStartConversation();
   const bring = useBringWallet();
+  // The words last sent, for Send again; Edit sets the failure aside until the next send.
+  const [sent, setSent] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const send = (message: string) => {
+    setSent(message);
+    setEditing(false);
+    return start(message, undefined, { spending: ASK_FIRST });
+  };
+
+  if (error && sent && !editing)
+    return (
+      <FirstRunStage
+        mascot="oops"
+        title="Didn’t go through"
+        action={
+          <>
+            <Button size="lg" className="w-full" disabled={busy} onClick={() => void send(sent)}>
+              Send again
+            </Button>
+            <Button
+              variant="ghost"
+              size="lg"
+              className="text-ink-2"
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </Button>
+          </>
+        }
+      >
+        <p role="alert" className="sr-only">
+          {error}
+        </p>
+      </FirstRunStage>
+    );
 
   return (
     <>
       <TakeStage
         auni={auni}
-        mascot={error ? "oops" : "idle"}
-        question={error ? "Didn’t go through" : "What’s your take?"}
+        mascot="idle"
+        question={takeQuestion(name)}
         box={
           <div data-slot="welcome-composer">
             <Composer
-              pill
               busy={busy}
               draftKey="new"
               autoFocus
               label="Your take"
               onCaretActivity={trackCaret}
-              onSubmit={(message) => start(message, undefined, { spending: ASK_FIRST })}
+              onSubmit={send}
               placeholder={FIRST_TAKE_PLACEHOLDER}
-              sendLabel={error ? "Send again" : "Start this take"}
+              sendLabel="Start this take"
             />
-            {error ? (
-              <p role="alert" className="sr-only">
-                {error}
-              </p>
-            ) : null}
           </div>
         }
         points={
-          error ? null : (
-            <div className="mx-auto w-fit max-w-full">
-              <StartingPoints />
-            </div>
-          )
+          <div className="mx-auto w-fit max-w-full">
+            <StartingPoints />
+          </div>
         }
-        corner={error ? null : bring.way}
+        corner={bring.way}
       />
       {bring.page}
     </>

@@ -37,8 +37,7 @@ vi.mock("@/components/app/model-picker", () => ({ ModelPicker: () => null }));
 
 import { AutonomyPicker } from "./autonomy-picker";
 import { Composer } from "./composer";
-import { ChatComposer, ChatSpending } from "./composer-controls";
-import { useThreads } from "./use-threads";
+import { ChatComposer } from "./composer-controls";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -96,7 +95,9 @@ describe("Spending in a chat's box", () => {
         placeholder="Reply"
         initialMessage="half-written thought, not ready"
         onSubmit={sent}
-        controls={<AutonomyPicker actMode="ask_first" budgetUsd="0" onChange={changed} />}
+        controls={
+          <AutonomyPicker box="over" actMode="ask_first" budgetUsd="0" onChange={changed} />
+        }
       />,
     );
     await openAuto(host);
@@ -114,7 +115,9 @@ describe("Spending in a chat's box", () => {
       <Composer
         placeholder="Reply"
         onSubmit={() => undefined}
-        controls={<AutonomyPicker actMode="ask_first" budgetUsd="0" onChange={changed} />}
+        controls={
+          <AutonomyPicker box="over" actMode="ask_first" budgetUsd="0" onChange={changed} />
+        }
       />,
     );
     await openAuto(host);
@@ -129,7 +132,9 @@ describe("Spending in a chat's box", () => {
       <Composer
         placeholder="Reply"
         onSubmit={() => undefined}
-        controls={<AutonomyPicker actMode="ask_first" budgetUsd="0" onChange={() => undefined} />}
+        controls={
+          <AutonomyPicker box="over" actMode="ask_first" budgetUsd="0" onChange={() => undefined} />
+        }
       />,
     );
     await openAuto(host);
@@ -174,7 +179,7 @@ describe("Spending in a chat's box", () => {
   it("offers the budget Auto had when it is turned back on", async () => {
     // Auto was on at $100, then paused to Ask first: core keeps its budget for next time.
     const host = await draw(
-      <AutonomyPicker actMode="ask_first" budgetUsd="100" onChange={() => undefined} />,
+      <AutonomyPicker box="over" actMode="ask_first" budgetUsd="100" onChange={() => undefined} />,
     );
     await openAuto(host);
     expect(document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!.value).toBe(
@@ -221,21 +226,12 @@ async function chatOnAuto() {
         initialMessage="Buy $250 of Nvidia"
         onSubmit={sent}
       />
-      <DetailsSpending />
     </QueryClientProvider>,
   );
   return { host, saves, sent };
 }
 
-/** The chat's details, as far as Spending goes: its chip there while the box shows none. */
-function DetailsSpending() {
-  const { threads } = useThreads();
-  return threads[0]?.actMode === "within_limits" ? null : (
-    <ChatSpending threadId={THREAD} side="bottom" />
-  );
-}
-
-/** Switches to Ask first from the box's chip, which then leaves the box for the details. */
+/** Switches to Ask first from the box's chip, which stays in the box, as a new take's does. */
 async function askFirst(host: HTMLElement) {
   await act(async () =>
     host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),

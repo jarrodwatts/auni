@@ -1,7 +1,7 @@
 "use client";
 
 import { SpendingIcon } from "@/components/app/autonomy-picker";
-import { ChatModel, ChatSpending } from "@/components/app/composer-controls";
+import { ChatModel } from "@/components/app/composer-controls";
 import { useThread } from "@/components/app/use-threads";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,8 +24,8 @@ export function autoLabel(state: ThreadState | undefined): string {
 /**
  * A chat's details: what its take is worth, as its one figure in Halo money (each holding a row
  * under it when there are several); what Auto has left, as a meter; what it watches; Auni's
- * notes; its moves. At its foot, by the box, how the chat runs, as rows of the same column: what
- * it may spend (on Ask first: Auto is the box's own chip), then, quieter, which AI answers here.
+ * notes; its moves. At its foot, by the box, quietly, which AI answers here. What it may spend is
+ * the box's own chip, in one place; on Auto, the meter at the top says what is left of it.
  *
  *   (B) BTC 3x long
  *   $573.34              <- 44/300, cents half size
@@ -33,7 +33,6 @@ export function autoLabel(state: ThreadState | undefined): string {
  *   (/) Bitcoin falls below $90,000   >
  *   (h) 6 moves                       v
  *
- *   (hand) Ask first                  >
  *   (b) AI                     Opus   v   <- quiet
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
@@ -62,7 +61,6 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
       </section>
       {/* How the chat runs, at the foot, by the box: rows of the same column. */}
       <section aria-label="How this chat runs" className="mt-auto flex flex-col pt-3">
-        {auto || thread.archived ? null : <ChatSpending threadId={thread.id} side="top" />}
         <ChatModel threadId={thread.id} />
       </section>
     </div>

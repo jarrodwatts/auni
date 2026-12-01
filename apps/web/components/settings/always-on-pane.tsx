@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
 import { CoreApiError } from "@/lib/core";
 import { cancelHandover, handedOverTo, offerHandover, useHandover } from "@/lib/data/handover";
+import { clockTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 /**
@@ -226,10 +227,7 @@ function Handing({
   readonly onCancel: () => Promise<void>;
 }) {
   const [cancelling, setCancelling] = useState(false);
-  const until = new Date(handover.expiresAt).toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const until = clockTime(handover.expiresAt);
   if (handover.stage !== "waiting")
     return (
       <div className={BOX}>

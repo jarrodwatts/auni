@@ -17,10 +17,10 @@ import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useStartConversation } from "@/components/app/use-start-conversation";
 import { Auni } from "@/components/brand/auni";
 import { AssetLogo } from "@/components/brand/marks";
-import { IntegrationMark } from "@/components/integrations/integration-mark";
 import { BrainRow } from "@/components/brains/brain-row";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Group, Tip } from "@/components/page/page";
+import { GetKey } from "@/components/private-input/secret-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,14 +35,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Money } from "@/components/ui/money";
+import { ListMoney, Money } from "@/components/ui/money";
 import { useBrains } from "@/lib/data/brains";
 import { formatUsd } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/use-viewport";
 
 import { AppJobs } from "./app-jobs";
-import { AddKeys, AppKeysNeeded, AppSettings, KeysSaved } from "./app-keys";
+import { AddKeys, AppKeysNeeded, AppSettings, keysFrom, KeysSaved } from "./app-keys";
 import { AppMark } from "./app-mark";
 import { AppPairing } from "./app-pairing";
 import {
@@ -74,7 +74,7 @@ import { Section } from "./sheet-section";
  *                  Its name
  *                 $1,523.49
  *   | (o) Cash                         $950.15 |
- *   |     ↓ Put in   ↑ Take out                |
+ *   |     ↓ Add money   ↑ Withdraw              |
  *   |     ------------------------------------ |
  *   | (o) BTC 3x long                  $573.34 |
  *     💬  What is funding costing me?         ›
@@ -160,8 +160,8 @@ export function AppSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         sheetOnPhone
-        // While it asks, Keep on is the way back: the close would be a second one.
-        showCloseButton={!decision}
+        // One close rule for every app sheet, asking or not: its round close at the top end.
+        showCloseButton
         data-testid="app-sheet"
         data-app={app.id}
         {...(app.does ? {} : { "aria-describedby": undefined })}
@@ -183,6 +183,11 @@ export function AppSheet({
               <HeroMark app={app} />
             </span>
             <DialogTitle className="mt-4">{name}</DialogTitle>
+            {/* Its keys the whole sheet: where to get them, in the head, as a chat's key card
+                says it in its own. */}
+            {onlyKeys && keysFrom(app).link ? (
+              <GetKey href={keysFrom(app).link!} many={keysFrom(app).many} className="mt-1" />
+            ) : null}
             {app.does ? (
               <DialogDescription className="sr-only">{app.does}</DialogDescription>
             ) : null}
@@ -292,22 +297,12 @@ export function AppSheet({
 }
 
 /**
- * The app's logo at the sheet's top. One Auni itself runs on (it has no switch: the owner never
- * turns it off) has Auni's own tile behind it, the two joined as a take's logos are: Auni runs on
- * this, shown, not said (2026-12-02, Halo council).
- *
- *   [auni][app]
+ * The app's logo at the sheet's top, alone, as every app's sheet wears it: one Auni itself runs
+ * on says so in its words ("Behind the scenes"), never with Auni's mark beside its logo, which
+ * is Auni's alone.
  */
 function HeroMark({ app }: { readonly app: AppWire }) {
-  if (app.canSwitch || !app.inUse) return <AppMark id={app.id} name={app.name} size={56} />;
-  return (
-    <span className="flex items-center">
-      <IntegrationMark integration="auni" size={56} />
-      <span className="-ms-3 flex rounded-field ring-4 ring-paper">
-        <AppMark id={app.id} name={app.name} size={56} />
-      </span>
-    </span>
-  );
+  return <AppMark id={app.id} name={app.name} size={56} />;
 }
 
 /**
@@ -380,7 +375,7 @@ function TurnOn({ turning }: { readonly turning: Turning }) {
  * Auni for it where the app has a move for that; a way the app words instead (how a buy spends
  * its cash) is the same words, its own one tap away.
  *
- *   ↓ Put in   ↑ Take out
+ *   ↓ Add money   ↑ Withdraw      Money's own words and arrows, for the same two ways
  */
 function MoneyWays({
   money,
@@ -401,14 +396,14 @@ function MoneyWays({
         way={money.in}
         busy={busy}
         icon={<ArrowDown aria-hidden />}
-        label="Put in"
+        label="Add money"
         onAsk={() => onAsk(`I want to put money into ${name}.`)}
       />
       <Way
         way={money.out}
         busy={busy}
         icon={<ArrowUp aria-hidden />}
-        label="Take out"
+        label="Withdraw"
         onAsk={() => onAsk(`I want to bring cash back from ${name}.`)}
       />
     </div>
@@ -465,7 +460,7 @@ type AppHolding = NonNullable<AppWire["account"]>["holdings"][number];
  * the cash they move, in its words' column.
  *
  *   | (o) Cash                         $950.15 |
- *   |     ↓ Put in   ↑ Take out                |
+ *   |     ↓ Add money   ↑ Withdraw              |
  *   |     ------------------------------------ |
  *   | (o) BTC 3x long                  $573.34 |
  */
@@ -510,9 +505,10 @@ function Holdings({
               {valued ? <span className="sr-only">, {detail}</span> : null}
             </span>
             {valued ? (
-              <span className="flex-none text-body font-medium text-ink tabular-nums sm:text-ui">
-                {formatUsd(holding.usdValue)}
-              </span>
+              <ListMoney
+                value={formatUsd(holding.usdValue)}
+                className="flex-none text-body sm:text-ui"
+              />
             ) : (
               <span className="flex flex-none flex-col items-end text-end">
                 <span className="text-body font-medium text-ink sm:text-ui">{lead}</span>

@@ -44,21 +44,17 @@
   display: flex;
 }
 
-/* A card waiting behind the front shows as its edge (stack.ts): its own sheet, a step narrower
-   the further back it waits, whose top stands out over the one in front, with nothing of it
-   drawn but the line on that edge (WaitingLine). What it hides fades on its own transition. */
+/* A card waiting behind the front shows only as its own named row (WaitingLine): a pill on the
+   float shadow in the room its edge takes over the front (stack.ts), clear of the front's top,
+   so the card in front stands whole and alone and nothing of another sheet peeks behind it.
+   What it hides fades on its own transition. */
 [data-sheet] > [data-part="surface"] {
   /* Opacity too: a sheet folded to its one line fades its surfaces out (compact). */
   transition:
     transform 200ms ease-out,
     opacity 150ms ease-out;
 }
-[data-sheet][data-edge="1"] > [data-part="surface"] {
-  transform: scaleX(0.95);
-}
-[data-sheet][data-edge="2"] > [data-part="surface"] {
-  transform: scaleX(0.9);
-}
+[data-sheet][data-edge] > [data-part="surface"],
 [data-sheet][data-edge] > :not([data-part="surface"]) {
   opacity: 0;
 }

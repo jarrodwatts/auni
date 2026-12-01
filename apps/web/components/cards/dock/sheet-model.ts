@@ -89,8 +89,11 @@ export interface SheetModel {
   /** Whose move it is, as its edge, its one line and its receipt wear them. */
   readonly marks: readonly SheetMark[];
   /**
-   * The marks its caption wears: those the line under the figure doesn't draw already (a plan's
-   * split, a scene), so each logo shows once.
+   * The marks its caption wears, by one rule on every card: a logo stands beside the one asset it
+   * names. A card of one asset (Close 3x BTC long, Sell 310 Yes shares) wears it in its caption;
+   * a card of several (a basket's split, a conversion's from and to) wears each beside its own
+   * figure in the line under the big number, and its caption none, so each logo shows once. The
+   * caption's chevron has one job on every card: it opens the card's details.
    */
   readonly captionMarks: readonly SheetMark[];
   /** The verb and the thing: "Buy Nvidia". */

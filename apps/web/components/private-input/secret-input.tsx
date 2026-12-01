@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { ArrowUpRight, Check, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { useId, useState, type ReactNode, type Ref } from "react";
 
 import { Tip } from "@/components/page/page";
@@ -185,6 +185,42 @@ export function SecretInput({
         )}
       </span>
     </label>
+  );
+}
+
+/**
+ * What a pasted key looks like: one unbroken run of a key's characters, long enough to be one.
+ * An app says no shape of its own for its keys, so this is the shape every key has; a sentence,
+ * a half-copied key or a stray word doesn't take the tick.
+ */
+export const KEY_SHAPE = /^[\w.:+/=-]{16,}$/u;
+
+/**
+ * Where to get an app's key, said one way wherever a key is asked for (a chat's card, the app's
+ * sheet): "Get a key", "Get keys" for several, a cobalt link out with its arrow.
+ */
+export function GetKey({
+  href,
+  many = false,
+  className,
+}: {
+  readonly href: string;
+  readonly many?: boolean;
+  readonly className?: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "auni-touch-target relative inline-flex flex-none items-center gap-1 rounded-full text-ui font-medium text-auni hover:underline focus-ring",
+        className,
+      )}
+    >
+      {many ? "Get keys" : "Get a key"}
+      <ArrowUpRight aria-hidden className="size-3.5" strokeWidth={2.4} />
+    </a>
   );
 }
 

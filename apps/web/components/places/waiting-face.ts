@@ -46,10 +46,11 @@ export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFac
 }
 
 /**
- * A chat's row in a list where its figure shows (Needs you, search): its name, and the line
- * under it. A chat whose title says the sum its figure shows ("Buy $250 of Nvidia") is named by
- * its card's caption ("Buy Nvidia"), so the sum is said once, in the figures' column where every
- * other row's is. A key it asks for is the line ("Add Elfa key"), the whole row the way to it.
+ * A chat's row in a list where its figure shows (Needs you, search, a phone's Chats): what the
+ * card in front asks, as its sheet's caption says it ("Buy Coinbase and Nvidia" beside its
+ * $500), never the chat's first words, which may name an earlier card's sum or another asset;
+ * the chat keeps its own words inside. A card that moves no money (a routine, a question) is named
+ * by its chat. A key it asks for is the line ("Add Elfa key"), the whole row the way to it.
  */
 export function waitingRow(thread: Pick<Thread, "title" | "waiting">): {
   readonly title: string;
@@ -57,23 +58,8 @@ export function waitingRow(thread: Pick<Thread, "title" | "waiting">): {
 } {
   if (!thread.waiting) return { title: thread.title, line: null };
   const face = waitingFace(thread.waiting);
-  const says = face.money && titleSays(thread.title, face.figure);
   return {
-    title: says && face.caption ? face.caption : thread.title,
+    title: face.money && face.caption ? face.caption : thread.title,
     line: face.secret ? `Add ${face.figure}` : null,
   };
-}
-
-/** A sum as people write it: "$250", "$1,200.50". */
-const SUM = /\$\s?(\d[\d,]*(?:\.\d+)?)/gu;
-const cents = (digits: string) => Math.round(Number(digits.replaceAll(",", "")) * 100);
-
-/**
- * Whether `title` already names the sum `figure` is: "Buy $250 of Nvidia" says "$250.00", so a
- * row that shows both says one number twice.
- */
-export function titleSays(title: string, figure: string): boolean {
-  const wanted = [...figure.matchAll(SUM)][0]?.[1];
-  if (wanted === undefined) return false;
-  return [...title.matchAll(SUM)].some(([, said]) => cents(said!) === cents(wanted));
 }

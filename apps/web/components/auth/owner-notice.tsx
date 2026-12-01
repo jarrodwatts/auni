@@ -1,6 +1,5 @@
 "use client";
 
-import { Auni } from "@/components/brand/auni";
 import { Button } from "@/components/ui/button";
 import { QrCodeCanvas } from "@/components/ui/qr-code";
 import { cn } from "@/lib/utils";
@@ -81,15 +80,16 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
   }
 }
 
-const THROUGH_TAILSCALE = "Open Auni through Tailscale";
+const THROUGH_TAILSCALE = "Auni is on your tailnet";
 
 /**
  * Always on, Auni opens only at its tailnet address (`at`, as core said it), to the owner's
  * Tailscale login, from another of their devices: never from the machine it runs on, which core
- * turns away even at that address. So a wider screen shows the code to scan with a phone, Auni
- * in its middle since it opens Auni; under the title, Open (through Tailscale, its mark leads),
- * or on the machine Auni runs on, where Open would be turned away, the link to copy for a laptop.
- * A phone, which can't scan itself, gets Auni asking and Open.
+ * turns away even at that address. Drawn as every whole-page moment is: Auni asking, the title,
+ * then on a wider screen the code to scan with a phone (plain, as every code Auni shows is), and
+ * the way on: Open Auni (through Tailscale, its mark leads), or on the machine Auni runs on,
+ * where Open would be turned away, the link to copy for a laptop. A phone, which can't scan
+ * itself, gets Open Auni.
  */
 function Tailnet({ at }: { readonly at: string }) {
   // Reached at this computer's own address: this is the machine Auni runs on.
@@ -97,15 +97,14 @@ function Tailnet({ at }: { readonly at: string }) {
   const shown = at.replace(/^https:\/\//u, "").replace(/\/$/u, "");
   return (
     <GateFrame>
-      <GateAuni state="needs-you" className="sm:hidden" />
+      <GateAuni state="needs-you" />
+      <GateTitle>{THROUGH_TAILSCALE}</GateTitle>
       <QrCodeCanvas
         value={at}
         label={`QR code to open ${shown}`}
         size={168}
-        mark={<Auni size={40} />}
-        className="mb-5 hidden rounded-sheet p-4 sm:inline-flex"
+        className="mt-6 hidden rounded-sheet p-4 sm:inline-flex"
       />
-      <GateTitle>{THROUGH_TAILSCALE}</GateTitle>
       <GateWayOn>
         {onAuniMachine ? (
           <>
@@ -120,7 +119,7 @@ function Tailnet({ at }: { readonly at: string }) {
   );
 }
 
-/** Open, through Tailscale: the tailnet address as the page's ink pill, Tailscale's mark leading. */
+/** Open Auni, through Tailscale: the tailnet address as the page's ink pill, its mark leading. */
 function OpenThroughTailscale({
   at,
   shown,
@@ -131,10 +130,10 @@ function OpenThroughTailscale({
   readonly className?: string;
 }) {
   return (
-    <Button asChild className={cn("h-12 min-w-36 sm:h-11", className)}>
+    <Button asChild size="lg" className={cn("w-full", className)}>
       <a href={at} aria-label={`Open Auni at ${shown}`}>
         <TailscaleMark className="size-4.5 sm:size-4" />
-        Open
+        Open Auni
       </a>
     </Button>
   );
@@ -156,9 +155,10 @@ export function HandedOverNotice({
     <StandalonePage mascot="asleep" title={`Auni moved to ${machine}`}>
       {to ? (
         <Button
+          size="lg"
           aria-label={`Open Auni on ${machine}`}
           onClick={() => window.location.assign(to)}
-          className="h-12 min-w-36 sm:h-11"
+          className="w-full"
         >
           Open Auni
         </Button>

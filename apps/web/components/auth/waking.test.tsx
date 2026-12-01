@@ -34,11 +34,12 @@ describe("waiting for Auni", () => {
     expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Auni");
   });
 
-  it("counts a start's wait, and says where to look once it runs long", () => {
+  it("waits as the opening does, Auni alone, and says where to look once it runs long", () => {
     act(() => root.render(<Waking step="starting" />));
     expect(status()).toBe("Starting Auni");
     act(() => void vi.advanceTimersByTime(12_000));
-    expect(host.textContent).toContain("12s");
+    // No words under Auni, as the opening has none.
+    expect(host.querySelector("p")).toBeNull();
     expect(host.textContent).not.toContain("auni doctor");
 
     act(() => void vi.advanceTimersByTime(63_000));

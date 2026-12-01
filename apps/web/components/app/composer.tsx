@@ -24,12 +24,9 @@ import { useComposerCaret } from "@/components/app/composer-caret";
 import { useComposerDraft } from "@/components/app/composer-drafts";
 import { COMPOSER_BOX_SLOT } from "@/components/app/composer-popover";
 import {
-  COMPOSER_BODY_CLASS_NAME,
   COMPOSER_BOX_CLASS_NAME,
   COMPOSER_COLUMN_CLASS_NAME,
   COMPOSER_DOCK_TUCK_PX,
-  COMPOSER_FOOT_CLASS_NAME,
-  COMPOSER_INPUT_CLASS_NAME,
   COMPOSER_PILL_INPUT_CLASS_NAME,
   COMPOSER_PILL_ROW_CLASS_NAME,
 } from "@/components/app/composer-shell";
@@ -158,13 +155,8 @@ interface ComposerProps {
   readonly label?: string;
   /** Inside the box above the words: a question waiting on the person. */
   readonly lead?: ReactNode;
-  /** The controls in the row under the words, from its start: what it may spend, the AI. */
+  /** The controls beside Send, at the end of the words' one row: what it may spend, the AI. */
   readonly controls?: ReactNode;
-  /**
-   * One line at rest, its controls and Send at the end of the words' own row
-   * (composer-shell.tsx), growing with the words: a chat's box, and first run's take.
-   */
-  readonly pill?: boolean;
   /** Under the box, at its width: a new take's chip row. */
   readonly below?: ReactNode;
   /**
@@ -228,7 +220,6 @@ function ComposerBox({
   onCaretActivity,
   onStop,
   onSubmit,
-  pill = false,
   placeholder,
   sendDisabled = false,
   sendLabel = "Send",
@@ -317,7 +308,7 @@ function ComposerBox({
       <textarea
         id="auni-message"
         ref={inputRef}
-        rows={pill ? 1 : 2}
+        rows={1}
         value={message}
         maxLength={MAXIMUM_MESSAGE_CHARACTERS}
         onChange={(event) => {
@@ -330,7 +321,7 @@ function ComposerBox({
         autoComplete="off"
         enterKeyHint="send"
         className={cn(
-          pill ? COMPOSER_PILL_INPUT_CLASS_NAME : COMPOSER_INPUT_CLASS_NAME,
+          COMPOSER_PILL_INPUT_CLASS_NAME,
           "overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
         )}
       />
@@ -376,21 +367,11 @@ function ComposerBox({
           <ComposerLeadContext value={leadControls}>{lead}</ComposerLeadContext>
         </div>
       ) : null}
-      {pill ? (
-        <div className={COMPOSER_PILL_ROW_CLASS_NAME}>
-          {words}
-          {controls ? <div className="flex h-10 flex-none items-center">{controls}</div> : null}
-          <span className="flex h-10 flex-none items-center">{send}</span>
-        </div>
-      ) : (
-        <>
-          <div className={COMPOSER_BODY_CLASS_NAME}>{words}</div>
-          <div className={COMPOSER_FOOT_CLASS_NAME}>
-            <div className="flex min-w-0 flex-1 items-center gap-0.5">{controls}</div>
-            {send}
-          </div>
-        </>
-      )}
+      <div className={COMPOSER_PILL_ROW_CLASS_NAME}>
+        {words}
+        {controls ? <div className="flex h-10 flex-none items-center">{controls}</div> : null}
+        <span className="flex h-10 flex-none items-center">{send}</span>
+      </div>
     </form>
   );
 }

@@ -5,11 +5,9 @@ import { CircleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
-import { OwnerInitial } from "@/components/brand/owner-initial";
 import { HoldPill } from "@/components/cards/dock/hold-pill";
 import { AddressBlock, MoneySheetBody } from "@/components/money/money-sheet";
 import { CoinOnNetwork } from "@/components/money/portal/network-mark";
-import { useMe } from "@/components/personalization/use-me";
 import { shortAddress } from "@/components/ui/address";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
@@ -23,8 +21,6 @@ import {
   type Withdrawal,
 } from "@/lib/data/withdrawals";
 import { formatUsd } from "@/lib/money";
-
-import { PlaceMark } from "./place-mark";
 
 // An Allow that went through: the withdrawal is on its way or already settled.
 const SENT: ReadonlySet<ActionStatus> = new Set(["running", "done", "failed"]);
@@ -69,7 +65,6 @@ export function WithdrawReview({
   const [error, setError] = useState<string | null>(null);
   // This browser has no proof to give that the owner is here: the way on is to pair it again.
   const [pairAgain, setPairAgain] = useState(false);
-  const { name } = useMe();
   const pinned = withdrawalDetails(action);
   const network =
     WITHDRAW_NETWORKS.find((entry) => entry.id === review.network)?.name ??
@@ -112,39 +107,25 @@ export function WithdrawReview({
   return (
     <>
       <MoneySheetBody className="gap-5 pt-5">
-        {/* The amount, then the route under it: from the owner (their initial, as everywhere in
-            Auni) along one path to the place, the coin on its network riding it, named under
-            itself. Money sent on a network the other side doesn't take is lost, so what it is
+        {/* The amount, then where it goes: whose the place is, the coin and network it goes on
+            just under that, where the form showed the network from the start, and the address
+            whole. Money sent on a network the other side doesn't take is lost, so what it is
             shows in words at rest, beside the hold that sends it. */}
-        <div className="flex flex-col items-center gap-4">
-          <Money value={formatUsd(action.amountUsd)} className="text-money" />
-          <div className="grid w-full max-w-80 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-y-2">
-            <OwnerInitial name={name} className="size-11 text-body" />
-            <span aria-hidden className="relative grid h-11 place-items-center text-ink-3">
-              <span className="absolute inset-x-1.5 top-1/2 flex -translate-y-1/2 items-center">
-                <span className="h-px flex-1 bg-current" />
-                <svg viewBox="0 0 8 10" className="-ms-px h-2.5 w-2 fill-current">
-                  <path d="M0 0 8 5 0 10Z" />
-                </svg>
-              </span>
-              <CoinOnNetwork
-                coin={USDC_LOGO}
-                network={{ key: review.network, logo: NETWORKS[review.network].logo }}
-                size={32}
-              />
-            </span>
-            <PlaceMark destination={review.destination} size={44} />
-            <p className="col-start-2 text-center text-ui font-medium whitespace-nowrap text-ink">
-              USDC on {network}
-              <span className="sr-only">
-                . {networkQuestion(review.destination, "USDC", network)}
-              </span>
-            </p>
-          </div>
-        </div>
+        <Money value={formatUsd(action.amountUsd)} className="text-center text-money" />
 
-        <div className="flex flex-col items-center gap-1.5 rounded-stage bg-wash px-5 py-4 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-stage bg-wash px-5 py-4 text-center">
           <span className="text-caption font-medium text-ink-2">{place}</span>
+          <span className="flex items-center gap-2 text-ui font-medium text-ink">
+            <CoinOnNetwork
+              coin={USDC_LOGO}
+              network={{ key: review.network, logo: NETWORKS[review.network].logo }}
+              size={20}
+            />
+            USDC on {network}
+            <span className="sr-only">
+              . {networkQuestion(review.destination, "USDC", network)}
+            </span>
+          </span>
           <AddressBlock address={review.address} />
           {review.lookalike ? (
             <p role="alert" className="mt-2 text-body text-pretty text-danger sm:text-ui">

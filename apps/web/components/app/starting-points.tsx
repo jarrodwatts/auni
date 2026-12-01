@@ -9,6 +9,7 @@ import { LogoImage, preloadLogo } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useStartingPoints, useStartingPointsKept } from "@/lib/data/starting-points";
+import { clockTime } from "@/lib/dates";
 
 /** A point's picture, whether a coin, a market's own, or a way in to Auni itself. */
 const PICTURE = 20;
@@ -162,6 +163,6 @@ export function seenOn(sources: readonly FactSource[], observedAt: string | null
   const from =
     names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
   if (!observedAt) return from!;
-  const at = new Date(observedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const at = clockTime(observedAt);
   return `${from} at ${at}`;
 }

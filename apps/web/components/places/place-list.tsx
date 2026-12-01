@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { ChatRow } from "./chat-row";
 import { PlaceLink } from "./open-place";
 import { slotFor } from "./place-marks";
-import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection } from "./sidebar-rows";
+import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection, WordLine } from "./sidebar-rows";
 import { type ChatPlace, usePlaceRoute, usePlaces } from "./use-places";
 
 /** Chats shown before "Show more"; one that is open always shows. */
@@ -138,13 +138,8 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
                     aria-current={isOpen({ thread }) ? "page" : undefined}
                     className={page ? PAGE_QUIET_ROW : SIDE_ROW_CLASS_NAME}
                   >
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1",
-                        page ? "line-clamp-2" : "overflow-hidden whitespace-nowrap auni-fade-end",
-                      )}
-                    >
-                      {thread.title}
+                    <span className="min-w-0 flex-1">
+                      <WordLine text={thread.title} />
                     </span>
                   </PlaceLink>
                 </li>

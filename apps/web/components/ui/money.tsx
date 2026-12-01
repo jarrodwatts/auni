@@ -32,3 +32,33 @@ export function Money({
     </span>
   );
 }
+
+/**
+ * A sum in a list, a row or a line of words, the one way every list sets money (Money's rows,
+ * the sidebar and Chats, Needs you, receipts, Apps, a step's findings): its dollars as the row
+ * says (500 unless told), its cents set as every figure's are, half size, 400, at 60% ink
+ * (`cents`), all tabular so a column's dollars line up. `pad` writes a holding's worth whole
+ * ("$4,000.00" under "$2,932.30", a column of values); a sum moved keeps the cents it has ("$30").
+ * An estimate's tilde stays in front: "~$573.34".
+ */
+export function ListMoney({
+  value,
+  pad = true,
+  className,
+}: {
+  readonly value: string;
+  readonly pad?: boolean;
+  readonly className?: string;
+}) {
+  const [whole, cents] = splitCents(value);
+  const shown = cents || (pad && /\d$/u.test(whole) ? ".00" : "");
+  return (
+    <span
+      data-slot="money"
+      className={cn("font-medium whitespace-nowrap text-ink tabular-nums", className)}
+    >
+      {whole}
+      {shown ? <span className="cents">{shown}</span> : null}
+    </span>
+  );
+}

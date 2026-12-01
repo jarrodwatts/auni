@@ -101,7 +101,6 @@ export function ConversationLaunchStage() {
           className={`auni-conversation-launch-composer ${COMPOSER_DOCK_CLASS_NAME}`}
         >
           <Composer
-            pill
             busy={!brainless}
             draftKey="launch"
             onStop={() => undefined}

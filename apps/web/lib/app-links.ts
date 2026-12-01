@@ -7,8 +7,8 @@ export const SETTINGS_DIALOG_PARAM = "settings";
 const DIALOG_OPEN_VALUE = "open";
 
 /**
- * Settings' panes, in the order its list shows them; For developers and Report a problem (about
- * Auni itself) open from Health.
+ * Settings' panes, in the order its list shows them; the private key opens from Wallet, For
+ * developers and Report a problem (about Auni itself) from Health.
  */
 export const SETTINGS_SECTIONS = [
   "you",
@@ -16,6 +16,7 @@ export const SETTINGS_SECTIONS = [
   "wallet",
   "devices",
   "health",
+  "keys",
   "developers",
   "report",
 ] as const;

@@ -5,9 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
-import { PageScroll, Tips } from "@/components/page/page";
+import { PAGE_BAR, PAGE_COLUMN, PageScroll, Tips } from "@/components/page/page";
 import { PlaceHeader } from "@/components/places/place-header";
 import { StarAsk } from "@/components/star/star-prompt";
+import { ListMoney } from "@/components/ui/money";
 import { Skeleton } from "@/components/ui/skeleton";
 import { APP_SHEET_PARAM, appHref, dialogClosedHref } from "@/lib/app-links";
 import { useApps } from "@/lib/data/apps";
@@ -31,17 +32,19 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
  * Apps: the services the owner acts through, each a tile with its logo, its name, and under it
  * what they hold there and what it waits for (a key); under them, a section of its own, folded,
  * the services Auni uses on its own. Their AI, their wallet and their chats live in Settings. Any
- * app opens its sheet, which the address keeps (`?app=<id>`), so a link can open one.
+ * app opens its sheet, which the address keeps (`?app=<id>`), so a link can open one. All of it
+ * stands in the page's one column (PAGE_COLUMN), the tiles two to a line.
  *
- *   +--------------+ +--------------+ +--------------+
- *   | [logo]       | | [logo]       | | [logo]       |
- *   | A venue      | | Another      | | A feed       |
- *   | $4,000       | | $408.58 🔑   | | 🔑           |
- *   +--------------+ +--------------+ +--------------+
- *   ------------------------------------------------
- *   Behind the scenes                              ⌄
+ *   +---------------------+ +---------------------+
+ *   | [logo]              | | [logo]              |
+ *   | A venue             | | Another             |
+ *   | $4,000              | | $408.58             |
+ *   +---------------------+ | 🔑 Needs keys       |
+ *                           +---------------------+
+ *   ---------------------------------------------
+ *   Behind the scenes                           ⌄
  *
- *   Star Auni?  ((gh) Star)  x                     the one-time ask, when it's on
+ *   ((gh) Star on GitHub)  x                     the one-time ask, when it's on
  */
 export function AppsScreen() {
   const apps = useApps();
@@ -92,14 +95,14 @@ export function AppsScreen() {
   return (
     <Tips>
       <section className="relative flex h-full min-h-0 min-w-0 flex-col">
-        <PlaceHeader root title="Apps" className={ON_THE_GRID} />
+        <PlaceHeader root title="Apps" className={PAGE_BAR} />
         <PageScroll>
           {apps.isError && !apps.data ? (
             <ThreadFailureNotice failure={READ_FAILURE} onRetry={() => void apps.refetch()} />
           ) : !apps.data ? (
             <Loading />
           ) : (
-            <div className="@container flex flex-col gap-6">
+            <div className={cn(PAGE_COLUMN, "gap-6")}>
               <ul aria-label="Your apps" className={TILES}>
                 {yours.map((app) => (
                   <li key={app.id} className="flex min-w-0">
@@ -128,16 +131,8 @@ export function AppsScreen() {
   );
 }
 
-/**
- * The title on the tiles' left edge (2026-12-02, Halo council: the title started 20px in and
- * the grid 64). The page's column is 56rem in the middle of the scroller, inside its padding and
- * the 6px each side its scrollbar keeps; the header still clears the sidebar's toggle.
- */
-const ON_THE_GRID =
-  "pl-[calc(1rem+6px)] md:pl-[max(var(--header-start,20px),calc(1.5rem+6px),calc((100%-56rem)/2))]";
-
-/** The tiles' grid, in a `@container`: two to a line on a phone, four where the page is wide. */
-const TILES = "grid grid-cols-2 gap-3 @lg:grid-cols-3 @2xl:grid-cols-4";
+/** The tiles' grid: two to a line at every width, in the page's one column (PAGE_COLUMN). */
+const TILES = "grid grid-cols-2 gap-3";
 
 /**
  * One app the owner acts through, as a tile as tall as what it holds: its logo; 16px under it its
@@ -163,19 +158,12 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
           {app.name}
           {app.does ? <span className="sr-only">. {app.does}</span> : null}
         </span>
-        <span className="flex h-5 min-w-0 items-center gap-1.5">
-          {money ? (
-            <span
-              className={cn(
-                "truncate text-ui font-medium tabular-nums",
-                app.on ? "text-ink" : "text-ink-2",
-              )}
-            >
-              {money}
-            </span>
-          ) : null}
-          <AppBadge app={app} />
-        </span>
+        {/* What they hold there, then what it waits on, each a line of its own, so neither is
+            ever cut short beside the other on a phone's narrow tile. */}
+        {money ? (
+          <ListMoney value={money} pad={false} className={cn("text-ui", !app.on && "text-ink-2")} />
+        ) : null}
+        <AppBadge app={app} />
       </span>
     </button>
   );
@@ -183,7 +171,7 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
 
 function Loading() {
   return (
-    <div className="auni-appear-late @container flex flex-col gap-3">
+    <div className={cn(PAGE_COLUMN, "auni-appear-late gap-3")}>
       <div className={TILES}>
         {[0, 1, 2, 3].map((key) => (
           <div key={key} className="flex flex-col gap-4 rounded-stage bg-wash p-4">

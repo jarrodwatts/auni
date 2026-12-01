@@ -32,11 +32,11 @@ function Skeleton({
 }
 
 /**
- * The chats' list while it first loads. Beside a page (the sidebar) it holds nothing: the page
- * beside it is the owner's, and the rows settle into the empty space when they land
- * (PlaceList), moving nothing; a mark alone there read as a stray glyph. Where the list is the
- * page itself (a phone's Chats, `data-under-tabs`), Auni thinks at 48 in its middle, once the
- * wait is real. A screen reader hears it either way.
+ * The chats' list while it first loads. Beside a page (the sidebar) it is the list's own shape,
+ * still: its groups' labels and rows as quiet wash bars where they will stand, so the shell is
+ * the loaded shell from the first frame and nothing moves when the rows land (PlaceList). Where
+ * the list is the page itself (a phone's Chats, `data-under-tabs`), Auni thinks at 48 in its
+ * middle, once the wait is real. A screen reader hears it either way.
  */
 function PlaceRowsSkeleton() {
   return (
@@ -44,9 +44,27 @@ function PlaceRowsSkeleton() {
       <span className="hidden min-h-[50vh] items-center justify-center [[data-under-tabs]_&]:flex">
         <Auni state="thinking" size={48} />
       </span>
+      <div aria-hidden className="flex flex-col gap-6 [[data-under-tabs]_&]:hidden">
+        {[ROWS_A, ROWS_B].map((widths, group) => (
+          <div key={group} className="flex flex-col gap-px">
+            <span className="flex h-7 items-center px-3">
+              <span className="h-2 w-10 rounded-full bg-ink/6" />
+            </span>
+            {widths.map((width, row) => (
+              <span key={row} className="flex h-9 items-center gap-2 px-3">
+                <span className="h-2.5 rounded-full bg-ink/6" style={{ width: `${width}%` }} />
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
+
+/** How long each still row's bar is, so the list reads as words of differing length. */
+const ROWS_A = [62, 48, 70, 55] as const;
+const ROWS_B = [74, 52, 66] as const;
 
 /**
  * A chat while its messages first load: Auni, thinking, at the optical middle of the space the

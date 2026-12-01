@@ -1,3 +1,5 @@
+import { clockTime } from "@/lib/dates";
+
 /** The least a chart's height stands for, as a share of the value: cents never fill it. */
 const MIN_SPAN = 0.005;
 /** Air above the highest value and under the lowest, as a share of the span between them. */
@@ -21,14 +23,7 @@ export function valueBounds(
 
 const MONTH_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
-const CLOCK = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-
-/** "4:30 PM", "9:00 AM": a time as the rest of the app writes one (the chart's periods, a chat). */
-function clockTime(at: number): string {
-  return CLOCK.format(new Date(at));
-}
-
-/** A moment as a chart says it: "Nov 6", "4:30 PM", or "Nov 6, 2:35 PM". */
+/** A moment as a chart says it: "Nov 6", "4:30 pm", or "Nov 6, 2:35 pm" (clockTime). */
 export function stampAt(at: number, as: "day" | "time" | "day-time"): string {
   if (as === "time") return clockTime(at);
   const day = MONTH_DAY.format(new Date(at));

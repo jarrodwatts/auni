@@ -5,21 +5,20 @@ import { appStanding, keysNeeded } from "./app-standing";
 
 /**
  * What an app waits on the owner for, or what's in its way, after what they hold there (or its
- * name): keys it still needs are one key, in ink-2, however many it needs (the sheet shows a field
- * for each), with the words read aloud and on hover; anything else (off, failing) is its short
- * word. Never a pill, a dot or cobalt (2026-12-02, Halo council: "Needs a key" in the tile's
- * corner was read diagonally, and said two ways).
+ * name), in ink-2 words: keys it still needs are a key and the one name that state goes by
+ * everywhere ("Needs a key", "Needs keys"; its sheet's way on is "Add keys"); anything else (off,
+ * failing) is its short word. Never a pill, a dot or cobalt.
  *
- *   $408.58 🔑        Off
+ *   $408.58  🔑 Needs keys        Off
  */
 export function AppBadge({ app }: { readonly app: AppWire }) {
   const { badge } = appStanding(app);
   if (!badge) return null;
   if (badge.tone === "waiting" && keysNeeded(app).length > 0)
     return (
-      <span title={badge.says} className="inline-flex flex-none text-ink-2">
-        <KeyRound aria-hidden className="size-4" />
-        <span className="sr-only">{badge.says}</span>
+      <span className="inline-flex min-w-0 items-center gap-1 text-caption font-medium whitespace-nowrap text-ink-2">
+        <KeyRound aria-hidden className="size-3.5 flex-none" />
+        <span className="truncate">{badge.says}</span>
       </span>
     );
   return (

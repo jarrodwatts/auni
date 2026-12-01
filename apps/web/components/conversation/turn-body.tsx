@@ -8,12 +8,13 @@ import { useState, type ReactNode } from "react";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { Auni, type AuniState } from "@/components/brand/auni";
 import { useSustained } from "@/lib/use-sustained";
+import { cn } from "@/lib/utils";
 
 import type { TurnStep } from "./step-row";
 import { WorkToggle, type TrailMark } from "./turn-line";
 import { turnBlocks, turnFolds } from "./turn-model";
 import { turnLineWords } from "./turn-time";
-import { StepRun, ThinkingRow, WorkStage } from "./turn-work";
+import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
 
 /**
  * A card in an answer (a receipt, a quiet row) takes the answer's whole width,
@@ -123,13 +124,29 @@ export function TurnBody({
         ? "idle"
         : null;
 
+  // Opened, the marks head the work they open: the row they sit in becomes one wash stage, the
+  // toggle staying the same element (so the keyboard keeps its place), the actions under it.
   const trail = folds ? (
     <>
-      <div className="flex min-h-7 items-center gap-1">
-        <WorkToggle marks={trailMarks(activities)} onOpenChange={setOpen} open={open} said={said} />
-        {meta}
+      <div
+        className={cn(
+          "flex min-w-0 flex-col",
+          open && "gap-1 rounded-stage bg-wash ps-3 pe-3 pt-1.5 pb-2.5",
+        )}
+        data-slot={open ? "work" : undefined}
+      >
+        <div className={cn("flex min-h-7 items-center gap-1", open && "-ms-1.5")}>
+          <WorkToggle
+            marks={trailMarks(activities)}
+            onOpenChange={setOpen}
+            open={open}
+            said={said}
+          />
+          {open ? null : meta}
+        </div>
+        {open ? <WorkRows activities={activities} /> : null}
       </div>
-      {open ? <WorkStage activities={activities} /> : null}
+      {open && meta ? <div className="flex min-h-7 items-center">{meta}</div> : null}
     </>
   ) : null;
 

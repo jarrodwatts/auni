@@ -89,10 +89,11 @@ export function StepRun({
             onClick={() => setOpen((was) => !was)}
             type="button"
           >
-            <StepRow plain step={latest} />
+            <StepRow plain step={{ ...latest, icon: null }} />
           </button>
         ) : (
-          <StepRow plain step={latest} />
+          // Auni in the margin is the line's one symbol: the step under way says where in words.
+          <StepRow plain step={{ ...latest, icon: null }} />
         )}
       </div>
     );
@@ -120,17 +121,17 @@ export function StepRun({
 }
 
 /**
- * The work of an answer, opened from the marks under its words: one quiet wash stage, each run
- * of steps in the order they came, each step with what it found, and Auni's thoughts in one row
- * at its foot.
+ * The work of an answer, as the stage the marks under its words open into lists it: each run of
+ * steps in the order they came, each step with what it found, and Auni's thoughts in one row at
+ * its foot.
  */
-export function WorkStage({ activities }: { readonly activities: readonly TurnActivity[] }) {
+export function WorkRows({ activities }: { readonly activities: readonly TurnActivity[] }) {
   const runs = turnBlocks<TurnActivity, TurnActivity>(
     activities.flatMap((activity) => (activity.step ? [{ step: activity }] : [])),
   );
   const thoughts = activities.flatMap(({ thought }) => (thought ? [thought] : []));
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-stage bg-wash px-3 py-2.5" data-slot="work">
+    <>
       {runs.map((run) =>
         run.kind === "steps" ? (
           <StepRun
@@ -142,7 +143,7 @@ export function WorkStage({ activities }: { readonly activities: readonly TurnAc
         ) : null,
       )}
       {thoughts.length > 0 ? <ThoughtsRow thoughts={thoughts} /> : null}
-    </div>
+    </>
   );
 }
 

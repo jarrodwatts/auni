@@ -53,7 +53,7 @@ function WayOn({
  * it ends the answer that stopped, beside which Auni has gone to `oops`.
  *
  *   (x) ...the words it got to.
- *       [ Stopped mid-answer            (Ask again) ]
+ *       ( Stopped mid-answer  (Ask again) )
  */
 export function ThreadFailureNotice({
   failure,
@@ -64,10 +64,10 @@ export function ThreadFailureNotice({
 }) {
   return (
     <div
-      className="flex min-h-14 min-w-0 items-center gap-3 rounded-stage bg-wash py-2 ps-4 pe-2 text-ui"
+      className="flex min-h-12 w-fit max-w-full min-w-0 items-center gap-4 rounded-full bg-wash py-1.5 ps-4 pe-1.5 text-ui"
       role="alert"
     >
-      <Said failure={failure} className="flex-1 font-medium text-ink" />
+      <Said failure={failure} className="font-medium text-ink" />
       <WayOn failure={failure} onRetry={onRetry} />
     </div>
   );

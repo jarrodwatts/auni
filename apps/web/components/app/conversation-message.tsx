@@ -104,7 +104,7 @@ export function ConversationMessage({
             </span>
           </p>
         ) : null}
-        {text.length > 0 ? <OwnerWords text={text} /> : null}
+        {text.length > 0 ? <OwnerWords text={text} doubtful={failure !== null} /> : null}
         <ConversationCards cards={messageCards(message)} onAskAgent={onAskAgent} />
         {failure ? (
           <SentFailure failure={failure.failure} onRetry={failure.onRetry} />
@@ -238,7 +238,14 @@ const FOLDS_PAST_PX = 176;
  * The owner's words in their bubble: 80% of the lane at most, their own line breaks kept. Words
  * taller than 176px fold to that, fading at the foot, with "Show full message" under them.
  */
-function OwnerWords({ text }: { readonly text: string }) {
+function OwnerWords({
+  text,
+  doubtful = false,
+}: {
+  readonly text: string;
+  /** It may not have reached Auni: the bubble fades, as a message not yet sent does. */
+  readonly doubtful?: boolean;
+}) {
   const words = useRef<HTMLParagraphElement>(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
@@ -256,7 +263,11 @@ function OwnerWords({ text }: { readonly text: string }) {
   const folded = long && !open;
   return (
     <>
-      <Bubble align="end" variant="muted">
+      <Bubble
+        align="end"
+        variant="muted"
+        className={cn("transition-opacity", doubtful && "opacity-60")}
+      >
         <BubbleContent className="text-ink">
           <p
             className={cn(

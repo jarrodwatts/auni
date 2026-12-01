@@ -46,6 +46,6 @@ describe("what the reply box leads with", () => {
   });
 
   it("tells of words that may not have reached Auni with no question open", () => {
-    expect(draw(SEND_FAILURES.unconfirmed, null)).toContain("May not have reached Auni");
+    expect(draw(SEND_FAILURES.unconfirmed, null)).toContain("Maybe not sent");
   });
 });

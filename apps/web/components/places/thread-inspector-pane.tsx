@@ -1,16 +1,11 @@
 "use client";
 
-import { Laptop } from "lucide-react";
-
-import { useAppDialogs } from "@/components/app/app-dialogs";
 import { SpendingIcon } from "@/components/app/autonomy-picker";
 import { useThreads } from "@/components/app/use-threads";
-import { useMe } from "@/components/personalization/use-me";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Thread, ThreadState } from "@/lib/data/views";
 import { formatUsd } from "@/lib/money";
-import { cn } from "@/lib/utils";
 
 import { PaneHoldings } from "./pane-holdings";
 import { DETAIL_ROW, PaneNotes, PaneRecord, PaneWatches, RowMark } from "./pane-sections";
@@ -68,7 +63,6 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
       </section>
-      <Sleeps thread={thread} />
     </div>
   );
 }
@@ -116,33 +110,6 @@ function AutoLeft({
         </span>
       </span>
     </div>
-  );
-}
-
-/**
- * That Auto and watches stop while a computer that sleeps does, saying which: one quiet line,
- * only when it applies, the whole of it opening where to keep it running.
- */
-function Sleeps({ thread }: { readonly thread: Thread }) {
-  const me = useMe();
-  const { openSettings } = useAppDialogs();
-  const auto = thread.actMode === "within_limits";
-  const watches = thread.watchCount > 0;
-  if (me.reach.staysOn.stays || !(auto || watches)) return null;
-  const what = auto && watches ? "Auto and watches pause" : auto ? "Auto pauses" : "Watches pause";
-  return (
-    <button
-      type="button"
-      onClick={() => openSettings("machine")}
-      className={cn(DETAIL_ROW, "text-caption text-ink-2 hover:bg-hover focus-ring-inset max-md:text-ui")}
-    >
-      <RowMark>
-        <Laptop />
-      </RowMark>
-      <span className="min-w-0 flex-1">
-        {what} while {me.reach.machine} sleeps
-      </span>
-    </button>
   );
 }
 

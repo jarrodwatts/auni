@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Pin } from "lucide-react";
+import { Archive, MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -13,17 +13,20 @@ import { rowStatus, type RowStatus } from "./attention";
 import { ChatMenu, heldBy, MAX_TITLE_CHARS, useTidyChat } from "./chat-menu";
 import { useLongPress } from "./long-press";
 import { PlaceLink } from "./open-place";
-import { ListMoney, PlaceMarks, WaitingFigure } from "./place-marks";
+import { hasMarks, ListMoney, PlaceMarks, WaitingFigure } from "./place-marks";
 import { Hint, SIDE_ROW_CLASS_NAME } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
+import { waitingRow } from "./waiting-face";
 
 /**
  * One chat, as a line. In the sidebar (`side`): its marks (what waits in it, else what it holds)
- * in a pair's slot when the list wears marks, its title (a second line rather than an ellipsis
- * when it must; a small pin when pinned), and at its end only Auni at work.
- * On a phone's Chats (`page`): a row of a wash stage, and a take's worth at its end. A chat Auni
- * answered since the owner looked reads in ink, the rest in ink-2. Pointed at, a sidebar row
- * offers Archive; a right click or a long press opens its menu.
+ * in one mark's square when the list wears marks, its title on one line (fading out at the row's
+ * end when it must, so every row keeps the list's rhythm), and at its end only Auni at work. A
+ * pinned chat says so by leading its group. On a phone's Chats (`page`): a row on the paper, a
+ * chat that holds nothing wearing the Chats tab's glyph in the marks' column, so every title on
+ * the page starts on one edge, and a take's worth at its end. A chat Auni answered since the
+ * owner looked reads in ink, the rest in ink-2. Pointed at, a sidebar row offers Archive; a
+ * right click or a long press opens its menu.
  */
 export function ChatRow({
   place,
@@ -34,7 +37,7 @@ export function ChatRow({
   readonly place: ChatPlace;
   readonly active: boolean;
   readonly variant?: "side" | "page";
-  /** Its group wears marks: keep a pair's width before the title, marked or not. */
+  /** Whether its list keeps a mark's square before every title, marked or not. */
   readonly slot?: boolean;
 }) {
   const { thread, take } = place;
@@ -48,6 +51,8 @@ export function ChatRow({
   const canArchive = variant === "side" && !thread.archived && !heldBy(thread)?.archive;
   const page = variant === "page";
   const lit = active || thread.unread || place.waiting;
+  // A waiting chat on a phone's list shows its figure, so it is named as Needs you names it.
+  const { title, line } = page ? waitingRow(thread) : { title: thread.title, line: null };
 
   useEffect(() => {
     if (editing || !refocus.current) return;
@@ -78,10 +83,10 @@ export function ChatRow({
   return (
     <li
       data-menu={menu || undefined}
-      className={cn("group/item relative list-none", page && "[--mark-ring:var(--wash)]")}
+      className={cn("group/item relative list-none", page && "[--mark-ring:var(--paper)]")}
     >
       {editing ? (
-        <div className={cn("flex items-center", page ? "min-h-14 px-4" : "h-9 px-3")}>
+        <div className={cn("flex items-center", page ? "min-h-12 px-2" : "h-9 px-3")}>
           <TitleField title={thread.title} onDone={finishEditing} />
         </div>
       ) : (
@@ -94,7 +99,10 @@ export function ChatRow({
           className={cn(
             "select-none [-webkit-touch-callout:none]",
             page
-              ? "flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left text-body transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset group-data-menu/item:bg-hover"
+              ? cn(
+                  "flex w-full items-center gap-3 rounded-field px-2 py-2.5 text-left text-body transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset group-data-menu/item:bg-hover",
+                  slot ? "min-h-14" : "min-h-12",
+                )
               : cn(
                   SIDE_ROW_CLASS_NAME,
                   "group-data-menu/item:bg-hover aria-[current=page]:[--mark-ring:var(--raised)]",
@@ -102,16 +110,25 @@ export function ChatRow({
             lit && "text-ink",
           )}
         >
-          <PlaceMarks place={place} size={page ? 28 : 20} slot={slot} />
-          <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
-            {thread.title}
-            {thread.pinned ? (
-              <Pin
-                aria-label="Pinned"
-                className="ml-1.5 inline size-3 -translate-y-px text-ink-3"
-                strokeWidth={2}
-              />
-            ) : null}
+          {page && !hasMarks(place) ? (
+            <span
+              aria-hidden
+              className="flex size-8 flex-none items-center justify-center text-ink-3"
+            >
+              <MessageCircle className="size-5" strokeWidth={1.75} />
+            </span>
+          ) : (
+            <PlaceMarks place={place} size={page ? 32 : 20} slot={slot} />
+          )}
+          <span
+            className={cn(
+              "min-w-0 flex-1",
+              page ? "flex flex-col" : "overflow-hidden whitespace-nowrap auni-fade-end",
+            )}
+          >
+            <span className={page ? "line-clamp-2 text-pretty" : undefined}>{title}</span>
+            {line ? <span className="text-ui text-ink-2">{line}</span> : null}
+            {thread.pinned ? <span className="sr-only">, pinned</span> : null}
           </span>
           {end ? (
             <span

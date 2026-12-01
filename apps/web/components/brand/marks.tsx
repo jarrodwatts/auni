@@ -72,28 +72,34 @@ export function LogoImage({
   );
 }
 
+/** The letter a thing without a logo wears: the first letter or digit of its name. */
+function markLetter(name: string | null | undefined): string | null {
+  const letter = name ? /[\p{L}\p{N}]/u.exec(name)?.[0] : undefined;
+  return letter ? letter.toLocaleUpperCase() : null;
+}
+
 /**
- * What stands where a logo would when there is none: the first letter of what it is ("Tether
+ * What stands where a logo would when there is none: the first letter of its `name` ("Tether
  * Gold" reads T, at every size, so the bar's mark and the receipt's match), in ink on the plate
- * every logo sits on, so it reads as that thing's mark and never as a broken picture. With no
- * name, a neutral coin.
+ * every logo sits on, so it reads as that thing's mark and never as a broken picture (Halo's
+ * audit: a missing mark is a lettered disc). With no name to take a letter from, a neutral coin.
  */
 export function NoMark({
   size,
-  label,
+  name,
   className,
 }: {
   readonly size: number;
   /** What it stands for, by name or ticker: "Tether Gold", "Kintsu". */
-  readonly label?: string | null;
+  readonly name?: string | null;
   readonly className?: string;
 }) {
-  const letter = label?.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase();
+  const letter = markLetter(name);
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-plate font-medium text-ink ring-1 ring-mark-line ring-inset select-none",
+        "inline-flex flex-none items-center justify-center rounded-full bg-plate leading-none font-medium text-ink ring-1 ring-mark-line ring-inset select-none",
         size >= 40 ? "text-body" : size >= 28 ? "text-ui" : "text-caption",
         className,
       )}
@@ -104,13 +110,13 @@ export function NoMark({
   );
 }
 
-/** A holding's logo; without one it can serve, its first letter. */
+/** A holding's logo; without one it can serve, the first letter of its name. */
 export function AssetLogo({
   holding,
   size = 40,
   className,
 }: {
-  readonly holding: Pick<Holding, "logoUrl"> & { readonly name?: string };
+  readonly holding: Pick<Holding, "logoUrl"> & { readonly name?: string | null };
   readonly size?: number;
   readonly className?: string;
 }) {
@@ -118,7 +124,7 @@ export function AssetLogo({
     <LogoImage
       src={holding.logoUrl}
       size={size}
-      fallback={<NoMark size={size} label={holding.name} className={className} />}
+      fallback={<NoMark size={size} name={holding.name} className={className} />}
       className={className}
     />
   );

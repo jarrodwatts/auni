@@ -17,9 +17,10 @@ export const ICON_BUTTON_CLASS_NAME =
   "auni-touch-target inline-grid size-8 flex-none place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring [&_svg]:size-4";
 
 /**
- * One row of the sidebar, Halo's: 36px (a title too long for one line takes a second, never an
- * ellipsis), its words 14px in ink-2 until it is pointed at or open, when it sits on paper out of
- * the wash, its words ink at 500. On a phone a row is 44px with 16px words.
+ * One row of the sidebar, Halo's: 36px, one line (a title too long for it fades out at its end,
+ * never an ellipsis or a second line), its words 14/20 in ink-2 until it is pointed at or open,
+ * when it sits on paper out of the wash, its words ink at 500. On a phone a row is 44px with
+ * 16px words.
  */
 export const SIDE_ROW_CLASS_NAME =
   "group/side flex min-h-9 w-full min-w-0 items-center gap-2 rounded-inner px-3 py-2 text-left text-ui text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring-inset aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-ink max-md:min-h-11 max-md:text-body";
@@ -83,7 +84,9 @@ export function NavRow({
       aria-current={active ? "page" : undefined}
       className={cn(SIDE_ROW_CLASS_NAME, className)}
     >
-      {icon ? <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">{icon}</span> : null}
+      {icon ? (
+        <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">{icon}</span>
+      ) : null}
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {end ? <span className="flex-none tabular-nums">{end}</span> : null}
     </PlaceLink>
@@ -98,7 +101,7 @@ export function useSection(id: string, fallback = true) {
 /**
  * A group's label, Halo's: 12px, 500, ink-2, standing over its rows' words, and nothing else. One
  * that folds says so with a chevron only while it is pointed at or shut. `page` is a phone's
- * list, where it stands 16px in over a wash stage.
+ * list, where it stands on the rows' marks' edge.
  */
 export function SectionHeader({
   label,
@@ -114,7 +117,7 @@ export function SectionHeader({
 }) {
   const look = cn(
     "group/head flex h-7 w-full min-w-0 items-center gap-1.5 rounded-inner text-left text-caption font-medium text-ink-2 transition-colors duration-150 ease-standard focus-ring-inset",
-    page ? "px-4" : "px-3 max-md:h-9",
+    page ? "px-2" : "px-3 max-md:h-9",
   );
   return (
     <li className="list-none">

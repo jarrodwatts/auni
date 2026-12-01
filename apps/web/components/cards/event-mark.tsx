@@ -29,7 +29,7 @@ export function EventMark({
   const small = Math.max(8, Math.round(size * 0.5));
   return (
     <span className="relative flex flex-none">
-      <LogoImage fallback={<NoMark size={size} label={coin} />} size={size} src={src} />
+      <LogoImage fallback={<NoMark size={size} name={coin} />} size={size} src={src} />
       {badge && badge !== src ? (
         <LogoImage
           className="absolute -right-1 -bottom-1 rounded-full ring-2 ring-wash"

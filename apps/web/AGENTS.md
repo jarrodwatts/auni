@@ -81,14 +81,15 @@ network on purpose, as a later `-H` wins.
   page), Takes while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot
   Apps, Settings and Money's total. A row (`chat-row.tsx`) is one line: marks (`place-marks.tsx`),
   title, and only Auni working or Failed at its end (`attention.ts`). Under 768px the floating
-  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as Auni with its count, More's three tiles, a
-  round New take); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`):
-  a tile per card from 768px, a row on a phone. The shell sets `--sidebar-width`,
-  `--header-start` and `--tab-bar-room`; a page under the bar marks itself `data-under-tabs`.
+  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as its count, More's sheet, an ink New take,
+  one pill); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`): a row
+  per card in a centred column. The shell sets `--sidebar-width`, `--header-start` and
+  `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
   Every place wears `PlaceHeader`; a chat's title waits while the first words it repeats show
   (`title-echo.ts`). A chat (`chat-place.tsx`) has details (`details-card.tsx`, a wash pane at its
   right, `thread-inspector-pane.tsx`): its worth, Auto, watches, notes, moves, which AI answers.
-  Mod+K opens the palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
+  Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`), Ask
+  Auni last.
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,
   `controls` along its foot, then Send (an ink circle), `below` it first run's chips, and a `dock`
   slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from

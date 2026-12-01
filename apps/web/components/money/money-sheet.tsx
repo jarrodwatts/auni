@@ -1,24 +1,38 @@
 "use client";
 
+import { ChevronLeft, Info } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Address } from "@/components/ui/address";
+import { Tip } from "@/components/page/page";
+import { addressGroups } from "@/components/ui/address";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
+  SheetClose,
   focusDialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /**
- * Where money comes in and goes out (Add money, Withdraw, the wallet's keys), as T3's dialog: a
- * glass card 448px wide in the middle of a computer's screen, and up from the bottom edge on a
- * phone, where the thumb is. Its parts: `MoneySheetHead` (the title, 20px, and a line under it),
- * `MoneySheetBody`, then a `DialogFooter` band with the actions. Focus starts on its title, so a
- * screen reader hears what it is, never a phone keyboard by accident. `held` keeps a tap outside
- * from closing it, for a step that shouldn't vanish on a stray tap (the keys).
+ * Where money comes in and goes out (Add money, Withdraw, the wallet's keys), as Halo's sheet:
+ * 448px in the middle of a computer's screen, and up from the bottom edge on a phone, where the
+ * thumb is. Every one is a hero, so each reads down one centred axis:
+ *
+ *   +------------------------------------------+
+ *   |  (<)          Withdraw              (x)  |   MoneySheetBar: the title, centred
+ *   |                                          |
+ *   |                  $120                    |   MoneySheetBody: what it's about
+ *   |                                          |
+ *   |  [               Review               ]  |   a DialogFooter: one action, or two halves
+ *   +------------------------------------------+
+ *
+ * Focus starts on its title, so a screen reader hears what it is, never a phone keyboard by
+ * accident. `held` keeps a tap outside from closing it, for a step that shouldn't vanish on a
+ * stray tap (the keys).
  */
 export function MoneySheet({
   open,
@@ -37,7 +51,9 @@ export function MoneySheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         sheetOnPhone
-        className={cn("flex flex-col gap-0 p-0 sm:max-w-md", className)}
+        showCloseButton={false}
+        // The sheet pads nothing itself: its bar, body and footer each run to its edge.
+        className={cn("flex flex-col gap-0 p-0 sm:max-w-md sm:p-0 max-sm:p-0", className)}
         onOpenAutoFocus={focusDialogTitle}
         onInteractOutside={held ? (event) => event.preventDefault() : undefined}
       >
@@ -47,31 +63,85 @@ export function MoneySheet({
   );
 }
 
-/** A money sheet's title and the line under it; `quiet` says the line to a screen reader only. */
-export function MoneySheetHead({
+/**
+ * A money sheet's bar: its title centred, 16px, with the round close at its end and, at its
+ * start, a way back or whatever the step keeps there (the keys' countdown). `description` is said
+ * to a screen reader only: the sheet shows, it doesn't explain; `tip` is an (i) beside the title,
+ * for the one thing worth knowing a tap away.
+ */
+export function MoneySheetBar({
   title,
   description,
-  quiet = false,
-  children,
+  tip,
+  start,
+  onBack,
+  className,
 }: {
-  readonly title: ReactNode;
+  /** None where the sheet's hero carries its own (`DialogTitle`), as a question does. */
+  readonly title?: ReactNode;
   readonly description?: ReactNode;
-  readonly quiet?: boolean;
-  /** Anything under the line: the way to add other money. */
-  readonly children?: ReactNode;
+  /** An (i) just after the title, and what it says. */
+  readonly tip?: { readonly label: string; readonly words: string };
+  /** What sits at the bar's start, opposite the close. */
+  readonly start?: ReactNode;
+  /** A step back, as a chevron at the bar's start. */
+  readonly onBack?: () => void;
+  readonly className?: string;
 }) {
   return (
-    <div className="flex flex-col gap-2 px-4 pt-5 pr-12 pb-2 sm:px-6 sm:pt-6 sm:pr-14 sm:pb-3">
-      <DialogTitle className="text-title text-ink">{title}</DialogTitle>
+    <div
+      data-slot="money-sheet-bar"
+      className={cn(
+        "grid grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 px-3 pt-3 sm:grid-cols-[2rem_minmax(0,1fr)_2rem] sm:px-4 sm:pt-4",
+        className,
+      )}
+    >
+      <span className="flex justify-start">
+        {onBack ? (
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            className="text-ink-2"
+            aria-label="Back"
+            onClick={onBack}
+          >
+            <ChevronLeft aria-hidden />
+          </Button>
+        ) : (
+          start
+        )}
+      </span>
+      {title === undefined ? (
+        <span />
+      ) : (
+        <span className="flex min-w-0 items-center justify-center gap-1.5">
+          <DialogTitle className="text-center text-heading text-balance text-ink">{title}</DialogTitle>
+          {tip ? (
+            <Tip tip={tip.words}>
+              <button
+                type="button"
+                aria-label={tip.label}
+                className="auni-touch-target grid size-6 flex-none place-items-center rounded-full text-ink-3 transition-colors duration-150 hover:text-ink focus-ring"
+              >
+                <Info aria-hidden className="size-4 sm:size-3.5" />
+              </button>
+            </Tip>
+          ) : null}
+        </span>
+      )}
+      <span className="flex justify-end">
+        <DialogClose asChild>
+          <SheetClose />
+        </DialogClose>
+      </span>
       {description ? (
-        <DialogDescription className={cn(quiet && "sr-only")}>{description}</DialogDescription>
+        <DialogDescription className="sr-only">{description}</DialogDescription>
       ) : null}
-      {children}
     </div>
   );
 }
 
-/** What a money sheet holds, between its head and its footer band. */
+/** What a money sheet holds, between its bar and its footer. */
 export function MoneySheetBody({
   className,
   children,
@@ -80,16 +150,22 @@ export function MoneySheetBody({
   readonly children: ReactNode;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-4 px-4 pt-1 pb-5 sm:px-6 sm:pb-6", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-5 px-5 pt-4 pb-6 sm:px-6 sm:pt-5", className)}>
       {children}
     </div>
   );
 }
 
 /**
- * An address whole, on the wash, drawn as every address money goes to is (`Address`):
- * every character in groups of four, wrapping only between them, so none of it is ever hidden
- * or broken mid-group.
+ * An address whole, as a sheet's hero shows one: every character in groups of four, as every
+ * address money goes to is (`addressGroups`), in two even lines whose groups stand in columns,
+ * centred as a block. An EVM address's `0x` hangs faint before the first line, so both lines are
+ * the same groups of four and the block sits true:
+ *
+ *        0x3dFf BD72 50bf F2cD 4F57
+ *          8a31 5cfA 55e8 31c0 cFF3
+ *
+ * The groups are spaced, not split by spaces, so a copy of it is the address itself.
  */
 export function AddressBlock({
   address,
@@ -98,14 +174,29 @@ export function AddressBlock({
   readonly address: string;
   readonly className?: string;
 }) {
+  const groups = addressGroups(address);
+  const half = Math.ceil(groups.length / 2);
   return (
     <p
-      className={cn(
-        "rounded-field border border-hairline/70 bg-paper/55 px-3 py-2.5 text-center text-caption leading-[18px] text-ink",
-        className,
-      )}
+      data-address=""
+      className={cn("mx-auto w-fit font-mono text-ui text-ink select-all", className)}
     >
-      <Address value={address} />
+      {[groups.slice(0, half), groups.slice(half)].map((line, row) => (
+        <span key={row} className="block whitespace-nowrap">
+          {line.map((group, index) => (
+            <span key={index} data-group="" className="inline-block pe-[0.6ch] last:pe-0">
+              {row === 0 && index === 0 && group.startsWith("0x") ? (
+                <>
+                  <span className="-ms-[2ch] text-ink-3">0x</span>
+                  {group.slice(2)}
+                </>
+              ) : (
+                group
+              )}
+            </span>
+          ))}
+        </span>
+      ))}
     </p>
   );
 }

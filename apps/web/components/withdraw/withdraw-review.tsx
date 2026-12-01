@@ -1,18 +1,17 @@
 "use client";
 
 import { NETWORKS, type ActionStatus } from "@auni/shared";
-import { ArrowRight, CircleAlert, Clock, KeyRound, WalletMinimal } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { CircleAlert, WalletMinimal } from "lucide-react";
+import { useState } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
-import { AssetLogo } from "@/components/brand/marks";
 import { HoldPill } from "@/components/cards/dock/hold-pill";
 import { AddressBlock, MoneySheetBody } from "@/components/money/money-sheet";
-import { shortAddress } from "@/components/ui/address";
-import { NetworkMark } from "@/components/money/portal/network-mark";
+import { CoinOnNetwork } from "@/components/money/portal/network-mark";
 import { IconTile } from "@/components/page/page";
-import { Button } from "@/components/ui/button";
+import { shortAddress } from "@/components/ui/address";
 import { DialogFooter } from "@/components/ui/dialog";
+import { Money } from "@/components/ui/money";
 import { CoreApiError } from "@/lib/core";
 import { decideAction, NOT_REACHED, readAction } from "@/lib/data/actions";
 import {
@@ -24,11 +23,12 @@ import {
 } from "@/lib/data/withdrawals";
 import { formatUsd } from "@/lib/money";
 
-import { NetworkQuestion } from "./network-question";
 import { PlaceMark } from "./place-mark";
 
 // An Allow that went through: the withdrawal is on its way or already settled.
 const SENT: ReadonlySet<ActionStatus> = new Set(["running", "done", "failed"]);
+
+const USDC_LOGO = "/brand/tokens/usdc.svg";
 
 /** Why a withdrawal didn't go through, in the person's words. */
 function refusal(error: unknown): string {
@@ -38,36 +38,39 @@ function refusal(error: unknown): string {
 }
 
 /**
- * The confirm step every withdrawal passes, from Withdraw or from chat, as T3's dialog body and
- * its footer band: the route as a scene (the owner's wallet, the amount, whose place it lands in
- * with its network on the corner), the address whole in groups of four, what
- * moves on which network and when (and any fee) as marks in a row, a plain warning when it looks
- * like an address they used before, the question the other side must answer yes to, and the proof
- * a new address takes, that the owner is at the computer. Sending is the hold every money card
- * takes (HoldPill): a press that fills for 500ms, then a release. What it sends is the action
- * core recorded; this only shows it.
+ * The confirm step every withdrawal passes, as a scene and one card, then the hold:
+ *
+ *                     $120
+ *     (wallet) ------(usdc on monad)-----> (exchange)     what goes, on what, to whom
+ *     Your wallet                     Your exchange
+ *    +------------------------------------------+
+ *    |       0x8ba1 f109 551b D432 8030         |   where it goes, whole, to check
+ *    |         1264 5Ac1 36dd d64D BA72         |
+ *    |  ------------------------------------    |
+ *    |   Your exchange must take USDC on Monad. |   the one thing the other side must do
+ *    +------------------------------------------+   (or a lookalike's warning)
+ *    [            Hold to withdraw             ]
+ *
+ * Sending is the hold every money card takes (HoldPill): a press that fills for 500ms, then a
+ * release. A new address takes proof the owner is at the computer, which core asks for as it's
+ * sent; a browser with none to give is shown how to pair again. What it sends is the action core
+ * recorded; this only shows it.
  */
 export function WithdrawReview({
   withdrawal,
   onSent,
-  onBack,
-  backLabel = "Back",
 }: {
   readonly withdrawal: Withdrawal;
   readonly onSent: (action: Withdrawal["action"]) => void;
-  readonly onBack: () => void;
-  readonly backLabel?: string;
 }) {
   const { action, review } = withdrawal;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // This browser has no proof to give that the owner is here: the way on is to pair it again.
   const [pairAgain, setPairAgain] = useState(false);
-  const amount = formatUsd(action.amountUsd);
   const pinned = withdrawalDetails(action);
   const network =
     WITHDRAW_NETWORKS.find((entry) => entry.id === review.network)?.name ?? pinned.network;
-  const takesProof = review.newAddress;
   const whose = placeName(review.destination);
 
   const send = async () => {
@@ -92,125 +95,90 @@ export function WithdrawReview({
     }
   };
 
+  // What moving it costs, where it costs anything: "$0.07 fee", "$1 for SOL fees".
+  const costs = [
+    pinned.fee && `${pinned.fee} fee`,
+    pinned.solForFees && `${pinned.solForFees} for SOL fees`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  // The place, by whose it is; one never named is new, or just an address.
+  const place = whose ? sentenceCase(whose) : review.newAddress ? "New address" : "This address";
+
   return (
     <>
-      <MoneySheetBody>
-        {/* The route, as a scene: from the owner's wallet, the amount, to where it lands. */}
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-3">
-          <span className="flex flex-col items-center gap-1.5 text-caption text-ink-2">
-            <IconTile>
-              <WalletMinimal />
-            </IconTile>
-            Your wallet
-          </span>
-          <span className="flex min-w-0 flex-col items-center gap-1 pb-[22px]">
-            <span className="text-money text-ink tabular-nums">{amount}</span>
-            <span aria-hidden className="flex w-full items-center text-ink-3">
-              <span className="h-px flex-1 bg-hairline" />
-              <ArrowRight className="size-3.5" />
+      <MoneySheetBody className="gap-5 pt-5">
+        {/* The amount, then the route under it: the coin on its network, from the wallet to the place. */}
+        <div className="flex flex-col items-center gap-3">
+          <Money value={formatUsd(action.amountUsd)} className="text-money" />
+          <div className="grid w-full grid-cols-[6rem_minmax(0,1fr)_6rem] items-start">
+            <span className="flex flex-col items-center gap-2 text-caption whitespace-nowrap text-ink-2">
+              <IconTile className="size-11 [&>svg]:size-5">
+                <WalletMinimal />
+              </IconTile>
+              Your wallet
             </span>
-          </span>
-          <span className="flex flex-col items-center gap-1.5 text-caption whitespace-nowrap text-ink-2">
-            <PlaceMark destination={review.destination} network={review.network} size={40} />
-            {sentenceCase(whose ?? "this address")}
-          </span>
+            <span className="flex h-11 items-center gap-2 text-ink-3">
+              <span aria-hidden className="h-px flex-1 bg-current" />
+              <CoinOnNetwork
+                coin={USDC_LOGO}
+                network={{ key: review.network, logo: NETWORKS[review.network].logo }}
+                size={24}
+              />
+              <span aria-hidden className="flex flex-1 items-center">
+                <span className="h-px flex-1 bg-current" />
+                <svg viewBox="0 0 8 10" className="-ms-px h-2.5 w-2 fill-current">
+                  <path d="M0 0 8 5 0 10Z" />
+                </svg>
+              </span>
+              <span className="sr-only">USDC on {network}</span>
+            </span>
+            <span className="flex flex-col items-center gap-2 text-caption whitespace-nowrap text-ink-2">
+              <PlaceMark destination={review.destination} size={44} />
+              {place}
+            </span>
+          </div>
         </div>
 
-        <AddressBlock address={review.address} />
+        <div className="flex flex-col items-center gap-3 rounded-stage bg-wash px-5 py-4 text-center">
+          {review.newAddress && whose ? (
+            <span className="-mb-1 text-caption font-medium text-ink-2">New address</span>
+          ) : null}
+          <AddressBlock address={review.address} />
+          {review.lookalike || network ? <span className="h-px w-full bg-hairline" /> : null}
+          {review.lookalike ? (
+            <p role="alert" className="text-body text-pretty text-danger sm:text-ui">
+              <CircleAlert aria-hidden className="me-1.5 inline size-4 align-[-3px]" />
+              This looks like {shortAddress(review.lookalike)}, an address you sent to before, but
+              the middle is different. Check every character.
+            </p>
+          ) : network ? (
+            // Money sent on a network the other side doesn't take is lost: asked in words at
+            // rest beside the hold that sends it, short, since the scene shows the coin.
+            <p className="text-ui text-ink">
+              {networkQuestion(review.destination, "USDC", network)}
+            </p>
+          ) : null}
+        </div>
 
-        {/* What moves, on which network, and when: marks in a row, every fact said. */}
-        <ul className="flex flex-wrap items-center justify-center gap-x-4.5 gap-y-1.5 text-ui">
-          <li className="flex items-center gap-1.5">
-            <AssetLogo holding={{ logoUrl: USDC_LOGO }} size={16} />
-            <span className="font-medium text-ink tabular-nums">
-              {Number(action.amountUsd).toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC
-            </span>
-          </li>
-          {network ? (
-            <li className="flex items-center gap-1.5 text-ink">
-              <NetworkMark
-                network={{ key: review.network, logo: NETWORKS[review.network].logo }}
-                size={16}
-              />
-              {network}
-            </li>
-          ) : null}
-          {pinned.arrives ? (
-            <li className="flex items-center gap-1.5 text-ink-2">
-              <Clock aria-hidden className="size-3.5" />
-              {pinned.lands
-                ? `About ${pinned.lands}, ${pinned.arrives.toLowerCase()}`
-                : pinned.arrives}
-            </li>
-          ) : null}
-          {pinned.fee ? <li className="text-ink-2 tabular-nums">{pinned.fee} fee</li> : null}
-          {pinned.solForFees ? (
-            <li className="text-ink-2 tabular-nums">{pinned.solForFees} for SOL fees</li>
-          ) : null}
-        </ul>
-
-        {review.lookalike ? (
-          <Note tone="loss" icon={<CircleAlert />}>
-            This looks like {shortAddress(review.lookalike)}, an address you sent to before, but the
-            middle is different. Scammers plant addresses like this. Check every character before
-            you send.
-          </Note>
-        ) : network ? (
-          // Money sent on a network the other side doesn't take is lost: asked as a send's sheet
-          // in the chat asks it.
-          <NetworkQuestion text={networkQuestion(review.destination, "USDC", network)} />
+        {costs ? (
+          <p className="-mt-1 text-center text-body text-ink-2 tabular-nums sm:text-ui">{costs}</p>
         ) : null}
 
-        {pairAgain ? (
-          <PairAgain then="Then hold to withdraw again. Nothing was sent." />
-        ) : takesProof ? (
-          <Note icon={<KeyRound />}>
-            <b className="font-medium">New address.</b> Auni checks it&apos;s you.
-          </Note>
-        ) : null}
+        {pairAgain ? <PairAgain then="Then hold to withdraw again. Nothing was sent." /> : null}
 
         {error ? (
-          <p role="alert" className="text-caption text-danger">
+          <p role="alert" className="text-center text-body text-danger sm:text-ui">
             {error}
           </p>
         ) : null}
       </MoneySheetBody>
 
       <DialogFooter>
-        <Button variant="secondary" disabled={busy} onClick={onBack}>
-          {backLabel}
-        </Button>
         {/* Money out is one act everywhere in Auni: a press that fills, a release that sends. */}
         <HoldPill verb="withdraw" doing="Withdrawing" busy={busy} onSend={() => void send()} />
       </DialogFooter>
     </>
-  );
-}
-
-const USDC_LOGO = "/brand/tokens/usdc.svg";
-
-/** T3's quiet alert: an icon and a line, red only for what could lose money. */
-function Note({
-  tone = "neutral",
-  icon,
-  children,
-}: {
-  readonly tone?: "neutral" | "loss";
-  readonly icon: ReactNode;
-  readonly children: ReactNode;
-}) {
-  return (
-    <p
-      role={tone === "loss" ? "alert" : undefined}
-      className={
-        tone === "loss"
-          ? "flex gap-2.5 rounded-stage border border-danger/32 bg-wash px-3.5 py-3 text-caption leading-[18px] text-danger [&>svg]:mt-px [&>svg]:size-4 [&>svg]:flex-none"
-          : "flex items-center gap-2.5 rounded-stage border border-hairline px-3.5 py-3 text-ui text-ink [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-ink-2"
-      }
-    >
-      {icon}
-      <span>{children}</span>
-    </p>
   );
 }
 

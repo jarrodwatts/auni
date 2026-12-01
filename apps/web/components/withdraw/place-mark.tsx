@@ -10,7 +10,7 @@ const GLYPHS = { exchange: Landmark, wallet: Wallet } as const;
 /**
  * Where a withdrawal goes, as a mark: whose it is (their exchange, their other wallet, or just an
  * address), with the network it's on as a small badge, so a network's logo never stands for the
- * exchange itself.
+ * exchange itself. Without `network` where something beside it already says the network.
  */
 export function PlaceMark({
   destination,
@@ -18,21 +18,23 @@ export function PlaceMark({
   size,
 }: {
   readonly destination: WithdrawDestination | null;
-  readonly network: WithdrawNetwork;
+  readonly network?: WithdrawNetwork;
   readonly size: number;
 }) {
   const Glyph = destination ? GLYPHS[destination] : MapPin;
   const badge = Math.round(size * 0.45);
   return (
     <span className="relative flex-none" style={{ width: size, height: size }}>
-      <span className="grid size-full place-items-center rounded-full border border-hairline bg-wash text-ink">
+      <span className="grid size-full place-items-center rounded-full bg-well text-ink">
         <Glyph aria-hidden size={Math.round(size * 0.45)} />
       </span>
-      <NetworkMark
-        className="absolute -right-1 -bottom-1 ring-[1.5px] ring-paper"
-        network={{ key: network, logo: NETWORKS[network].logo }}
-        size={badge}
-      />
+      {network ? (
+        <NetworkMark
+          className="absolute -right-1 -bottom-1 ring-2 ring-sheet"
+          network={{ key: network, logo: NETWORKS[network].logo }}
+          size={badge}
+        />
+      ) : null}
     </span>
   );
 }

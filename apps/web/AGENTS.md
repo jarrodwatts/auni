@@ -133,5 +133,5 @@ network on purpose, as a later `-H` wins.
   `lib/look-first.ts` is the script `app/layout.tsx` runs before the first paint.
 - Money in and out: Add money (`components/money/portal/`), Withdraw (`components/withdraw/`)
   and the wallet's keys, each a `MoneySheet` (`components/money/money-sheet.tsx`): Halo's sheet,
-  `MoneySheetHead`, `MoneySheetBody`, then a `DialogFooter`. Withdraw sends by the cards' own
+  `MoneySheetBar` (its title centred), `MoneySheetBody`, then a `DialogFooter`. Withdraw sends by the cards' own
   hold (`HoldPill`, `hold-pill.tsx`: an ink pill Auni's light fills), so all money out is one act.

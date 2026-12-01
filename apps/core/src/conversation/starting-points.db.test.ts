@@ -1,3 +1,4 @@
+import { STARTING_POINTS } from "@auni/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { theOwner } from "../auth/owner.ts";
@@ -46,7 +47,7 @@ describe("startingPointsJob", () => {
     await run();
     const { startingPoints, startingPointsAt } = await theOwner();
     expect(startingPoints?.map(({ statement, action }) => [statement, action])).toEqual(
-      answer.points.map(({ statement, action }) => [statement, action]),
+      answer.points.slice(0, STARTING_POINTS).map(({ statement, action }) => [statement, action]),
     );
     expect(startingPointsAt).toBeInstanceOf(Date);
     const [turn] = brain.asked as { prompt: string[]; systemPrompt: string }[];
@@ -56,7 +57,7 @@ describe("startingPointsJob", () => {
 
   it("writes them from the facts with no brain ready", async () => {
     await run();
-    expect((await theOwner()).startingPoints).toHaveLength(4);
+    expect((await theOwner()).startingPoints).toHaveLength(STARTING_POINTS);
   });
 
   it("saves none when it fails, so the next chat asks again rather than waiting on it", async () => {

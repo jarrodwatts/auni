@@ -2,7 +2,7 @@ import { LINE_WIDTH_PX, lineFits, lineWidth } from "@auni/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { requestComposerFocus } from "./composer";
-import { pickStartingPoint, seenOn, WORDS_START } from "./starting-points";
+import { BESIDE_WORDS, pickStartingPoint, seenOn } from "./starting-points";
 
 vi.mock("./composer", () => ({ requestComposerFocus: vi.fn() }));
 
@@ -11,16 +11,16 @@ vi.mock("./composer", () => ({ requestComposerFocus: vi.fn() }));
 // measure to the lines it must take and refuse.
 
 /**
- * The narrowest phone, a new take's gutters there (T3's 12px lane, TakeHero), and room left over
- * so a line never touches the edge.
+ * The narrowest phone, a new take's gutters there (16px, TakeHero), and room left over so a line
+ * never touches the row's end.
  */
 const PHONE = 360;
-const GUTTERS = 2 * 12;
+const GUTTERS = 2 * 16;
 const MARGIN = 6;
 
 describe("a starting point's line on a 360 wide phone", () => {
   it("has the room core measures lines against", () => {
-    expect(PHONE - GUTTERS - WORDS_START - MARGIN).toBeGreaterThanOrEqual(LINE_WIDTH_PX);
+    expect(PHONE - GUTTERS - BESIDE_WORDS - MARGIN).toBeGreaterThanOrEqual(LINE_WIDTH_PX);
   });
 
   it("takes the widest lines core and the demo write", () => {

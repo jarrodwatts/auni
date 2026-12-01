@@ -187,7 +187,7 @@ describe("GET /activity", () => {
       // A stop that lost money, and a liquidation, are trades all the same.
       ["move", "Closed your PRL long", false, "trade"],
       ["move", "Opened a PRL long", false, "trade"],
-      ["outside", "Hyperliquid closed your STRK long", true, "trade"],
+      ["outside", "Hyperliquid closed STRK long", true, "trade"],
     ]);
     const [, stop, card, outside] = read.items;
     expect(card).toMatchObject({

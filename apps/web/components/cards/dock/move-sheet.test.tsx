@@ -347,7 +347,12 @@ describe("what a sheet says once it answers", () => {
       });
     }
   };
-  const failed: Standing = { kind: "failed", reason: "A network blip stopped it.", retry: true };
+  const failed: Standing = {
+    kind: "failed",
+    reason: "A network blip stopped it.",
+    brief: "network blip",
+    retry: true,
+  };
 
   // A slow retry drew "Not sent" again for the attempt still on its way, then offered Hold to
   // retry again, and a second request went (2026-12-01 review).

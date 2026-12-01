@@ -32,7 +32,7 @@ export function withdrawFace(chain: string): CardFace {
     figures: figures({ label: "Arrives", value: "At once, as cash" }),
     finePrint: "Asking for all of it takes the interest earned up to now too.",
     receipt: {
-      title: `Brought cash back from ${about.name}`,
+      title: `Brought back from ${about.name}`,
       detail: `On ${chain}`,
       amount: "back",
     },

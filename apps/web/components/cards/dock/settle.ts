@@ -1,7 +1,6 @@
 import {
   closedByOwner,
   formatExactUsd,
-  NOT_CONFIRMED,
   type ActionStatus,
   type ActionWire,
   type FailureKind,
@@ -19,11 +18,13 @@ import type { SheetModel } from "./sheet-model";
  *   waiting ──hold──▶ sending ──▶ landed ─────────▶ (N) Bought Nvidia                $1,500
  *      │                 ├─────▶ later (landing) ─▶ (N) Buy Nvidia / Arriving        $1,500
  *      │                 ├─────▶ unsure ─────────▶ (N) Buy Nvidia / Not confirmed  [Check again]
- *      │                 └─────▶ failed ──Close──▶ (N) Buy Nvidia / Not sent, and why
- *      │                   unsure ──owner closes──▶ (N) Buy Nvidia / Closed, not confirmed
- *      └──Decline──────────────────────────────────▶ (N) Buy Nvidia / Declined
+ *      │                 └─────▶ failed ──Close──▶ (N) Not sent / Buy Nvidia, pool paused  $1,500
+ *      │                   unsure ──owner closes──▶ (N) Buy Nvidia                  Dismissed
+ *      └──Decline──────────────────────────────────▶ (N) Declined / Buy Nvidia      $1,500
  *
- * Done is said by its verb alone; anything else says where it stands on a second line.
+ * Done is said by its verb alone. A move surely not made leads with that, the move it was under
+ * it, so it can't pass for one that went; one still going, or that nobody can confirm, leads with
+ * the move and says where it stands under it.
  */
 
 /** One move as core reads it now: an action, or a plan leg. */
@@ -49,6 +50,8 @@ export type Standing =
       readonly kind: "failed";
       /** One line, at most 45 characters, for the line held empty above the buttons. */
       readonly reason: string;
+      /** The same, as a receipt says it after the move: a few words, lowercase ("pool paused"). */
+      readonly brief: string;
       /** Whether the sheet offers Hold to retry: core would run it again as it is. */
       readonly retry: boolean;
       /** A plan's legs (by their moves) that landed all the same: it partly went. */
@@ -83,6 +86,34 @@ const SHORT_REASONS: Readonly<Record<FailureKind | "none", string>> = {
   unknown: "It didn't go through.",
   none: "It didn't go through.",
 };
+
+/** Why a move didn't go, as a receipt says it after the move's name: "Buy Nvidia, venue busy". */
+const BRIEF_REASONS: Readonly<Record<FailureKind | "none", string>> = {
+  funds: "not enough money",
+  glitch: "network blip",
+  busy: "venue busy",
+  price: "price moved past your limit",
+  rule: "venue refused it",
+  unfilled: "no one filled it",
+  fees: "fee coin not here yet",
+  sent: "part may have gone out",
+  stopped: "its money couldn't move",
+  unshown: "paused for now",
+  unknown: "didn't go through",
+  none: "didn't go through",
+};
+
+/**
+ * A refusal's own words as a receipt's few: "The pool is paused." reads "pool paused", the way a
+ * headline drops what the eye doesn't need.
+ */
+function briefOf(refusal: string): string {
+  const words = refusal
+    .replace(/\.$/u, "")
+    .replace(/^the\s+/iu, "")
+    .replace(/\s+(?:is|are)\s+/iu, " ");
+  return `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
+}
 
 /**
  * What a move's own refusal said, when it reads as words: a simulation core ran first quotes the
@@ -121,13 +152,17 @@ export function standingOf(move: LiveMove): Standing {
       return { kind: "sending" };
     case "done":
       return { kind: "landed" };
-    case "failed":
+    case "failed": {
+      const refusal = refusalOf(move.error);
+      const kind = move.failureKind ?? "none";
       return {
         kind: "failed",
-        reason: refusalOf(move.error) ?? SHORT_REASONS[move.failureKind ?? "none"],
+        reason: refusal ?? SHORT_REASONS[kind],
+        brief: refusal ? briefOf(refusal) : BRIEF_REASONS[kind],
         retry: move.retryable && offers(move).includes("retry"),
         ...(move.failureKind === "sent" ? { maybe: true } : {}),
       };
+    }
     case "cancelled":
       return { kind: "gone", how: "declined" };
     case "replaced":
@@ -179,14 +214,14 @@ export function planStanding(
   if (failed.length > 0) {
     const first = each.find((s) => s.kind === "failed");
     const not = verbs.done === "Bought" ? "not bought" : "didn't go";
+    const partly =
+      failedLegs.length > 0 && failedLegs.length < legs.length
+        ? `${failedLegs.map((leg) => leg.name).join(" and ")} ${not}`
+        : null;
     return {
       kind: "failed",
-      reason:
-        failedLegs.length > 0 && failedLegs.length < legs.length
-          ? `${failedLegs.map((leg) => leg.name).join(" and ")} ${not}.`
-          : first?.kind === "failed"
-            ? first.reason
-            : SHORT_REASONS.none,
+      reason: partly ? `${partly}.` : first?.kind === "failed" ? first.reason : SHORT_REASONS.none,
+      brief: partly ?? (first?.kind === "failed" ? first.brief : BRIEF_REASONS.none),
       retry: failed.every((move) => move.retryable && offers(move).includes("retry")),
       ...(landed.length > 0 ? { landed } : {}),
       // A move the owner closed beside it may have moved money: nobody can say the plan wasn't sent.
@@ -206,18 +241,24 @@ export function planStanding(
 }
 
 /**
- * A receipt in the thread: what it is, its amount, and, unless it simply went, where it stands.
- * No icon leads it: "Bought" says it went, and anything else says so in words.
+ * A receipt in the thread: what happened, its amount, and, unless it simply went, the line under
+ * that. No icon leads it: "Bought" says it went, "Not sent" that it didn't, in words.
  */
 export interface RowSpec {
+  /** What happened: "Bought Nvidia", "Not sent"; or, while it goes, the move: "Buy Nvidia". */
   readonly title: string;
-  /** Where it stands, said under its title: "Arriving", "Not sent". Null once it's done. */
+  /**
+   * The line under it: where it stands ("Arriving", "Not confirmed"), or, for a move not made,
+   * the move it was ("Buy Nvidia"). Null once it's done.
+   */
   readonly status: string | null;
-  /** How its status reads: still going, didn't go (said in ink, its reason after), or quiet. */
-  readonly tone: "working" | "failed" | "quiet";
-  /** Why it didn't go, after its status, in one short line. */
+  /** How its line reads: still going, or quiet. */
+  readonly tone: "working" | "quiet";
+  /** Why it didn't go, after its line, in a few words: "pool paused". */
   readonly reason: string | null;
   readonly amount: string | null;
+  /** A word in the amount's place where none is known: "Dismissed". */
+  readonly ended: string | null;
   /** Its amount is what was asked, and none of it moved: drawn faint. */
   readonly faint: boolean;
   /** Quiet: it ended without moving anything. */
@@ -235,6 +276,7 @@ export interface RowSpec {
 export function rowOf(model: SheetModel, standing: Standing, auto = false): RowSpec {
   const base = {
     amount: model.receipt.amount,
+    ended: null,
     faint: false,
     muted: false,
     auto,
@@ -243,13 +285,16 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
     reason: null,
   } as const;
   const asked = { ...base, title: model.asked };
-  // Surely nothing moved (not sent, declined): the money asked still ends the row, faint, so
-  // every receipt keeps its amount in one column. Where nobody can say, none is said.
-  const unmoved = {
-    ...asked,
+  // Surely nothing moved (not sent, declined): that leads, the move it was under it, and the
+  // money asked still ends the row, faint, so every receipt keeps its amount in one column.
+  const unmoved = (outcome: string) => ({
+    ...base,
+    title: outcome,
+    status: model.asked,
     amount: model.hero.money ? model.hero.value : null,
     faint: true,
-  };
+  });
+  // Where nobody can say what moved, no amount is said.
   const unknown = { ...asked, amount: null };
   switch (standing.kind) {
     case "landed":
@@ -275,10 +320,9 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
               ? model.asked
               : `${model.done} ${listed(landed.map((leg) => leg.name))}`,
           status: standing.reason,
-          tone: "failed",
           amount: moneyOf(landed),
         };
-      return { ...unmoved, status: "Not sent", tone: "failed", reason: standing.reason };
+      return { ...unmoved("Not sent"), reason: standing.brief };
     }
     case "closed": {
       // A plan whose other legs landed says those, their money, and which it can't confirm.
@@ -293,17 +337,18 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
           status: `${listed(standing.names ?? [])} not confirmed`,
           amount: moneyOf(landed),
         };
-      return { ...unknown, status: NOT_CONFIRMED, muted: true };
+      // The owner dismissed it: one quiet line, history now, said in their own act's word.
+      return { ...unknown, status: null, ended: "Dismissed", muted: true };
     }
     case "gone":
       return {
-        ...unmoved,
-        status:
+        ...unmoved(
           standing.how === "declined"
             ? "Declined"
             : standing.how === "replaced"
               ? "Updated below"
               : "Taken back",
+        ),
         muted: true,
       };
     case "waiting":

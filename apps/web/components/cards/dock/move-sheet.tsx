@@ -54,10 +54,13 @@ import { useHold } from "./use-hold";
  *
  *               Buy Nvidia and Tesla v                    (B) Close 3x BTC long v
  *                      $2,700                                   ~$573.34
- *                (N) $1,800   (T) $900                         (HL) +$73.47
+ *                (N) $1,800   (T) $900                         +$73.47 gain
  *   ( ============ Hold to buy ============ )
  *                      Decline
- *   ---------------------------------------- 8px, then the composer
+ *   ---------------------------------------- 12px, then the composer
+ *
+ * On a wide screen it is 520px across, centred over the box, as a key's sheet is: the money
+ * moment keeps the phone's proportions, with no hollow shoulders beside its pill.
  *
  * What the owner allows is what this draws: every word comes from the card core sealed (see
  * sheet-model.ts), and the hold's rules (hold.ts) make allowing it a deliberate act.
@@ -78,10 +81,13 @@ type Step = "rest" | "flight" | "retry" | "closed";
 export interface MoveSheetProps {
   readonly model: SheetModel;
   readonly standing: Standing;
-  /** In front: it can be held. Behind: whole but inert and unseen, showing only its line. */
+  /** In front: it can be held. Behind: whole but inert, showing only its edge. */
   readonly front: boolean;
-  /** Waiting behind the front: its line over the front brings it forward. */
-  readonly edge: boolean;
+  /**
+   * How far behind the front it waits, 1 or 2, its edge standing out over the one before it and
+   * bringing it forward on a tap; 0 in front, or leaving.
+   */
+  readonly edge: number;
   /** Shrunk to one line (a phone scrolled far up): it can't be allowed in that form. */
   readonly compact?: boolean;
   /**
@@ -114,6 +120,13 @@ export interface Instead {
 }
 
 const now = () => performance.now();
+
+/**
+ * The column every docked sheet stands in: the box's width on a phone, 520px centred over it on
+ * a wider screen, so a sheet's pill and its details share one edge, and a sheet never runs as
+ * wide as the chat.
+ */
+export const SHEET_COLUMN_CLASS = "relative sm:mx-auto sm:max-w-[520px]";
 
 export function MoveSheet(props: MoveSheetProps) {
   const { model, standing, front, edge, compact = false } = props;
@@ -350,7 +363,7 @@ export function MoveSheet(props: MoveSheetProps) {
   const onlyClose = closing && !canRetry;
 
   return (
-    <>
+    <div className={SHEET_COLUMN_CLASS}>
       <section
         ref={root}
         role="group"
@@ -358,11 +371,9 @@ export function MoveSheet(props: MoveSheetProps) {
         aria-hidden={!front || compact || undefined}
         inert={!front || compact}
         data-sheet={model.id}
-        className={cn(
-          "relative origin-top px-5 pt-5 pb-[34px] text-center transition-opacity duration-200 sm:px-8",
-          // Waiting behind the front, it shows only as its line (WaitingLine).
-          edge && "opacity-0",
-        )}
+        // Waiting behind the front, it shows only as its edge and the line on it (WaitingLine).
+        data-edge={edge > 0 ? edge : undefined}
+        className="relative origin-top px-5 pt-5 pb-[38px] text-center sm:px-8"
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           // The innermost thing first: open details shut, and only then does Escape decline.
@@ -376,34 +387,36 @@ export function MoveSheet(props: MoveSheetProps) {
           decline();
         }}
       >
-        {/* The surface: solid, so money reads crisply. Whole, every corner round, it stands 8px
+        {/* The surface: solid, so money reads crisply. Whole, every corner round, it stands 12px
             clear of the composer: the section runs on 18px under the box's top edge (where the
-            dock is clipped), so its foot is 26px up. It grows upward when details open, by
+            dock is clipped), so its foot is 30px up. It grows upward when details open, by
             transform alone, so it is two pieces meeting 40px above its foot, each cut there:
             the top edge, which rises (`bg`), and the round foot, which stays. */}
         <div
           aria-hidden
+          data-part="surface"
           className={cn(
-            "pointer-events-none absolute inset-0 transition-opacity duration-150 [clip-path:inset(-100vh_-64px_66px_-64px)]",
+            "pointer-events-none absolute inset-0 [clip-path:inset(-100vh_-64px_70px_-64px)]",
             // Folded, the line is the whole of it: a pill of its own (below).
             compact && "opacity-0",
           )}
         >
           <div
             data-part="bg"
-            className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-[26px] rounded-t-sheet bg-sheet shadow-float"
+            className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-[30px] rounded-t-sheet bg-sheet shadow-float"
           />
         </div>
         {/* The foot is the whole resting sheet, cut to its last 40px, so its shadow at the cut is
             the same as the top piece's and no seam shows. */}
         <div
           aria-hidden
+          data-part="surface"
           className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float transition-opacity duration-150 [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]",
+            "pointer-events-none absolute inset-x-0 top-0 bottom-[30px] rounded-sheet bg-sheet shadow-float [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]",
             compact && "opacity-0",
           )}
         />
-        <div data-part="top" className="relative z-[2]">
+        <div data-part="top" className="relative z-[2] transition-opacity duration-200">
           <button
             type="button"
             aria-expanded={open}
@@ -427,9 +440,15 @@ export function MoveSheet(props: MoveSheetProps) {
                 <ChevronDown className="size-3.5" strokeWidth={2.25} />
               </span>
             </span>
+            {/* Which thing it is, under what it does: a bet's market, as it asks. */}
+            {model.name ? (
+              <span aria-hidden className="max-w-full truncate text-ui text-ink-2">
+                {model.name}
+              </span>
+            ) : null}
             <span
               aria-hidden
-              className="mt-2 flex h-[52px] items-baseline justify-center whitespace-nowrap"
+              className="mt-2 flex h-12 items-baseline justify-center whitespace-nowrap"
             >
               {model.hero.qualifier && !model.hero.money ? (
                 <span className="mr-1.5 text-body font-medium text-ink-2">
@@ -437,10 +456,13 @@ export function MoveSheet(props: MoveSheetProps) {
                 </span>
               ) : null}
               <span className="relative inline-flex items-baseline">
-                {/* An estimate's "about": a tilde at the figure's size and weight, in the quietest
-                    ink, hung in the margin tight to the $, so the figure itself stays centred. */}
+                {/* An estimate's "about": a tilde at the figure's size and weight, in the cents'
+                    ink, raised to the middle of the digits and hung in the margin tight to the $,
+                    so it reads as "about" at once and the figure itself stays centred. */}
                 {model.hero.qualifier && model.hero.money ? (
-                  <span className="absolute right-full bottom-0 text-money text-ink-3">~</span>
+                  <span className="absolute right-full bottom-[0.14em] text-money text-ink-2">
+                    ~
+                  </span>
                 ) : null}
                 <span
                   data-part="hero"
@@ -458,7 +480,10 @@ export function MoveSheet(props: MoveSheetProps) {
             <span
               aria-hidden
               data-part="sub"
-              className="mt-1 flex max-w-full flex-col items-center"
+              className={cn(
+                "mt-1.5 flex max-w-full flex-col items-center",
+                !model.legs.length && !model.scene.length && !model.sub && "hidden",
+              )}
             >
               <span className="flex min-h-5 max-w-full items-center justify-center gap-4 text-ui whitespace-nowrap text-ink-2 tabular-nums">
                 {model.legs.length > 0 ? (
@@ -476,8 +501,7 @@ export function MoveSheet(props: MoveSheetProps) {
                     </span>
                   ))
                 ) : model.scene.length > 0 ? (
-                  // Shown, not said: where the money lands and what it made, or what goes in and
-                  // what comes back.
+                  // Shown, not said: what the money made, or what goes in and what comes back.
                   model.scene.map((part, index) => (
                     <span key={index} className="inline-flex items-center gap-2">
                       {index > 0 ? (
@@ -486,8 +510,13 @@ export function MoveSheet(props: MoveSheetProps) {
                           strokeWidth={2}
                         />
                       ) : null}
-                      <SheetMarkFace mark={part.mark} size={16} />
-                      <span className={cn(part.strong && "font-medium text-ink")}>{part.text}</span>
+                      {part.mark ? <SheetMarkFace mark={part.mark} size={16} /> : null}
+                      <span>
+                        <span className={cn(part.strong && "font-medium text-ink")}>
+                          {part.text}
+                        </span>
+                        {part.tail ? ` ${part.tail}` : null}
+                      </span>
                     </span>
                   ))
                 ) : (
@@ -544,12 +573,12 @@ export function MoveSheet(props: MoveSheetProps) {
         </div>
 
         {/* Uncovered by the sheet's own top edge as it rises, never drawn over the words above:
-            a wash stage of rows, 16px over the pill. */}
+            a wash stage of rows as wide as the pill, 16px over it. */}
         <div
           data-part="details"
           id={detailsId}
           aria-hidden={!open}
-          className="invisible absolute inset-x-5 bottom-[154px] z-[1] overflow-hidden text-left sm:inset-x-8"
+          className="invisible absolute inset-x-5 bottom-[158px] z-[1] overflow-hidden text-left sm:inset-x-8"
         >
           <div
             data-part="details-in"
@@ -567,7 +596,10 @@ export function MoveSheet(props: MoveSheetProps) {
           </div>
         </div>
 
-        <div data-part="acts" className="relative z-[1] mt-6 h-13 w-full">
+        <div
+          data-part="acts"
+          className="relative z-[1] mt-6 h-13 w-full transition-opacity duration-200"
+        >
           <div
             data-part="bar"
             aria-hidden
@@ -652,7 +684,8 @@ export function MoveSheet(props: MoveSheetProps) {
           </div>
         </div>
         {/* Declining is never the strong act: quiet words under the pill, 44px tall to tap, with
-            20px over and under its words. */}
+            20px over and under its words. Once the pill is full and letting go would send, its
+            place says the way out instead: slide off (or Escape, for a key's hold). */}
         <button
           type="button"
           data-part="decline"
@@ -675,7 +708,22 @@ export function MoveSheet(props: MoveSheetProps) {
           onClick={decline}
           aria-disabled={step === "flight" || undefined}
         >
-          {closing ? "Close" : "Decline"}
+          <span data-says="decline">{closing ? "Close" : "Decline"}</span>
+          {(
+            [
+              ["slide-off", "Slide off to cancel"],
+              ["escape", "Escape to cancel"],
+            ] as const
+          ).map(([says, words]) => (
+            <span
+              key={says}
+              aria-hidden
+              data-says={says}
+              className="absolute inset-y-0 left-1/2 hidden -translate-x-1/2 items-center whitespace-nowrap"
+            >
+              {words}
+            </span>
+          ))}
           <i
             data-part="decline-dark"
             aria-hidden
@@ -684,7 +732,7 @@ export function MoveSheet(props: MoveSheetProps) {
         </button>
       </section>
 
-      {/* Phone, scrolled far up: one line, a whole pill 8px over the box (the dock leaves it
+      {/* Phone, scrolled far up: one line, a whole pill 12px over the box (the dock leaves it
           that room), which opens the sheet again. */}
       <button
         type="button"
@@ -710,28 +758,29 @@ export function MoveSheet(props: MoveSheetProps) {
         <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
-      <WaitingLine model={model} shown={edge} onBringForward={props.onBringForward} />
-    </>
+      <WaitingLine model={model} edge={edge} onBringForward={props.onBringForward} />
+    </div>
   );
 }
 
 /**
- * A card waiting behind the front, as its line over it (stack.ts): a wash pill of its marks, what
- * it does and its money, "(N) Buy Nvidia $250 ^", which brings it forward on a tap. It stands in
- * the top of the card's own sheet, which is whole but unseen behind the front, on the sheet's
- * axis.
+ * A card waiting behind the front, as its edge (stack.ts): the top 44px of its own sheet, a step
+ * narrower, standing out over the front's top, with one line on it, its marks, what it does and
+ * its money, "(N) Buy Nvidia $250". The edge is the button that brings it forward; nothing on it
+ * looks like opening more of the sheet in front.
  */
 export function WaitingLine({
   model,
-  shown,
+  edge,
   onBringForward,
 }: {
   readonly model: SheetModel;
-  /** Waiting behind the front: its line shows, and its sheet doesn't. */
-  readonly shown: boolean;
+  /** How far behind the front it waits (see MoveSheetProps.edge): 0 shows no line. */
+  readonly edge: number;
   readonly onBringForward: () => void;
 }) {
   const { hero } = model;
+  const shown = edge > 0;
   return (
     <button
       type="button"
@@ -739,28 +788,29 @@ export function WaitingLine({
       aria-hidden={!shown}
       tabIndex={shown ? 0 : -1}
       onClick={onBringForward}
+      data-part="waiting"
       className={cn(
-        "group/line auni-touch-target absolute top-0 left-1/2 z-[4] flex h-9 max-w-[calc(100%-2.5rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-wash pr-3 pl-2 text-ui font-medium whitespace-nowrap text-ink transition-opacity duration-200 focus-ring",
+        "group/line absolute top-0 z-[4] flex h-11 items-center justify-center gap-2 rounded-t-sheet px-8 text-ui font-medium whitespace-nowrap text-ink-2 transition-[color,opacity] duration-200 hover:text-ink focus-ring-inset",
         // It comes in once the sheets have crossed over, never over the one coming forward.
         shown ? "opacity-100 delay-150" : "pointer-events-none opacity-0",
       )}
+      // On its sheet's edge, which is narrower the further back it waits (dock.css).
+      style={{ insetInline: `${EDGE_INSET[edge] ?? 0}%` }}
     >
-      <Marks marks={model.marks} size={20} on="wash" />
-      <span className="min-w-0 truncate">{model.caption}</span>
+      <Marks marks={model.marks} size={20} on="sheet" />
+      <span className="min-w-0 truncate text-ink">{model.caption}</span>
       {hero.money ? (
-        <span className="flex-none text-ink-2 tabular-nums">
+        <span className="flex-none tabular-nums">
           {hero.qualifier ? "~" : null}
           {hero.value}
         </span>
       ) : null}
-      <ChevronDown
-        aria-hidden
-        strokeWidth={2.25}
-        className="size-3.5 flex-none rotate-180 text-ink-3 transition-colors group-hover/line:text-ink"
-      />
     </button>
   );
 }
+
+/** How far in each side a waiting card's edge stands, in % of its width, by how far back it is. */
+const EDGE_INSET: readonly number[] = [0, 2.5, 5];
 
 /** What a plan that partly went says on its bar: "Partly bought", or of a mix, "Partly done". */
 function partlyWord(model: SheetModel): string {
@@ -872,9 +922,8 @@ function Details({
   const words = rows.filter(reads);
   if (!lead && !context && rows.length === 0) return null;
   return (
-    // On a wide sheet the rows keep to a reading width, centred on its axis, so a label stays
-    // near its value.
-    <div className="mx-auto w-full rounded-stage bg-wash px-4 pb-1 sm:max-w-md">
+    // As wide as the pill under it: the sheet has one edge, top to bottom.
+    <div className="w-full rounded-stage bg-wash px-4 pb-1">
       {lead}
       {context ? <p className="pt-3 text-caption text-ink-2">{context}</p> : null}
       {figures.length > 0 ? (

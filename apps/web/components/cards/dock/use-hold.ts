@@ -91,7 +91,7 @@ export function useHold({
     const press = gate.down(source, who, at, motion.filled());
     if (!press) return false;
     holder.current = who;
-    motion.pressDown(press.armAt - press.startedAt, at);
+    motion.pressDown(press.armAt - press.startedAt, at, source);
     window.clearTimeout(armTimer.current);
     armTimer.current = window.setTimeout(
       () => {

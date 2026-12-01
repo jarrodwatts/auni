@@ -1,23 +1,22 @@
 /**
  * Several cards waiting in one chat (direction.md 3): one sheet, the newest in front, since it
- * answers the chat's last words. Each waiting behind it shows only as its line, a small pill over
- * the front that says what it is (its marks, its verb and its money) and brings it forward on a
- * tap; two at most. No card shows behind another, scaled or peeking: every one is whole and
- * unseen behind the front, so whatever brings it forward shows its words.
+ * answers the chat's last words. Each waiting behind it shows as its edge: the top 44px of its own
+ * sheet, a step narrower, standing out over the one in front, with one line on it that says what
+ * it is (its marks, its verb and its money) and brings it forward on a tap; two at most. Its
+ * sheet is whole behind the front, and only its line is drawn, so a queue of orders reads as
+ * cards in line, never as part of the one in front.
  *
- *                ( (T) Buy Tesla $90 ^ )         <- third: its line, 88px above the front's top
- *                ( (N) Buy Nvidia $250 ^ )       <- second: 44px above
- *   ┌──────────────────────────────────────────┐ <- the front, at rest
- *   │         Buy Coinbase and Nvidia v        │
- *   │                   $500                   │
+ *          .--------------------------------------.      <- third: 88px above the front's top
+ *        .-|-----(N) Buy Nvidia  $250-------------|-.    <- second: 44px above, 95% wide
+ *   .----------------------------------------------------. <- the front, at rest
+ *   |               Buy Coinbase and Nvidia v             |
+ *   |                        $500                         |
  */
 
 /** How many waiting cards show behind the front. */
 const BEHIND_SHOWN = 2;
-/** A waiting card's line, in px: 36px tall. */
-const LINE_PX = 36;
-/** How much room each waiting card's line takes above the one in front of it: its line, and 8px. */
-export const EDGE_PX = LINE_PX + 8;
+/** How much of each waiting card stands out above the one in front of it: its edge, in px. */
+export const EDGE_PX = 44;
 
 /**
  * The stack's order, front first: the cards the owner brought forward (`brought`, the latest

@@ -11,17 +11,17 @@ import { PrivateInput } from "@/components/private-input/private-input";
 import { usePrivateField } from "@/components/private-input/use-private-field";
 import { cn } from "@/lib/utils";
 
-import { Marks, WaitingLine } from "./move-sheet";
+import { Marks, SHEET_COLUMN_CLASS, WaitingLine } from "./move-sheet";
 import type { SecretAsk, SheetModel } from "./sheet-model";
 import { PlainSheet, type DockedSheet } from "./sheet-motion";
 
 /**
  * Auni asking for a secret, docked above the composer as every ask is (direction.md 5, "Asks
- * use the same sheet"), the composer's width as a money sheet is. A key is a small form, so it
+ * use the same sheet"), in the one column every docked sheet stands in. A key is a small form, so it
  * reads down one left edge: its head is the app's logo and Auni's ask, with where to get a key
  * at its end, then the private field, its one button the field's width, Decline as quiet words
  * under it. Folded to one line (a phone scrolled far up, or while Auni answers something newer)
- * it is that same head alone, a whole pill 8px over the box: the logo and the words never move.
+ * it is that same head alone, a whole pill 12px over the box: the logo and the words never move.
  * Auni's sentence on why is its reply's; a screen reader hears it with the sheet. What is typed
  * goes only to core's `/private/:id` (see PrivateInput), which saves it and settles the ask; the
  * sheet then sinks, and the thread keeps its row.
@@ -51,7 +51,8 @@ export function SecretSheet({
   readonly card: SecretAsk;
   readonly model: SheetModel;
   readonly front: boolean;
-  readonly edge: boolean;
+  /** How far behind the front it waits: 0 in front, else its edge shows (MoveSheetProps.edge). */
+  readonly edge: number;
   readonly compact?: boolean;
   /** A chat app's link opened the chat for this card: the cursor goes in its field. */
   readonly linked: boolean;
@@ -114,9 +115,9 @@ export function SecretSheet({
   const wallet = ready && loaded.field.confirms;
 
   return (
-    // The composer's width, as a money sheet is: the sheet and the box it stands on share both
-    // edges.
-    <div className="relative">
+    // In the one column every docked sheet stands in (SHEET_COLUMN_CLASS), so a key and a move
+    // share their edges.
+    <div className={SHEET_COLUMN_CLASS}>
       <section
         ref={root}
         role="group"
@@ -126,28 +127,27 @@ export function SecretSheet({
         inert={!front || compact}
         data-sheet={model.id}
         data-secret=""
-        className={cn(
-          "relative origin-top px-5 pt-6 pb-[46px] text-center transition-opacity duration-200 sm:px-8",
-          // Waiting behind the front, it shows only as its line (WaitingLine).
-          edge && "opacity-0",
-        )}
+        // Waiting behind the front, it shows only as its edge and the line on it (WaitingLine).
+        data-edge={edge > 0 ? edge : undefined}
+        className="relative origin-top px-5 pt-6 pb-[50px] text-center sm:px-8"
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           event.preventDefault();
           decline();
         }}
       >
-        {/* Whole, every corner round, 8px clear of the composer: the section runs on 18px under
-            the box's top edge, where the dock is clipped, so the surface stops 26px up. */}
+        {/* Whole, every corner round, 12px clear of the composer: the section runs on 18px
+            under the box's top edge, where the dock is clipped, so the surface stops 30px up. */}
         <div
           aria-hidden
+          data-part="surface"
           className={cn(
-            "absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float transition-opacity duration-150",
+            "absolute inset-x-0 top-0 bottom-[30px] rounded-sheet bg-sheet shadow-float",
             // Folded, the line is the whole of it: a pill of its own (below).
             compact && "opacity-0",
           )}
         />
-        <div ref={top} className="relative">
+        <div ref={top} className="relative transition-opacity duration-200">
           <div className="flex h-7 min-w-0 items-center gap-2.5 text-start text-heading text-ink">
             <SheetHead model={model} />
             {link ? (
@@ -205,7 +205,7 @@ export function SecretSheet({
       </section>
 
       {/* Folded: its head alone, the logo and words where the open sheet has them, as a whole
-          pill 8px over the box (the dock leaves it that room), which opens the sheet again. */}
+          pill 12px over the box (the dock leaves it that room), which opens the sheet again. */}
       <button
         type="button"
         tabIndex={compact ? 0 : -1}
@@ -220,7 +220,7 @@ export function SecretSheet({
         <ChevronUp aria-hidden className="size-4 flex-none text-ink-3" />
       </button>
 
-      <WaitingLine model={model} shown={edge} onBringForward={onBringForward} />
+      <WaitingLine model={model} edge={edge} onBringForward={onBringForward} />
     </div>
   );
 }

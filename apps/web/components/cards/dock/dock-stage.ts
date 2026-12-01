@@ -17,10 +17,10 @@ export interface DockThread {
 }
 
 /**
- * The room a sheet folded to its one line takes: the line, a 52px pill, and 8px clear of the
+ * The room a sheet folded to its one line takes: the line, a 52px pill, and 12px clear of the
  * composer, as a whole sheet stands, so the box never covers its foot.
  */
-const COMPACT_PX = 60;
+const COMPACT_PX = 64;
 /** How far below the composer's edge a sheet sinks to be gone. */
 const SINK_PX = 40;
 
@@ -216,7 +216,8 @@ export class DockStage {
       return;
     }
     const rise = this.rise;
-    rise.set(height + 26);
+    // From where its foot rests, 30px over the box's top edge, to just under it.
+    rise.set(height + 30);
     requestAnimationFrame((time) => {
       this.relayout(height, undefined, time);
       if (reducedMotion()) {

@@ -143,6 +143,7 @@ export const hyperliquidClose: Recipe<typeof closeInput> = {
       owner ? standingOrders(owner, market.dex) : [],
     ]);
     const { side, leverage, size, sizeUsd, returnsUsd, pnlUsd, entryPx } = closes;
+    const protection = protectionOf(open, market.name, false);
     // The worst price it closes at, which execute never goes past.
     const worst = exitPrice(market, side, close.slippagePercent, heldTo);
     assertPartTakes(market, closes, close.percent, worst);
@@ -185,7 +186,11 @@ export const hyperliquidClose: Recipe<typeof closeInput> = {
         leverage,
         worst: priceLabel(Number(worst)),
         pnlUsd,
-        orderWaits: !protectionOf(open, market.name, false).leftOver,
+        orderWaits: !protection.leftOver,
+        stops: {
+          stopLoss: protection.stopLoss.length > 0,
+          takeProfit: protection.takeProfit.length > 0,
+        },
       }),
     };
   },

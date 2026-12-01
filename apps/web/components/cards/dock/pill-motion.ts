@@ -26,14 +26,14 @@ export class PillMotion {
     this.press = new Channel(1, [{ el: hold, style: (s) => ({ transform: `scale(${s})` }) }]);
     // A full-width layer of light slid in from the left, behind the pill's words; under the
     // pill, the bloom grows from the left as wide as the light, let down 6px and soft, never
-    // brighter than 35%.
+    // brighter than 45%: a little more than the board's 35%, so the light reads as filling.
     this.fill = new Channel(0, [
       { el: fill, style: (p) => ({ transform: `translateX(${(p - 1) * 100}%)` }) },
       {
         el: bloom,
         style: (p) => ({
           transform: `translateY(6px) scaleX(${Math.max(0, p)})`,
-          opacity: String(Math.min(0.35, Math.max(0, p) * 0.6)),
+          opacity: String(Math.min(0.45, Math.max(0, p) * 0.8)),
         }),
       },
     ]);
@@ -45,11 +45,12 @@ export class PillMotion {
   }
 
   /**
-   * The press, arming `armMs` after `startTime`. Reduced motion darkens it instead, lifting at
-   * the same instant.
+   * The press, arming `armMs` after `startTime`, by a pointer or a key (`data-pressed` says which,
+   * so the sheet can say how to let go unsent). Reduced motion darkens it instead, lifting at the
+   * same instant.
    */
-  pressDown(armMs: number, startTime: number): void {
-    this.hold.dataset.pressed = "";
+  pressDown(armMs: number, startTime: number, by: "pointer" | "key" = "pointer"): void {
+    this.hold.dataset.pressed = by;
     delete this.hold.dataset.armed;
     // Full under a press still down is armed, the instant the hold arms (hold.ts): its words say
     // to let go. On the fill's own timeline, so the words never run ahead of the light.

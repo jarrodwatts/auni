@@ -114,6 +114,20 @@ describe("several cards waiting in one chat", () => {
     expect(front()).toEqual([SELL.id]);
     await answer(CLOSE);
     expect(front()).toEqual([CLOSE.id]);
+    // Each behind shows as its edge, a step further back, whose one line is the button that
+    // brings it forward: no chevron on it reads as opening the sheet in front (council r3).
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-sheet][data-edge]")]
+        .map((sheet) => sheet.dataset.edge)
+        .sort(),
+    ).toEqual(["1", "2"]);
+    const edges = [...host.querySelectorAll<HTMLButtonElement>('[data-part="waiting"]')].filter(
+      (line) => line.getAttribute("aria-hidden") !== "true",
+    );
+    expect(edges.map((line) => line.getAttribute("aria-label"))).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^Bring forward: /u)]),
+    );
+    for (const line of edges) expect(line.querySelector("svg.lucide-chevron-down")).toBeNull();
     const decline = [...host.querySelectorAll<HTMLButtonElement>('[data-part="decline"]')].find(
       (button) => !button.closest("[inert]"),
     )!;

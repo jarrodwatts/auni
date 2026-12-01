@@ -10,14 +10,55 @@
   animation: auni-dock-spin 800ms linear infinite;
 }
 
-/* While the owner holds a sheet's pill, the pill is the one thing alive: Decline, and what is in
-   the box the sheet stands on, step back until the press lets go. The box's own surface stays
-   solid, so the sheet's foot, tucked under it, never shows through. */
+/* While the owner holds a sheet's pill, the pill is the one thing alive: Decline, and the box the
+   sheet stands on, step back until the press lets go. The box steps back whole, its wash with its
+   words, so it no longer looks like a place to type; its wash fades into the page rather than
+   turning see-through, so the sheet's foot, tucked under it, never shows through. */
 [data-sheet]:has([data-part="hold"][data-pressed]) [data-part="decline"] {
   opacity: 0.4;
   transition: opacity 160ms ease-out;
 }
+[data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] {
+  background-color: color-mix(in srgb, var(--wash) 30%, var(--paper));
+  transition: background-color 160ms ease-out;
+}
 [data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] > * {
   opacity: 0.3;
   transition: opacity 160ms ease-out;
+}
+
+/* Full, letting go sends: Decline's place says the way out instead, as plainly as Decline did.
+   Sliding off lets go unsent; a key's hold lets go on Escape. */
+[data-sheet]:has([data-part="hold"][data-armed]) [data-part="decline"] {
+  opacity: 1;
+}
+[data-sheet]:has([data-part="hold"][data-armed]) [data-part="decline"] > [data-says="decline"] {
+  visibility: hidden;
+}
+[data-sheet]:has([data-part="hold"][data-armed][data-pressed="pointer"])
+  [data-part="decline"]
+  > [data-says="slide-off"],
+[data-sheet]:has([data-part="hold"][data-armed][data-pressed="key"])
+  [data-part="decline"]
+  > [data-says="escape"] {
+  display: flex;
+}
+
+/* A card waiting behind the front shows as its edge (stack.ts): its own sheet, a step narrower
+   the further back it waits, whose top stands out over the one in front, with nothing of it
+   drawn but the line on that edge (WaitingLine). What it hides fades on its own transition. */
+[data-sheet] > [data-part="surface"] {
+  /* Opacity too: a sheet folded to its one line fades its surfaces out (compact). */
+  transition:
+    transform 200ms ease-out,
+    opacity 150ms ease-out;
+}
+[data-sheet][data-edge="1"] > [data-part="surface"] {
+  transform: scaleX(0.95);
+}
+[data-sheet][data-edge="2"] > [data-part="surface"] {
+  transform: scaleX(0.9);
+}
+[data-sheet][data-edge] > :not([data-part="surface"]) {
+  opacity: 0;
 }

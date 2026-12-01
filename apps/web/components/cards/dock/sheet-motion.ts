@@ -166,8 +166,8 @@ export class SheetMotion implements DockedSheet {
   // ------------------------------------------------------------------ press and fill
 
   /** The press, arming `armMs` after `startTime` (see PillMotion). */
-  pressDown(armMs: number, startTime: number): void {
-    this.pill.pressDown(armMs, startTime);
+  pressDown(armMs: number, startTime: number, by: "pointer" | "key" = "pointer"): void {
+    this.pill.pressDown(armMs, startTime, by);
   }
 
   /** Let go before arming, slid off or cancelled: the press lifts and the fill drains back. */

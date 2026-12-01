@@ -34,7 +34,7 @@ function show(over: Partial<MoveSheetProps> = {}, key = "one") {
           model={sheetOf(BUY)}
           standing={waiting}
           front
-          edge={false}
+          edge={0}
           onMotion={() => undefined}
           onAllow={allow}
           onRetry={allow}
@@ -232,12 +232,20 @@ describe("no accidental allow", () => {
   });
 
   // "Let go to buy" is showing, and the owner changes their mind (council r2, hold-3-full): a
-  // full pill still lets them off.
+  // full pill still lets them off, and Decline's place says how (council r3), by what holds it.
   it("sliding off, or Escape, once the pill is full", () => {
     const declined = vi.fn();
     show({ onDecline: declined });
+    const hold = () => pill().closest<HTMLElement>('[data-part="hold"]')!;
+    const says = (way: string) =>
+      host.querySelector(`[data-part="decline"] [data-says="${way}"]`);
+    // Said only to the eye: a screen reader's Decline stays Decline.
+    expect(says("slide-off")?.textContent).toBe("Slide off to cancel");
+    expect(says("slide-off")?.getAttribute("aria-hidden")).toBe("true");
+    expect(says("escape")?.textContent).toBe("Escape to cancel");
     wait(600);
     press();
+    expect(hold().dataset.pressed).toBe("pointer");
     wait(700);
     pointer("pointermove", { clientX: 400, clientY: 400 });
     release();
@@ -245,6 +253,7 @@ describe("no accidental allow", () => {
     // Held from the keyboard, Escape lets go of the press alone: the card still waits.
     pill().focus();
     key(pill(), "keydown", " ");
+    expect(hold().dataset.pressed).toBe("key");
     wait(700);
     key(pill(), "keydown", "Escape");
     key(pill(), "keyup", " ");

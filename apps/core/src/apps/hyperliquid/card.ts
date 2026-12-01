@@ -139,6 +139,8 @@ interface CloseWords {
   readonly pnlUsd: number;
   /** Whether an order still waits to open more of it, which the position's stops stay on for. */
   readonly orderWaits: boolean;
+  /** The stops on the position now, which closing all of it takes off with it. */
+  readonly stops: { readonly stopLoss: boolean; readonly takeProfit: boolean };
 }
 
 /**
@@ -152,6 +154,11 @@ export function closeFace(close: CloseWords): CardFace {
   const part = all ? "" : `${percent}% of `;
   const closed = `${part}your ${coin} ${side}`;
   const made = Math.round(close.pnlUsd * 100) / 100;
+  // The stops it has: closed whole, they go with it, unless an order still waits to open more.
+  const stops = [
+    close.stops.stopLoss ? "Stop-loss" : null,
+    close.stops.takeProfit ? "Take-profit" : null,
+  ].filter((stop) => stop !== null);
   return {
     title: `Close ${part}your ${close.leverage}x ${coin} ${side}`,
     // What the position is worth comes back, which the card's amount says; the title is whole. It
@@ -169,10 +176,11 @@ export function closeFace(close: CloseWords): CardFace {
           ? { label: "Gain", value: `+${usdLabel(made)}`, tone: "gain" }
           : { label: "Loss", value: `-${usdLabel(-made)}`, tone: "loss" },
       // It closes at the market, or not at all once the price is past this.
-      { label: "Worst price", value: close.worst },
-      // Closed whole, the stops on it go with it, unless an order still waits to open more.
-      all && !close.orderWaits
-        ? { label: "Stop-loss, take-profit", value: "Cancel on close" }
+      { label: "Worst fill price", value: close.worst },
+      all && !close.orderWaits && stops.length > 0
+        ? stops.length === 2
+          ? { label: "Stop-loss, take-profit", value: "Both cancel on close" }
+          : { label: stops[0]!, value: "Cancels on close" }
         : null,
     ),
     finePrint:

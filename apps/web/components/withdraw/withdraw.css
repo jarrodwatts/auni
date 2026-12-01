@@ -1,0 +1,29 @@
+/*
+ * The amount's caret while nothing is typed, as Halo's board draws "$120|": a 2px ink bar after
+ * the 0, so the 0 reads as a place to type, not a balance. Solid for its first two seconds, as a
+ * caret is just after it arrives, then blinking; still where motion is reduced. Once there's an
+ * amount, the field's own caret takes over.
+ */
+.auni-amount-caret {
+  display: inline-block;
+  flex: none;
+  align-self: center;
+  width: 2px;
+  height: 0.84em;
+  margin-inline-start: 4px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  animation: auni-amount-caret 1.06s steps(1) 2s infinite;
+}
+
+@keyframes auni-amount-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auni-amount-caret {
+    animation: none;
+  }
+}

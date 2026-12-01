@@ -1,8 +1,10 @@
 "use client";
 
+import "./withdraw.css";
+
 import { NETWORKS } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, History, LoaderCircle, Plus } from "lucide-react";
+import { Check, ChevronDown, History, LoaderCircle, Plus, X } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -50,6 +52,7 @@ import {
   type WithdrawNetwork,
 } from "@/lib/data/withdrawals";
 import { formatUsd } from "@/lib/money";
+import { REDUCED_MOTION } from "@/lib/use-viewport";
 import { cn } from "@/lib/utils";
 
 import { PlaceMark } from "./place-mark";
@@ -81,8 +84,8 @@ const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }
  * then the one place it goes, as Halo's reference draws it:
  *
  *                     Withdraw              (x)
- *                       $120                       the amount, typed where it shows
- *               (usdc) $8,889 available  [Max]
+ *                       $120|                      the amount, typed where it shows
+ *               (usdc) $8,889 available   [Max]    or, past what one withdrawal sends, [Use $5,270]
  *      [ (exch) Your exchange              v ]     a place it went before: one row, a menu
  *      [        0x8ba1...BA72                ]     of the others and New address
  *      [                 Review              ]
@@ -118,8 +121,7 @@ export function WithdrawDialog({
   const chosen: To = to ?? (recent[0] ? { kind: "recent", place: recent[0] } : NEW);
   // A Solana address can only be on Solana; an EVM one is on the network picked for it.
   const network: WithdrawNetwork = addressFits("solana", address) ? "solana" : evmNetwork;
-  const goesTo =
-    chosen.kind === "recent" ? chosen.place : { address, network, destination: null };
+  const goesTo = chosen.kind === "recent" ? chosen.place : { address, network, destination: null };
   const max = cash.data?.maxUsd[goesTo.network];
   const cashLine = cash.data ? cashWords(cash.data, goesTo.network, amount) : null;
   const dollars = Number(typedDollars(amount)) || 0;
@@ -199,8 +201,8 @@ export function WithdrawDialog({
       ) : step.kind === "review" ? (
         <>
           <MoneySheetBar
-            title="Check before you send"
-            description="Money sent to the wrong address can't come back."
+            title="Withdraw"
+            description="Check where it goes: money sent to the wrong address can't come back."
             onBack={back}
           />
           <WithdrawReview
@@ -219,10 +221,10 @@ export function WithdrawDialog({
           <form className="flex min-w-0 flex-col" onSubmit={(event) => void review(event)}>
             <MoneySheetBody className="gap-6 pt-6 sm:pt-7">
               <div className="flex flex-col items-center gap-3">
-                <AmountField amount={amount} onChange={setAmount} />
+                <AmountField amount={amount} over={cashLine?.over ?? false} onChange={setAmount} />
                 <p
                   aria-live="polite"
-                  className="flex min-h-8 items-center justify-center gap-2 text-body text-ink-2 sm:min-h-7 sm:text-ui"
+                  className="flex min-h-9 items-center justify-center gap-3 text-body text-ink-2 sm:min-h-8 sm:text-ui"
                 >
                   {cashLine ? (
                     <CashLine
@@ -231,21 +233,13 @@ export function WithdrawDialog({
                       walletUsd={cash.data?.walletUsd ?? "0"}
                       max={max ?? "0"}
                       network={goesTo.network}
+                      onMax={() => max && setAmount(groupDollars(max))}
                     />
                   ) : cash.isError ? (
                     "Couldn't read your cash"
                   ) : (
                     <span aria-hidden className="auni-loading-sheen block h-4 w-36 rounded-full" />
                   )}
-                  <Button
-                    disabled={!max || Number(max) <= 0}
-                    onClick={() => max && setAmount(groupDollars(max))}
-                    size="xs"
-                    type="button"
-                    variant="secondary"
-                  >
-                    Max
-                  </Button>
                 </p>
               </div>
 
@@ -293,12 +287,12 @@ export function WithdrawDialog({
             </MoneySheetBody>
 
             <DialogFooter>
-              {/* Not ready yet, it's ink seen faintly, lighter than the amount it waits on. */}
+              {/* Not ready yet, it's the sheet's one grey, the field's wash, its word faint. */}
               <Button
                 size="lg"
                 disabled={busy || !ready}
                 type="submit"
-                className="disabled:bg-ink/10 disabled:text-ink-3 disabled:opacity-100"
+                className="disabled:bg-wash disabled:text-ink-3 disabled:opacity-100"
               >
                 {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
                 Review
@@ -325,19 +319,40 @@ function groupDollars(typed: string): string {
   return `${digits.replace(/\B(?=(\d{3})+(?!\d))/gu, ",")}${cents}`;
 }
 
+/** One shake of the amount, as it passes what one withdrawal can send: no red, nothing failed. */
+const SHAKE: Keyframe[] = [
+  { transform: "none" },
+  { offset: 0.2, transform: "translateX(-7px)" },
+  { offset: 0.45, transform: "translateX(6px)" },
+  { offset: 0.7, transform: "translateX(-3px)" },
+  { transform: "none" },
+];
+
 /**
  * The amount, typed where it shows: 64px and light, its `$` set as a digit, as wide as what's
- * typed, with Auni's cobalt caret. Grouped as it's typed ("6,000").
+ * typed, with an ink caret. Empty, its faint 0 carries a caret of its own ("$0|"), so it reads as
+ * a place to type before it's focused. Grouped as it's typed ("6,000"); it shakes once as it goes
+ * `over` what one withdrawal sends.
  */
 function AmountField({
   amount,
+  over,
   onChange,
 }: {
   readonly amount: string;
+  readonly over: boolean;
   readonly onChange: (amount: string) => void;
 }) {
+  const field = useRef<HTMLLabelElement>(null);
+  useEffect(() => {
+    if (!over || window.matchMedia(REDUCED_MOTION).matches) return;
+    field.current?.animate(SHAKE, { duration: 380, easing: "ease-out" });
+  }, [over]);
   return (
-    <label className="flex max-w-full cursor-text items-baseline justify-center text-money-hero">
+    <label
+      ref={field}
+      className="flex max-w-full cursor-text items-baseline justify-center text-money-hero"
+    >
       <span className="sr-only">Amount in dollars</span>
       <span aria-hidden className={amount ? "text-ink" : "text-ink-3"}>
         $
@@ -349,16 +364,21 @@ function AmountField({
         placeholder="0"
         value={amount}
         onChange={(event) => onChange(groupDollars(event.target.value))}
-        className="min-w-[0.6em] bg-transparent text-ink caret-auni outline-none [field-sizing:content] placeholder:text-ink-3"
+        className={cn(
+          "min-w-[0.6em] bg-transparent text-ink outline-none [field-sizing:content] placeholder:text-ink-3",
+          amount ? "caret-ink" : "caret-transparent",
+        )}
       />
+      {amount ? null : <i aria-hidden className="auni-amount-caret" />}
     </label>
   );
 }
 
 /**
- * What can go, under the amount: USDC's mark and the dollars in the wallet. Past what one
- * withdrawal sends (one network's cash, moved over if it must), it says that instead, in ink,
- * and Max fills it; how to send more (cashWords) is said to a screen reader.
+ * What can go, under the amount: USDC's mark, the dollars in the wallet, and Max. Past what one
+ * withdrawal sends (one network's cash, moved over if it must), it is one pill, "Use $5,270",
+ * which puts that in: the limit said once, as what fixes it. How to send more (cashWords) is said
+ * to a screen reader.
  */
 function CashLine({
   over,
@@ -366,39 +386,60 @@ function CashLine({
   walletUsd,
   max,
   network,
+  onMax,
 }: {
   readonly over: boolean;
   readonly words: string;
   readonly walletUsd: string;
   readonly max: string;
   readonly network: WithdrawNetwork;
+  readonly onMax: () => void;
 }) {
-  const line = !over
-    ? `${formatUsd(walletUsd)} available`
-    : Number(max) <= 0
-      ? `Nothing to send on ${networkName(network)}`
-      : network === "solana"
-        ? `Up to ${formatUsd(max)} on Solana`
-        : `Up to ${formatUsd(max)} per withdrawal`;
+  const some = Number(max) > 0;
+  const said = <span className="sr-only">. {words}</span>;
+  if (over)
+    return (
+      <>
+        {some ? (
+          <Button
+            onClick={onMax}
+            size="sm"
+            type="button"
+            variant="secondary"
+            className="tabular-nums"
+          >
+            Use {formatUsd(max)}
+          </Button>
+        ) : (
+          <span className="text-ink">Nothing to send on {networkName(network)}</span>
+        )}
+        {said}
+      </>
+    );
   return (
-    <span className={cn("flex items-center gap-2", over && "text-ink")}>
-      <AssetLogo holding={{ logoUrl: USDC_LOGO }} size={16} />
-      <span className="tabular-nums">{line}</span>
-      <span className="sr-only">. {words}</span>
-    </span>
+    <>
+      <span className="flex items-center gap-2">
+        <AssetLogo holding={{ logoUrl: USDC_LOGO }} size={16} />
+        <span className="tabular-nums">{formatUsd(walletUsd)} available</span>
+        {said}
+      </span>
+      <Button disabled={!some} onClick={onMax} size="sm" type="button" variant="secondary">
+        Max
+      </Button>
+    </>
   );
 }
 
 /**
  * A new address, as one field on the sheet. Pasted, it shows whole in groups of four under the
  * network it's on, which labels it: Solana's by its shape, or for an EVM address the one picked
- * for it, a tap away (the same address is on every EVM network, so only the owner knows which
- * their exchange takes). Typing again shows it raw. `places` sits at its end: the places money
- * went before.
+ * for it, a chip a tap away (the same address is on every EVM network, so only the owner knows
+ * which their exchange takes). Typing again shows it raw; (x) clears it. `places`, the places
+ * money went before, keeps the field's top end, empty or not. Everything starts 16px in.
  *
- *   [ (M) Monad v                       (h) ]
- *   [   0x2222 2222 2222 2222 2222          ]
- *   [     2222 2222 2222 2222 2222          ]
+ *   [ Paste address                     (h) ]      [ [(M) Monad v]                     (h) ]
+ *                                                  [ 0x2222 2222 2222 2222 2222        (x) ]
+ *                                                  [   2222 2222 2222 2222 2222            ]
  */
 function AddressField({
   ref,
@@ -439,14 +480,11 @@ function AddressField({
   );
   return (
     // Ringed while its address is typed in, not while the network or the places are picked.
-    <div className="flex flex-col gap-1 rounded-field bg-well py-2.5 ps-6 pe-3 outline-2 outline-offset-0 outline-auni outline-none has-[input:focus-visible]:outline-solid">
+    <div className="flex flex-col gap-1.5 rounded-field bg-well py-2.5 ps-4 pe-3 outline-2 outline-offset-0 outline-auni outline-none has-[input:focus-visible]:outline-solid">
       {fits ? (
         <div className="flex items-center gap-2">
           {network === "solana" ? (
-            <NetworkName
-              network={{ key: "solana", name: "Solana", logo: NETWORKS.solana.logo }}
-              className="-ms-1"
-            />
+            <NetworkName network={{ key: "solana", name: "Solana", logo: NETWORKS.solana.logo }} />
           ) : (
             <NetworkSelect
               look="chip"
@@ -465,11 +503,26 @@ function AddressField({
           <span className="sr-only">Address on {networkName(network)}</span>
           {grouped ? (
             <span aria-hidden className="min-w-0 flex-1 py-0.5">
-              <AddressBlock address={value.trim()} className="mx-0" />
+              <AddressBlock address={value.trim()} align="start" />
             </span>
           ) : null}
           {input}
         </label>
+        {value ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Clear the address"
+            className="-me-1 text-ink-3"
+            onClick={() => {
+              onChange("");
+              ref.current?.focus();
+            }}
+          >
+            <X aria-hidden />
+          </Button>
+        ) : null}
         {fits ? null : places}
       </div>
     </div>
@@ -497,10 +550,7 @@ function PlacesMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-(--radix-dropdown-menu-trigger-width) min-w-72"
-      >
+      <DropdownMenuContent align="end" className="w-(--radix-dropdown-menu-trigger-width) min-w-72">
         {recent.map((place) => {
           const on = chosen.kind === "recent" && samePlace(chosen.place, place);
           const { title, meta } = placeWords(place);
@@ -551,7 +601,10 @@ function placeWords(place: RecentPlace): { readonly title: ReactNode; readonly m
 }
 
 /** The place it goes, as one row that opens the menu of the others. */
-function PlaceButton({ place, ...rest }: { readonly place: RecentPlace } & ComponentProps<"button">) {
+function PlaceButton({
+  place,
+  ...rest
+}: { readonly place: RecentPlace } & ComponentProps<"button">) {
   const { title, meta } = placeWords(place);
   return (
     <button

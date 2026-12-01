@@ -66,7 +66,8 @@ it("holds money for a card to the card's network, with other money a separate wa
   expect(sheet).toContain('data-networks="base"');
   expect(words).toContain("Getting ready to watch for your transfer on Base");
   expect(sheet).not.toContain('role="radiogroup"');
-  expect(words).toContain("Use another network");
+  // Another network is a pick from that coin's own pill, where the choice sits by what it changes.
+  expect(sheet).toContain('aria-label="Network to send on: Base"');
 });
 
 afterEach(() => vi.useRealTimers());

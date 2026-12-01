@@ -5,15 +5,10 @@ import { useEffect, useState } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { MoneySheet, MoneySheetBar, MoneySheetBody } from "@/components/money/money-sheet";
-import { depositAddresses } from "@/components/money/portal/deposit-addresses";
-import { NetworkMark } from "@/components/money/portal/network-mark";
-import { useMe } from "@/components/personalization/use-me";
-import { shortAddress } from "@/components/ui/address";
 import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { DialogFooter } from "@/components/ui/dialog";
 import { revealWalletKeys } from "@/lib/data/me";
-import { depositNetworks, type DepositNetwork } from "@/lib/data/portfolio";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
@@ -31,11 +26,10 @@ const TIP =
  * Hands over the wallet's keys, so the money is the owner's whatever happens to Auni, in one
  * sheet and one reveal:
  *
- *   (42s)            Your key (i)            (x)     the minute it shows, once it does
- *                (M)(B) 0x3dFf...cFF3                 which wallet it signs for
+ *   (42)             Your key (i)            (x)     the minute it shows, once it does
  *    +------------------------------------------+
- *    |      8ae2    9511    764d    eab2        |     hidden, each group a block its size
- *    |      ....                                |
+ *    |      8ae2    9511    764d    eab2        |     hidden, each character a small block
+ *    |      ....                                |     in its place: ▪▪▪▪  ▪▪▪▪  ▪▪▪▪  ▪▪▪▪
  *    +------------------------------------------+
  *          Anyone with this can take your money.
  *    [                  Show                    ]     then Copy, while it shows
@@ -43,7 +37,8 @@ const TIP =
  * Core shows a key only to a request that proves the owner is there, so someone at a browser
  * paired long ago, say an unlocked laptop, can't read it off this button alone: Show asks for it
  * then, and a browser with no proof to give is shown how to pair again. The key lives only in
- * this sheet's state, which goes when it closes; a tap outside doesn't close it by accident.
+ * this sheet's state, which goes when it closes; a tap outside doesn't close it by accident. Which
+ * wallet it signs for is the one the sheet was opened from; with two keys, the pills name each.
  */
 export function WalletKeysDialog({
   open,
@@ -61,18 +56,11 @@ export function WalletKeysDialog({
 
 /** The sheet's inside, drawn afresh each time it opens, so no key carries over. */
 function ShowKeys() {
-  const { wallets } = useMe();
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pairAgain, setPairAgain] = useState(false);
   const [keys, setKeys] = useState<WalletKeys | null>(null);
   const reveal = useKeyReveal(keys);
-  const addresses = depositAddresses(depositNetworks(wallets));
-  // The EVM key signs for the address every EVM network shares; Solana's for Solana's.
-  const signsFor = (kind: KeyKind) =>
-    addresses.find(
-      ({ networks }) => networks.some(({ key }) => key === "solana") === (kind === "solana"),
-    ) ?? null;
 
   const show = async () => {
     if (keys) return reveal.show();
@@ -108,9 +96,8 @@ function ShowKeys() {
           ) : null
         }
       />
-      <MoneySheetBody className="items-center gap-4 pt-1 sm:pt-2">
+      <MoneySheetBody className="items-center gap-4 pt-4 sm:pt-5">
         {plural ? <KeyPills reveal={reveal} /> : null}
-        <SignsFor entry={signsFor(reveal.key.id)} />
         <KeyStage value={reveal.key.value} shown={reveal.shown} />
         <p className="text-center text-body text-ink-2 sm:text-ui">
           Anyone with this can take your money.
@@ -123,7 +110,12 @@ function ShowKeys() {
         ) : null}
       </MoneySheetBody>
       <DialogFooter>
-        <KeyAction reveal={reveal} variant="primary" checking={checking} onShow={() => void show()} />
+        <KeyAction
+          reveal={reveal}
+          variant="primary"
+          checking={checking}
+          onShow={() => void show()}
+        />
       </DialogFooter>
     </>
   );
@@ -140,7 +132,11 @@ const UNREAD = "0".repeat(64);
 
 interface KeyReveal {
   /** The keys there are, once read: none before. */
-  readonly list: readonly { readonly id: KeyKind; readonly label: string; readonly value: string }[];
+  readonly list: readonly {
+    readonly id: KeyKind;
+    readonly label: string;
+    readonly value: string;
+  }[];
   /** The one in view: the picked one, or the EVM key's shape before any is read. */
   readonly key: { readonly id: KeyKind; readonly label: string; readonly value: string };
   readonly pick: (id: KeyKind) => void;
@@ -167,8 +163,7 @@ function useKeyReveal(keys: WalletKeys | null): KeyReveal {
     }, 250);
     return () => window.clearInterval(tick);
   }, [shownAt]);
-  const key = list.find(({ id }) => id === picked) ??
-    list[0] ?? { ...KINDS[0], value: UNREAD };
+  const key = list.find(({ id }) => id === picked) ?? list[0] ?? { ...KINDS[0], value: UNREAD };
   return {
     list,
     key,
@@ -208,32 +203,10 @@ function KeyPills({ reveal }: { readonly reveal: KeyReveal }) {
   );
 }
 
-/** The wallet a key signs for, under the title: its networks' marks and its address's ends. */
-function SignsFor({ entry }: { readonly entry: ReturnType<typeof depositAddresses>[number] | null }) {
-  if (!entry) return null;
-  const marks: readonly DepositNetwork[] = entry.networks.slice(0, 3);
-  return (
-    <p className="-mt-1 flex items-center gap-2 text-ink-2">
-      <span aria-hidden className="flex items-center">
-        {marks.map((network, index) => (
-          <NetworkMark
-            key={network.key}
-            network={network}
-            size={18}
-            className={cn("relative ring-2 ring-sheet", index > 0 && "-ml-1.5")}
-            style={{ zIndex: marks.length - index }}
-          />
-        ))}
-      </span>
-      <span className="font-mono text-ui">{shortAddress(entry.address)}</span>
-    </p>
-  );
-}
-
 /**
  * The key in view on its wash stage, in groups of four, four to a row, the way a key is copied
- * out by hand; hidden, each group a block its own size, so nothing of it can be read or
- * selected and nothing moves as it shows.
+ * out by hand; hidden, each character a small block in its own place, so nothing of it can be
+ * read or selected and nothing moves as it shows.
  */
 function KeyStage({ value, shown }: { readonly value: string; readonly shown: boolean }) {
   return (
@@ -362,8 +335,10 @@ const GROUP = 4;
 
 /**
  * A key's characters in groups of four, four to a row, in Geist Mono at 14px; hidden, each group
- * is a block as wide as it, and the key itself isn't on the page at all. A `0x` before it is left
- * off: wallets take a key with or without it, and Copy copies it as it is.
+ * is four small blocks, one in each character's place, so it reads as the key's characters kept
+ * back (never a bar, which reads as a page still loading), and the key itself isn't on the page
+ * at all. A `0x` before it is left off: wallets take a key with or without it, and Copy copies it
+ * as it is.
  */
 function KeyGroups({ value, shown }: { readonly value: string; readonly shown: boolean }) {
   const bare = value.startsWith("0x") ? value.slice(2) : value;
@@ -379,7 +354,7 @@ function KeyGroups({ value, shown }: { readonly value: string; readonly shown: b
         shown ? (
           <span key={index}>{bare.slice(index * GROUP, index * GROUP + GROUP)}</span>
         ) : (
-          <span key={index} aria-hidden className="my-0.5 block h-4 w-[4ch] rounded-full bg-ink/8" />
+          <HiddenGroup key={index} />
         ),
       )}
       {shown ? null : <span className="sr-only">Hidden</span>}
@@ -388,8 +363,27 @@ function KeyGroups({ value, shown }: { readonly value: string; readonly shown: b
 }
 
 /**
- * The minute a key shows, as a thin arc on a faint track that runs down, with the seconds left in
- * it; a tap on it hides the key now.
+ * Four characters kept back: a group's own width (4ch) and line, with a small block where each
+ * character stands, as tall as a digit, in a light tint of the ink.
+ */
+function HiddenGroup() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 34 20"
+      preserveAspectRatio="none"
+      className="block h-5 w-[4ch] fill-ink/14"
+    >
+      {Array.from({ length: GROUP }, (_, at) => (
+        <rect key={at} x={at * 8.5 + 1.25} y="5" width="6" height="10" rx="1.5" />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * The minute a key shows, as an ink arc that runs down over a faint wash track (the time gone),
+ * with the seconds left in it, as the board draws it ("42"); a tap on it hides the key now.
  */
 function Countdown({
   left,
@@ -402,7 +396,7 @@ function Countdown({
   readonly onHide: () => void;
   readonly className?: string;
 }) {
-  const r = 14.25;
+  const r = 14;
   const around = 2 * Math.PI * r;
   return (
     <button
@@ -415,13 +409,13 @@ function Countdown({
       )}
     >
       <svg aria-hidden viewBox="0 0 32 32" className="absolute inset-0 size-full -rotate-90">
-        <circle cx="16" cy="16" r={r} fill="none" strokeWidth="1.5" className="stroke-ink/8" />
+        <circle cx="16" cy="16" r={r} fill="none" strokeWidth="2" className="stroke-ink/12" />
         <circle
           cx="16"
           cy="16"
           r={r}
           fill="none"
-          strokeWidth="1.5"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeDasharray={around}
           strokeDashoffset={around * (1 - left / (SHOWN_FOR_MS / 1_000))}
@@ -429,7 +423,7 @@ function Countdown({
         />
       </svg>
       <span aria-hidden className="text-caption font-medium text-ink tabular-nums">
-        {left}s
+        {left}
       </span>
     </button>
   );

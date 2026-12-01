@@ -900,7 +900,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
             await ${PAUSE(2_500)};
             return true;
           })()`,
-          shows: onTop("Check before you send"),
+          shows: onTop("Hold to withdraw"),
         },
       ],
       [

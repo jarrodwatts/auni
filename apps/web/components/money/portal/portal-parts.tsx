@@ -19,7 +19,7 @@ import { NetworkMark } from "./network-mark";
 // lands, and the addresses as rows. Each sits inside an `.auni-portal`, whose data attributes set
 // its states (portal.css).
 
-/** A nod, when an address is copied: the code's mark hops and squashes from its foot. */
+/** A nod, as money for a card lands short: the card's coin hops and squashes from its foot. */
 export const NOD: Keyframe[] = [
   { transform: "none" },
   { offset: 0.3, transform: "translateY(-6px) scale(0.97, 1.04)" },
@@ -95,7 +95,7 @@ export function PortalHero({
       {children}
       <div ref={hero} className="auni-portal-hero">
         <span aria-hidden className="auni-portal-pos">
-          <Auni size={64} state={state} className="size-full" />
+          <Auni size={48} state={state} className="size-full" />
         </span>
         {arriving ? (
           <span ref={coin} aria-hidden className="auni-portal-coin">
@@ -125,8 +125,8 @@ export function PortalHero({
 }
 
 /**
- * Flies the coin out of its network's mark on the sheet (the picked network's segment, or the
- * card's line), along an arc, into Auni, where it sits: each copy behind it a beat later and
+ * Flies the coin out of its network's mark on the sheet (the network's pill, which names the
+ * card's coin when a card asked), along an arc, into Auni, where it sits: each copy behind it a beat later and
  * fainter, so the path shows. Where motion is reduced it doesn't fly; the money simply lands.
  */
 function useCoinFlight(coin: RefObject<HTMLSpanElement | null>, arriving: string | null) {

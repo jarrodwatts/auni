@@ -1,12 +1,10 @@
 import type { AppWire } from "@auni/shared";
 
-import { formatUsd } from "@/lib/money";
-
 /** What the sheet says before an app is turned off, and what its two buttons then do. */
 export type TurningOff =
   /** Nothing of the owner's sits there: the switch flips at once. */
   | { readonly kind: "free" }
-  /** Money sits there, so the sheet first says what off means. */
+  /** Money sits there, so the sheet first asks, with what off means one tap away. */
   | { readonly kind: "question"; readonly title: string; readonly says: readonly string[] }
   /** It can't be turned off now; `fix` is the message that starts a thread to change that. */
   | {
@@ -30,9 +28,10 @@ export function turningOff(app: AppWire, name: string): TurningOff {
   return {
     kind: "question",
     title: `Turn ${name} off?`,
+    // The amount is the sheet's own big number already: said once (2026-12-02, Halo).
     says: [
-      "Auni will stop acting there.",
-      `Your ${formatUsd(usd)} stays yours, and anything you already allowed still finishes.`,
+      "Auni stops acting there.",
+      "What you hold stays yours, and anything you already allowed still finishes.",
     ],
   };
 }

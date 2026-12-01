@@ -371,7 +371,8 @@ export function IconTile({
 
 /**
  * What a row opens to: its height eases open over 200ms, and what's inside it can't be reached
- * while it's shut.
+ * while it's shut. Its clip is positioned, so what's inside it set absolute (a screen reader's
+ * `sr-only` words) is clipped with it rather than stretching the page it's folded into.
  */
 export function Fold({
   open,
@@ -393,7 +394,7 @@ export function Fold({
       )}
     >
       <div
-        className={cn("min-h-0 overflow-hidden", open && "border-t border-hairline")}
+        className={cn("relative min-h-0 overflow-hidden", open && "border-t border-hairline")}
         inert={!open}
       >
         <div className={className}>{children}</div>
@@ -466,7 +467,7 @@ export function FoldedSection({
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         )}
       >
-        <div className="min-h-0 overflow-hidden" inert={!open}>
+        <div className="relative min-h-0 overflow-hidden" inert={!open}>
           <div className="flex flex-col gap-2.5 pt-2.5">{children}</div>
         </div>
       </div>

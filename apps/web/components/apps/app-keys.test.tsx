@@ -50,7 +50,7 @@ it("says an app is connected once its key is in only when it's on", () => {
   const off = renderToStaticMarkup(<KeysSaved app={elfa} />);
   expect(off).not.toContain("is connected");
   expect(off).toContain("Key saved");
-  expect(off).toContain("Elfa is off, so Auni won&#x27;t use it until you turn it on below.");
+  expect(off).toContain("Turn Elfa on below to use it.");
   expect(renderToStaticMarkup(<KeysSaved app={{ ...elfa, on: true }} />)).toContain(
     "Elfa is connected",
   );

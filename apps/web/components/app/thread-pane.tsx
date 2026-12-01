@@ -252,7 +252,9 @@ export function ThreadPane({
               <div className="pointer-events-auto mx-auto w-full max-w-[46rem]">
                 <ThreadFailureNotice
                   failure={bannerFailure}
-                  onDismiss={dismissable(bannerFailure) ? () => setDismissed(failureKey) : undefined}
+                  onDismiss={
+                    dismissable(bannerFailure) ? () => setDismissed(failureKey) : undefined
+                  }
                   onRetry={() => void retry()}
                 />
               </div>
@@ -390,7 +392,6 @@ export function ThreadPane({
                   />
                 ) : undefined
               }
-              collapsible
               onStop={() => void stop()}
               onSubmit={async (content) => {
                 setEditing(null);

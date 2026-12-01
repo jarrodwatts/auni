@@ -7,7 +7,7 @@ import { useState } from "react";
 import { activityGroups } from "@/components/activity/activity-groups";
 import { ItemMark, ItemValue } from "@/components/activity/activity-receipt";
 import { useSeeActivity } from "@/components/activity/use-activity";
-import { PageSection } from "@/components/page/page";
+import { Group, PageSection } from "@/components/page/page";
 import { useMinute } from "@/components/places/use-places";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChoicePills } from "@/components/ui/choice-pills";
@@ -20,9 +20,9 @@ import { stampAt } from "./value-chart-scale";
 const PAGE = 10;
 
 /**
- * Every move, newest first, under the week or month it happened in, as T3's table rows: its
- * mark, what it was, when, and what it moved, each opening its receipt; narrowed to trades, or
- * to money in and out, by the segments at its head.
+ * Every move, newest first, under the week or month it happened in, each period a wash stage of
+ * rows like every list on the page: its mark 16px in, what it was, when, and what it moved, each
+ * opening its receipt; narrowed to trades, or to money in and out, by the segments at its head.
  */
 export function Recent({
   activity,
@@ -56,13 +56,13 @@ export function Recent({
       }
     >
       {activity.isError && !activity.data ? (
-        <p className="px-1 text-ui text-ink-2">
+        <p className="px-4 text-ui text-ink-2">
           Couldn&apos;t load your recent moves. Your money is untouched. Reload to try again.
         </p>
       ) : !activity.data ? (
-        <div className="auni-appear-late flex flex-col">
+        <Group className="auni-appear-late">
           {[0, 1, 2].map((key) => (
-            <div key={key} className="flex items-center gap-3 border-b border-hairline px-2 py-2.5">
+            <div key={key} className="flex items-center gap-3 px-4 py-3">
               <Skeleton className="size-5 rounded-full" />
               <span className="flex flex-1 flex-col gap-1.5">
                 <Skeleton className="h-3.5 w-2/5" />
@@ -71,9 +71,9 @@ export function Recent({
               <Skeleton className="h-3.5 w-14" />
             </div>
           ))}
-        </div>
+        </Group>
       ) : items.length === 0 ? (
-        <p className="px-1 text-ui text-ink-2">
+        <p className="px-4 text-ui text-ink-2">
           {filter === "all"
             ? "No moves yet."
             : filter === "trades"
@@ -86,26 +86,26 @@ export function Recent({
             <section key={label} aria-label={label}>
               <h3
                 className={cn(
-                  "px-2 pb-1.5 text-caption font-medium text-ink-2",
-                  index === 0 ? "pt-0.5" : "pt-3.5",
+                  "px-4 pb-2 text-caption font-medium text-ink-2",
+                  index === 0 ? "pt-0.5" : "pt-4",
                 )}
               >
                 {label}
               </h3>
-              <ul>
+              <Group role="list">
                 {rows.map((item) => (
-                  <li key={item.id}>
+                  <div key={item.id} role="listitem">
                     <RecentRow item={item} fresh={fresh.has(item.id)} onOpen={() => onOpen(item)} />
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </Group>
             </section>
           ))}
           {items.length > count ? (
             <button
               type="button"
               onClick={() => setCount(count + PAGE * 2)}
-              className="mx-2 mt-2.5 self-start rounded-inner text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink"
+              className="mx-4 mt-3 self-start rounded-inner text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink"
             >
               Show more
             </button>
@@ -129,11 +129,13 @@ function RecentRow({
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full min-w-0 cursor-pointer items-center gap-3 border-b border-hairline px-2 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover/50"
+      className="flex min-h-[62px] w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
     >
-      <ItemMark item={item} size={20} />
+      <span className="flex w-[34px] flex-none">
+        <ItemMark item={item} size={20} />
+      </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("truncate text-ui text-ink", fresh && "font-semibold")}>
+        <span className={cn("truncate text-ui font-medium text-ink", fresh && "font-semibold")}>
           {fresh ? <span className="sr-only">New: </span> : null}
           {item.title}
         </span>
@@ -141,7 +143,7 @@ function RecentRow({
           {stampAt(Date.parse(item.at), "day-time")}
         </span>
       </span>
-      <ItemValue item={item} className="flex-none text-ui tabular-nums" />
+      <ItemValue item={item} className="flex-none text-ui font-medium tabular-nums" />
     </button>
   );
 }

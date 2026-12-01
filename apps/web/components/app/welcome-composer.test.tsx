@@ -11,10 +11,15 @@ vi.mock("@/components/app/use-start-conversation", () => ({
   useStartConversation: () => ({ busy: false, error: null, start: () => undefined }),
 }));
 vi.mock("@/components/app/model-picker", () => ({ ModelPicker: () => null }));
-vi.mock("@/components/app/start-strip", () => ({
-  StartStrip: ({ spending }: { readonly spending: { actMode: string; budgetUsd: string } }) => (
-    <p data-spending>{`${spending.actMode} ${spending.budgetUsd}`}</p>
-  ),
+vi.mock("@/components/app/autonomy-picker", async (original) => ({
+  ...(await original<typeof import("./autonomy-picker")>()),
+  AutonomyPicker: ({
+    actMode,
+    budgetUsd,
+  }: {
+    readonly actMode: string;
+    readonly budgetUsd: string;
+  }) => <p data-spending>{`${actMode} ${budgetUsd}`}</p>,
 }));
 
 import { startIdsFor } from "./start-ids";

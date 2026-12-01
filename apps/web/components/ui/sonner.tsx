@@ -5,39 +5,37 @@
 
 import "./sonner.css";
 
-import { CircleAlertIcon, CircleCheckIcon, InfoIcon, LoaderCircleIcon } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
+import { Auni } from "@/components/brand/auni";
+
 /**
- * Toasts, Halo's: one at a time, a paper sheet on the float shadow, top and centre over the
- * page's header band, so it covers no words being read, the composer or a money sheet. 360px
- * wide (the window's width less 16px each side on a phone), it drops in from above and closes
- * after five seconds unless it's pointed at, or swiped up (`sonner.css`). No close button: it
- * goes by itself, or by its action.
+ * Toasts, Halo's: one at a time, a paper sheet on the float shadow, one line, 44px tall, in the
+ * page's bar where its title stands (the main column's start, beside the sidebar: `sonner.css`),
+ * its words where the title's were. The title gives way while it shows (globals.css), so no words
+ * are ever half under it, and nothing in the page is covered. 360px wide (the window's width
+ * less 16px each side on a phone), it drops in from above and closes after five seconds unless
+ * it's pointed at, or swiped up. No close button: it goes by itself, or by its action.
  *
- * A 16px icon says what kind: done is an ink check, never green (green isn't Halo's), a failure
- * red, anything else ink-2. An action sits at its end as a small ink pill: on a failure it's the
- * fix ("Try again").
+ *   ( Chat archived                      (Undo) )
+ *
+ * Its words say what happened, with no icon in front of them (a status icon before words is
+ * not Halo's); only something under way shows Auni working. An action sits at its end as a
+ * small ink pill, 44px to tap on a phone: on a failure it's the fix ("Try again").
  */
 const Toaster = ({ ...props }: ToasterProps) => (
   <Sonner
     theme="light"
     className="toaster auni-toaster group"
     position="top-center"
-    offset={{ top: 8 }}
-    mobileOffset={{ top: "calc(env(safe-area-inset-top) + 8px)", right: 16, left: 16 }}
+    offset={{ top: 4 }}
+    mobileOffset={{ top: "calc(env(safe-area-inset-top) + 4px)", right: 16, left: 16 }}
     gap={8}
     visibleToasts={1}
     duration={5_000}
     swipeDirections={["top"]}
     containerAriaLabel="Notifications"
-    icons={{
-      success: <CircleCheckIcon aria-hidden className="text-ink" />,
-      info: <InfoIcon aria-hidden className="text-ink-2" />,
-      warning: <CircleAlertIcon aria-hidden className="text-ink" />,
-      error: <CircleAlertIcon aria-hidden className="text-danger" />,
-      loading: <LoaderCircleIcon aria-hidden className="animate-spin text-ink-2" />,
-    }}
+    icons={{ loading: <Auni state="working" size={20} /> }}
     style={
       {
         "--width": "360px",

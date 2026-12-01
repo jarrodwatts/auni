@@ -194,7 +194,12 @@ function Messages() {
                   if (/^\d{2}:\d{2}$/u.test(event.target.value))
                     void setBrief(choice, event.target.value);
                 }}
-                className={cn(SETTINGS_INPUT, "w-32 font-mono tabular-nums @lg/row:w-32")}
+                // A field like the name's, in Geist's even figures, as tall as the pills beside
+                // it; no browser clock (typing or the phone's own picker sets it).
+                className={cn(
+                  SETTINGS_INPUT,
+                  "h-10 w-24 tabular-nums sm:h-9 @lg/row:w-24 [&::-webkit-calendar-picker-indicator]:hidden",
+                )}
               />
             </label>
           ) : null}
@@ -209,7 +214,7 @@ function Messages() {
             <button
               type="button"
               onClick={() => openSettings("devices")}
-              className="inline-flex items-center gap-1.5 rounded-inner font-medium text-ink underline underline-offset-[3px] focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-inner font-medium text-auni underline-offset-[3px] hover:underline focus-ring"
             >
               <AppMark id="telegram" size={14} />
               Add Telegram
@@ -469,7 +474,10 @@ function Watched() {
               setTyped(event.target.value);
               setError(null);
             }}
-            className={cn(SETTINGS_INPUT, "min-w-[200px] flex-1 font-mono @lg/row:w-auto")}
+            className={cn(
+              SETTINGS_INPUT,
+              "min-w-[200px] flex-1 font-mono placeholder:font-sans @lg/row:w-auto",
+            )}
           />
           <button
             type="submit"

@@ -4,11 +4,11 @@
 // THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { Laptop, Zap } from "lucide-react";
+import { Laptop } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
-import { AutonomyPicker } from "@/components/app/autonomy-picker";
+import { AutonomyPicker, SpendingIcon } from "@/components/app/autonomy-picker";
 import { useChangeThread, useThreads } from "@/components/app/use-threads";
 import { useMe } from "@/components/personalization/use-me";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
@@ -80,7 +80,7 @@ function AutoRow({
 
   return (
     <FoldRow
-      icon={<Zap />}
+      icon={<SpendingIcon auto={auto} />}
       label={auto ? "Auto" : "Ask first"}
       // What's left only once the state read says; the whole budget would claim none spent.
       end={auto && state ? <BudgetLeft left={Number(state.freeBudgetUsd)} budget={budget} /> : null}

@@ -97,6 +97,8 @@ export class SheetMotion implements DockedSheet {
   private readonly dark: HTMLElement;
   private readonly declineDark: HTMLElement;
   private readonly bar: HTMLElement;
+  /** The ink the bar settles back to once the move is sent. */
+  private readonly settled: HTMLElement;
   private readonly status: HTMLElement;
   private readonly unit: HTMLElement;
   private readonly spin: SVGElement;
@@ -128,6 +130,7 @@ export class SheetMotion implements DockedSheet {
     this.dark = part(root, "dark");
     this.declineDark = part(root, "decline-dark");
     this.bar = part(root, "bar");
+    this.settled = part(root, "settled");
     this.status = part(root, "status");
     this.unit = part(root, "unit");
     this.spin = part<SVGElement>(root, "spin");
@@ -291,6 +294,7 @@ export class SheetMotion implements DockedSheet {
     this.status.style.transformOrigin = origin;
     delete this.bar.dataset.off;
     delete this.unit.dataset.off;
+    opaque(this.settled, 0);
     const pressed = this.press.state();
     this.barPress = new Channel(pressed.value, [
       { el: this.bar, style: (s) => ({ transform: `scale(${s})` }) },
@@ -343,7 +347,8 @@ export class SheetMotion implements DockedSheet {
   /**
    * The done mark: the spinner stops where it is, its arc runs on round until the ring closes,
    * and the stroke carries on into the tick (or the cross). The word changes on the frame the ring
-   * closes. Returns how long the mark takes.
+   * closes. A tick also lets Auni's light go out: the bar fades back to ink as the ring closes, so
+   * cobalt is only ever the hold and the move under way. Returns how long the mark takes.
    */
   drawMark(kind: "check" | "cross", word: StatusWord): number {
     const ring = this.unit.querySelector<SVGPathElement>('[data-stroke="ring"]');
@@ -358,6 +363,7 @@ export class SheetMotion implements DockedSheet {
     const was = this.words().find((each) => each.style.visibility === "visible");
     const next = this.words().find((each) => each.dataset.word === word);
     this.setWord(word);
+    if (kind === "check") void fade(this.settled, 1, this.reduced ? 0 : RING_MS);
     if (this.reduced || typeof ring?.animate !== "function") return 0;
     animate(ring, [{ strokeDashoffset: 75 }, { strokeDashoffset: 0 }], {
       duration: RING_MS,
@@ -421,6 +427,7 @@ export class SheetMotion implements DockedSheet {
     this.fill.set(1);
     opaque(this.hold, 1);
     opaque(this.bar, 0);
+    opaque(this.settled, 0);
     opaque(this.unit, 0);
     delete this.spin.dataset.spinning;
     this.fill.spring(0, "quick", { velocity: 0 });
@@ -433,6 +440,7 @@ export class SheetMotion implements DockedSheet {
     opaque(this.hold, 1);
     opaque(this.decline, 1);
     opaque(this.bar, 0);
+    opaque(this.settled, 0);
     opaque(this.unit, 0);
     opaque(this.dark, 0);
     delete this.hold.dataset.pressed;

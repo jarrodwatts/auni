@@ -28,9 +28,10 @@ const RANGE_WORDS: Readonly<Record<ChartRange, string>> = {
 };
 
 /**
- * Money's header controls, as T3's Usage page lays its own: the period as segments where the
- * header has room (896px), else a compact ghost menu; then Withdraw and Add money at its end,
- * which on a phone move under the total (`MoneyActions`). The header is the `page-head` container.
+ * Money's header controls: the period as segments where the header has room (896px), else the
+ * chosen period alone as a wash pill, which opens the others as a menu;
+ * then Withdraw and Add money at its end, which on a phone move under the total (`MoneyActions`).
+ * The header is the `page-head` container.
  */
 export function MoneyHeaderActions({
   ranges,
@@ -45,7 +46,7 @@ export function MoneyHeaderActions({
 }) {
   const periods = ranges.length > 1;
   return (
-    <div className="flex items-center gap-1 @4xl/page-head:gap-2">
+    <div className="flex items-center gap-2 @4xl/page-head:gap-3">
       {periods ? (
         <>
           <ChoicePills
@@ -55,7 +56,6 @@ export function MoneyHeaderActions({
             onChange={onRangeChange}
             className="hidden @4xl/page-head:inline-flex"
           />
-          <span aria-hidden className="mx-1 hidden h-4 w-px bg-hairline @4xl/page-head:block" />
           <RangeMenu ranges={ranges} range={range} onRangeChange={onRangeChange} />
         </>
       ) : null}
@@ -82,12 +82,15 @@ function RangeMenu({
       <DropdownMenuTrigger
         aria-label={`Period: ${RANGE_WORDS[range]}`}
         className={cn(
-          buttonVariants({ variant: "ghost", size: "sm" }),
-          "gap-1 px-2 font-normal text-ink-2 @4xl/page-head:hidden",
+          buttonVariants({ variant: "secondary", size: "sm" }),
+          "group/range gap-1 ps-3.5 pe-2.5 @4xl/page-head:hidden",
         )}
       >
         {range}
-        <ChevronDown aria-hidden className="size-3.5 opacity-70" />
+        <ChevronDown
+          aria-hidden
+          className="size-3.5 text-ink-2 transition-transform duration-150 group-data-[state=open]/range:rotate-180"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {ranges.map((each) => (

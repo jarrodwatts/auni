@@ -3,7 +3,7 @@
 // THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { Search, X } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { OwnerInitial } from "@/components/brand/owner-initial";
@@ -16,22 +16,21 @@ import { cn } from "@/lib/utils";
 import { paneOf, searchSettings, SETTINGS_PANES, type SettingsSearchItem } from "./settings-search";
 
 /**
- * Settings' nav, as T3's: a borderless search row with its "/" hint, the five panes, and who
- * and where at its foot. While something is typed, what it finds stands in the panes' place,
- * and picking one opens its pane at that setting. `/` or Cmd/Ctrl+F puts the cursor in it; the
- * arrows and Enter pick; Escape clears it. Below 768px it is a 56px rail of icons whose search
- * opens the whole nav over the page (`expanded`).
+ * Settings' nav: a search row, the five panes, and who and where at its foot. While something is
+ * typed, what it finds stands in the panes' place, and picking one opens its pane at that
+ * setting. `/` or Cmd/Ctrl+F puts the cursor in it; the arrows and Enter pick; Escape clears it.
+ * Beside the pane it is a wash stage inside the sheet, its corners the sheet's own, less the
+ * sheet's inset; under 768px it is the page itself (`page`), the list a pane is opened from.
  */
 export function SettingsNav({
   current,
-  expanded,
-  onExpandedChange,
+  page = false,
   onPick,
   onJump,
 }: {
-  readonly current: SettingsSection;
-  readonly expanded: boolean;
-  readonly onExpandedChange: (expanded: boolean) => void;
+  /** The pane open, marked as here; null where none is (a phone's list). */
+  readonly current: SettingsSection | null;
+  readonly page?: boolean;
   readonly onPick: (pane: SettingsSection) => void;
   readonly onJump: (item: SettingsSearchItem) => void;
 }) {
@@ -53,14 +52,13 @@ export function SettingsNav({
       const find = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f";
       if (find || (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey)) {
         event.preventDefault();
-        if (railed()) onExpandedChange(true);
         input.current?.focus();
         input.current?.select();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onExpandedChange]);
+  }, []);
 
   const pick = (item: SettingsSearchItem) => {
     setQuery("");
@@ -71,25 +69,24 @@ export function SettingsNav({
   return (
     <nav
       aria-label="Settings"
-      data-expanded={expanded || undefined}
       className={cn(
-        "relative z-10 flex w-14 flex-none flex-col border-e border-hairline bg-wash text-ink md:w-60",
-        // On a phone, its search opens the whole nav over the page.
-        "max-md:data-expanded:absolute max-md:data-expanded:inset-y-0 max-md:data-expanded:start-0 max-md:data-expanded:w-full max-md:data-expanded:shadow-float",
+        "relative flex flex-none flex-col text-ink",
+        page ? "min-h-0 flex-1" : "m-3 me-0 w-60 rounded-stage bg-wash",
       )}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 [scrollbar-width:none] mask-b-from-[calc(100%-12px)] max-md:items-center max-md:in-data-expanded:items-stretch">
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]",
+          page ? "gap-4 px-3.5 pt-2 pb-4" : "gap-2 p-2 mask-b-from-[calc(100%-12px)]",
+        )}
+      >
         <label
           className={cn(
-            "relative flex h-8 flex-none cursor-text items-center gap-2 rounded-inner px-2 py-1.5 text-ui font-medium text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink focus-within:bg-hover focus-within:text-ink focus-within:ring-1 focus-within:ring-auni/70 focus-within:ring-inset",
-            "max-md:size-10 max-md:justify-center max-md:rounded-inner max-md:p-0 max-md:in-data-expanded:h-10 max-md:in-data-expanded:w-auto max-md:in-data-expanded:justify-start max-md:in-data-expanded:px-2.5",
+            "relative flex flex-none cursor-text items-center gap-2 text-ink-2 transition-colors duration-150 hover:text-ink focus-within:text-ink",
+            page
+              ? "h-12 rounded-field bg-wash px-4 focus-field"
+              : "h-8 rounded-inner px-2 py-1.5 text-ui font-medium hover:bg-hover focus-within:bg-hover focus-field",
           )}
-          onClick={() => {
-            if (!expanded && railed()) {
-              onExpandedChange(true);
-              requestAnimationFrame(() => input.current?.focus());
-            }
-          }}
         >
           <Search aria-hidden className="size-4 flex-none text-ink-2/80" />
           <input
@@ -110,11 +107,10 @@ export function SettingsNav({
               setCursor(0);
             }}
             onKeyDown={(event) => {
-              if (event.key === "Escape" && (searching || expanded)) {
+              if (event.key === "Escape" && searching) {
                 event.preventDefault();
                 event.stopPropagation();
-                if (searching) setQuery("");
-                else onExpandedChange(false);
+                setQuery("");
               } else if (searching && found.length > 0 && event.key === "ArrowDown") {
                 event.preventDefault();
                 setCursor((at + 1) % found.length);
@@ -126,14 +122,13 @@ export function SettingsNav({
                 pick(found[at]);
               }
             }}
-            className="h-full min-w-0 flex-1 bg-transparent text-body font-medium text-ink outline-none placeholder:text-ink-2 max-md:hidden max-md:in-data-expanded:block sm:text-ui [&::-webkit-search-cancel-button]:hidden"
+            className="h-full min-w-0 flex-1 bg-transparent text-body font-medium text-ink outline-none placeholder:text-ink-2 sm:text-ui [&::-webkit-search-cancel-button]:hidden"
           />
           {searching ? (
             <Button
               variant="ghost"
               size="icon-xs"
               aria-label="Clear search"
-              className="max-md:hidden max-md:in-data-expanded:inline-flex"
               onClick={(event) => {
                 event.preventDefault();
                 setQuery("");
@@ -142,46 +137,48 @@ export function SettingsNav({
             >
               <X aria-hidden className="size-3" strokeWidth={2.25} />
             </Button>
-          ) : (
-            <kbd
-              aria-hidden
-              className="pointer-events-none inline-flex h-5 min-w-5 items-center justify-center rounded-inner bg-ink/7 px-1 font-sans text-caption leading-none font-medium text-ink-2 max-md:hidden"
-            >
-              /
-            </kbd>
-          )}
+          ) : null}
         </label>
 
         {!searching ? (
-          <ul className="flex flex-col gap-1 max-md:items-center max-md:in-data-expanded:items-stretch">
+          // A phone's list is a wash stage of rows, each opening its pane; beside a pane, the
+          // stage is the nav's own, and the open pane is raised out of it.
+          <ul
+            className={cn(
+              "flex flex-col",
+              page ? "overflow-hidden rounded-stage bg-wash" : "gap-1",
+            )}
+          >
             {SETTINGS_PANES.map((pane) => {
               const here = pane.id === current;
-              const item = (
-                <button
-                  type="button"
-                  aria-current={here ? "page" : undefined}
-                  onClick={() => onPick(pane.id)}
-                  className={cn(
-                    "flex h-8 w-full items-center gap-2 rounded-inner px-2.5 py-1.5 text-left text-ui font-medium transition-colors duration-150 focus-ring-inset",
-                    "max-md:size-10 max-md:justify-center max-md:p-0 max-md:in-data-expanded:h-10 max-md:in-data-expanded:w-full max-md:in-data-expanded:justify-start max-md:in-data-expanded:px-2.5 max-sm:text-body",
-                    here ? "bg-raised text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
-                  )}
-                >
-                  <pane.icon
-                    aria-hidden
-                    className={cn(
-                      "size-4 flex-none max-md:size-[18px]",
-                      here ? "text-ink" : "text-ink-3",
-                    )}
-                  />
-                  <span className="truncate max-md:sr-only max-md:in-data-expanded:not-sr-only">
-                    {pane.label}
-                  </span>
-                </button>
-              );
               return (
-                <li key={pane.id} className="max-md:in-data-expanded:w-full">
-                  {item}
+                <li key={pane.id} className={cn(page && "not-first:border-t border-hairline")}>
+                  <button
+                    type="button"
+                    aria-current={here ? "page" : undefined}
+                    onClick={() => onPick(pane.id)}
+                    className={cn(
+                      "flex w-full items-center text-left font-medium transition-colors duration-150 focus-ring-inset",
+                      page
+                        ? "h-13 gap-3 px-4 text-body text-ink hover:bg-hover"
+                        : "h-8 gap-2 rounded-inner px-2.5 py-1.5 text-ui",
+                      !page &&
+                        (here ? "bg-raised text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"),
+                    )}
+                  >
+                    <pane.icon
+                      aria-hidden
+                      className={cn(
+                        "flex-none",
+                        page ? "size-[18px] text-ink-2" : "size-4",
+                        !page && (here ? "text-ink" : "text-ink-3"),
+                      )}
+                    />
+                    <span className="truncate">{pane.label}</span>
+                    {page ? (
+                      <ChevronRight aria-hidden className="ms-auto size-4 flex-none text-ink-3" />
+                    ) : null}
+                  </button>
                 </li>
               );
             })}
@@ -238,7 +235,12 @@ export function SettingsNav({
           </ul>
         )}
       </div>
-      <div className="flex flex-none items-center gap-2 px-3 pt-2 pb-3 text-caption text-ink-2 max-md:hidden">
+      <div
+        className={cn(
+          "flex flex-none items-center gap-2 text-caption text-ink-2",
+          page ? "px-5 pt-2 pb-5" : "px-3 pt-2 pb-3",
+        )}
+      >
         <OwnerInitial name={me.name} size="sm" />
         <span className="min-w-0 truncate">
           <span className="font-medium text-ink">{me.name ?? UNNAMED_OWNER}</span> on{" "}
@@ -247,9 +249,4 @@ export function SettingsNav({
       </div>
     </nav>
   );
-}
-
-/** Whether the nav is the phone's rail of icons, whose search opens it over the page. */
-function railed(): boolean {
-  return window.matchMedia("(max-width: 767px)").matches;
 }

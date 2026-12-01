@@ -36,9 +36,17 @@ import { useHold } from "./use-hold";
 
 /**
  * One money move's sheet, docked above the composer while it waits (direction.md 1): a caption,
- * one big number, the other side in its own unit, and two equal halves, Decline and a hollow pill
- * the owner holds until it fills and lets go to send. Its details open on a tap of the caption.
- * Once sent the pill becomes the status, and the dock folds the sheet into its receipt.
+ * one big number, the other side in its own unit, and the one strong act, an ink pill the owner
+ * holds until Auni's light fills it and lets go to send, with Decline as quiet words under it.
+ * Its details open on a tap of the caption. Once sent the pill becomes the status, which settles
+ * back to ink with its tick, and the dock folds the sheet into its receipt.
+ *
+ *          (N)(T) Buy Nvidia and Tesla v
+ *                  $2,700
+ *            (N) $1,800   (T) $900
+ *   ( ============ Hold to buy ============ )
+ *                  Decline
+ *   ---------------------------------------- 8px, then the composer
  *
  * What the owner allows is what this draws: every word comes from the card core sealed (see
  * sheet-model.ts), and the hold's rules (hold.ts) make allowing it a deliberate act.
@@ -338,7 +346,7 @@ export function MoveSheet(props: MoveSheetProps) {
         aria-hidden={!front || compact || undefined}
         inert={!front || compact}
         data-sheet={model.id}
-        className="relative origin-top px-4 pt-5 pb-8 text-center"
+        className="relative origin-top px-4 pt-6 pb-[30px] text-center"
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           // The innermost thing first: open details shut, and only then does Escape decline.
@@ -352,11 +360,25 @@ export function MoveSheet(props: MoveSheetProps) {
           decline();
         }}
       >
-        {/* The surface: solid, so money reads crisply; it grows upward when details open. */}
+        {/* The surface: solid, so money reads crisply. Whole, every corner round, it stands 8px
+            clear of the composer: the section runs on 18px under the box's top edge (where the
+            dock is clipped), so its foot is 26px up. It grows upward when details open, by
+            transform alone, so it is two pieces meeting 40px above its foot, each cut there:
+            the top edge, which rises (`bg`), and the round foot, which stays. */}
         <div
-          data-part="bg"
           aria-hidden
-          className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-0 rounded-t-sheet bg-sheet shadow-float"
+          className="pointer-events-none absolute inset-0 [clip-path:inset(-100vh_-64px_66px_-64px)]"
+        >
+          <div
+            data-part="bg"
+            className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-[26px] rounded-t-sheet bg-sheet shadow-float"
+          />
+        </div>
+        {/* The foot is the whole resting sheet, cut to its last 40px, so its shadow at the cut is
+            the same as the top piece's and no seam shows. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]"
         />
         <div data-part="top" className="relative z-[2]">
           <button
@@ -369,7 +391,7 @@ export function MoveSheet(props: MoveSheetProps) {
             <span className="sr-only">{open ? "Hide details" : "Details"}</span>
             <span
               aria-hidden
-              className="flex h-6 max-w-full items-center justify-center gap-2 text-ui font-medium text-ink"
+              className="flex h-6 max-w-full items-center justify-center gap-2 text-heading text-ink"
             >
               <Marks marks={model.marks} size={20} />
               <span className="min-w-0 truncate">{model.caption}</span>
@@ -470,7 +492,7 @@ export function MoveSheet(props: MoveSheetProps) {
           data-part="details"
           id={detailsId}
           aria-hidden={!open}
-          className="invisible absolute inset-x-0 bottom-[94px] z-[1] mx-auto w-[min(456px,calc(100%-32px))] overflow-hidden text-left"
+          className="invisible absolute inset-x-0 bottom-[144px] z-[1] mx-auto w-[min(456px,calc(100%-32px))] overflow-hidden text-left"
         >
           <div
             data-part="details-in"
@@ -486,60 +508,31 @@ export function MoveSheet(props: MoveSheetProps) {
           </div>
         </div>
 
-        <div
-          data-part="acts"
-          className="relative z-[1] mx-auto mt-3.5 grid h-12 w-full max-w-[456px] grid-cols-2 gap-2.5"
-        >
-          <button
-            type="button"
-            data-part="decline"
-            className={cn(
-              "relative h-12 touch-manipulation rounded-full bg-wash text-body font-medium text-ink transition-colors hover:bg-ink/8 focus-ring data-pressed:bg-ink/8 data-pressed:transition-none sm:text-ui",
-              onlyClose && "col-span-2",
-            )}
-            onPointerDown={(event) => {
-              if (event.pointerType === "mouse" && event.button !== 0) return;
-              if (step === "flight") return;
-              motion.current?.declineDown(true);
-              const up = () => {
-                motion.current?.declineDown(false);
-                window.removeEventListener("pointerup", up);
-                window.removeEventListener("pointercancel", up);
-              };
-              window.addEventListener("pointerup", up);
-              window.addEventListener("pointercancel", up);
-            }}
-            onClick={decline}
-            aria-disabled={step === "flight" || undefined}
-          >
-            {closing ? "Close" : "Decline"}
-            <i
-              data-part="decline-dark"
-              aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-[inherit] bg-shade/14 opacity-0"
-            />
-          </button>
+        <div data-part="acts" className="relative z-[1] mx-auto mt-3.5 h-13 w-full max-w-[456px]">
           <div
             data-part="bar"
             aria-hidden
             className="pointer-events-none absolute inset-0 z-[1] opacity-0 data-off:[&>i]:bg-wash"
           >
-            <i className="absolute top-0 left-0 block h-full w-12 rounded-full bg-auni" />
-            <i className="absolute inset-y-0 right-6 left-6 block origin-right bg-auni" />
-            <i className="absolute top-0 right-0 block h-full w-12 rounded-full bg-auni" />
+            <i className="absolute top-0 left-0 block h-full w-13 rounded-full bg-auni" />
+            <i className="absolute inset-y-0 right-[26px] left-[26px] block origin-right bg-auni" />
+            <i className="absolute top-0 right-0 block h-full w-13 rounded-full bg-auni" />
+            {/* Sent: Auni's light goes out as the tick draws, and the pill is ink again. */}
+            <span data-part="settled" className="absolute inset-0 rounded-full bg-ink opacity-0" />
           </div>
-          {instead ? (
+          {instead || onlyClose ? (
+            // Nothing to hold: the way on is the one action, so it is the ink pill.
             <button
               type="button"
-              onClick={instead.act}
-              className="relative z-[3] h-12 rounded-full bg-ink text-body font-medium text-paper hover:bg-ink/88 focus-ring sm:text-ui"
+              onClick={instead ? instead.act : decline}
+              className="relative z-[3] size-full rounded-full bg-ink text-body font-medium text-paper hover:bg-ink/88 focus-ring sm:text-ui"
             >
-              {instead.label}
+              {instead ? instead.label : "Close"}
             </button>
           ) : null}
           <div
             data-part="hold"
-            className={cn("relative z-[2] h-12", (onlyClose || instead) && "hidden")}
+            className={cn("relative z-[2] h-13", (onlyClose || instead) && "hidden")}
           >
             <PillBloom />
             <button
@@ -601,6 +594,36 @@ export function MoveSheet(props: MoveSheetProps) {
             </span>
           </div>
         </div>
+        {/* Declining is never the strong act: quiet words under the pill, 48px tall to tap. */}
+        <button
+          type="button"
+          data-part="decline"
+          className={cn(
+            "relative z-[1] mx-auto flex h-12 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-colors hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none sm:text-ui",
+            onlyClose && "invisible",
+          )}
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            if (step === "flight") return;
+            motion.current?.declineDown(true);
+            const up = () => {
+              motion.current?.declineDown(false);
+              window.removeEventListener("pointerup", up);
+              window.removeEventListener("pointercancel", up);
+            };
+            window.addEventListener("pointerup", up);
+            window.addEventListener("pointercancel", up);
+          }}
+          onClick={decline}
+          aria-disabled={step === "flight" || undefined}
+        >
+          {closing ? "Close" : "Decline"}
+          <i
+            data-part="decline-dark"
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-[inherit] bg-shade/8 opacity-0"
+          />
+        </button>
       </section>
 
       {/* Phone, scrolled far up: one line, which opens the sheet again. */}

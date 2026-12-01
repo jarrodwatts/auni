@@ -78,6 +78,10 @@
      into a dark page. */
   --plate: light-dark(#ffffff, #ffffff);
   --plate-ink: light-dark(#0e1014, #0e1014);
+  /* A QR code's tile: the wash in the light, a stage like any other, never a white box with a
+     ring round it; white in the dark, as a camera reads a code dark on light. The code is drawn
+     on nothing (lib/qr.ts), so the tile shows through it. */
+  --code-plate: light-dark(#f5f5f6, #ffffff);
   --mark-line: light-dark(rgb(14 16 20 / 8%), rgb(255 255 255 / 14%));
 
   /* The page's scrollbars. */
@@ -146,6 +150,7 @@
   --color-scrim: var(--scrim);
   --color-plate: var(--plate);
   --color-plate-ink: var(--plate-ink);
+  --color-code-plate: var(--code-plate);
   --color-mark-line: var(--mark-line);
   --color-scrollbar: var(--scrollbar);
   --color-scrollbar-hover: var(--scrollbar-hover);
@@ -162,12 +167,13 @@
   --radius-stage: 20px;
   --radius-sheet: 32px;
 
-  /* One shadow, for whatever floats: a sheet, a dialog, a menu, a toast, a tooltip, the composer.
-     In the light it is a hairline ring and two soft falls; in the dark, where a shadow shows
-     little, a faint light ring and a deeper fall. Nothing that sits in the page casts one: it
+  /* One shadow, for whatever floats: a sheet, a dialog, a menu, a toast, a tooltip, the tab bar.
+     In the light it is two soft falls round a half-pixel ring, one device pixel on a phone, so
+     the edge is felt rather than drawn as a border; in the dark, where a shadow shows little, a
+     faint light ring and a deeper fall. Nothing that sits in the page casts one: it
      gets a wash fill instead. `knob` is the small lift of a switch's knob or a chosen segment. */
   --shadow-float:
-    0 0 0 1px light-dark(rgb(14 16 20 / 6%), rgb(255 255 255 / 7%)),
+    0 0 0 0.5px light-dark(rgb(14 16 20 / 6%), rgb(255 255 255 / 7%)),
     0 -2px 24px -10px light-dark(rgb(14 16 20 / 10%), transparent),
     0 24px 48px -28px light-dark(rgb(14 16 20 / 18%), rgb(0 0 0 / 72%));
   --shadow-knob:
@@ -327,12 +333,12 @@
 
 /* Where the keyboard is, and only the keyboard (never at rest, never after a click): a solid
    cobalt ring, 3:1 or more on every surface in both looks (tokens.test.ts). `focus-ring` draws
-   it 2px outside, round whatever its shape; `focus-ring-inset` just inside, for a row that runs
+   it 2px wide, 1px outside, tight round whatever its shape, never a detached outline; `focus-ring-inset` just inside, for a row that runs
    to its list's edge, where an outside ring would be cut off. Only its style switches on focus,
    and a style can't be eased, so the ring shows at once. */
 @utility focus-ring {
   outline: 2px none var(--auni);
-  outline-offset: 2px;
+  outline-offset: 1px;
   &:focus-visible {
     outline-style: solid;
   }

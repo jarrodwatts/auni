@@ -175,7 +175,7 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
         ) : null}
         <main
           id={firstRun ? undefined : "main-content"}
-          className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper max-md:[&:not(:has([data-under-tabs]))]:pb-(--tab-bar-room)"
+          className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper [anchor-name:--auni-main] max-md:[&:not(:has([data-under-tabs]))]:pb-(--tab-bar-room)"
         >
           {children}
         </main>

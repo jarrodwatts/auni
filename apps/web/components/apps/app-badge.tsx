@@ -7,8 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { appStanding, keysNeeded } from "./app-standing";
 
 /**
- * What an app waits on the owner for, as a badge: its keys as a key and how many, amber as all
- * that waits on them is; anything else in a word.
+ * What an app waits on the owner for, just after its name: its keys as a quiet key and how many
+ * (in ink, no pill: the row is the one thing to press), and anything else in a word.
+ *
+ *   (logo) Its name  🔑 3
  */
 export function AppBadge({ app }: { readonly app: AppWire }) {
   const { badge } = appStanding(app);
@@ -17,10 +19,14 @@ export function AppBadge({ app }: { readonly app: AppWire }) {
   if (keys > 0)
     return (
       <Tip tip={badge.says}>
-        <Badge tone="waiting" aria-label={badge.says}>
-          <KeyRound aria-hidden />
+        <span
+          role="img"
+          aria-label={badge.says}
+          className="inline-flex flex-none items-center gap-0.5 text-caption font-medium text-ink tabular-nums"
+        >
+          <KeyRound aria-hidden className="size-3.5" strokeWidth={2.25} />
           {keys > 1 ? keys : null}
-        </Badge>
+        </span>
       </Tip>
     );
   return <Badge tone={badge.tone}>{badge.says}</Badge>;

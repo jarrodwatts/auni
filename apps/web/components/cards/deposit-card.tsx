@@ -79,7 +79,8 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   return (
     <>
       <QuietRow
-        icon={watching ? "ring" : "none"}
+        // Waiting says it in a word: no spinner in front of the row.
+        icon="none"
         mark={
           promised[0] && network ? (
             <LogoImage fallback={<NoMark size={18} />} size={18} src={promised[0].logo} />
@@ -186,7 +187,7 @@ function OneAddress({
           type="button"
           onClick={onCopy}
           aria-label={`Copy your ${names} address`}
-          className={cn(buttonVariants({ size: "sm", variant: "secondary" }), "grid")}
+          className={cn(buttonVariants({ size: "sm", variant: "primary" }), "grid")}
         >
           {/* Both words share one cell, so the button never changes width. */}
           <span className={cn("[grid-area:1/1]", copied && "invisible")}>Copy address</span>

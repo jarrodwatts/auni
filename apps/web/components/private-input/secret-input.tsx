@@ -13,10 +13,10 @@ import { cn } from "@/lib/utils";
  * autofill or a password manager, and hidden until the owner asks to see it. Whoever holds its
  * value keeps it in component state alone and sends it only to core's `/private/:id`.
  *
- * Halo's secret field: a wash field, 56px on a phone and 48 at sm, with the service's logo at its
- * start (`mark`), and at its end a tick once what's pasted has the service's shape (`format`,
- * checked here and nowhere else) and the eye that shows it. No paragraph under it: where it goes
- * is one tap away on `SecretNote`.
+ * Halo's secret field: a wash field, 56px on a phone and 48 at sm, radius 16, with the service's
+ * logo at its start (`mark`), and at its end a tick once what's pasted has the service's shape
+ * (`format`, checked here and nowhere else, or `checked` by whoever read it) and the eye that
+ * shows it, 44px to tap. No paragraph under it: where it goes is one tap away on `SecretNote`.
  *
  *   +-------------------------------------------+
  *   | (logo)  ••••••••••••••••••          ✓  👁  |
@@ -33,6 +33,7 @@ export function SecretInput({
   labelHidden = false,
   mark,
   format,
+  checked = false,
   inputRef,
   className,
 }: {
@@ -50,13 +51,15 @@ export function SecretInput({
   readonly mark?: ReactNode;
   /** The shape the service's secret has: a tick shows once what's typed has it. */
   readonly format?: RegExp;
+  /** Whoever holds it read what's typed and it's right (core checked a wallet's keys): a tick. */
+  readonly checked?: boolean;
   /** For whoever puts the cursor in it. */
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string;
 }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
-  const matches = format !== undefined && format.test(value.trim());
+  const matches = checked || (format !== undefined && format.test(value.trim()));
   return (
     <label
       className={cn(
@@ -74,10 +77,12 @@ export function SecretInput({
       >
         {label}
       </span>
+      {/* Its height is its own: in the column a whole field is, `flex-1` would size it to its
+          contents (2026-12-02 council: a 36px field that read as a pill). */}
       <span
         className={cn(
-          "relative flex min-w-0 flex-1 items-center gap-3",
-          !inline && "h-14 rounded-field bg-well px-4 focus-field sm:h-12",
+          "relative flex min-w-0 items-center gap-3",
+          inline ? "flex-1" : "h-14 rounded-field bg-well ps-4 pe-1.5 focus-field sm:h-12",
         )}
       >
         {mark ? (
@@ -118,7 +123,7 @@ export function SecretInput({
           aria-label={visible ? `Hide ${label}` : `Show ${label}`}
           aria-controls={id}
           onClick={() => setVisible((shown) => !shown)}
-          className="-me-2 grid size-9 flex-none place-items-center rounded-full text-ink-3 transition-colors hover:bg-hover hover:text-ink focus-ring-inset"
+          className="grid size-11 flex-none place-items-center rounded-full text-ink-3 transition-colors hover:bg-hover hover:text-ink focus-ring-inset sm:size-10"
         >
           {visible ? (
             <EyeOff aria-hidden className="size-4.5" />

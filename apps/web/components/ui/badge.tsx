@@ -11,16 +11,16 @@ import { cn } from "@/lib/utils";
  *
  *   neutral    most things (Off, View only, 3 notes): ink-2 on the wash
  *   ink        a thing worth reading (This browser, Always on): ink on the wash
- *   waiting    it waits on the owner (Needs a key): paper on ink
+ *   waiting    it waits on the owner (Needs a key): ink on a deeper wash, readable on a stage
  *   loss       something failed (Not working): red on the wash
  *
- * Never a dot in front of the word: the word says it. `sm` is the dense one, for a row's
- * metadata.
+ * Never an ink fill: an ink pill is an action, and a badge is not one. Never a dot in front of
+ * the word: the word says it. `sm` is the dense one, for a row's metadata.
  */
 const TONES = {
   neutral: "bg-wash text-ink-2",
   ink: "bg-wash text-ink",
-  waiting: "bg-ink text-paper",
+  waiting: "bg-ink/8 text-ink",
   loss: "bg-wash text-danger",
 } as const;
 

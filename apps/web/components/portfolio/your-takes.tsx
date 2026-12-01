@@ -3,7 +3,7 @@
 import { listed, type ActivityItemWire, type ThreadId } from "@auni/shared";
 import { MessageSquare, Plus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ItemMark, ItemValue } from "@/components/activity/activity-receipt";
 import { useActivity } from "@/components/activity/use-activity";
@@ -67,7 +67,7 @@ export function YourTakes({
       }
     >
       {failed ? (
-        <p className="px-1 text-ui text-ink-2">
+        <p className="px-4 text-ui text-ink-2">
           Couldn&apos;t load your takes. Your money is untouched. Reload to try again.
         </p>
       ) : takes === null ? (
@@ -75,7 +75,7 @@ export function YourTakes({
           <SkeletonRows count={3} />
         </Group>
       ) : takes.length === 0 ? (
-        <p className="px-1 text-ui text-ink-2">No open takes yet.</p>
+        <p className="px-4 text-ui text-ink-2">No open takes yet.</p>
       ) : (
         <Group>
           {takes.map((take) => (
@@ -131,13 +131,12 @@ function TakeRow({
         onClick={() => setOpen(!open)}
         className={ROW_BUTTON}
       >
-        <FoldChevron open={open} />
         <Tip tip={listed(take.holdings.map(({ name }) => name))}>
           <span className="flex w-[34px] flex-none">
             <LogoStack holdings={take.holdings} />
           </span>
         </Tip>
-        <span className="min-w-0 flex-1 truncate text-ui font-medium text-ink">{take.title}</span>
+        <FoldName open={open}>{take.title}</FoldName>
         <span className="flex flex-none flex-col items-end text-right">
           <span className="text-ui font-medium whitespace-nowrap text-ink tabular-nums">
             {formatUsdcBalance(take.value)}
@@ -152,20 +151,39 @@ function TakeRow({
           ) : null}
         </span>
       </button>
-      <Fold
-        open={open}
-        id={panel}
-        className="flex flex-col gap-1 py-2 pr-3.5 pb-3.5 pl-3.5 sm:pr-4 sm:pl-11"
-      >
+      <Fold open={open} id={panel} className={FOLD_INSIDE}>
         {opened ? <TakeInside take={take} onOpenMove={onOpenMove} /> : null}
       </Fold>
     </div>
   );
 }
 
-/** A row that opens: the full width of its group, 62px at least, so a take keeps one height. */
+/**
+ * A row that opens: the full width of its group, 62px at least, so a take keeps one height. Its
+ * logo stands 16px in, where every row's on the page does; what it opens to says so by the
+ * chevron after its name, which turns as it opens.
+ */
 export const ROW_BUTTON =
-  "flex min-h-[62px] w-full min-w-0 cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover/50 sm:px-4";
+  "flex min-h-[62px] w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover";
+
+/** What a row opens to: on the same 16px axis as the rows' logos. */
+export const FOLD_INSIDE = "flex flex-col gap-1 px-4 py-2 pb-3.5";
+
+/** A folding row's name, its chevron just after it, kept in view however long the name. */
+export function FoldName({
+  open,
+  children,
+}: {
+  readonly open: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-1">
+      <span className="min-w-0 truncate text-ui font-medium text-ink">{children}</span>
+      <FoldChevron open={open} className="size-3.5" />
+    </span>
+  );
+}
 
 /** Up to two holdings' logos, the largest in front, the second tucked behind it. */
 function LogoStack({

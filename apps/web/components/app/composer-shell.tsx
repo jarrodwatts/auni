@@ -13,7 +13,7 @@
  *   |                                                  |
  *   |                [Ask first] [* Opus High]   (^)  |   foot: px-2 pb-2, controls then Send
  *   +--------------------------------------------------+
- *     [evo-t1] | [$9,839]                 [Ask first]     under it, a new take's chip row
+ *     [evo-t1]  [Bring a wallet]                          under it, first run's chip row
  */
 
 /** The column the box stands in: as wide as the conversation (T3's 46rem), centred. */

@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
  * Every button in Auni, as classes, for a `<Button>` or anything that must look like one (a
  * link, a Radix trigger, a dialog's action). Halo's: every button is a pill.
  *
- *   primary      the main action: an ink pill with paper words (Use this wallet, Review, Copy)
+ *   primary      the main action: an ink pill with paper words (Use this wallet, Review, Copy);
+ *                not ready yet, the same ink pill, faint, never a wash one that reads as the
+ *                other way
  *   secondary    the other way: a wash pill with ink words (Cancel, Not now, Edit)
  *   ghost        words or an icon alone until pointed at: toolbars and a row's actions
  *   destructive  red with paper words: a confirm that can't be taken back (Delete, Disconnect)
@@ -27,8 +29,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary:
-          "bg-ink text-paper hover:bg-ink/88 disabled:bg-ink/7 disabled:text-ink-3 disabled:opacity-100 aria-disabled:bg-ink/7 aria-disabled:text-ink-3 aria-disabled:opacity-100",
+        primary: "bg-ink text-paper hover:bg-ink/88",
         secondary: "bg-wash text-ink hover:bg-ink/8 data-[state=open]:bg-ink/8",
         ghost: "text-ink hover:bg-hover data-[state=open]:bg-hover",
         destructive: "bg-danger text-paper hover:bg-danger/88",

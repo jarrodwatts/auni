@@ -7,8 +7,8 @@ import { QR_COLORS } from "@/lib/qr";
 import { cn } from "@/lib/utils";
 
 /**
- * Crisp scannable QR code rendered to canvas on `bg-plate` so cameras read it cleanly in both
- * light and dark looks.
+ * A crisp, scannable QR code, drawn to a canvas on its tile (`bg-code-plate`): a wash stage in
+ * the light, with no edge round it, and white in the dark, so a camera reads it in both looks.
  */
 export function QrCodeCanvas({
   value,
@@ -41,7 +41,7 @@ export function QrCodeCanvas({
   return (
     <div
       className={cn(
-        "inline-flex items-center justify-center rounded-stage bg-plate p-3 ring-1 ring-mark-line ring-inset",
+        "inline-flex items-center justify-center rounded-stage bg-code-plate p-3",
         className,
       )}
     >

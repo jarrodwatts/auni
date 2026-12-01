@@ -31,18 +31,19 @@ import { useSearch } from "./search-palette";
 import { usePlaceRoute, usePlaces } from "./use-places";
 
 /**
- * The floating glass the bar and New take are made of (direction.md 4): a strong blur, a 1px
- * inner hairline and a lifted shadow. The money sheet is never glass; the bar is.
+ * What the bar and New take are made of: Halo's floating sheet, paper on the one float shadow,
+ * nothing else (no blur, no edge of its own).
  */
-const GLASS = "bg-sheet shadow-float backdrop-blur-[20px] backdrop-saturate-[1.6]";
+const FLOAT = "bg-sheet shadow-float";
 
 const TAB =
-  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full text-caption font-semibold text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] aria-[current=page]:bg-ink/8 aria-[current=page]:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
+  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full text-caption font-medium text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] aria-[current=page]:bg-wash aria-[current=page]:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
 
 /**
- * A phone's way around, at the thumb: a glass pill of Chats, Money, Needs you (its count in
- * amber, never a dot) and More, with a round New take beside it. It floats over the lists and
- * steps aside in a chat, which is a screen pushed over them, and while the owner types.
+ * A phone's way around, at the thumb: a floating pill of Chats, Money, Needs you (its count in
+ * ink, never a dot) and More, with a round New take beside it, the two centred as one at the
+ * screen's foot wherever the owner is. It floats over the lists and steps aside in a chat, which
+ * is a screen pushed over them, and while the owner types.
  */
 export function TabBar({
   moreOpen,
@@ -60,12 +61,12 @@ export function TabBar({
   const chats = route.kind === "chats" || route.kind === "new";
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 flex gap-3 md:hidden pointer-coarse:group-has-[textarea:focus]/shell:hidden">
+    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 flex justify-center gap-3 md:hidden pointer-coarse:group-has-[textarea:focus]/shell:hidden">
       <nav
         aria-label="Places"
         className={cn(
-          "pointer-events-auto flex h-[62px] min-w-0 flex-1 rounded-full p-[5px]",
-          GLASS,
+          "pointer-events-auto flex h-[62px] min-w-0 max-w-[24rem] flex-1 rounded-full p-[5px]",
+          FLOAT,
         )}
       >
         <PlaceLink href={CHATS_HREF} aria-current={chats ? "page" : undefined} className={TAB}>
@@ -115,8 +116,7 @@ export function TabBar({
         aria-label="New take"
         className={cn(
           "pointer-events-auto grid size-[62px] flex-none place-items-center rounded-full text-ink transition-[scale] duration-150 ease-standard focus-ring active:scale-95 motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]",
-          GLASS,
-          route.kind === "new" && "invisible",
+          FLOAT,
         )}
       >
         <SquarePen aria-hidden className="size-6" />
@@ -126,7 +126,7 @@ export function TabBar({
 }
 
 /**
- * How many wait on the owner, as an amber number at the hand's shoulder. Each time it changes
+ * How many wait on the owner, as an ink number at the hand's shoulder. Each time it changes
  * it springs up once from a little smaller (`quick`), so a new card is noticed, not announced.
  */
 function WaitingCount({ count }: { readonly count: number }) {
@@ -145,7 +145,7 @@ function WaitingCount({ count }: { readonly count: number }) {
       <span
         ref={ref}
         aria-hidden
-        className="absolute -top-1.5 left-[21px] origin-bottom-left text-caption font-semibold tracking-tight text-ink tabular-nums"
+        className="absolute -top-1.5 left-[21px] origin-bottom-left text-caption font-medium tracking-tight text-ink tabular-nums"
       >
         {count}
       </span>

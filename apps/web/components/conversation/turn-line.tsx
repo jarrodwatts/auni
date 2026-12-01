@@ -3,20 +3,25 @@
 // commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import { MessageTimestamp } from "@/components/app/message-action-row";
+import { Auni, type AuniState } from "@/components/brand/auni";
 import { useSecondClock } from "@/lib/tick-text";
 import { cn } from "@/lib/utils";
 
-import { turnLineWords } from "./turn-time";
+import { formatDuration, formatWorking, turnLineWords } from "./turn-time";
 
 /**
- * The one line at the head of Auni's answer, over a hairline: "Working for 12s" while it works,
- * then, the moment it ends, "Worked for 41s ›" in the same place, the work above its words folded
- * behind it. A tap opens the work again where it happened. It says how a turn that ended short
- * ended ("You stopped after 9s"), and its time shows while pointed at.
+ * The one line at the head of Auni's answer, in Halo: Auni itself at 20px, leaning in to work
+ * while it works, and how long, "12s", counting; the moment it ends, at rest, "41s ›", the work
+ * above its words folded behind it. A tap opens the work again where it happened. A turn that
+ * ended short says how ("You stopped after 9s"); a screen reader hears the whole of it ("Worked
+ * for 41s"), and the time it was said shows while pointed at. No rule under it: the words follow.
+ *
+ *   (o) 41s ›
+ *   Chips are the surest part of the buildout...
  */
 export function TurnLine({
   createdAt,
@@ -53,33 +58,53 @@ export function TurnLine({
   const second = elapsed === null ? null : Math.floor(elapsed / 1_000) * 1_000;
   if (second !== null && second !== held) setHeld(second);
 
-  const words = turnLineWords({
-    live,
-    ms: live ? elapsed : (workedMs ?? held),
-    stopped,
-    failed,
-  });
-  const Chevron = open ? ChevronDown : ChevronRight;
+  const ms = live ? elapsed : (workedMs ?? held);
+  const words = turnLineWords({ live, ms, stopped, failed });
+  // A turn that ran its course shows only its time; one that ended short says how.
+  const plain = !stopped && !failed && ms !== null;
+  const shown = plain ? (live ? formatWorking(ms) : formatDuration(ms)) : words;
+  const state: AuniState = live ? "working" : failed ? "oops" : "idle";
+  const said = (
+    <>
+      <Auni state={state} size={20} className="flex-none" />
+      {plain ? (
+        <>
+          <span className="sr-only">{words}</span>
+          <span aria-hidden className="truncate">
+            {shown}
+          </span>
+        </>
+      ) : (
+        <span className="truncate">{shown}</span>
+      )}
+    </>
+  );
 
   return (
     <div
-      className="group/turn-line relative mb-2 flex min-h-7 items-center gap-1 border-b border-hairline pt-1 pb-2"
+      className="group/turn-line relative mb-1 flex min-h-8 items-center gap-1 py-1"
       data-slot="turn-line"
     >
       {onOpenChange ? (
         <button
           aria-expanded={open}
-          className="flex min-w-0 cursor-pointer items-center gap-1 rounded-inner px-1 text-body text-ink-2 tabular-nums transition-colors select-none hover:text-ink focus-ring-inset"
+          className="-ms-1 flex min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-full ps-1 pe-2 text-ui text-ink-2 tabular-nums transition-colors select-none hover:bg-hover hover:text-ink focus-ring"
           data-slot="turn-fold"
           onClick={() => onOpenChange(!open)}
           type="button"
         >
-          <span className="truncate">{words}</span>
-          <Chevron aria-hidden className="size-3.5 shrink-0" />
+          {said}
+          <ChevronRight
+            aria-hidden
+            className={cn(
+              "-ms-1 size-3.5 shrink-0 text-ink-3 transition-transform duration-150 ease-standard",
+              open && "rotate-90",
+            )}
+          />
         </button>
       ) : (
-        <span className="min-w-0 truncate px-1 text-body text-ink-2 tabular-nums select-none">
-          {words}
+        <span className="flex min-w-0 items-center gap-2 text-ui text-ink-2 tabular-nums select-none">
+          {said}
         </span>
       )}
       {!live && createdAt ? (

@@ -26,8 +26,8 @@ network on purpose, as a later `-H` wins.
   welcome page). The take's chat finishes it (core's
   `POST /places/chat`, which makes the wallet, else the first move; `finish.ts` mirrors it); one
   the owner already has comes in before that (`bring-wallet.tsx`). Chat fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
-- Settings (`components/settings/`): T3's route modal (`settings-dialog.tsx`) with its nav and
-  search (`settings-nav.tsx`, a rail of icons under 768px), five panes over `/me`, `/brains`,
+- Settings (`components/settings/`): one Halo sheet (`settings-dialog.tsx`), its nav and search a
+  wash stage inside it (`settings-nav.tsx`; under 768px the list a pane opens from), five panes over `/me`, `/brains`,
   `/apps` and `/system/*` (`lib/data/system.ts`): You, Your AI, Your wallet, Your devices (phone
   through Tailscale, Telegram, service, browsers, handover) and Health (checks; networks, logs
   folded under For developers); `?settings=<pane>` or `open`. Rows: `settings-layout.tsx`.
@@ -36,11 +36,12 @@ network on purpose, as a later `-H` wins.
   and code, or its prompt as a terminal, typed into by its private field). First run's ask for a
   brain and a brain's sheet both show it.
 - A new take (`/app/new`): `components/app/conversation-welcome.tsx`, T3's new-thread hero
-  (`TakeHero`: the box's top 5rem above the middle, the question over it, nothing moving it), its
-  chip row (`start-strip.tsx`: machine, cash, Spending, sent with the first message as `actMode`
-  and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, T3 palette rows).
+  (`TakeHero`: the box's top 5rem above the middle, Auni and the question over it, nothing moving
+  it), the chat's own box with Spending in it (sent with the first message as `actMode` and
+  `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, T3 palette rows). First
+  run's box has a chip row under it (`start-strip.tsx`: where Auni runs, the wallet).
 - A chat's timeline is T3 Code's (`components/conversation/`): each answer opens on one line
-  (`turn-line.tsx`), "Working for 12s" while it runs (from core's start: the answer's
+  (`turn-line.tsx`, Auni at 20px and the time, no rule), "12s" counting while it runs (from core's start: the answer's
   `createdAt`, else the thread's `runningSince`), then "Worked for 41s" (`workDurationMs`). Its
   thoughts and steps, T3's work log (`work-log.tsx`, `step-row.tsx`, `turn-work.tsx`), fold
   behind that line when it ends; its words and cards never fold (`turn-body.tsx`,
@@ -57,8 +58,9 @@ network on purpose, as a later `-H` wins.
 - Cards: `components/cards/`. A money move, a plan or an ask that waits on the owner is never in
   the thread: it docks above the composer (`components/cards/dock/`, the design's money moment).
   `money-dock.tsx` holds the waiting cards (one sheet, oldest in front, the rest as edges) and
-  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, drawn only from the
-  sealed card (`sheet-model.ts`: caption, one big number, details on a tap). Allowing is a hold
+  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, 8px clear of the box, drawn only from
+  the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
+  as quiet words under it; once sent the pill goes back to ink with its tick). Allowing is a hold
   (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
   move money. Once answered it folds into its row (`receipt-row.tsx`, `settle.ts`), whose Try
   again is the same hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
@@ -75,14 +77,14 @@ network on purpose, as a later `-H` wins.
   pinned, Needs you while a card or question waits, Takes while core's `GET /takes` lists it
   (`use-takes.ts`), Chats, and an Archived shelf; at its foot Settings, Apps, Add money and the
   owner. A row (`chat-row.tsx`) is two lines, its status in the time's place (`attention.ts`).
-  Under 768px the floating glass tab bar (`tab-bar.tsx`: Chats, Money, Needs you, More, and a
-  round New take); a chat is pushed over it, with a way back. The shell sets `--sidebar-width`,
+  Under 768px the floating tab bar (`tab-bar.tsx`: Chats, Money, Needs you, More, and a round New
+  take, paper on the float shadow, centred); a chat is pushed over it, with a way back. The shell sets `--sidebar-width`,
   `--header-start` and `--tab-bar-room`; a page under the bar marks itself `data-under-tabs`.
   Every place wears `PlaceHeader`. A chat (`chat-place.tsx`) has the details card
   (`details-card.tsx`, `thread-inspector-pane.tsx`): holdings, Auto, watches, notes, moves.
   Mod+K opens the command palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
-- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): a wash card,
-  `controls` before Send (an ink circle), `below` it a new take's chips, and a `dock`
+- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card at
+  every width, `controls` before Send (an ink circle), `below` it first run's chips, and a `dock`
   slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
   controls (`composer-controls.tsx`): Spending (`autonomy-picker.tsx`, also in its inspector)
@@ -106,17 +108,18 @@ network on purpose, as a later `-H` wins.
   no green, amber, tints or gradients. Type is Geist, Geist Mono for addresses and keys only
   (`app/fonts.ts`), on Halo's scale (`text-caption` 12 to `text-money-hero` 64; a control
   `text-body sm:text-ui`), 300 to 600, never bold. Corners `rounded-inner`, `-field`, `-stage`,
-  `-sheet`, `-full`; one `shadow-float` (and `shadow-knob`); `focus-ring`, `-inset`,
-  `focus-field`; `wash-surface` raises the fields on a wash. `app/tokens.test.ts` fails a
+  `-sheet`, `-full`; one `shadow-float` (and `shadow-knob`), never a border round a surface;
+  `focus-ring`, `-inset`, `focus-field`; `wash-surface` raises the fields on a wash. Every list
+  on a page is a wash stage (`Group`) of rows, each row's mark 16px in. `app/tokens.test.ts` fails a
   colour, size, radius, shadow or weight written in, a retired name, and a pair under AA.
   Motion (`lib/motion.ts`): what the owner can grab rides `springTo` (`settle`, `quick`).
 - Primitives (`components/ui/`), every button a pill: `Button` (`primary` ink, `secondary`
   wash, `ghost`, `destructive`, `link` cobalt; `xs` to `lg` 52px, a 44px hit area on touch),
   `Input`/`inputClass`, `Badge`, `Card`, `Row`/`Rows`, `Section`, `Tooltip`, `DropdownMenu`,
-  `Dialog` (a paper sheet; `DialogFooter` is equal halves or one full width), `AuniSheet`,
-  `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton`, `Empty`, `CopyLine`, `Address` (groups
+  `Dialog` (a paper sheet; `DialogFooter` is equal halves or one full width; a confirm opens
+  focused on its question, no answer ringed), `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton`, `Empty`, `CopyLine`, `Address` (groups
   of four, none standing out; `shortAddress` in lists only), `Money` (half-size cents) and the
-  toaster (`sonner.tsx`, one at a time). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
+  toaster (`sonner.tsx`: one at a time, one line, no icon, under the bar over the main column). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
   its art only in `auni-art.tsx`), never on money; then `Wordmark`, the owner's `OwnerInitial`,
   and `NoMark`/`AppMark` for a logo with no mark, never initials.
 - The look: light, unless the owner picks another in Settings (Dark, or

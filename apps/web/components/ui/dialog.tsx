@@ -176,13 +176,16 @@ function DialogDescription({
 /**
  * For a dialog's onOpenAutoFocus: focus lands on its title rather than its first control, so a
  * screen reader starts with what the dialog is, nothing behind it keeps the keyboard, Tab goes on
- * to its first control, and no ring or tooltip shows on a control the owner hasn't reached yet.
- * A dialog with no title takes focus itself.
+ * to its first control, and no ring or tooltip shows on a control the owner hasn't reached yet
+ * (a confirm opened from a menu by keys would otherwise open with Cancel ringed, as if chosen).
+ * A dialog with no title takes focus itself. Every alert dialog does this unless it says not to.
  */
 function focusDialogTitle(event: Event) {
   event.preventDefault();
   if (!(event.target instanceof HTMLElement)) return;
-  const title = event.target.querySelector<HTMLElement>("[data-slot='dialog-title']");
+  const title = event.target.querySelector<HTMLElement>(
+    "[data-slot='dialog-title'], [data-slot='alert-dialog-title']",
+  );
   if (!title) return event.target.focus();
   title.tabIndex = -1;
   title.focus();

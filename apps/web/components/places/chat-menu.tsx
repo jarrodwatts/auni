@@ -138,7 +138,7 @@ export function ChatMenu({
       />
       <ConfirmDialog
         title={`Delete “${thread.title}”?`}
-        body="Its messages and watches go. Money and past moves stay."
+        body="Money and past moves stay."
         verb="Delete"
         open={asking === "delete"}
         onOpenChange={(next) => (next ? setAsking("delete") : close())}
@@ -180,11 +180,7 @@ export function useTidyChat(thread: Thread) {
     restore,
     archive: (refused: (why: string) => void) =>
       void changeThread(thread.id, { archived: true }).then(
-        () =>
-          toast.success("Chat archived", {
-            description: "Search still finds it.",
-            action: { label: "Undo", onClick: restore },
-          }),
+        () => toast.success("Chat archived", { action: { label: "Undo", onClick: restore } }),
         said(refused, "Couldn't archive this chat. Try again."),
       ),
     remove: (refused: (why: string) => void) =>

@@ -3,8 +3,6 @@
 // 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import "./composer.css";
-
 import { MAXIMUM_MESSAGE_CHARACTERS } from "@auni/shared";
 import { ListPlus, LoaderCircle } from "lucide-react";
 import {
@@ -170,8 +168,6 @@ interface ComposerProps {
    * would, while what is docked above it carries on: a money sheet mid-move is never redrawn.
    */
   readonly resetKey?: string;
-  /** On a phone, an empty box nobody is typing in folds to one line (a chat's, not a new take's). */
-  readonly collapsible?: boolean;
   readonly placeholder: string;
   /** What Send says it does: "Send", or "Start this take". */
   readonly sendLabel?: string;
@@ -213,7 +209,6 @@ export function Composer({ below, dock, resetKey, ...box }: ComposerProps) {
 function ComposerBox({
   autoFocus = false,
   busy = false,
-  collapsible = false,
   controls,
   disabled = false,
   draftKey,
@@ -305,8 +300,7 @@ function ComposerBox({
 
   return (
     <form
-      className={cn(COMPOSER_BOX_CLASS_NAME, "auni-composer")}
-      data-collapsible={(collapsible && !lead) || undefined}
+      className={COMPOSER_BOX_CLASS_NAME}
       onClick={(event) => {
         // A click in one of its menus (a portal on the page) reaches here through React's tree:
         // only a tap on the box itself focuses the draft.
@@ -320,7 +314,7 @@ function ComposerBox({
           <ComposerLeadContext value={leadControls}>{lead}</ComposerLeadContext>
         </div>
       ) : null}
-      <div className={cn(COMPOSER_BODY_CLASS_NAME, "auni-composer-body")}>
+      <div className={COMPOSER_BODY_CLASS_NAME}>
         <label className="sr-only" htmlFor="auni-message">
           {label}
         </label>
@@ -341,14 +335,12 @@ function ComposerBox({
           enterKeyHint="send"
           className={cn(
             COMPOSER_INPUT_CLASS_NAME,
-            "auni-composer-input overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
+            "overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
           )}
         />
       </div>
-      <div className={cn(COMPOSER_FOOT_CLASS_NAME, "auni-composer-foot")}>
-        <div className="auni-composer-controls flex min-w-0 flex-1 items-center justify-end gap-0.5">
-          {controls}
-        </div>
+      <div className={COMPOSER_FOOT_CLASS_NAME}>
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-0.5">{controls}</div>
         {showStop ? (
           <StopButton
             pending={stopPhase === "pending"}
@@ -409,7 +401,7 @@ function PrimaryDisc({
     <Tooltip>
       <TooltipTrigger asChild>
         {/* A disabled button hears no pointer, so its tooltip hangs on a wrapper. */}
-        <span className="auni-composer-send inline-flex flex-none">
+        <span className="inline-flex flex-none">
           <button
             type="submit"
             aria-label={label}
@@ -442,7 +434,7 @@ function StopButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="auni-composer-send inline-flex flex-none">
+        <span className="inline-flex flex-none">
           <button
             type="button"
             aria-label={label}

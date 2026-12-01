@@ -32,8 +32,8 @@ const WRITTEN_IN: Readonly<Record<string, { readonly why: string; readonly colou
     colours: ["#000"],
   },
   "lib/qr.ts": {
-    why: "a canvas takes colours, not classes, and a camera reads a QR code as ink on white",
-    colours: ["#0e1014", "#ffffff"],
+    why: "a canvas takes colours, not classes: a QR code is ink, drawn on nothing (its tile shows)",
+    colours: ["#0e1014", "#ffffff00"],
   },
   "app/layout.tsx": {
     why: "the browser's own bar reads no stylesheet: the light page's colour, written out",
@@ -395,8 +395,8 @@ const PAIRS: readonly (readonly [string, readonly string[], number])[] = [
   // Paper words on what's filled: the main action (ink), the hold's light (cobalt), a
   // destructive confirm (red).
   ["paper", ["ink", "auni", "danger"], 4.5],
-  // A logo's plate and what's printed on it.
-  ["plate-ink", ["plate"], 4.5],
+  // A logo's plate, or a QR code's tile, and what's printed on it.
+  ["plate-ink", ["plate", "code-plate"], 4.5],
 ];
 
 describe("contrast", () => {

@@ -2,7 +2,7 @@
 
 import type { AppJob, AppWire } from "@auni/shared";
 
-import { GroupLabel, SettingsSection, Tip } from "@/components/page/page";
+import { Group, SettingsSection, Tip } from "@/components/page/page";
 import { cn } from "@/lib/utils";
 
 import { JOBS } from "./app-jobs";
@@ -51,10 +51,19 @@ export function byJob(apps: readonly AppWire[]): readonly {
 }
 
 /**
- * The services Auni uses on its own, by the job each does: routing a trade, moving cash across
- * chains, pricing a token, watching the clock and the market, as plain rows two to a line. None
- * has a switch, since turning one off would quietly break what depends on it. Any of them opens
- * its sheet, which shows the job as a scene.
+ * The services Auni uses on its own, in one wash stage like the owner's apps, a part for each job
+ * (routing a trade, moving cash across chains, pricing a token, watching the clock and the
+ * market) under its name, its services two to a line. None has a switch, since turning one off
+ * would quietly break what depends on it. Any of them opens its sheet, which shows the job as a
+ * scene.
+ *
+ *   Behind the scenes
+ *   +----------------------------------------+
+ *   | Trades                                 |
+ *   | (o) A router 🔑       (o) Another       |
+ *   |----------------------------------------|
+ *   | Moves cash ...                         |
+ *   +----------------------------------------+
  */
 export function BehindTheScenes({
   apps,
@@ -70,18 +79,26 @@ export function BehindTheScenes({
       title="Behind the scenes"
       tip="What Auni uses on its own to find prices, route trades, and move cash"
     >
-      {groups.map((group) => (
-        <div key={group.job} className="flex flex-col gap-1.5">
-          <GroupLabel>{JOBS[group.job].short}</GroupLabel>
-          <ul className="grid gap-0.5 px-1 sm:grid-cols-2 sm:gap-x-4">
-            {group.apps.map((app) => (
-              <li key={app.id}>
-                <Plumbing app={app} also={group.also[app.id]!} onOpen={() => onOpen(app.id)} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <Group>
+        {groups.map((group) => (
+          <section
+            key={group.job}
+            aria-labelledby={`job-${group.job}`}
+            className="flex flex-col gap-1 px-2 pt-3.5 pb-2"
+          >
+            <h3 id={`job-${group.job}`} className="px-2 text-ui font-medium text-ink">
+              {JOBS[group.job].short}
+            </h3>
+            <ul className="grid sm:grid-cols-2 sm:gap-x-2">
+              {group.apps.map((app) => (
+                <li key={app.id}>
+                  <Plumbing app={app} also={group.also[app.id]!} onOpen={() => onOpen(app.id)} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </Group>
     </SettingsSection>
   );
 }
@@ -113,16 +130,18 @@ function Plumbing({
         data-testid="runs-on-app"
         data-app={app.id}
         onClick={onOpen}
-        className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-field px-3 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover/50"
+        className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-3 rounded-field px-2 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
       >
         <span className={cn("flex flex-none", !app.inUse && "opacity-55 grayscale")}>
           <AppMark id={app.id} name={app.name} size={20} />
         </span>
-        <span className="min-w-0 flex-1 truncate text-ui text-ink">
-          {app.name}
-          {tip ? <span className="sr-only">. {tip}</span> : null}
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-ui text-ink">
+            {app.name}
+            {tip ? <span className="sr-only">. {tip}</span> : null}
+          </span>
+          <AppBadge app={app} />
         </span>
-        <AppBadge app={app} />
       </button>
     </Tip>
   );

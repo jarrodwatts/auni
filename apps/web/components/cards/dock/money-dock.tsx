@@ -546,11 +546,11 @@ export function MoneyDock({
   return (
     // Tall, so the sheets can rise up through it, and clipped at its foot, 18px under the
     // composer's top edge: a sheet sinking below that is gone, and adds nothing anything around
-    // it could be scrolled by.
+    // it could be scrolled by. As wide as the composer: the sheet stands over it, one column.
     <div
       ref={layer}
       data-money-dock=""
-      className="pointer-events-none absolute inset-x-2 bottom-0 z-[1] h-[200vh] [overflow-y:clip] sm:inset-x-3"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[200vh] [overflow-y:clip]"
     >
       <div ref={stack} className="absolute inset-x-0 bottom-0">
         {shown.map((id) => {

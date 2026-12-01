@@ -29,10 +29,11 @@ const VIEW_HEIGHT = 224;
 const TOP = 6;
 
 /**
- * Account value over the period, as T3's Usage chart: a column of dollar ticks, their grid lines,
- * the line in ink (Halo keeps cobalt for Auni), three dates under it, and a quiet hover line with a card
- * saying when and how much. Each move over the period is a bead on the line (Auni's own), which
- * opens its receipt; today is a dot at its end.
+ * Account value over the period, light: a column of dollar ticks, their grid lines barely there
+ * (the wash, only the floor a hairline), the line in ink (Halo keeps cobalt for Auni), three
+ * dates under it, and a quiet hover line with a card saying when and how much. Each move over
+ * the period is a small bead on the line, which opens its receipt; now is the larger dot at its
+ * end, kept inside the page's gutter.
  */
 export function ValueChart({
   points,
@@ -120,7 +121,8 @@ export function ValueChart({
           ref={plot}
           role="group"
           aria-label="Account value"
-          className="relative h-46 min-w-0 flex-1 touch-pan-y sm:h-56"
+          // Its end stands 6px in, so the dot on it stays inside the page's gutter.
+          className="relative me-1.5 h-46 min-w-0 flex-1 touch-pan-y sm:h-56"
           onPointerMove={point}
           onPointerDown={(event) => {
             if (event.pointerType !== "mouse") point(event);
@@ -133,14 +135,14 @@ export function ValueChart({
             preserveAspectRatio="none"
             className="block size-full overflow-visible"
           >
-            {scale.ticks.map((tick) => (
+            {scale.ticks.map((tick, index) => (
               <line
                 key={tick}
                 x1="0"
                 x2={VIEW_WIDTH}
                 y1={y(tick)}
                 y2={y(tick)}
-                className="stroke-hairline"
+                className={index === 0 ? "stroke-hairline" : "stroke-wash"}
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"
               />
@@ -175,12 +177,12 @@ export function ValueChart({
                 top: `${(height / VIEW_HEIGHT) * 100}%`,
               }}
             >
-              <span className="size-[7px] rounded-full bg-ink ring-[1.5px] ring-paper transition-transform duration-150 ease-standard group-hover/bead:scale-[1.45] group-data-hot/bead:scale-[1.45]" />
+              <span className="size-[5px] rounded-full bg-ink ring-[1.5px] ring-paper transition-transform duration-150 ease-standard group-hover/bead:scale-[1.6] group-data-hot/bead:scale-[1.6]" />
             </button>
           ))}
           <span
             aria-hidden
-            className="pointer-events-none absolute z-[1] -mt-[4.5px] -ml-[4.5px] size-[9px] rounded-full bg-ink ring-2 ring-paper"
+            className="pointer-events-none absolute z-[1] -mt-[5px] -ml-[5px] size-[10px] rounded-full bg-ink ring-2 ring-paper"
             style={{ left: "100%", top: `${(y(values.at(-1)!) / VIEW_HEIGHT) * 100}%` }}
           />
           {shownAt === null ? null : (
@@ -237,7 +239,7 @@ function HoverCard({
   return (
     <div
       role="status"
-      className="pointer-events-none absolute top-2 z-[5] max-w-60 min-w-36 rounded-stage border border-hairline bg-sheet px-2.5 py-2 text-caption shadow-float"
+      className="pointer-events-none absolute top-2 z-[5] max-w-60 min-w-36 rounded-field bg-sheet px-3 py-2 text-caption shadow-float"
       style={
         flip
           ? { right: `calc(${(1 - left) * 100}% + 12px)` }

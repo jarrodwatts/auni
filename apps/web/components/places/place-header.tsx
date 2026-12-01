@@ -20,8 +20,8 @@ export interface DetailsToggle {
 }
 
 /**
- * T3 Code's page header: 52px, no rule under it, the place's name as a breadcrumb (`icon` its
- * marks), and its figures and controls at the end. On a wide screen it starts at the shell's
+ * The page's bar: 52px, no rule under it, the place's name as its title (Halo's `text-heading`,
+ * 16/24 600; `icon` its marks), and its figures and controls at the end. On a wide screen it starts at the shell's
  * `--header-start`: clear of the fixed sidebar toggle while the sidebar is hidden. On a phone a chat is pushed over the list it came from, so it leads
  * with the way back; a `root` place is one the tab bar reaches, so it has none. `details` puts
  * the details card's toggle in the corner, where T3 keeps its panel toggles.
@@ -58,7 +58,11 @@ export function PlaceHeader({
       )}
     >
       {root ? null : <BackToChats preview={preview} />}
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-ui font-medium">
+      <nav
+        aria-label="Breadcrumb"
+        data-place-title=""
+        className="flex min-w-0 items-center gap-2 text-heading"
+      >
         {icon ? <span className="flex flex-none items-center">{icon}</span> : null}
         <h1 className="flex min-w-0 text-ink">
           {typeof title === "string" ? <span className="truncate">{title}</span> : title}

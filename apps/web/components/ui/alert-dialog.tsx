@@ -12,10 +12,15 @@ import {
   dialogOverlayClass,
   dialogPhoneSheetClass,
   dialogViewportFitClass,
+  focusDialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-/** A question that must be answered before anything else: Halo's sheet (dialog.tsx), no close. */
+/**
+ * A question that must be answered before anything else: Halo's sheet (dialog.tsx), no close. It
+ * opens with focus on its question (focusDialogTitle), not on an answer: no answer looks chosen
+ * before the owner reaches it, Tab goes to the first, and a stray Enter does nothing.
+ */
 function AlertDialog({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
 }
@@ -24,6 +29,7 @@ function AlertDialogContent({
   className,
   overlayClassName,
   sheetOnPhone = false,
+  onOpenAutoFocus = focusDialogTitle,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   overlayClassName?: string;
@@ -44,6 +50,7 @@ function AlertDialogContent({
           sheetOnPhone && dialogPhoneSheetClass,
           className,
         )}
+        onOpenAutoFocus={onOpenAutoFocus}
         {...props}
       />
     </AlertDialogPrimitive.Portal>
@@ -67,7 +74,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn("text-title text-pretty text-ink", className)}
+      className={cn("text-title text-balance text-ink outline-none", className)}
       {...props}
     />
   );

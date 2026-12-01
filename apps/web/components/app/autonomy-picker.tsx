@@ -55,17 +55,21 @@ export function budgetFrom(typed: string): string | null {
   return n > 0 && n <= MAX_BUDGET ? String(n) : null;
 }
 
-/** The chip's words: "Ask first", "Auto", or, under a new take's box, "Auto up to $500". */
-export function spendingLabel(spending: Spending, long = false): string {
-  if (spending.actMode !== "within_limits") return "Ask first";
-  return long ? `Auto up to ${formatBudget(spending.budgetUsd)}` : "Auto";
+/** The chip's words: "Ask first" or "Auto"; Auto's budget is one tap away, in its menu. */
+/** Spending's one mark, wherever it is shown: a hand for Ask first, a bolt for Auto. */
+export function SpendingIcon({ auto }: { readonly auto: boolean }) {
+  return auto ? <Zap aria-hidden /> : <Hand aria-hidden />;
+}
+
+export function spendingLabel(spending: Spending): string {
+  return spending.actMode === "within_limits" ? "Auto" : "Ask first";
 }
 
 /**
  * Spending, where T3 keeps its permissions: Ask first, or Auto within a dollar budget. Ask first
  * applies the moment it's picked; Auto only shows its budget, and applies at Turn on, so money
- * never comes to move unasked by a stray press. `strip` is the chip under a new take's box
- * ("Auto up to $500"); `chip` the one in a chat's box, and in its details.
+ * never comes to move unasked by a stray press. The same chip in a new take's box, a chat's box,
+ * and a chat's details: a hand for Ask first, a bolt for Auto, wherever it shows.
  */
 export function AutonomyPicker({
   actMode,
@@ -74,7 +78,6 @@ export function AutonomyPicker({
   threadTitle,
   onChange,
   disabled = false,
-  trigger = "chip",
   side = "top",
   shortcut = false,
 }: {
@@ -89,7 +92,6 @@ export function AutonomyPicker({
     readonly budgetUsd?: string;
   }) => void | Promise<void>;
   readonly disabled?: boolean;
-  readonly trigger?: "chip" | "strip";
   readonly side?: "top" | "bottom";
   /** Opens with Ctrl+Shift+A (Cmd on a Mac): the box's own chip, not a second copy elsewhere. */
   readonly shortcut?: boolean;
@@ -126,7 +128,7 @@ export function AutonomyPicker({
   const budget = budgetFrom(typed);
   const alwaysOn = me.reach.staysOn.stays;
   const spending: Spending = { actMode, budgetUsd };
-  const label = spendingLabel(spending, trigger === "strip");
+  const label = spendingLabel(spending);
 
   const chooseAskFirst = () => {
     setOpen(false);
@@ -166,20 +168,14 @@ export function AutonomyPicker({
     >
       <Popover.Trigger asChild>
         <ComposerControl
-          size={trigger === "strip" ? "xs" : "sm"}
           disabled={disabled}
           data-testid="autonomy-picker"
           data-mode={auto ? "auto" : "ask"}
           aria-haspopup="dialog"
           aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
-          className={cn(trigger === "strip" && "ms-auto max-w-[60%]")}
         >
           {/* Auto draws its mark in the words' colour, as T3 marks a mode that isn't the default. */}
-          {auto ? (
-            <Zap aria-hidden className="text-current" />
-          ) : (
-            <Hand aria-hidden className={trigger === "strip" ? "text-current" : undefined} />
-          )}
+          {auto ? <Zap aria-hidden className="text-current" /> : <Hand aria-hidden />}
           <span className="truncate">{label}</span>
         </ComposerControl>
       </Popover.Trigger>
@@ -249,7 +245,7 @@ export function AutonomyPicker({
                     autoComplete="off"
                     aria-invalid={budget === null || undefined}
                     onChange={(event) => setTyped(event.target.value)}
-                    className={cn(inputClass, "font-mono tabular-nums sm:h-7 ps-6")}
+                    className={cn(inputClass, "tabular-nums sm:h-7 ps-6")}
                   />
                 </label>
                 <Button type="submit" size="xs" disabled={!budget} className="sm:h-7">

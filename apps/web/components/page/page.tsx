@@ -142,7 +142,8 @@ function Said({ tip }: { readonly tip?: ReactNode }) {
 
 /**
  * A section of a page: Halo's label (12px, medium, ink-2; its tip one hover away), a control at
- * its end, and what it holds 8px under it.
+ * its end, and what it holds 8px under it. The label stands 16px in, over its rows' marks, as a
+ * settings section's does.
  */
 export function PageSection({
   title,
@@ -158,7 +159,7 @@ export function PageSection({
 }) {
   return (
     <section className={cn("flex min-w-0 scroll-mt-6 flex-col gap-2", className)} {...props}>
-      <div className="flex min-h-7 items-center gap-3 px-1">
+      <div className="flex min-h-7 items-center gap-3 px-4">
         <Tip tip={tip}>
           <h2 className="text-caption font-medium text-ink-2">
             {title}
@@ -206,16 +207,6 @@ export function SettingsSection({
       {children}
       {note ? <div className="px-4 pt-0.5 text-caption text-ink-2">{note}</div> : null}
     </section>
-  );
-}
-
-/** A small label over a few rows in a section: "Trades", "Moves". */
-export function GroupLabel({ className, ...props }: React.ComponentProps<"h3">) {
-  return (
-    <h3
-      className={cn("px-3.5 pt-2 text-caption font-medium text-ink-2 sm:px-4", className)}
-      {...props}
-    />
   );
 }
 

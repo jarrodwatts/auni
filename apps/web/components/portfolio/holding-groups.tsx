@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import { AssetLogo } from "@/components/brand/marks";
 import { useMoney } from "@/components/money/money-provider";
-import { DefLine, Fold, FoldChevron, Group, PageSection, Tip } from "@/components/page/page";
+import { DefLine, Fold, Group, PageSection, Tip } from "@/components/page/page";
 import type { CashPlace } from "@/lib/data/takes";
 import type { Holding } from "@/lib/data/views";
 import { formatUsdcBalance } from "@/lib/money";
@@ -12,13 +12,13 @@ import { formatUsdcBalance } from "@/lib/money";
 import { splitDust } from "./money-groups";
 import { OtherTokensDialog, OtherTokensMark } from "./other-tokens";
 import { otherTokensLabel } from "./other-tokens-text";
-import { ROW_BUTTON } from "./your-takes";
+import { FOLD_INSIDE, FoldName, ROW_BUTTON } from "./your-takes";
 
 const worth = (holding: Holding) => formatUsdcBalance(BigInt(holding.value.baseUnits));
 
 /**
- * One line of a group that doesn't open: its mark where a take's sits (past the chevron's
- * room), what it is and how much, and what it's worth.
+ * One line of a group that doesn't open: its mark where a take's sits, 16px in, what it is and
+ * how much, and what it's worth.
  */
 function PlainRow({
   mark,
@@ -34,7 +34,7 @@ function PlainRow({
   readonly tip?: string;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 py-3 pr-3.5 pl-[42px] sm:pr-4 sm:pl-11">
+    <div className="flex min-h-[62px] min-w-0 items-center gap-3 px-4 py-3">
       <span className="flex w-[34px] flex-none">{mark}</span>
       <Tip tip={tip}>
         <span className="flex min-w-0 flex-1 flex-col">
@@ -139,7 +139,6 @@ export function OtherHoldings({ loose }: { readonly loose: readonly Holding[] })
               onClick={() => setOpen(!open)}
               className={ROW_BUTTON}
             >
-              <FoldChevron open={open} />
               <span className="flex w-[34px] flex-none">
                 {dust[0] ? (
                   <AssetLogo holding={dust[0]} size={20} />
@@ -147,20 +146,14 @@ export function OtherHoldings({ loose }: { readonly loose: readonly Holding[] })
                   <OtherTokensMark size={20} />
                 )}
               </span>
-              <span className="min-w-0 flex-1 truncate text-ui font-medium text-ink">
-                Small balances
-              </span>
+              <FoldName open={open}>Small balances</FoldName>
               {dust.length > 0 ? (
                 <span className="flex-none text-ui font-medium text-ink tabular-nums">
                   {formatUsdcBalance(dustWorth)}
                 </span>
               ) : null}
             </button>
-            <Fold
-              open={open}
-              id="small-balances"
-              className="flex flex-col gap-1 py-2 pr-3.5 pb-3.5 pl-3.5 sm:pr-4 sm:pl-11"
-            >
+            <Fold open={open} id="small-balances" className={FOLD_INSIDE}>
               {dust.map((holding) => (
                 <DefLine
                   key={holding.id}

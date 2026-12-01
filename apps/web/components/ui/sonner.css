@@ -5,8 +5,8 @@
 .auni-toaster [data-sonner-toast][data-styled="true"] {
   align-items: center;
   gap: 10px;
-  min-height: 52px;
-  padding: 12px 12px 12px 16px;
+  min-height: 44px;
+  padding: 8px 8px 8px 12px;
   border: 0;
   border-radius: var(--radius-field);
   background: var(--sheet);
@@ -40,21 +40,36 @@
   opacity: 0;
 }
 
-/* A 16px icon on the title's line. */
+/* In the bar where the title stands: at the main column's start (`--auni-main`, the shell's
+   <main>), 8px in, so its words (12px into it) fall where the title's (20px in) were. Without
+   anchor positioning it is the window's centre, as Sonner places it; on a phone (Sonner's 600px)
+   it spans the screen's top, as Sonner sets. */
+@supports (anchor-name: --auni-main) {
+  @media (min-width: 601px) {
+    .auni-toaster[data-sonner-toaster][data-x-position="center"] {
+      position-anchor: --auni-main;
+      left: calc(anchor(--auni-main left, 12px) + 8px);
+      transform: none;
+    }
+  }
+}
+
+/* No icon before the words: what happened is said, not badged. Only something under way shows
+   Auni at work, 20px, on the title's line. */
+.auni-toaster [data-sonner-toast][data-styled="true"]:not([data-type="loading"]) [data-icon] {
+  display: none;
+}
+
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] {
-  width: 16px;
-  min-width: 16px;
+  width: 20px;
+  min-width: 20px;
   height: 20px;
   margin: 0;
   justify-content: center;
   align-self: flex-start;
 }
 
-.auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > .lucide,
-.auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > img,
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > svg {
-  width: 16px;
-  height: 16px;
   margin: 0;
 }
 
@@ -107,6 +122,15 @@
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:active {
   scale: 0.97;
+}
+
+/* 44px to tap wherever the pointer is coarse, however small the pill looks. */
+@media (pointer: coarse) {
+  .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]::after {
+    content: "";
+    position: absolute;
+    inset: -6px -8px;
+  }
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:focus-visible {

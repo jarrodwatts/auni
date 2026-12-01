@@ -69,6 +69,7 @@ export function Sidebar({
   const route = usePlaceRoute();
   const { portfolio } = useMoney();
   const { openAddMoney, openSettings } = useAppDialogs();
+  const onMoney = route.kind === "portfolio" || route.kind === "activity";
   const [query, setQuery] = useState("");
   const listRef = useRef<HTMLElement>(null);
 
@@ -77,7 +78,7 @@ export function Sidebar({
       aria-label="Sidebar"
       inert={!open}
       className={cn(
-        "relative z-40 flex h-full w-(--sidebar-width) flex-none flex-col border-r border-hairline bg-wash text-ink",
+        "relative z-40 flex h-full w-(--sidebar-width) flex-none flex-col bg-wash text-ink",
         !open && "ml-[calc(var(--sidebar-width)*-1)]",
       )}
     >
@@ -141,12 +142,15 @@ export function Sidebar({
             </PlaceLink>
           </Hint>
         </div>
+        {/* The total, except while Money itself shows it: one number once. */}
         <NavRow
           href="/app"
-          active={route.kind === "portfolio" || route.kind === "activity"}
+          active={onMoney}
           icon={<PortfolioMark size={16} />}
           title="Money"
-          end={portfolio ? formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits)) : null}
+          end={
+            portfolio && !onMoney ? formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits)) : null
+          }
         />
       </div>
 
@@ -198,7 +202,7 @@ export function Sidebar({
 }
 
 /**
- * The sidebar's edge, T3's rail: a 16px strip over the border that shows a 2px line when pointed
+ * The sidebar's edge, T3's rail: a 16px strip over where its wash meets the page that shows a 2px line when pointed
  * at. Dragging resizes (each move straight onto the page, kept once let go), a double click
  * resets the width, and letting go nearly shut hides the sidebar, its width kept for next time.
  */

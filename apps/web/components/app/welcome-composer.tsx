@@ -3,7 +3,7 @@
 import type { ModelSelectionWire } from "@auni/shared";
 import { useLayoutEffect, useState } from "react";
 
-import { ASK_FIRST, type Spending } from "@/components/app/autonomy-picker";
+import { ASK_FIRST, AutonomyPicker, type Spending } from "@/components/app/autonomy-picker";
 import { Composer } from "@/components/app/composer";
 import { ModelPicker } from "@/components/app/model-picker";
 import { storedDraft } from "@/components/app/composer-drafts";
@@ -17,9 +17,10 @@ import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 export const NEW_TAKE_PLACEHOLDER = "AI power demand keeps climbing";
 
 /**
- * A new take's box: the words, the AI that will answer them, and under it the row that says where
- * Auni runs, the cash it can use and what it may spend on its own. All of it goes with the first
- * message, which starts the take's chat.
+ * A new take's box, the same box a chat has: the words, then what the take may spend on its own
+ * and the AI that will answer them, before Send. Both go with the first message, which starts the
+ * take's chat. On first run, where nothing can be spent yet, the row under it says where Auni
+ * runs and the wallet the take comes with (StartStrip).
  */
 export function WelcomeComposer({
   firstRun = false,
@@ -61,21 +62,30 @@ export function WelcomeComposer({
         label="Your take"
         onCaretActivity={onCaretActivity}
         controls={
-          <ModelPicker
-            shortcut
-            value={modelSelection}
-            onChange={handleModelChange}
-            disabled={busy}
-          />
+          <>
+            {firstRun ? null : (
+              <AutonomyPicker
+                shortcut
+                disabled={busy}
+                actMode={spending.actMode}
+                budgetUsd={spending.budgetUsd}
+                onChange={(next) =>
+                  setSpending({
+                    actMode: next.actMode,
+                    budgetUsd: next.budgetUsd ?? spending.budgetUsd,
+                  })
+                }
+              />
+            )}
+            <ModelPicker
+              shortcut
+              value={modelSelection}
+              onChange={handleModelChange}
+              disabled={busy}
+            />
+          </>
         }
-        below={
-          <StartStrip
-            firstRun={firstRun}
-            spending={spending}
-            onSpendingChange={setSpending}
-            disabled={busy}
-          />
-        }
+        below={firstRun ? <StartStrip /> : undefined}
         onSubmit={(message) => start(message, undefined, { modelSelection, spending })}
         placeholder={NEW_TAKE_PLACEHOLDER}
         sendLabel="Start this take"

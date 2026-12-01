@@ -111,7 +111,7 @@ export function SecretSheet({
         inert={!front || compact}
         data-sheet={model.id}
         data-secret=""
-        className="relative origin-top px-4 pt-5 pb-8 text-center"
+        className="relative origin-top px-4 pt-6 pb-[46px] text-center"
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           event.preventDefault();
@@ -120,14 +120,19 @@ export function SecretSheet({
           else decline();
         }}
       >
-        <div aria-hidden className="absolute inset-0 rounded-t-sheet bg-sheet shadow-float" />
+        {/* Whole, every corner round, 8px clear of the composer: the section runs on 18px under
+            the box's top edge, where the dock is clipped, so the surface stops 26px up. */}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float"
+        />
         <div ref={top} className="relative">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={detailsId}
             onClick={() => setOpen(!open)}
-            className="group/face mx-auto flex h-6 max-w-full items-center justify-center gap-2 rounded-stage text-ui font-medium text-ink focus-ring"
+            className="group/face mx-auto flex h-6 max-w-full items-center justify-center gap-2 rounded-stage text-heading text-ink focus-ring"
           >
             <Marks marks={model.marks} size={20} />
             <span className="min-w-0 truncate">{model.caption}</span>

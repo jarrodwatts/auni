@@ -4,16 +4,16 @@
 "use client";
 
 import { appListing, STARTING_POINTS, type FactSource } from "@auni/shared";
+import { Compass } from "lucide-react";
 import { useEffect } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
-import { Auni } from "@/components/brand/auni";
 import { LogoImage, preloadLogo } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useStartingPoints, useStartingPointsKept } from "@/lib/data/starting-points";
 
-/** A point's picture, whether a coin, a market's own or Auni's mascot. */
+/** A point's picture, whether a coin, a market's own, or a way in to Auni itself. */
 const PICTURE = 16;
 /** The row's own left inset: T3's palette row, under the chip row's first chip. */
 const INSET = 8;
@@ -117,14 +117,19 @@ export function StartingPointsReady() {
 }
 
 /**
- * What a point is about: its picture in a circle, as the portfolio shows a logo, or Auni. A
- * picture that won't load shows Auni too, never an empty circle.
+ * What a point is about: its picture in a circle, as the portfolio shows a logo. One about Auni
+ * itself (its first steps), or a picture that won't load, is a compass on a wash disc,
+ * never a second Auni under the one over the question (a 16px Auni read as a blue dot).
  */
 function PointImage({ image }: { readonly image: string | null }) {
-  const mascot = <Auni size={PICTURE} />;
+  const way = (
+    <span className="grid size-4 place-items-center rounded-full bg-wash text-ink-2">
+      <Compass className="size-2.5" strokeWidth={2.5} />
+    </span>
+  );
   return (
     <span aria-hidden className="flex h-5 flex-none items-center">
-      {image ? <LogoImage src={image} size={PICTURE} fallback={mascot} /> : mascot}
+      {image ? <LogoImage src={image} size={PICTURE} fallback={way} /> : way}
     </span>
   );
 }

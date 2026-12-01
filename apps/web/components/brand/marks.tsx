@@ -73,7 +73,7 @@ export function LogoImage({
 }
 
 /** The letter a thing without a logo wears: the first letter or digit of its name. */
-function markLetter(name: string | undefined): string | null {
+function markLetter(name: string | null | undefined): string | null {
   const letter = name ? /[\p{L}\p{N}]/u.exec(name)?.[0] : undefined;
   return letter ? letter.toLocaleUpperCase() : null;
 }
@@ -89,7 +89,7 @@ export function NoMark({
   className,
 }: {
   readonly size: number;
-  readonly name?: string;
+  readonly name?: string | null;
   readonly className?: string;
 }) {
   const letter = markLetter(name);
@@ -117,7 +117,7 @@ export function AssetLogo({
   size = 40,
   className,
 }: {
-  readonly holding: Pick<Holding, "logoUrl"> & Partial<Pick<Holding, "name">>;
+  readonly holding: Pick<Holding, "logoUrl"> & { readonly name?: string | null };
   readonly size?: number;
   readonly className?: string;
 }) {

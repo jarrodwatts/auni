@@ -6,6 +6,8 @@ declare module "qrcode" {
     };
     readonly errorCorrectionLevel?: "L" | "M" | "Q" | "H";
     readonly margin?: number;
+    /** Pixels per square; `width`, where given, wins. */
+    readonly scale?: number;
     readonly width?: number;
   }
 

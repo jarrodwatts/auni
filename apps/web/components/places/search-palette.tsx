@@ -37,14 +37,24 @@ export function useSearch(): SearchContextValue {
   return useContext(SearchContext);
 }
 
+/**
+ * What the shell's overlays (search, More) lay over the page, the same at every width: the paper
+ * at 70%, softly blurred, so what's behind steps back to a calm haze rather than greying under a
+ * scrim with half-cut figures and chart lines reading at the sheet's edges. The sheet's own
+ * shadow gives its edge.
+ */
+export const VEIL_CLASS_NAME = cn(dialogOverlayClass, "bg-paper/70 backdrop-blur-sm");
+
 /** The places search offers again once they've been opened: Money, Apps, Needs you, or a chat. */
 const PLACE_PATH = /^\/app(?:\/apps|\/needs-you|\/chat\/[^/]+)?$/u;
 
 /**
- * Search lives in one sheet over everything, opened by ⌘K (Ctrl+K) anywhere or by the sidebar's
- * search. On a wide screen it stands near the top of the page it searches, centred on that page
- * rather than the window (sidebar.css), its field first; on a phone it rises from the foot, its
- * field at the thumb. It remembers where the person goes so an empty search can offer it back.
+ * Search lives in one sheet over everything, opened by ⌘K (Ctrl+K) anywhere, by the sidebar's
+ * search or by Chats' on a phone. On a wide screen it stands near the top of the page it
+ * searches, centred on that page rather than the window (sidebar.css), its field first; on a
+ * phone it rises from where the tab bar stands, on the bar's gutters, its field at the thumb, one
+ * height whatever answers, so its top edge never moves as the owner types. It remembers where the
+ * person goes so an empty search can offer it back.
  */
 export function SearchProvider({ children }: { readonly children: ReactNode }) {
   // Each opening is a fresh search, even one reopened while the last is still fading out.
@@ -90,11 +100,10 @@ export function SearchProvider({ children }: { readonly children: ReactNode }) {
       {children}
       <DialogPrimitive.Root open={palette.open} onOpenChange={setOpen}>
         <DialogPrimitive.Portal>
-          {/* A lighter veil than a dialog's: the palette is a glance, not a stop. */}
-          <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "opacity-60")} />
+          <DialogPrimitive.Overlay className={VEIL_CLASS_NAME} />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            className="auni-palette fixed bottom-[max(8px,env(safe-area-inset-bottom))] left-1/2 z-50 flex max-h-[min(560px,calc(100dvh-16px))] w-[calc(100vw-16px)] max-w-[560px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-drawer data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 md:top-[12dvh] md:bottom-auto md:max-h-[min(520px,76dvh)] md:data-[state=closed]:slide-out-to-top-2 md:data-[state=open]:slide-in-from-top-2 motion-reduce:animate-none"
+            className="auni-palette fixed bottom-[calc(12px+env(safe-area-inset-bottom))] left-1/2 z-50 flex max-h-[min(560px,calc(100dvh-24px))] w-[calc(100vw-32px)] max-w-[560px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-drawer data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 md:top-[12dvh] md:bottom-auto md:max-h-[min(520px,76dvh)] md:data-[state=closed]:slide-out-to-top-2 md:data-[state=open]:slide-in-from-top-2 motion-reduce:animate-none"
           >
             <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
             <SearchPanel key={palette.session} onDone={close} />

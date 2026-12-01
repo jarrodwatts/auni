@@ -171,7 +171,9 @@ export function closeFace(close: CloseWords): CardFace {
       // It closes at the market, or not at all once the price is past this.
       { label: "Worst price", value: close.worst },
       // Closed whole, the stops on it go with it, unless an order still waits to open more.
-      all && !close.orderWaits ? { label: "Stop-loss, take-profit", value: "Cancelled" } : null,
+      all && !close.orderWaits
+        ? { label: "Stop-loss, take-profit", value: "Cancel on close" }
+        : null,
     ),
     finePrint:
       all && close.orderWaits

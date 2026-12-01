@@ -231,6 +231,31 @@ describe("no accidental allow", () => {
     expect(allow).not.toHaveBeenCalled();
   });
 
+  // "Let go to buy" is showing, and the owner changes their mind (council r2, hold-3-full): a
+  // full pill still lets them off.
+  it("sliding off, or Escape, once the pill is full", () => {
+    const declined = vi.fn();
+    show({ onDecline: declined });
+    wait(600);
+    press();
+    wait(700);
+    pointer("pointermove", { clientX: 400, clientY: 400 });
+    release();
+    wait(800);
+    // Held from the keyboard, Escape lets go of the press alone: the card still waits.
+    pill().focus();
+    key(pill(), "keydown", " ");
+    wait(700);
+    key(pill(), "keydown", "Escape");
+    key(pill(), "keyup", " ");
+    wait(800);
+    expect(allow).not.toHaveBeenCalled();
+    expect(declined).not.toHaveBeenCalled();
+    // With no press under way, Escape declines as before.
+    key(pill(), "keydown", "Escape");
+    expect(declined).toHaveBeenCalledTimes(1);
+  });
+
   it("a card replaced or withdrawn by core mid-press, and a new card waits afresh", () => {
     show();
     wait(600);

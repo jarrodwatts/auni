@@ -59,8 +59,9 @@ import { bringForward, stackOrder } from "./stack";
 /**
  * The dock: where a card that waits on the owner lives, directly above the composer, at the
  * bottom of its chat (direction.md 3). It never sits in the scrolling thread, and the thread
- * shows no stand-in while it waits. One sheet, the newest in front; the rest whole behind it, a
- * 20px edge each (stack.ts). Allowed, it plays its moment and folds into its receipt row at the thread's end;
+ * shows no stand-in while it waits. One sheet, the newest in front; the rest whole and unseen
+ * behind it, each shown as its line over it (stack.ts). Allowed, it plays its moment and folds into
+ * its receipt row at the thread's end;
  * declined, it sinks back behind the composer and leaves a quiet row. The thread rides every
  * change of the dock's height on the same spring, so nothing jumps (dock-stage.ts).
  */

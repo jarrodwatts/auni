@@ -23,4 +23,28 @@ describe("an address in a money sheet", () => {
     expect(host.querySelector("b, strong")).toBeNull();
     act(() => root.unmount());
   });
+
+  // The council asked whether a real Solana address, not the demo's "AuniDemo1111...", keeps the
+  // shape: 44 characters are eleven groups, six over five; an EVM address is five and five, both
+  // lines set to one width so the block's edges are straight (Halo council, 2026-12-02).
+  it("breaks into two lines: an EVM address five over five, a Solana one six over five", () => {
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const lines = (address: string) => {
+      act(() => root.render(<AddressBlock address={address} />));
+      return [...host.querySelectorAll("[data-address] > span")].map((line) => ({
+        groups: line.querySelectorAll("[data-group]").length,
+        justified: line.className.includes("justify-between"),
+      }));
+    };
+    expect(lines("0x5c3e1f0a9b8d7c6e5f4a3b2c1d0e9f8a7b6c5d4e")).toEqual([
+      { groups: 5, justified: true },
+      { groups: 5, justified: true },
+    ]);
+    expect(lines("7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU")).toEqual([
+      { groups: 6, justified: true },
+      { groups: 5, justified: false },
+    ]);
+    act(() => root.unmount());
+  });
 });

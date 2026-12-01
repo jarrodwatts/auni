@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRight,
   Check,
   ChevronDown,
   KeyRound,
@@ -27,7 +28,6 @@ import { Address } from "@/components/ui/address";
 import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 
-import type { MoneyCardMark } from "../money/action-card-content";
 import { MarkFace } from "../money/money-card-parts";
 import { buzz, chime } from "./feedback";
 import { HOLD_PILL_CLASS, PILL_SHADE_CLASS, PillBloom, PillLight, PillWords } from "./hold-pill";
@@ -45,16 +45,18 @@ import { useHold } from "./use-hold";
 
 /**
  * One money move's sheet, docked above the composer while it waits (direction.md 1): a caption,
- * one big number, the other side in its own unit, and the one strong act, an ink pill the owner
- * holds until Auni's light fills it and lets go to send, with Decline as quiet words under it.
- * Its details open on a tap of the caption. Once sent the pill becomes the status, which settles
- * back to ink with its tick, and the dock folds the sheet into its receipt.
+ * one big number, a line under it that shows the rest (each pick's mark by its money, where the
+ * money lands, what goes in and what comes back) or says the other side in its own unit, and the
+ * one strong act, an ink pill the owner holds until Auni's light fills it and lets go to send,
+ * with Decline as quiet words under it. Each logo shows once: the caption wears only those the
+ * line doesn't. Its details open on a tap of the caption. Once sent the pill becomes the status,
+ * which settles back to ink with its tick, and the dock folds the sheet into its receipt.
  *
- *          (N)(T) Buy Nvidia and Tesla v
- *                  $2,700
- *            (N) $1,800   (T) $900
+ *               Buy Nvidia and Tesla v                    (B) Close 3x BTC long v
+ *                      $2,700                                   ~$573.34
+ *                (N) $1,800   (T) $900                         (HL) +$73.47
  *   ( ============ Hold to buy ============ )
- *                  Decline
+ *                      Decline
  *   ---------------------------------------- 8px, then the composer
  *
  * What the owner allows is what this draws: every word comes from the card core sealed (see
@@ -76,9 +78,9 @@ type Step = "rest" | "flight" | "retry" | "closed";
 export interface MoveSheetProps {
   readonly model: SheetModel;
   readonly standing: Standing;
-  /** In front: it can be held. Behind: whole but inert, showing only its top edge. */
+  /** In front: it can be held. Behind: whole but inert and unseen, showing only its line. */
   readonly front: boolean;
-  /** Waiting behind the front: its edge brings it forward. */
+  /** Waiting behind the front: its line over the front brings it forward. */
   readonly edge: boolean;
   /** Shrunk to one line (a phone scrolled far up): it can't be allowed in that form. */
   readonly compact?: boolean;
@@ -356,7 +358,11 @@ export function MoveSheet(props: MoveSheetProps) {
         aria-hidden={!front || compact || undefined}
         inert={!front || compact}
         data-sheet={model.id}
-        className="relative origin-top px-5 pt-5 pb-[30px] text-center sm:px-8"
+        className={cn(
+          "relative origin-top px-5 pt-5 pb-[34px] text-center transition-opacity duration-200 sm:px-8",
+          // Waiting behind the front, it shows only as its line (WaitingLine).
+          edge && "opacity-0",
+        )}
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           // The innermost thing first: open details shut, and only then does Escape decline.
@@ -381,21 +387,14 @@ export function MoveSheet(props: MoveSheetProps) {
         >
           <div
             data-part="bg"
-            className={cn(
-              "absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-[26px] rounded-t-sheet shadow-float transition-colors duration-200",
-              edge ? "bg-wash" : "bg-sheet",
-            )}
+            className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-[26px] rounded-t-sheet bg-sheet shadow-float"
           />
         </div>
         {/* The foot is the whole resting sheet, cut to its last 40px, so its shadow at the cut is
-            the same as the top piece's and no seam shows. A card waiting behind the front wears
-            the wash, so the edge it shows over the front reads as another card. */}
+            the same as the top piece's and no seam shows. */}
         <div
           aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 bottom-[26px] rounded-sheet shadow-float transition-colors duration-200 [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]",
-            edge ? "bg-wash" : "bg-sheet",
-          )}
+          className="pointer-events-none absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]"
         />
         <div data-part="top" className="relative z-[2]">
           <button
@@ -410,7 +409,9 @@ export function MoveSheet(props: MoveSheetProps) {
               aria-hidden
               className="flex h-6 max-w-full items-center justify-center gap-2 text-heading text-ink"
             >
-              <Marks marks={model.marks} badge={model.badge} size={20} on="sheet" />
+              {model.captionMarks.length > 0 ? (
+                <Marks marks={model.captionMarks} size={20} on="sheet" />
+              ) : null}
               <span className="min-w-0 truncate">{model.caption}</span>
               <span
                 data-part="chevron"
@@ -423,26 +424,35 @@ export function MoveSheet(props: MoveSheetProps) {
               aria-hidden
               className="mt-2 flex h-[52px] items-baseline justify-center whitespace-nowrap"
             >
-              {/* An estimate's "about": a tilde on the figure's own line, its size and weight,
-                  in the cents' quieter ink. */}
-              {model.hero.qualifier && model.hero.money ? (
-                <span className="mr-0.5 text-money text-ink-2">~</span>
-              ) : model.hero.qualifier ? (
+              {model.hero.qualifier && !model.hero.money ? (
                 <span className="mr-1.5 text-body font-medium text-ink-2">
                   {model.hero.qualifier}
                 </span>
               ) : null}
-              <span
-                data-part="hero"
-                className={cn(
-                  "inline-block origin-top-left text-ink",
-                  model.hero.money ? "text-money" : "max-w-[18ch] truncate text-title tabular-nums",
-                )}
-              >
-                {model.hero.money ? <Money value={model.hero.value} /> : model.hero.value}
+              <span className="relative inline-flex items-baseline">
+                {/* An estimate's "about": a tilde at the figure's size and weight, in the quietest
+                    ink, hung in the margin tight to the $, so the figure itself stays centred. */}
+                {model.hero.qualifier && model.hero.money ? (
+                  <span className="absolute right-full bottom-0 text-money text-ink-3">~</span>
+                ) : null}
+                <span
+                  data-part="hero"
+                  className={cn(
+                    "inline-block origin-top-left text-ink",
+                    model.hero.money
+                      ? "text-money"
+                      : "max-w-[18ch] truncate text-title tabular-nums",
+                  )}
+                >
+                  {model.hero.money ? <Money value={model.hero.value} /> : model.hero.value}
+                </span>
               </span>
             </span>
-            <span aria-hidden data-part="sub" className="mt-1 flex max-w-full flex-col items-center">
+            <span
+              aria-hidden
+              data-part="sub"
+              className="mt-1 flex max-w-full flex-col items-center"
+            >
               <span className="flex min-h-5 max-w-full items-center justify-center gap-4 text-ui whitespace-nowrap text-ink-2 tabular-nums">
                 {model.legs.length > 0 ? (
                   model.legs.slice(0, 3).map((leg) => (
@@ -458,23 +468,26 @@ export function MoveSheet(props: MoveSheetProps) {
                       {leg.amount}
                     </span>
                   ))
+                ) : model.scene.length > 0 ? (
+                  // Shown, not said: where the money lands and what it made, or what goes in and
+                  // what comes back.
+                  model.scene.map((part, index) => (
+                    <span key={index} className="inline-flex items-center gap-2">
+                      {index > 0 ? (
+                        <ArrowRight
+                          className="-ml-2 size-3.5 flex-none text-ink-3"
+                          strokeWidth={2}
+                        />
+                      ) : null}
+                      <SheetMarkFace mark={part.mark} size={16} />
+                      <span className={cn(part.strong && "font-medium text-ink")}>{part.text}</span>
+                    </span>
+                  ))
                 ) : (
-                  <span className="inline-flex min-w-0 items-center gap-1">
-                    {/* What running it showed, which nothing else vouches for: its check. */}
-                    {model.seen ? (
-                      <Check className="size-3.5 flex-none text-ink" strokeWidth={2.5} />
-                    ) : null}
-                    <span className="min-w-0 truncate">{approx(model.sub)}</span>
-                  </span>
+                  <span className="min-w-0 truncate">{approx(model.sub)}</span>
                 )}
                 {model.legs.length > 3 ? <span>+{model.legs.length - 3}</span> : null}
               </span>
-              {/* What it has made or lost so far, in ink with its sign. */}
-              {model.gain ? (
-                <span className="text-ui font-medium text-ink tabular-nums">
-                  {model.gain.value} {model.gain.label}
-                </span>
-              ) : null}
             </span>
           </button>
           {/* Where its money goes, whole: its ends alone are what a planted address copies. */}
@@ -529,7 +542,7 @@ export function MoveSheet(props: MoveSheetProps) {
           data-part="details"
           id={detailsId}
           aria-hidden={!open}
-          className="invisible absolute inset-x-5 bottom-[142px] z-[1] overflow-hidden text-left sm:inset-x-8"
+          className="invisible absolute inset-x-5 bottom-[154px] z-[1] overflow-hidden text-left sm:inset-x-8"
         >
           <div
             data-part="details-in"
@@ -591,7 +604,7 @@ export function MoveSheet(props: MoveSheetProps) {
                       void send(false);
                     }
               }
-              className={cn(HOLD_PILL_CLASS, "text-body", !holds && "hover:bg-ink/88")}
+              className={cn(HOLD_PILL_CLASS, !holds && "hover:bg-ink/88")}
             >
               <i data-part="dark" aria-hidden className={PILL_SHADE_CLASS} />
               <PillLight />
@@ -631,12 +644,13 @@ export function MoveSheet(props: MoveSheetProps) {
             </span>
           </div>
         </div>
-        {/* Declining is never the strong act: quiet words under the pill, 44px tall to tap. */}
+        {/* Declining is never the strong act: quiet words under the pill, 44px tall to tap, with
+            20px over and under its words. */}
         <button
           type="button"
           data-part="decline"
           className={cn(
-            "relative z-[1] mx-auto flex h-11 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-[color,opacity] hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none",
+            "relative z-[1] mx-auto mt-2 flex h-11 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-[color,opacity] hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none",
             onlyClose && "invisible",
           )}
           onPointerDown={(event) => {
@@ -688,30 +702,55 @@ export function MoveSheet(props: MoveSheetProps) {
         <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
-      {/* Behind the front: its edge, which says what it is in a glance (its marks and its money,
-          as a pass in a wallet shows its name), and a button to bring it forward. */}
-      <span
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute inset-x-8 top-0 z-[3] flex h-5 items-center justify-center gap-1.5 text-caption font-medium text-ink-2 tabular-nums transition-opacity duration-200",
-          edge ? "opacity-100" : "opacity-0",
-        )}
-      >
-        <Marks marks={model.marks} size={12} on="wash" />
-        <span className="min-w-0 truncate">
-          {model.hero.qualifier && model.hero.money ? "~" : null}
-          {model.hero.value}
-        </span>
-      </span>
-      {edge ? (
-        <button
-          type="button"
-          aria-label={`Bring forward: ${model.aria}`}
-          onClick={props.onBringForward}
-          className="auni-touch-target absolute inset-x-0 top-0 z-[4] h-5 rounded-t-sheet focus-ring-inset"
-        />
-      ) : null}
+      <WaitingLine model={model} shown={edge} onBringForward={props.onBringForward} />
     </>
+  );
+}
+
+/**
+ * A card waiting behind the front, as its line over it (stack.ts): a wash pill of its marks, what
+ * it does and its money, "(N) Buy Nvidia $250 ^", which brings it forward on a tap. It stands in
+ * the top of the card's own sheet, which is whole but unseen behind the front, on the sheet's
+ * axis.
+ */
+export function WaitingLine({
+  model,
+  shown,
+  onBringForward,
+}: {
+  readonly model: SheetModel;
+  /** Waiting behind the front: its line shows, and its sheet doesn't. */
+  readonly shown: boolean;
+  readonly onBringForward: () => void;
+}) {
+  const { hero } = model;
+  return (
+    <button
+      type="button"
+      aria-label={`Bring forward: ${model.aria}`}
+      aria-hidden={!shown}
+      tabIndex={shown ? 0 : -1}
+      onClick={onBringForward}
+      className={cn(
+        "group/line auni-touch-target absolute top-0 left-1/2 z-[4] flex h-9 max-w-[calc(100%-2.5rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-wash pr-3 pl-2 text-ui font-medium whitespace-nowrap text-ink transition-opacity duration-200 focus-ring",
+        // It comes in once the sheets have crossed over, never over the one coming forward.
+        shown ? "opacity-100 delay-150" : "pointer-events-none opacity-0",
+      )}
+    >
+      <Marks marks={model.marks} size={20} on="wash" />
+      <span className="min-w-0 truncate">{model.caption}</span>
+      {hero.money ? (
+        <span className="flex-none text-ink-2 tabular-nums">
+          {hero.qualifier ? "~" : null}
+          {hero.value}
+        </span>
+      ) : null}
+      <ChevronDown
+        aria-hidden
+        strokeWidth={2.25}
+        className="size-3.5 flex-none rotate-180 text-ink-3 transition-colors group-hover/line:text-ink"
+      />
+    </button>
   );
 }
 
@@ -722,17 +761,14 @@ function partlyWord(model: SheetModel): string {
 
 /**
  * Logos side by side, each tucked under the one before it, cut out of the surface they sit on
- * (`on`): a sheet, the page, or the wash. A `badge` sits small on the first one's lower corner:
- * the venue its money lands back in.
+ * (`on`): a sheet, the page, or the wash.
  */
 export function Marks({
   marks,
-  badge = null,
   size,
   on = "paper",
 }: {
   readonly marks: readonly SheetMark[];
-  readonly badge?: MoneyCardMark | null;
   readonly size: number;
   readonly on?: "sheet" | "paper" | "wash";
 }) {
@@ -745,16 +781,6 @@ export function Marks({
           className={cn("relative flex rounded-full", index > 0 && cn("-ml-1.5 ring-2", ring))}
         >
           <SheetMarkFace mark={mark} size={size} />
-          {index === 0 && badge ? (
-            <span
-              className={cn(
-                "absolute -right-1 -bottom-0.5 flex rounded-full ring-[1.5px]",
-                ring,
-              )}
-            >
-              <MarkFace mark={badge} size={Math.round(size * 0.55)} />
-            </span>
-          ) : null}
         </span>
       ))}
     </span>
@@ -799,12 +825,13 @@ function LegBadge({ ok }: { readonly ok: boolean }) {
 
 /**
  * Whether a detail reads as one line of words rather than a row: a sentence (a warning, a note),
- * or a value too long to share a phone's line with its label. An address stays a row, in its
- * column of groups; a leg keeps its mark.
+ * or a value too long to share a phone's line with its label (its row is 318px, about 40
+ * characters at 14px with the gap between them). An address stays a row, in its column of groups;
+ * a leg keeps its mark.
  */
 function reads(row: DetailRow): boolean {
   if (row.address || row.mark) return false;
-  return row.prose === true || row.label.length + row.value.length > 36;
+  return row.prose === true || row.label.length + row.value.length > 40;
 }
 
 /** A sub line's "about" as the hero draws it: "about 1.43 NVDA" reads "~1.43 NVDA". */
@@ -837,7 +864,9 @@ function Details({
   const words = rows.filter(reads);
   if (!lead && !context && rows.length === 0) return null;
   return (
-    <div className="rounded-stage bg-wash px-4 pb-1">
+    // On a wide sheet the rows keep to a reading width, centred on its axis, so a label stays
+    // near its value.
+    <div className="mx-auto w-full rounded-stage bg-wash px-4 pb-1 sm:max-w-md">
       {lead}
       {context ? <p className="pt-3 text-caption text-ink-2">{context}</p> : null}
       {figures.length > 0 ? (

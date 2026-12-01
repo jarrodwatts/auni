@@ -102,7 +102,8 @@ export function useHold({
     // A scroll while it is held lets go of it, the wheel's too: a touch's scroll cancels the
     // pointer by itself, but a mouse's wheel scrolls under a pointer that stays down. So does the
     // page losing the owner (another tab, another window): a press they left can't send when they
-    // come back and let go.
+    // come back and let go. Escape, however far the fill has got, lets go of the press alone: it
+    // goes no further, so it never also declines the card the pill is on.
     offWheel.current?.();
     const letGo = () => {
       if (gate.cancel().kind === "drain") drain();
@@ -110,12 +111,20 @@ export function useHold({
     const hidden = () => {
       if (document.visibilityState === "hidden") letGo();
     };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      letGo();
+    };
     window.addEventListener("wheel", letGo, { capture: true, passive: true });
     window.addEventListener("blur", letGo);
+    window.addEventListener("keydown", escape, { capture: true });
     document.addEventListener("visibilitychange", hidden);
     offWheel.current = () => {
       window.removeEventListener("wheel", letGo, { capture: true });
       window.removeEventListener("blur", letGo);
+      window.removeEventListener("keydown", escape, { capture: true });
       document.removeEventListener("visibilitychange", hidden);
       offWheel.current = null;
     };

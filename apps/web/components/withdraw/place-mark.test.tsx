@@ -11,7 +11,8 @@ it("draws whose a place is, with its network only as a small badge", () => {
     renderToStaticMarkup(<PlaceMark destination={destination} network="monad" size={40} />);
   expect(mark("exchange")).toContain("lucide-landmark");
   expect(mark("wallet")).toContain("lucide-wallet");
-  expect(mark(null)).toContain("lucide-map-pin");
+  // A pin read as a physical place (Halo council, 2026-12-02): an address is a wallet.
+  expect(mark(null)).toContain("lucide-wallet-minimal");
   // Monad's mark is the badge, never the face: it sits in the small disc, the only image there.
   const exchange = mark("exchange");
   expect(exchange.match(/<img /gu)).toHaveLength(1);

@@ -23,10 +23,7 @@ vi.mock("@/components/money/portal/network-mark", () => ({
   CoinOnNetwork: () => null,
 }));
 vi.mock("./place-mark", () => ({ PlaceMark: () => null }));
-vi.mock("@/components/page/page", () => ({
-  IconTile: ({ children }: { readonly children: unknown }) => <span>{children as never}</span>,
-  Tip: ({ children }: { readonly children: unknown }) => <span>{children as never}</span>,
-}));
+vi.mock("@/components/personalization/use-me", () => ({ useMe: () => ({ name: "Sam" }) }));
 vi.mock("@/components/money/money-sheet", () => ({
   AddressBlock: () => null,
   MoneySheetBody: ({ children }: { readonly children: unknown }) => <div>{children as never}</div>,

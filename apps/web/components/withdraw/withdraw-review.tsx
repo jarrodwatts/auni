@@ -1,14 +1,15 @@
 "use client";
 
 import { NETWORKS, type ActionStatus } from "@auni/shared";
-import { CircleAlert, WalletMinimal } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
+import { OwnerInitial } from "@/components/brand/owner-initial";
 import { HoldPill } from "@/components/cards/dock/hold-pill";
 import { AddressBlock, MoneySheetBody } from "@/components/money/money-sheet";
 import { CoinOnNetwork } from "@/components/money/portal/network-mark";
-import { IconTile } from "@/components/page/page";
+import { useMe } from "@/components/personalization/use-me";
 import { shortAddress } from "@/components/ui/address";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
@@ -41,7 +42,8 @@ function refusal(error: unknown): string {
  * The confirm step every withdrawal passes, as a scene and one card, then the hold:
  *
  *                     $120
- *       (wallet) ------(usdc)-----> (place)          what goes, on what, to where
+ *         (S) -------(usdc)--------> (place)         from the owner, what goes, to where: one
+ *                                                    path, the coin riding on it
  *                  USDC on Monad                     what the other side must take, named
  *    +------------------------------------------+
  *    |               New address                |   where it goes: whose, or that it's new,
@@ -67,6 +69,7 @@ export function WithdrawReview({
   const [error, setError] = useState<string | null>(null);
   // This browser has no proof to give that the owner is here: the way on is to pair it again.
   const [pairAgain, setPairAgain] = useState(false);
+  const { name } = useMe();
   const pinned = withdrawalDetails(action);
   const network =
     WITHDRAW_NETWORKS.find((entry) => entry.id === review.network)?.name ??
@@ -109,28 +112,26 @@ export function WithdrawReview({
   return (
     <>
       <MoneySheetBody className="gap-5 pt-5">
-        {/* The amount, then the route under it: the coin on its network, from the wallet to the
-            place, named under the coin. Money sent on a network the other side doesn't take is
-            lost, so what it is shows in words at rest, beside the hold that sends it. */}
+        {/* The amount, then the route under it: from the owner (their initial, as everywhere in
+            Auni) along one path to the place, the coin on its network riding it, named under
+            itself. Money sent on a network the other side doesn't take is lost, so what it is
+            shows in words at rest, beside the hold that sends it. */}
         <div className="flex flex-col items-center gap-4">
           <Money value={formatUsd(action.amountUsd)} className="text-money" />
           <div className="grid w-full max-w-80 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-y-2">
-            <IconTile className="size-11 [&>svg]:size-5">
-              <WalletMinimal />
-            </IconTile>
-            <span aria-hidden className="flex h-11 items-center gap-2 px-2 text-ink-3">
-              <span className="h-px flex-1 bg-current" />
-              <CoinOnNetwork
-                coin={USDC_LOGO}
-                network={{ key: review.network, logo: NETWORKS[review.network].logo }}
-                size={32}
-              />
-              <span className="flex flex-1 items-center">
+            <OwnerInitial name={name} className="size-11 text-body" />
+            <span aria-hidden className="relative grid h-11 place-items-center text-ink-3">
+              <span className="absolute inset-x-1.5 top-1/2 flex -translate-y-1/2 items-center">
                 <span className="h-px flex-1 bg-current" />
                 <svg viewBox="0 0 8 10" className="-ms-px h-2.5 w-2 fill-current">
                   <path d="M0 0 8 5 0 10Z" />
                 </svg>
               </span>
+              <CoinOnNetwork
+                coin={USDC_LOGO}
+                network={{ key: review.network, logo: NETWORKS[review.network].logo }}
+                size={32}
+              />
             </span>
             <PlaceMark destination={review.destination} size={44} />
             <p className="col-start-2 text-center text-ui font-medium whitespace-nowrap text-ink">

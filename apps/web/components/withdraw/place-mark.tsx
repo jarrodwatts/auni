@@ -1,5 +1,5 @@
 import { NETWORKS, type WithdrawNetwork } from "@auni/shared";
-import { Landmark, MapPin, Wallet } from "lucide-react";
+import { Landmark, Wallet, WalletMinimal } from "lucide-react";
 
 import { NetworkMark } from "@/components/money/portal/network-mark";
 import type { WithdrawDestination } from "@/lib/data/withdrawals";
@@ -9,8 +9,9 @@ const GLYPHS = { exchange: Landmark, wallet: Wallet } as const;
 
 /**
  * Where a withdrawal goes, as a mark: whose it is (their exchange, their other wallet, or just an
- * address), with the network it's on as a small badge, so a network's logo never stands for the
- * exchange itself. Without `network` where something beside it already says the network.
+ * address, which is a wallet whose owner Auni doesn't know), with the network it's on as a small
+ * badge, so a network's logo never stands for the exchange itself. Without `network` where
+ * something beside it already says the network.
  */
 export function PlaceMark({
   destination,
@@ -21,7 +22,7 @@ export function PlaceMark({
   readonly network?: WithdrawNetwork;
   readonly size: number;
 }) {
-  const Glyph = destination ? GLYPHS[destination] : MapPin;
+  const Glyph = destination ? GLYPHS[destination] : WalletMinimal;
   const badge = Math.round(size * 0.45);
   return (
     <span className="relative flex-none" style={{ width: size, height: size }}>

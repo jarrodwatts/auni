@@ -209,7 +209,7 @@ async function waitingFor(
     )
     .limit(1);
   return waiting
-    ? "No new card was made: one that asks for this is already waiting for the owner."
+    ? "That card is already waiting."
     : null;
 }
 

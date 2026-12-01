@@ -157,7 +157,7 @@ export function HoldPill({
         {...handlers}
         className={cn(
           HOLD_PILL_CLASS,
-          "text-body sm:text-ui",
+          "text-body",
           disabled && "opacity-40",
           busy && "bg-auni",
         )}

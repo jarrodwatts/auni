@@ -105,7 +105,11 @@ export function Sidebar({
   const { portfolio } = useMoney();
   const { openSettings } = useAppDialogs();
   const { openSearch } = useSearch();
-  const { waitingCount } = usePlaces();
+  const { needsYou, waitingCount } = usePlaces();
+  // A chat that waits on the owner lives under Needs you, not in the list: open, that is the row
+  // lifted, so the sidebar always says where the owner is.
+  const inNeedsYou =
+    route.kind === "chat" && needsYou.some(({ thread }) => thread.id === route.id);
   const onMoney = route.kind === "portfolio" || route.kind === "activity";
 
   return (
@@ -168,7 +172,7 @@ export function Sidebar({
         {waitingCount > 0 ? (
           <NavRow
             href={NEEDS_YOU_HREF}
-            active={route.kind === "needs-you"}
+            active={route.kind === "needs-you" || inNeedsYou}
             icon={<Auni state="needs-you" size={16} />}
             title="Needs you"
             end={<span className="font-medium text-ink">{waitingCount}</span>}

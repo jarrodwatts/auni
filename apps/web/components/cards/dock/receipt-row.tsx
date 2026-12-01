@@ -305,6 +305,11 @@ function ReceiptRow({
   readonly model: SheetModel;
   readonly spec: RowSpec;
 }) {
+  // A change to Auni that took (a routine, Auto, a key) is a thing it keeps, not money that
+  // moved: as wide as its name and a step smaller, as a watch is, never a ledger line with no
+  // amount.
+  const fitted =
+    model.kind === "ask" && spec.amount === null && spec.status === null && !spec.ended;
   return (
     <QuietRow
       {...row}
@@ -312,7 +317,7 @@ function ReceiptRow({
         <ReceiptMarks
           marks={model.marks}
           muted={spec.muted}
-          size={spec.ended ? HISTORY_MARK : MARK}
+          size={spec.ended || fitted ? HISTORY_MARK : MARK}
         />
       }
       title={spec.title}
@@ -324,6 +329,7 @@ function ReceiptRow({
       faint={spec.faint}
       muted={spec.muted}
       auto={spec.auto}
+      fitted={fitted}
     />
   );
 }
@@ -393,6 +399,11 @@ interface QuietRowProps {
   readonly startOpen?: boolean;
   /** What opens spans the whole stub, its own edge on the logo's, rather than sitting under the words. */
   readonly wide?: boolean;
+  /**
+   * As wide as what it says and a step smaller, as a line of history is, not the answer's whole
+   * width: something Auni keeps, not a move.
+   */
+  readonly fitted?: boolean;
   readonly rowRef?: (element: HTMLElement | null) => void;
 }
 
@@ -425,6 +436,7 @@ export function QuietRow({
   more,
   startOpen = false,
   wide = false,
+  fitted = false,
   rowRef,
 }: QuietRowProps) {
   const [open, setOpen] = useState(startOpen);
@@ -443,15 +455,19 @@ export function QuietRow({
     </>
   );
   // A line of history (it ended in a word, not an amount) is a step smaller, so it never
-  // competes with a live receipt after it.
-  const history = ended !== null && amount === null && status === null;
+  // competes with a live receipt after it; so is something Auni keeps.
+  const history = (ended !== null && amount === null && status === null) || fitted;
   const words = cn(
     "col-start-2 row-start-1 min-w-0 py-0.5 text-start text-pretty",
     history ? "text-ui" : "text-body",
     muted ? "text-ink-2" : "text-ink",
   );
   return (
-    <div ref={rowRef} data-receipt={id} className={cn("my-1 min-w-0", landing && "opacity-0")}>
+    <div
+      ref={rowRef}
+      data-receipt={id}
+      className={cn("my-1 min-w-0", fitted && "w-fit max-w-full", landing && "opacity-0")}
+    >
       <div
         className={cn(
           "rounded-field bg-wash transition-colors duration-150 ease-standard",

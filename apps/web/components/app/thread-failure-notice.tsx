@@ -58,11 +58,13 @@ function WayOn({
 }
 
 /**
- * An answer that stopped, ended where it stopped by one quiet wash pill: Auni gone to `oops`,
- * what happened, and the one thing to do, in words. No red: the words and Auni's face say it.
+ * An answer that stopped ends on how it ended, on the page under its words, not as a pill that
+ * reads as more of the answer: Auni at a loss at 32px, centred where Auni stands beside every
+ * answer, what happened in quiet words, and the one thing to do in ink. No red: the words and
+ * Auni's face say it.
  *
- *   ...the words it got to.
- *   ( (x) Stopped mid-answer   Ask again )
+ *         ...the words it got to.
+ *    (x)  Stopped mid-answer   Ask again
  */
 export function ThreadFailureNotice({
   failure,
@@ -73,19 +75,23 @@ export function ThreadFailureNotice({
 }) {
   return (
     <div
-      className="flex min-h-11 w-fit max-w-full min-w-0 items-center gap-1 rounded-full bg-wash py-1 ps-3 pe-1 text-ui"
+      className="-ms-8 grid min-h-11 min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-x-3 text-ui"
       data-slot="turn-stopped"
       role="alert"
     >
-      <Auni size={20} state="oops" className="me-1.5 flex-none" />
-      <Said failure={failure} className="text-ink-2" />
-      <WayOn failure={failure} onRetry={onRetry} quiet />
+      <span aria-hidden className="-mx-1.5 flex justify-center">
+        <Auni size={32} state="oops" />
+      </span>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-1">
+        <Said failure={failure} className="text-ink-2" />
+        <WayOn failure={failure} onRetry={onRetry} quiet />
+      </span>
     </div>
   );
 }
 
 /**
- * Words the owner sent that may not have reached Auni, said under their own faded bubble, as a
+ * Words the owner sent that may not have reached Auni, said under their own bubble, as a
  * phone says a message didn't send: a few quiet words, and Send again in ink words beside them.
  */
 export function SentFailure({

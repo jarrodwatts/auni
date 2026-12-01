@@ -94,7 +94,10 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   );
 }
 
-/** The chat's name in the header: pointed at it shows a chevron, and it opens the chat's menu. */
+/**
+ * The chat's name in the header: pointed at it shows a chevron, and it opens the chat's menu. On
+ * a phone a long name takes a second line rather than losing its end.
+ */
 function TitleMenu({ thread }: { readonly thread: Thread }) {
   return (
     <ChatMenu
@@ -104,7 +107,9 @@ function TitleMenu({ thread }: { readonly thread: Thread }) {
           type="button"
           className="group/title relative isolate flex min-w-0 animate-in items-center gap-1.5 font-medium duration-200 fade-in-0 motion-reduce:animate-none before:absolute before:-inset-x-1.5 before:-inset-y-1 before:-z-10 before:rounded-inner hover:before:bg-hover focus-ring"
         >
-          <span className="truncate">{thread.title}</span>
+          <span className="truncate text-start max-md:line-clamp-2 max-md:leading-5 max-md:whitespace-normal">
+            {thread.title}
+          </span>
           <ChevronDown
             aria-hidden
             className="size-3.5 flex-none text-ink-2 opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 group-focus-visible/title:opacity-100 group-data-[state=open]/title:opacity-100"

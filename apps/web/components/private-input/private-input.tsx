@@ -7,7 +7,7 @@ import { AppMark } from "@/components/apps/app-mark";
 import { acceptPrivate, askedInputs, checkPrivate } from "@/lib/data/private";
 
 import { FieldButton } from "./field-button";
-import { SecretInput, SecretNote, secretRefusal } from "./secret-input";
+import { SecretInput, SecretNote, STAYS, secretRefusal } from "./secret-input";
 
 type Stage =
   | { readonly kind: "typing"; readonly error?: string }
@@ -40,6 +40,7 @@ export function PrivateInput({
   words,
   secondary,
   named = false,
+  inField = false,
   inputRef,
   onDone,
 }: {
@@ -49,6 +50,11 @@ export function PrivateInput({
   readonly secondary?: Secondary;
   /** The field's name is shown above it, so a lone input carries no label of its own. */
   readonly named?: boolean;
+  /**
+   * Whose it is and where it goes, both inside the field: the service's logo bare at its start,
+   * a lock at its end with where it goes one tap away, and no line under it.
+   */
+  readonly inField?: boolean;
   /** The first input, for whoever puts the cursor in it. */
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly onDone: (said: string | null) => void;
@@ -110,14 +116,15 @@ export function PrivateInput({
           placeholder={input.placeholder}
           disabled={locked}
           labelHidden={named && inputs.length === 1}
-          mark={<AppMark id={field.app} size={24} />}
+          mark={<AppMark id={field.app} size={24} bare={inField} />}
+          {...(inField && index === 0 ? { lock: field.goes ?? STAYS } : {})}
           {...(index === 0 && inputRef ? { inputRef } : {})}
           onChange={(value) => setValues((before) => ({ ...before, [input.name]: value }))}
           onEnter={() => void next()}
         />
       ))}
 
-      <SecretNote says={field.goes} />
+      {inField ? null : <SecretNote says={field.goes} />}
 
       {checked ? (
         <div className="rounded-field bg-wash px-4 py-3 text-left text-caption">
@@ -172,7 +179,7 @@ export function PrivateInput({
             aria-busy={secondary.busy || undefined}
             disabled={locked || secondary.busy}
             onClick={secondary.onClick}
-            className="auni-touch-target h-11 rounded-full px-4 text-ui font-medium text-ink-2 transition-colors hover:text-ink focus-ring disabled:opacity-40 sm:h-10"
+            className="auni-touch-target h-11 rounded-full px-4 text-body font-medium text-ink-2 transition-colors hover:text-ink focus-ring disabled:opacity-40"
           >
             {secondary.label}
           </button>

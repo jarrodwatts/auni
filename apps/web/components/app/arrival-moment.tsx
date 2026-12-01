@@ -19,15 +19,16 @@ export function loneArrival(turns: readonly AuniUiMessage[]): ArrivalCardWire | 
 }
 
 /** The dollars core's words for an arrival lead with ("$12,000 arrived"), or null. */
-function arrivedUsd(title: string): string | null {
+export function arrivedUsd(title: string): string | null {
   return /^\$\d[\d,]*(?:\.\d+)?(?=\s)/u.exec(title)?.[0] ?? null;
 }
 
 /**
  * Money that came in, as the done moment a chat that holds nothing else is: centred where the
- * chat's words would be, the coin it came as (its network a badge on it), then what came in Halo
- * money, then where and when, quietly. No mascot: it never stands on an amount. Its receipt row's
- * details are where the chat's other turns would be: a tap on Money.
+ * chat's words would be, the coin it came as, then what came in Halo money, then where and when,
+ * quietly: the network is said once, in those words, not again as a badge on the coin. No
+ * mascot: it never stands on an amount. Its receipt row's details are where the chat's other
+ * turns would be: a tap on Money.
  *
  *            (U)
  *        +$12,000
@@ -48,7 +49,7 @@ export function ArrivalMoment({
       data-slot="arrival-moment"
       data-testid="arrival"
     >
-      <EventMark coin={card.moved[0]?.symbol ?? null} network={card.network} size={48} />
+      <EventMark coin={card.moved[0]?.symbol ?? null} size={48} />
       <div className="flex flex-col items-center gap-1">
         {usd ? (
           <Money value={`+${usd}`} className="text-money" />

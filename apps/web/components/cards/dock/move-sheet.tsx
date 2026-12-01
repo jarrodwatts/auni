@@ -4,7 +4,7 @@ import {
   Check,
   ChevronDown,
   KeyRound,
-  NotebookPen,
+  Repeat,
   ShieldCheck,
   TriangleAlert,
   X,
@@ -564,7 +564,7 @@ export function MoveSheet(props: MoveSheetProps) {
             <button
               type="button"
               onClick={instead ? instead.act : decline}
-              className="relative z-[3] size-full rounded-full bg-ink text-body font-medium text-paper hover:bg-ink/88 focus-ring sm:text-ui"
+              className="relative z-[3] size-full rounded-full bg-ink text-body font-medium text-paper hover:bg-ink/88 focus-ring"
             >
               {instead ? instead.label : "Close"}
             </button>
@@ -591,7 +591,7 @@ export function MoveSheet(props: MoveSheetProps) {
                       void send(false);
                     }
               }
-              className={cn(HOLD_PILL_CLASS, "text-body sm:text-ui", !holds && "hover:bg-ink/88")}
+              className={cn(HOLD_PILL_CLASS, "text-body", !holds && "hover:bg-ink/88")}
             >
               <i data-part="dark" aria-hidden className={PILL_SHADE_CLASS} />
               <PillLight />
@@ -604,7 +604,7 @@ export function MoveSheet(props: MoveSheetProps) {
           <div
             data-part="status"
             aria-hidden
-            className="pointer-events-none absolute inset-0 z-[3] text-body font-medium sm:text-ui"
+            className="pointer-events-none absolute inset-0 z-[3] text-body font-medium"
           >
             <span
               data-part="unit"
@@ -636,7 +636,7 @@ export function MoveSheet(props: MoveSheetProps) {
           type="button"
           data-part="decline"
           className={cn(
-            "relative z-[1] mx-auto flex h-11 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-[color,opacity] hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none sm:text-ui",
+            "relative z-[1] mx-auto flex h-11 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-[color,opacity] hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none",
             onlyClose && "invisible",
           )}
           onPointerDown={(event) => {
@@ -765,7 +765,7 @@ export function Marks({
 export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size: number }) {
   if (mark.kind === "app") return <AppMark id={mark.app} name={mark.name} size={size} />;
   if (mark.kind === "glyph") {
-    const Icon = mark.glyph === "auto" ? Zap : NotebookPen;
+    const Icon = mark.glyph === "auto" ? Zap : Repeat;
     return (
       <span
         className="flex items-center justify-center rounded-full bg-wash text-ink"

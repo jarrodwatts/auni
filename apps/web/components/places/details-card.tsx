@@ -58,11 +58,11 @@ const CARD_CLASS_NAME =
   "flex w-[300px] flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float";
 
 /**
- * The details in their place for `mode`, once the owner opens them. Inline they are a wash pane
- * the chat's whole height, under the header at its right (as the sidebar is at its left), and
- * the chat, centred in what is left, steps aside for it; as a popover they hang under the toggle
- * at the window's corner and close on a click outside or Escape; on a phone they are a sheet
- * from the bottom.
+ * The details in their place for `mode`, once the owner opens them. Inline they are Halo's
+ * floating sheet as tall as what they hold, under the header at the chat's right, and the chat,
+ * centred in what is left, steps aside for them; as a popover the same sheet hangs under the
+ * toggle at the window's corner and closes on a click outside or Escape; on a phone they are a
+ * sheet from the bottom, with a handle to drag it down by.
  */
 export function DetailsCard({
   mode,
@@ -82,7 +82,9 @@ export function DetailsCard({
   if (mode === "sheet")
     return (
       <AuniSheet open={open} onOpenChange={onOpenChange} side="bottom" title={title}>
-        <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 pb-[env(safe-area-inset-bottom)]">
+        {/* The handle it is dragged down by, where the sheet's drag strip already lies. */}
+        <div aria-hidden className="mx-auto mt-2 h-1 w-9 flex-none rounded-full bg-ink/15" />
+        <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1 pb-[env(safe-area-inset-bottom)]">
           {children}
         </div>
       </AuniSheet>
@@ -125,7 +127,7 @@ export function DetailsCard({
   return (
     <aside
       aria-label={title}
-      className="absolute top-[52px] right-3 bottom-3 z-10 flex w-[300px] flex-col overflow-hidden rounded-sheet bg-wash text-ink"
+      className={cn(CARD_CLASS_NAME, "absolute top-[52px] right-3 z-10 max-h-[calc(100%-64px)]")}
     >
       {body}
     </aside>

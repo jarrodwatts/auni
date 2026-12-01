@@ -1,9 +1,7 @@
 "use client";
 
-import { Brain } from "lucide-react";
-
 import { SpendingIcon } from "@/components/app/autonomy-picker";
-import { ChatModel } from "@/components/app/composer-controls";
+import { ChatModel, ChatSpending } from "@/components/app/composer-controls";
 import { useThreads } from "@/components/app/use-threads";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,16 +24,15 @@ export function autoLabel(state: ThreadState | undefined): string {
 /**
  * A chat's details: what its take is worth, as its one figure in Halo money (each holding a row
  * under it when there are several); what Auto has left, as a meter; what it watches; Auni's
- * notes; its moves; and which AI answers here. Ask first, the way every chat starts, says
- * nothing here: the box's own chip says it and changes it.
+ * notes; its moves, by their logos; and at its foot, as the box's chips are, what it may spend
+ * (on Ask first: Auto is on the box's own chip) and which AI answers here.
  *
  *   (B) BTC 3x long
  *   $573.34              <- 44/300, cents half size
  *   -4.6%
  *   (/) Bitcoin falls below $90,000   >
- *       Watching
- *   (h) Moves                      6  v
- *   (b) AI              [* Claude Opus v]
+ *   (B)(E) 6 moves                    v
+ *   [hand Ask first v]     [Claude Opus v]
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
   const { threads } = useThreads();
@@ -61,14 +58,12 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         <PaneWatches threadId={thread.id} />
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
-        <div className={DETAIL_ROW}>
-          <RowMark>
-            <Brain />
-          </RowMark>
-          <span className="min-w-0 flex-1 font-medium">AI</span>
-          <ChatModel threadId={thread.id} />
-        </div>
       </section>
+      {/* Its chips' ends on the rows' chevrons, their marks on the rows' marks. */}
+      <div className="flex min-h-11 items-center gap-1 ps-1 pe-0.5 pt-1">
+        {auto || thread.archived ? null : <ChatSpending threadId={thread.id} side="bottom" />}
+        <ChatModel threadId={thread.id} />
+      </div>
     </div>
   );
 }

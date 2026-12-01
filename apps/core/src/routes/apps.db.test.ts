@@ -243,6 +243,7 @@ describe("GET /apps", () => {
           detail: "US dollars",
           logoUrl: expect.any(String),
           usdValue: "12.34",
+          cash: true,
         },
         {
           id: `${PERPS}:FAKE`,
@@ -250,6 +251,7 @@ describe("GET /apps", () => {
           detail: "2 FAKE on Fake Perps",
           logoUrl: "fake.svg",
           usdValue: "5.00",
+          cash: false,
         },
       ],
       // A move of its own puts money in; it says in words how money comes back.

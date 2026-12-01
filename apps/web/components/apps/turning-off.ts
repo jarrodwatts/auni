@@ -4,8 +4,8 @@ import type { AppWire } from "@auni/shared";
 export type TurningOff =
   /** Nothing of the owner's sits there: the switch flips at once. */
   | { readonly kind: "free" }
-  /** Money sits there, so the sheet first asks, with what off does to it beside the answers. */
-  | { readonly kind: "question"; readonly title: string; readonly outcome: string }
+  /** Money sits there, so the sheet first asks, with what off does to it over the answers. */
+  | { readonly kind: "question"; readonly outcome: string }
   /**
    * It can't be turned off now: `why` is core's own words, and `fix` the message that starts a
    * chat to change that.
@@ -18,8 +18,8 @@ export function turningOff(app: AppWire, name: string): TurningOff {
     return { kind: "refused", why: app.stays, fix: `Close every position I have open on ${name}.` };
   const usd = app.account?.usd;
   if (!usd || Number(usd) < 0.01) return { kind: "free" };
-  // The sheet's title names the app and its big number is the money there, so the question
-  // says neither again; what off does to that money sits beside the answers, never behind an
-  // (i) (2026-12-02, Halo council).
-  return { kind: "question", title: "Turn off?", outcome: "Your money stays where it is" };
+  // The sheet's big number is the money there, so the line never says it again, and its answer
+  // says "Turn off", so it never asks; what off does to that money, and where it stays, is the
+  // one line over the answers (2026-12-02, Halo council).
+  return { kind: "question", outcome: `Your money stays in ${name}` };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { AppWire } from "@auni/shared";
-import { LoaderCircle, LockKeyhole, Power } from "lucide-react";
+import { LoaderCircle, Power } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AutoHeight } from "@/components/motion/auto-height";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { CoreApiError } from "@/lib/core";
 import { useSwitchApp } from "@/lib/data/apps";
+import { cn } from "@/lib/utils";
 
 import { keysFirst, waitingFor } from "./app-standing";
 import { turningOff } from "./turning-off";
@@ -20,8 +21,9 @@ import { turningOff } from "./turning-off";
  * money there it first asks, with what off does to that money beside the answers; where off
  * would be unsafe (leveraged positions only its own tools can close) it says why, with the way
  * out. `useTurning` holds that moment, `SwitchRow` draws the switch and `DecisionPanel` what it asks.
- * `AppSwitch` is the two in one place, the decision in the row's, as Settings draws it; an app's
- * sheet places them itself.
+ * `AppSwitch` is the two in one place, the decision in the row's, as Settings draws it. An app's
+ * sheet has no switch: "Turn off" waits in its menu and "Turn on" is an off app's one action, and
+ * it places the decision itself.
  */
 export interface Turning {
   /** What the sheet asks before anything changes, while it asks. */
@@ -37,8 +39,13 @@ export interface Turning {
   readonly confirm: () => void;
 }
 
+/**
+ * A refusal's `fix` is there when Auni's own reading named what keeps the app on (its open
+ * positions, `app.stays`), which the sheet can then point at; core's refusal on the switch itself
+ * has only its words.
+ */
 type Decision =
-  | { readonly kind: "question"; readonly title: string; readonly outcome: string }
+  | { readonly kind: "question"; readonly outcome: string }
   | { readonly kind: "refused"; readonly why: string; readonly fix: string | null };
 
 export function useTurning(app: AppWire, name: string): Turning {
@@ -88,24 +95,20 @@ export function useTurning(app: AppWire, name: string): Turning {
 
 /**
  * The switch as one row of a stage: the power mark, the app's name (what it switches, as a
- * settings row names its thing; the switch says on or off itself), and the switch. While it
- * can't be turned off, the mark is a lock and the switch holds still. What on or off means, and
- * what it still waits for, is one hover away and read after the switch's name. Whoever draws it
- * puts it in a stage (`Group`).
+ * settings row names its thing; the switch says on or off itself), and the switch. What on or off
+ * means, and what it still waits for, is one hover away and read after the switch's name.
+ * Whoever draws it puts it in a stage (`Group`).
  *
  *   | (⏻) Its name                       (==) |
  */
-export function SwitchRow({
+function SwitchRow({
   app,
   name,
   turning,
-  locked = false,
 }: {
   readonly app: AppWire;
   readonly name: string;
   readonly turning: Turning;
-  /** It can't be turned off now, and the sheet says why. */
-  readonly locked?: boolean;
 }) {
   // On with something still missing, its keys too, is still on: what it waits for is said with
   // what on means, never in the switch's place.
@@ -115,10 +118,9 @@ export function SwitchRow({
     : app.on
       ? `Auni can use ${name} when it helps`
       : `Auni won't use ${name}. Anything you hold there stays yours.`;
-  const Mark = locked ? LockKeyhole : Power;
   return (
     <div className="flex min-h-12 items-center gap-3 px-4 py-2 sm:min-h-11">
-      <Mark aria-hidden className="size-4 flex-none text-ink-3" />
+      <Power aria-hidden className="size-4 flex-none text-ink-3" />
       <Tip tip={means}>
         <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
           {name}
@@ -132,7 +134,7 @@ export function SwitchRow({
         aria-label={name}
         aria-describedby={`app-switch-${app.id}`}
         checked={app.on}
-        disabled={turning.pending || locked}
+        disabled={turning.pending}
         onCheckedChange={turning.flip}
         data-testid="app-switch"
       />
@@ -141,13 +143,14 @@ export function SwitchRow({
 }
 
 /**
- * What pressing the switch asks, as a part of a stage, left like the rows round it: its line
- * (the question, or why it must stay on, in core's words), what off does to the money there
- * under it, and the two answers as equal halves, the way back first. It takes the focus as it
- * opens, so the keyboard stays where the owner is.
+ * What turning an app off asks, as a part of a stage, left like the rows round it: one line, what
+ * off does to the money there, or why it must stay on in core's words; then the two answers as
+ * equal halves, the way back first. The button names the action, so the line never asks "Turn
+ * off?" (read aloud only). Where the rows above show why it stays on (the open positions marked),
+ * the why is read aloud only. It takes the focus as it opens, so the keyboard stays where the
+ * owner is.
  *
- *   | Turn off?                              |
- *   | Your money stays where it is           |
+ *   | Your money stays in <app>              |
  *   | [    Keep on    ] [     Turn off     ]  |
  */
 export function DecisionPanel({
@@ -155,6 +158,7 @@ export function DecisionPanel({
   turning,
   busy,
   onAsk,
+  shown = false,
 }: {
   readonly decision: Decision;
   readonly turning: Turning;
@@ -162,6 +166,8 @@ export function DecisionPanel({
   readonly busy: boolean;
   /** Starts a chat with this message. */
   readonly onAsk: (prompt: string) => void;
+  /** Why it stays on is shown already, by the rows above. */
+  readonly shown?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => panel.current?.focus(), []);
@@ -175,13 +181,20 @@ export function DecisionPanel({
       data-testid={decision.kind === "question" ? "app-switch-question" : "app-switch-refused"}
       className="flex flex-col gap-3.5 p-4 outline-none"
     >
-      <p className="flex flex-col">
-        <span className="text-body font-medium text-pretty text-ink sm:text-ui">
-          {decision.kind === "question" ? decision.title : decision.why}
-        </span>
+      <p
+        className={cn(
+          "text-body font-medium text-pretty text-ink sm:text-ui",
+          decision.kind === "refused" && shown && "sr-only",
+        )}
+      >
         {decision.kind === "question" ? (
-          <span className="text-ui text-ink-2">{decision.outcome}</span>
-        ) : null}
+          <>
+            <span className="sr-only">Turn off? </span>
+            {decision.outcome}
+          </>
+        ) : (
+          decision.why
+        )}
       </p>
       <div className="grid grid-cols-2 gap-2.5">
         <Button variant="secondary" className={ON_WASH} disabled={pending} onClick={turning.keep}>
@@ -193,9 +206,10 @@ export function DecisionPanel({
             {pending ? "Turning off" : "Turn off"}
           </Button>
         ) : decision.fix ? (
-          // A chat that plans the close, whose move is a card of its own to hold.
+          // A chat that plans the close, whose move is a card of its own to hold: a review, never
+          // a close at once.
           <Button disabled={busy} onClick={() => onAsk(decision.fix!)}>
-            Close first
+            Review close
           </Button>
         ) : (
           <Button disabled={pending} onClick={turning.confirm}>
@@ -208,10 +222,16 @@ export function DecisionPanel({
   );
 }
 
-/** That a try didn't reach core, under the row or the decision it came from. */
-export function TurnFailed({ turning }: { readonly turning: Turning }) {
+/** That a try didn't reach core, under the row, the decision or the action it came from. */
+export function TurnFailed({
+  turning,
+  className = "px-4 pb-3",
+}: {
+  readonly turning: Turning;
+  readonly className?: string;
+}) {
   return turning.failed ? (
-    <p role="alert" className="px-4 pb-3 text-caption text-danger">
+    <p role="alert" className={cn("text-caption text-danger", className)}>
       That didn&apos;t reach Auni, so nothing changed. Try again.
     </p>
   ) : null;

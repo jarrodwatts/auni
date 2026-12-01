@@ -150,7 +150,14 @@ async function accountOf(
     account: {
       usd: sumUsd(held.map((holding) => holding.usdValue ?? "0")),
       holdings: faces
-        .map(({ id, name, detail, logoUrl, usdValue }) => ({ id, name, detail, logoUrl, usdValue }))
+        .map(({ id, name, detail, logoUrl, usdValue }, at) => ({
+          id,
+          name,
+          detail,
+          logoUrl,
+          usdValue,
+          cash: held[at]!.cash === true,
+        }))
         // A crumb under a cent isn't something a person holds.
         .filter(({ usdValue }) => usdToCents(usdValue) > 0n),
       ...ways,

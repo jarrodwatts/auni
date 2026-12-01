@@ -39,21 +39,23 @@ export function keysFirst(app: AppWire): boolean {
 }
 
 /**
- * Where an app's sheet puts its switch: a row of its own; or, while it is on and waits for its
- * keys, "Turn off" in the sheet's menu. It can't do what it's for until they're in, so a switch
- * reading on beside that misleads (2026-12-02, Halo council), and it can still be turned off
- * without giving them (2026-11-25). None for one Auni itself runs on.
+ * How an app's sheet turns it on and off, with no switch: on, "Turn off" waits in the sheet's
+ * menu, the same on every app (a switch row named for the app said its name a second time, and
+ * one reading on beside "Add your keys" misled; 2026-12-02, Halo council); off, "Turn on" is the
+ * sheet's one action. One that waits for its keys can still go off without them (2026-11-25).
+ * None for one Auni itself runs on.
  */
-export function switchPlace(app: AppWire): "row" | "menu" | null {
+export function switchPlace(app: AppWire): "menu" | "action" | null {
   if (!app.canSwitch) return null;
-  return app.on && keysNeeded(app).length > 0 ? "menu" : "row";
+  return app.on ? "menu" : "action";
 }
 
 /**
  * The one thing held at an app when it is the app's own account ("Savings on <app>": its name
- * ends where it is held), as a word under the sheet's big number ("Savings"), with what it is
- * held as one tap away. A row of its own would say the app and that number again (2026-12-02,
- * Halo council). Null for anything else, which is a row.
+ * ends where it is held), which the sheet's big number says alone, with what it is held as read
+ * after it. A row of its own would say the app and that number again, and a word under the
+ * number was said on no other app's sheet (2026-12-02, Halo council). Null for anything else,
+ * which is a row.
  */
 export function accountWord(
   app: AppWire,
@@ -108,12 +110,13 @@ export function moneyInOut(app: AppWire): {
 }
 
 /**
- * What it waits on, short enough for a tile: "Needs a key", "Needs 3 keys", "Not paired yet", or
- * what keeps going wrong for it now, "Out of credits".
+ * What it waits on, short enough for a tile's corner at any phone's width: "Needs a key", "Needs
+ * keys" (how many is the sheet's to show, a field for each), "Not paired yet", or what keeps
+ * going wrong for it now, "Out of credits".
  */
 export function needOf(app: AppWire): string | null {
   const keys = keysNeeded(app).length;
-  if (keys > 0) return keys === 1 ? "Needs a key" : `Needs ${keys} keys`;
+  if (keys > 0) return keys === 1 ? "Needs a key" : "Needs keys";
   return app.needs[0] ?? app.troubles[0]?.short ?? null;
 }
 

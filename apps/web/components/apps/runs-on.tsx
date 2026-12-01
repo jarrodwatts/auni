@@ -1,10 +1,10 @@
 "use client";
 
 import type { AppJob, AppWire } from "@auni/shared";
-import { Layers } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
-import { Fold, FoldChevron, Tip } from "@/components/page/page";
+import { Tip } from "@/components/page/page";
 import { cn } from "@/lib/utils";
 
 import { JOBS } from "./app-jobs";
@@ -53,20 +53,20 @@ export function byJob(apps: readonly AppWire[]): readonly {
 }
 
 /**
- * The services Auni uses on its own, folded into one quiet row under the owner's apps: one mark
- * of layers, not theirs, so their colours never compete with the apps that hold the owner's money
- * (2026-12-02, Halo council), and its name (how many, and any that waits on the owner, read
- * aloud; a key shows on that one's own row, open). Open, their logos show, and the same
- * stage holds a part for each job (routing a trade, moving cash across chains, pricing a token,
- * watching the clock and the market) under its name. None has a switch, since turning one off
- * would quietly break what depends on it. Any of them opens its sheet, which shows the job as a
- * scene.
+ * The services Auni uses on its own, as a quiet section of its own under the owner's apps: its
+ * name in ink-2 with a chevron pointing down, since it opens in place and goes nowhere
+ * (2026-12-02, Halo council: a row the size of a tile, with its own mark and a chevron pointing
+ * on, sat in the grid as one of them). How many there are, and any that waits on the owner, are
+ * read aloud. Open, one stage holds a part for each job (routing a trade, moving cash across
+ * chains, pricing a token, watching the clock and the market) under its name, each service as
+ * its logo and name, and what it waits for on its own row. None has a switch, since
+ * turning one off would quietly break what depends on it. Any of them opens its sheet, which
+ * shows the job as a scene.
  *
- *   +----------------------------------------+
- *   | (≡) Behind the scenes                  › |
- *   |----------------------------------------|      open
+ *   Behind the scenes ⌄
+ *   +----------------------------------------+      open
  *   | Trades                                 |
- *   | (o) A router 🔑   (o) Another  ...      |
+ *   | (o) A router Needs a key  (o) Another  |
  *   +----------------------------------------+
  */
 export function BehindTheScenes({
@@ -83,51 +83,63 @@ export function BehindTheScenes({
   const waiting = all.filter((app) => app.inUse && needOf(app) !== null);
   const says = waiting.map((app) => `${app.name}: ${needOf(app)!.toLowerCase()}`).join(". ");
   return (
-    <section aria-labelledby="apps-behind" className="overflow-hidden rounded-stage wash-surface">
+    <section aria-labelledby="apps-behind" className="flex flex-col">
       <button
         type="button"
         aria-expanded={open}
         aria-controls="apps-behind-panel"
         onClick={() => setOpen((shown) => !shown)}
-        className="flex min-h-16 w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+        className="-ms-2 inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui font-medium text-ink-2 transition-colors duration-150 ease-standard focus-ring hover:text-ink sm:min-h-9"
       >
-        <span
-          aria-hidden
-          className="grid size-10 flex-none place-items-center rounded-full bg-raised text-ink"
-        >
-          <Layers className="size-4.5" />
-        </span>
-        <span
-          id="apps-behind"
-          className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui"
-        >
+        <span id="apps-behind">
           Behind the scenes
           <span className="sr-only">
             , {all.length} services{says ? `. ${says}` : ""}
           </span>
         </span>
-        <FoldChevron open={open} />
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "size-4 flex-none transition-transform duration-150 ease-standard motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
+        />
       </button>
-      <Fold open={open} id="apps-behind-panel">
-        {groups.map((group) => (
-          <section
-            key={group.job}
-            aria-labelledby={`job-${group.job}`}
-            className="flex flex-col gap-1 px-2 pt-3.5 pb-2 not-first:border-t not-first:border-hairline"
-          >
-            <h3 id={`job-${group.job}`} className="px-2 text-caption font-medium text-ink-2">
-              {JOBS[group.job].short}
-            </h3>
-            <ul className="grid grid-cols-2 sm:grid-cols-3 sm:gap-x-2">
-              {group.apps.map((app) => (
-                <li key={app.id} className="min-w-0">
-                  <Plumbing app={app} also={group.also[app.id]!} onOpen={() => onOpen(app.id)} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </Fold>
+      <div
+        id="apps-behind-panel"
+        className={cn(
+          "grid transition-[grid-template-rows] duration-200 ease-standard motion-reduce:transition-none",
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        )}
+      >
+        {/* `relative`: words read aloud only, inside it, stay inside its clip. */}
+        <div className="relative min-h-0 overflow-hidden" inert={!open}>
+          <div className="mt-2 overflow-hidden rounded-stage wash-surface">
+            {groups.map((group) => (
+              <section
+                key={group.job}
+                aria-labelledby={`job-${group.job}`}
+                className="flex flex-col gap-1 px-2 pt-3.5 pb-2 not-first:border-t not-first:border-hairline"
+              >
+                <h3 id={`job-${group.job}`} className="px-2 text-caption font-medium text-ink-2">
+                  {JOBS[group.job].short}
+                </h3>
+                <ul className="grid grid-cols-2 sm:grid-cols-3 sm:gap-x-2">
+                  {group.apps.map((app) => (
+                    <li key={app.id} className="min-w-0">
+                      <Plumbing
+                        app={app}
+                        also={group.also[app.id]!}
+                        onOpen={() => onOpen(app.id)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

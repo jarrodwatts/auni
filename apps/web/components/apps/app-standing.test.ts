@@ -76,7 +76,7 @@ describe("appStanding", () => {
           settings: [KEY, { ...KEY, key: "secret" }],
         }),
       ).badge,
-    ).toEqual({ tone: "waiting", says: "Needs 2 keys" });
+    ).toEqual({ tone: "waiting", says: "Needs keys" });
     // What isn't a key is said as core said it.
     expect(appStanding(app({ needs: ["Not paired yet"], pairing: "ready" })).badge).toEqual({
       tone: "waiting",
@@ -209,8 +209,7 @@ describe("turningOff", () => {
   it("first asks when money sits there, saying what off does to it, without its amount", () => {
     expect(turningOff(app({ account: account("212") }), "Venue")).toEqual({
       kind: "question",
-      title: "Turn off?",
-      outcome: "Your money stays where it is",
+      outcome: "Your money stays in Venue",
     });
   });
 
@@ -242,18 +241,21 @@ describe("keysFirst", () => {
 describe("switchPlace", () => {
   const waiting = { needs: ["Add your key"], settings: [KEY] };
 
-  it("gives an app the owner acts through its switch as a row", () => {
-    expect(switchPlace(app({ account: account("212") }))).toBe("row");
+  // A switch row named for its app said the sheet's title again, and Turn off was in the menu
+  // on some apps and a row on others (2026-12-02, Halo council).
+  it("puts turning off in the menu of every app the owner acts through, and on as an off one's action", () => {
+    expect(switchPlace(app({ account: account("212") }))).toBe("menu");
+    expect(switchPlace(app({ on: false, account: account("212") }))).toBe("action");
     expect(switchPlace(app({ canSwitch: false }))).toBeNull();
   });
 
   // Polymarket, with $408.58 there and its keys not given, said On beside "Add your keys"
   // though it couldn't trade (2026-12-02, Halo council); and it must still be able to go off
   // without them (2026-11-25).
-  it("puts turning off in the menu while it is on and waits for its keys, and the row back once off", () => {
+  it("can turn off one that waits for its keys, money there or not", () => {
     expect(switchPlace(app({ ...waiting, account: account("408.58") }))).toBe("menu");
     expect(switchPlace(app(waiting))).toBe("menu");
-    expect(switchPlace(app({ ...waiting, on: false }))).toBe("row");
+    expect(switchPlace(app({ ...waiting, on: false }))).toBe("action");
   });
 });
 
@@ -264,11 +266,12 @@ describe("accountWord", () => {
     detail,
     logoUrl: null,
     usdValue: "4000.00",
+    cash: false,
   });
 
   // Aave's sheet said $4,000, then "Savings on Aave, 4,000 USDC" under it (2026-12-02, Halo
   // council: one number once).
-  it("says a lone holding that is the account itself as a word under the sheet's number", () => {
+  it("says a lone holding that is the account itself as the sheet's number alone", () => {
     const aave = app({
       name: "Aave",
       account: { ...account("4000.00"), holdings: [holding("Savings on Aave", "4,000 USDC")] },

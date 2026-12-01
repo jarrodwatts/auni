@@ -22,13 +22,14 @@ type FormSize = "md" | "lg";
 /**
  * The keys an app still needs, each pasted into a private field: saved to Auni's settings file on
  * this computer, in use from Auni's next step with no restart, and never shown again. Each field
- * is named for what it is, without the app's name its sheet says already, and a lock marks it
- * private until what's pasted has a key's shape, when the app's logo and a tick take its place.
- * Under the fields, the way to the site the keys come from, as a quiet link (where to find them
- * there one hover away), then Save, the one main action, faint until something is pasted.
+ * is named over it for what it is, without the app's name its sheet says already, a name that
+ * stays once something is pasted; a lock marks it private until what's pasted has a key's shape,
+ * when the app's logo and a tick take its place. At the end of the first name, the way to the
+ * site the keys come from, as a quiet link (where to find them there one hover away). Under the
+ * fields, Save, the one main action: a quiet wash pill until something is pasted, then ink.
  *
- *   | (🔒) API key                       👁 |
- *                 Get a key ↗
+ *   API key                       Get a key ↗
+ *   | (🔒)                                👁 |
  *   [               Save key               ]
  */
 export function AppKeysNeeded({
@@ -61,10 +62,10 @@ export function AppKeysNeeded({
         href={link}
         target="_blank"
         rel="noreferrer"
-        className={buttonVariants({ variant: "link", className: "self-center text-ui" })}
+        className={cn(buttonVariants({ variant: "link" }), "gap-1 text-caption sm:text-caption")}
       >
         {needed.length > 1 ? "Get keys" : "Get a key"}
-        <ArrowUpRight aria-hidden className="size-4" />
+        <ArrowUpRight aria-hidden className="size-3.5" />
       </a>
     </Tip>
   ) : null;
@@ -128,7 +129,7 @@ export function AddKeys({
 
 /**
  * The moment an app's last key went in, as it now stands: connected only when it's on, since a
- * key saved never turns on an app the owner turned off.
+ * key saved never turns on an app the owner turned off (whose sheet's action is "Turn on").
  */
 export function KeysSaved({ app }: { readonly app: AppWire }) {
   const many =
@@ -139,7 +140,6 @@ export function KeysSaved({ app }: { readonly app: AppWire }) {
       <p className="text-heading text-ink">
         {app.on ? `${app.name} is connected` : many ? "Keys saved" : "Key saved"}
       </p>
-      {app.on ? null : <p className="text-ui text-ink-2">Turn {app.name} on below to use it.</p>}
     </div>
   );
 }
@@ -176,6 +176,9 @@ export function AppSettings({
   );
 }
 
+/** Save before anything is pasted: Halo's wash pill with its words at 45% ink. */
+const NOT_YET = "disabled:bg-wash disabled:text-ink-3 disabled:opacity-100";
+
 /** What was typed for each key, by the key's name. */
 type TypedKeys = Readonly<Record<string, string>>;
 
@@ -195,12 +198,12 @@ function fieldName(label: string, app: Pick<AppWire, "name"> | undefined): strin
 }
 
 /**
- * One field for each key, stacked, each named by what it is until something is typed (its name
- * read aloud always), and one Save for all of them. What is typed lives in this component alone
- * and goes only to core's `/private/:id`, all of it in one request, which saves none of it if the
- * service refuses one; core's refusal is said in its own fixed words, which never repeat what was
- * typed. `where` is the way to the site the keys come from, between the fields and Save; `cancel`
- * the way back, beside Save.
+ * One field for each key, stacked, each under its name (the whole name read aloud), and one Save
+ * for all of them. What is typed lives in this component alone and goes only to core's
+ * `/private/:id`, all of it in one request, which saves none of it if the service refuses one;
+ * core's refusal is said in its own fixed words, which never repeat what was typed. `where` is
+ * the way to the site the keys come from, at the end of the first field's name; `cancel` the way
+ * back, beside Save.
  */
 function KeyForm({
   settings,
@@ -254,32 +257,40 @@ function KeyForm({
 
   return (
     <div className="flex flex-col gap-3" data-testid="app-key-form">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         {settings.map((setting, index) => {
           const value = typed[setting.key] ?? "";
           const looksRight = KEY_SHAPE.test(value.trim());
           return (
-            <SecretInput
-              key={setting.key}
-              label={setting.label}
-              value={value}
-              placeholder={fieldName(setting.label, app)}
-              disabled={saving}
-              labelHidden
-              format={KEY_SHAPE}
-              mark={
-                looksRight && app ? (
-                  <AppMark id={app.id} name={app.name} size={24} />
-                ) : (
-                  <span className="grid size-6 place-items-center text-ink-3">
-                    <LockKeyhole className="size-4" />
-                  </span>
-                )
-              }
-              {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
-              onChange={(next) => setTyped((before) => ({ ...before, [setting.key]: next }))}
-              onEnter={() => void save()}
-            />
+            <div key={setting.key} className="flex flex-col gap-2">
+              {/* Its name over it, which stays once something is pasted (the field reads its
+                  whole name aloud); the way to the site the keys come from at the first's end. */}
+              <span className="flex min-h-5 items-center justify-between gap-3 ps-1">
+                <span aria-hidden className="text-caption font-medium text-ink-2">
+                  {fieldName(setting.label, app)}
+                </span>
+                {index === 0 ? where : null}
+              </span>
+              <SecretInput
+                label={setting.label}
+                value={value}
+                disabled={saving}
+                labelHidden
+                format={KEY_SHAPE}
+                mark={
+                  looksRight && app ? (
+                    <AppMark id={app.id} name={app.name} size={24} />
+                  ) : (
+                    <span className="grid size-6 place-items-center text-ink-3">
+                      <LockKeyhole className="size-4" />
+                    </span>
+                  )
+                }
+                {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
+                onChange={(next) => setTyped((before) => ({ ...before, [setting.key]: next }))}
+                onEnter={() => void save()}
+              />
+            </div>
           );
         })}
       </div>
@@ -295,10 +306,15 @@ function KeyForm({
           <Linked text={line} />
         </p>
       ))}
-      {where}
       <div className={cn("mt-1 grid gap-2.5", cancel ? "grid-cols-2" : "grid-cols-1")}>
         {cancel}
-        <Button size={size} disabled={filled.length === 0 || saving} onClick={() => void save()}>
+        <Button
+          size={size}
+          disabled={filled.length === 0 || saving}
+          onClick={() => void save()}
+          // Nothing pasted yet: a quiet wash pill, so the field holds the eye, never a grey slab.
+          className={cn(filled.length === 0 && NOT_YET)}
+        >
           {saving ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
           {saving ? "Saving" : settings.length > 1 ? "Save keys" : "Save key"}
         </Button>

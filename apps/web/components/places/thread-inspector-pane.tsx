@@ -1,7 +1,7 @@
 "use client";
 
 import { SpendingIcon } from "@/components/app/autonomy-picker";
-import { useThreads } from "@/components/app/use-threads";
+import { useThread } from "@/components/app/use-threads";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Thread, ThreadState } from "@/lib/data/views";
@@ -40,8 +40,7 @@ export function hasDetails(thread: Thread, state: ThreadState | undefined): bool
  * every chat starts, says nothing here: the box's own chip says it and changes it.
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
-  const { threads } = useThreads();
-  const thread = threads.find(({ id }) => id === threadId);
+  const thread = useThread(threadId);
   if (!thread) return <PaneLoading />;
   return <TakeDetails key={thread.id} thread={thread} />;
 }

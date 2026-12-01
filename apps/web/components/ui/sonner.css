@@ -27,13 +27,9 @@
   user-select: none;
 }
 
-/* With an action at its end (or an ask's answers) the pill hugs it: 6px all round, the action's
-   curve inside its own. */
-.auni-toaster
-  [data-sonner-toast][data-styled="true"]:is(
-    :has([data-button]),
-    .auni-ask-toast:has(> [data-content] + *)
-  ) {
+/* With an action at its end the pill hugs it: 6px all round, the action's curve inside its
+   own. */
+.auni-toaster [data-sonner-toast][data-styled="true"]:has([data-button]) {
   padding-right: 6px;
 }
 
@@ -59,8 +55,18 @@
   opacity: 0;
 }
 
-/* Where it stands: centred over the column the owner reads, 16px under the window's top (the
-   toaster's offset), the same at every width. That column is a chat's messages when a chat is
+/* A bar's title the pill would cross gives way for its few seconds (useTitleClearance, in
+   sonner.tsx), so no words are ever half under it; one it clears stays. */
+[data-place-title] {
+  transition: opacity 200ms var(--motion-standard);
+}
+
+[data-place-title][data-under-toast] {
+  opacity: 0;
+}
+
+/* Where it stands: centred over the column the owner reads, in the bar's band (the toaster's
+   offset puts its middle on the bar's), the same at every width. That column is a chat's messages when a chat is
    open (`--auni-column`; the details card beside them doesn't count), else the page, the shell's
    <main> (`--auni-main`). Without anchor positioning, the window's centre, as Sonner places it. */
 [data-slot="conversation-content"] {
@@ -102,11 +108,9 @@
   }
 }
 
-/* No icon before the words: what happened is said, not badged. Only Auni stands before them:
-   at work while something is under way, or asking (components/star). */
-.auni-toaster
-  [data-sonner-toast][data-styled="true"]:not([data-type="loading"], .auni-ask-toast)
-  [data-icon] {
+/* No icon before the words: what happened is said, not badged. Only Auni stands before them, at
+   work while something is under way. */
+.auni-toaster [data-sonner-toast][data-styled="true"]:not([data-type="loading"]) [data-icon] {
   display: none;
 }
 
@@ -142,7 +146,7 @@
 }
 
 /* An action: an ink pill at the end, 32px, 6px inside the toast's own curve; a cancel before it
-   is a wash one, 6px from it. An ask's answers (components/star) are these same two pills. */
+   is a wash one, 6px from it. */
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button] {
   position: relative;
   flex: none;
@@ -197,33 +201,9 @@
   cursor: default;
 }
 
-/* An ask (components/star): Auni, the question, and its two answers, one pill at every width,
-   Auni as far from its round end as from its top. Only on a phone narrower than 390px, too narrow
-   for one line, do the answers take a row of their own, as a sheet's equal halves. */
-.auni-toaster [data-sonner-toast][data-styled="true"]:is(.auni-ask-toast, [data-type="loading"]) {
+/* Something under way: Auni at work before the words, as far from the round end as from the
+   top. */
+.auni-toaster [data-sonner-toast][data-styled="true"][data-type="loading"] {
   gap: 10px;
   padding-left: 10px;
-}
-
-@media (max-width: 389px) {
-  .auni-toaster[data-sonner-toaster]
-    [data-sonner-toast][data-styled="true"].auni-ask-toast:has(> [data-content] + *) {
-    flex-wrap: wrap;
-    row-gap: 14px;
-    width: 100%;
-    padding: 14px;
-    border-radius: var(--radius-sheet);
-  }
-
-  .auni-toaster [data-sonner-toast][data-styled="true"].auni-ask-toast > [data-content] + * {
-    display: grid;
-    flex-basis: 100%;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
-
-  .auni-toaster [data-sonner-toast][data-styled="true"].auni-ask-toast [data-button] {
-    height: 44px;
-    margin: 0;
-  }
 }

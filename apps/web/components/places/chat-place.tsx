@@ -4,11 +4,10 @@ import type { ThreadId } from "@auni/shared";
 import { ArchiveRestore, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { useThreads } from "@/components/app/use-threads";
+import { useThread, useThreads } from "@/components/app/use-threads";
 import { NotFoundView } from "@/components/feedback/not-found-view";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { Thread } from "@/lib/data/views";
 
 import { ChatMenu, useTidyChat } from "./chat-menu";
@@ -28,10 +27,15 @@ export const CHAT_PLACEHOLDER = "Ask Auni anything";
  * take is worth, and the card says the rest. The card opens beside the chat on a screen with room
  * for it, kept open or shut on this device; a popover or a phone's sheet otherwise. A chat with
  * nothing for the card has none. Mod+Shift+B shows or hides it.
+ *
+ * The chat's row comes with its messages (useThread), so the bar has its name as soon as the
+ * conversation shows; before that the bar holds nothing, while Auni thinks in the middle
+ * (TimelineSkeleton). It's missing only once the chats are read, and not being read again,
+ * without it.
  */
 export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
-  const { loading, threads } = useThreads();
-  const thread = threads.find(({ id }) => id === threadId);
+  const { loaded, loading } = useThreads();
+  const thread = useThread(threadId);
   const state = useThreadState(thread ? threadId : undefined);
   const canvas = useRef<HTMLElement>(null);
   const mode = useDetailsMode(canvas);
@@ -54,7 +58,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [details, open, setOpen]);
 
-  if (!thread && !loading) return <MissingPlace />;
+  if (!thread && loaded && !loading) return <MissingPlace />;
 
   const take = takeValue(state.data?.holdings ?? []);
 
@@ -63,7 +67,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
       {thread ? <title>{`${thread.title} | auni`}</title> : null}
       <PlaceHeader
         icon={take ? <RowMarks holds={take.holds} size={16} /> : null}
-        title={thread ? <TitleMenu thread={thread} /> : <Skeleton className="h-4 w-40" />}
+        title={thread ? <TitleMenu thread={thread} /> : null}
         actions={thread?.archived ? <Restore thread={thread} /> : null}
         details={details ? { open, onToggle: () => setOpen(!open) } : undefined}
       />

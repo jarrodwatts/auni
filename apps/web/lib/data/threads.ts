@@ -93,15 +93,24 @@ export async function markThreadRead(threadId: ThreadId): Promise<void> {
   await requestCore(`threads/${threadId}/read`, { method: "POST" });
 }
 
-/** A thread's stored messages, and whether core has a turn of it queued or running. */
-export async function listThreadMessages(
-  threadId: ThreadId,
-): Promise<{ readonly messages: readonly AuniUiMessage[]; readonly running: boolean }> {
+/**
+ * A thread's stored messages, whether core has a turn of it queued or running, and the thread's
+ * own row as the list would say it.
+ */
+export async function listThreadMessages(threadId: ThreadId): Promise<{
+  readonly thread: Thread;
+  readonly messages: readonly AuniUiMessage[];
+  readonly running: boolean;
+}> {
   const body = await requestCore(`threads/${threadId}/messages`, { method: "GET" });
-  const { messages, running } = z
-    .object({ messages: z.array(messageWireSchema), running: z.boolean() })
+  const { thread, messages, running } = z
+    .object({
+      thread: threadWireSchema,
+      messages: z.array(messageWireSchema),
+      running: z.boolean(),
+    })
     .parse(body);
-  return { messages: messages.map(toUiMessage), running };
+  return { thread: toThread(thread), messages: messages.map(toUiMessage), running };
 }
 
 /** A stored message as the transcript draws it. */

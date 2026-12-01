@@ -17,9 +17,12 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * A question that must be answered before anything else: Halo's sheet (dialog.tsx), no close. It
- * opens with focus on its question (focusDialogTitle), not on an answer: no answer looks chosen
- * before the owner reaches it, Tab goes to the first, and a stray Enter does nothing.
+ * A question that must be answered before anything else: Halo's sheet (dialog.tsx), no close,
+ * over a deeper veil than a sheet's (`scrim-ask`) that softens the page out of focus, so the
+ * question is the one sharp thing and nothing behind it (an ink pill on a card) competes with its
+ * answers. It opens with focus on its
+ * question (focusDialogTitle), not on an answer: no answer looks chosen before the owner reaches
+ * it, Tab goes to the first, and a stray Enter does nothing.
  */
 function AlertDialog({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
@@ -40,7 +43,7 @@ function AlertDialogContent({
     <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal">
       <AlertDialogPrimitive.Overlay
         data-slot="alert-dialog-overlay"
-        className={cn(dialogOverlayClass, overlayClassName)}
+        className={cn(dialogOverlayClass, "bg-scrim-ask backdrop-blur-xs", overlayClassName)}
       />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
@@ -82,7 +85,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn("text-title text-balance text-ink outline-none", className)}
+      className={cn("text-title text-pretty text-ink outline-none", className)}
       {...props}
     >
       {typeset(children)}

@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 /**
- * A link that leads nowhere: Auni, caught out, over a plain title, and one way on, centred in the
- * space it has. Inside the app the sidebar stays beside it. Auni leans after the pointer, so the
- * moment has life without a word more.
+ * A link that leads nowhere: Auni, caught out, over a plain title, and one way on, a little above
+ * the middle of the space it has (Empty). Auni is small, so the words and the way on lead; it
+ * leans after the pointer, so the moment has life without a word more. Inside the app the sidebar
+ * stays beside it.
  *
  *          (Auni, oops)
  *        Page not found
@@ -32,7 +33,7 @@ export function NotFoundView({
   return (
     <Empty>
       <EmptyMedia mascot>
-        <Auni state="oops" size={96} follows />
+        <Auni state="oops" size={56} follows />
       </EmptyMedia>
       <EmptyTitle as="h1">{title}</EmptyTitle>
       <EmptyContent>

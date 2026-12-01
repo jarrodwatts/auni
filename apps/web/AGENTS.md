@@ -121,7 +121,7 @@ network on purpose, as a later `-H` wins.
   `Dialog` (a paper sheet; `DialogFooter` is equal halves or one full width; a confirm opens
   focused on its question, no answer ringed), `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton`, `Empty`, `CopyLine`, `Address` (groups
   of four, none standing out; `shortAddress` in lists only), `Money` (half-size cents) and the
-  toaster (`sonner.tsx`: one at a time, a pill as wide as its words, centred over the column read 16px from the top, no icon; an ask leads with Auni). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
+  toaster (`sonner.tsx`: one at a time, a pill as wide as its words, centred over the column read in the bar's band, no icon; a failure's Try again is its action, never words alone). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
   its art only in `auni-art.tsx`), never on money; then `Wordmark`, the owner's `OwnerInitial`,
   and `NoMark`/`AppMark` for a logo with no mark, never initials.
 - The look: light, unless the owner picks another in Settings (Dark, or

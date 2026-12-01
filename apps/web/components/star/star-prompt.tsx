@@ -1,23 +1,27 @@
 "use client";
 
 import { AUNI_REPO_URL } from "@auni/shared";
-import { useEffect } from "react";
-import { toast } from "sonner";
+import { X } from "lucide-react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { Auni } from "@/components/brand/auni";
 import { useMe, useRefreshMe } from "@/components/personalization/use-me";
+import { Button } from "@/components/ui/button";
 import { answerStarPrompt, checkStar, getMe, starOnGitHub } from "@/lib/data/me";
 import { watchThreadRows } from "@/lib/data/threads";
+import { cn } from "@/lib/utils";
 
 // Asks the owner for a star on Auni's GitHub: once a move of theirs has landed (core's
 // `starPrompt`), at most once a browser session, after 30 seconds without input in a focused
-// window, and never again once they answer, on any device. Star, Dismiss and closing it all
-// answer, and core keeps the answer. Core stars Auni in place with the owner's own GitHub CLI;
-// when it can't, GitHub opens in a new tab.
+// window, and never again once they answer, on any device. The ask is a row in the Apps page's
+// own flow, under its apps (StarAsk), never a banner over a page: it waits there from then until
+// it's answered or the tab closes. Star, Dismiss and opening GitHub all answer, and core keeps
+// the answer. Core stars Auni in place with the owner's own GitHub CLI; when it can't, GitHub
+// opens in a new tab.
 
-const ID = "star-prompt";
-/** The toast's look as an ask: Auni before the words, the answers at its end (sonner.css). */
-const ASK_CLASS = "auni-ask-toast";
+/** Where the ask stands: asked, starring, waiting on a tap to open GitHub, or thanking them. */
+export type StarAskState = "ask" | "starring" | "open" | "thanks";
+
 const ASK = "Star Auni on GitHub?";
 const IDLE_MS = 30_000;
 const THANKS_MS = 5_000;
@@ -25,6 +29,24 @@ const THANKS_MS = 5_000;
 const ASKED_KEY = "auni:star-prompt:asked";
 // What the owner's hand starts: a click or tap, a key, a scroll, coming back to the window.
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "focus"] as const;
+
+/** The ask, as this page load has it; null when there's none. */
+let shown: StarAskState | null = null;
+const listeners = new Set<() => void>();
+
+function show(next: StarAskState | null) {
+  shown = next;
+  for (const listener of listeners) listener();
+}
+
+/** The ask now, and word when it changes: what StarAsk draws. */
+export const starAsk = {
+  now: (): StarAskState | null => shown,
+  subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  },
+};
 
 /** One page load asks at most once, even when sessionStorage is unavailable. */
 const askedInWindow = new WeakSet<object>();
@@ -72,64 +94,79 @@ export async function askForStarOnce(): Promise<void> {
   if (starred !== false && starred !== null) return;
   await waitForIdle();
   if ((await getMe().catch(() => null))?.starPrompt !== "ask") return;
-  // One pill: Auni looking up at the owner, the question, and its two answers (sonner.css's
-  // `auni-ask-toast`).
-  toast(ASK, {
-    id: ID,
-    duration: Number.POSITIVE_INFINITY,
-    className: ASK_CLASS,
-    icon: <Auni state="idle" size={24} />,
-    action: <StarActions onStar={() => void star()} />,
-    // Dismiss, a swipe and opening GitHub all close it through here, and each is an answer.
-    onDismiss: () => void answerStarPrompt().catch(() => undefined),
-  });
+  show("ask");
 }
 
-async function star() {
-  toast(ASK, { id: ID, action: <StarActions starring /> });
-  if (await starOnGitHub().catch(() => false)) return thank();
+/** Stars Auni here, saying Starring meanwhile; GitHub opens instead when core can't. */
+export async function star(): Promise<void> {
+  show("starring");
+  if (await starOnGitHub().catch(() => false)) {
+    show("thanks");
+    setTimeout(() => show(null), THANKS_MS);
+    return;
+  }
   // A browser opens a tab only while the tap that asked is fresh; after it, one more tap does.
   if (navigator.userActivation?.isActive !== false) return openGitHub();
-  toast(ASK, { id: ID, action: <StarActions label="Open GitHub" onStar={openGitHub} /> });
+  show("open");
 }
 
-function openGitHub() {
+/** Opens Auni on GitHub, which answers the ask. */
+export function openGitHub(): void {
   window.open(AUNI_REPO_URL, "_blank", "noopener,noreferrer");
-  toast.dismiss(ID);
+  dismissStar();
 }
 
-/** Thanks them in the same pill, Auni still beside the words, which closes itself a moment later. */
-function thank() {
-  toast("Thanks for the star", {
-    id: ID,
-    duration: THANKS_MS,
-    action: undefined,
-  });
+/** Closes the ask for good: its answer, kept by core for every device. */
+export function dismissStar(): void {
+  show(null);
+  void answerStarPrompt().catch(() => undefined);
 }
 
 /**
- * Dismiss, then Star as the main action, at the pill's end: the toast's own two pills
- * (sonner.css's `data-button`), so an ask's answers look like any toast's action. The ask comes
- * once, so its way out says what it does, not "Not now".
+ * The ask, in the Apps page's flow under its apps: a wash row like the one above it, Auni idle
+ * at its start (it hops once they've starred), the question, Star as the ink pill, and a quiet
+ * close. The ask comes once, so closing it is the answer "no", read out as Dismiss.
+ *
+ *   ( i  Star Auni on GitHub?                     (Star)  x )
  */
-function StarActions({
-  onStar,
-  starring = false,
-  label = "Star",
-}: {
-  readonly onStar?: () => void;
-  readonly starring?: boolean;
-  readonly label?: string;
-}) {
+export function StarAsk({ className }: { readonly className?: string }) {
+  const ask = useSyncExternalStore(starAsk.subscribe, starAsk.now, () => null);
+  if (!ask) return null;
   return (
-    <div className="flex flex-none">
-      <button type="button" data-button="" data-cancel="" onClick={() => toast.dismiss(ID)}>
-        Dismiss
-      </button>
-      <button type="button" data-button="" disabled={starring} onClick={onStar}>
-        {starring ? "Starring" : label}
-      </button>
-    </div>
+    <section
+      aria-label="Star Auni"
+      aria-live="polite"
+      data-star-ask={ask}
+      className={cn(
+        "flex min-h-16 min-w-0 items-center gap-3.5 rounded-stage wash-surface py-3 pr-3 pl-4",
+        className,
+      )}
+    >
+      <Auni state={ask === "thanks" ? "done" : "idle"} size={24} />
+      <p className="min-w-0 flex-1 text-body font-medium text-ink sm:text-ui">
+        {ask === "thanks" ? "Thanks for the star" : ASK}
+      </p>
+      {ask === "thanks" ? null : (
+        <span className="flex flex-none items-center gap-1">
+          <Button
+            size="sm"
+            disabled={ask === "starring"}
+            onClick={ask === "open" ? openGitHub : () => void star()}
+          >
+            {ask === "starring" ? "Starring" : ask === "open" ? "Open GitHub" : "Star"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Dismiss"
+            onClick={dismissStar}
+            className="text-ink-2 hover:text-ink"
+          >
+            <X aria-hidden />
+          </Button>
+        </span>
+      )}
+    </section>
   );
 }
 

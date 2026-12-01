@@ -20,7 +20,7 @@ export type DetailsMode = "inline" | "pop" | "sheet";
 const CARD = 300;
 const INSET = 12;
 const CLEAR = 24;
-const GUTTER = 48;
+const GUTTER = 40;
 const COLUMN = 640;
 
 /** The room the chat's column gives up on its right while the card sits beside it. */

@@ -20,8 +20,8 @@ export const auniDialogTitleClass = "text-title text-ink";
 export const auniDialogDescriptionClass = "mt-1.5 text-body text-ink-2 sm:text-ui";
 
 /**
- * A confirm's or a notice's sheet: its question, then its answers, 24px under it. 448px wide, so
- * a quoted chat title breaks into one or two even lines (the title balances them).
+ * A confirm's or a notice's sheet: its question, then its answers, 24px under it. 448px wide; a
+ * quoted chat title runs on and wraps where the line is full, never leaving one word alone.
  */
 const askingClass = "gap-6 sm:max-w-md";
 

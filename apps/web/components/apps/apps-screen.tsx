@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import { PageScroll, Tips } from "@/components/page/page";
 import { PlaceHeader } from "@/components/places/place-header";
+import { StarAsk } from "@/components/star/star-prompt";
 import { Skeleton } from "@/components/ui/skeleton";
 import { APP_SHEET_PARAM, appHref, dialogClosedHref } from "@/lib/app-links";
 import { useApps } from "@/lib/data/apps";
@@ -40,6 +41,8 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
  *   | $4,000    | | $1,523.49 | | $408.58   | |           |
  *   +-----------+ +-----------+ +-----------+ +-----------+
  *   | (o)(o)(o)(o)(o) Behind the scenes             12  › |
+ *
+ *   | i  Star Auni on GitHub?                   (Star)  x |    the one-time ask, when it's on
  */
 export function AppsScreen() {
   const apps = useApps();
@@ -106,6 +109,7 @@ export function AppsScreen() {
                 ))}
               </ul>
               <BehindTheScenes apps={all} onOpen={open} />
+              <StarAsk className="mt-3" />
             </div>
           )}
         </PageScroll>

@@ -17,6 +17,7 @@ import {
   publishThread,
   threadById,
   readThreadWire,
+  rowWire,
   threadMessages,
   threadUnread,
   threadWire,
@@ -92,16 +93,15 @@ threadsRouter.get("/search", async (req, res) => {
 });
 
 /**
- * The thread's messages, and whether a turn is queued or running. The thread is read first, so
- * a turn it calls over has its answer among the messages.
+ * The thread's messages, whether a turn is queued or running, and the thread's own row, so a chat
+ * opened before the list is read draws whole (its name, its box's choices) as its messages land.
+ * The thread is read first, so a turn it calls over has its answer among the messages.
  */
 threadsRouter.get("/:threadId/messages", async (req, res) => {
   const thread = await threadParam(req, res);
   if (!thread) return;
-  res.json({
-    messages: messagesWire(await threadMessages(thread.id)),
-    running: turnRunning(thread),
-  });
+  const [row, rows] = await Promise.all([rowWire(thread), threadMessages(thread.id)]);
+  res.json({ thread: row, messages: messagesWire(rows), running: turnRunning(thread) });
 });
 
 /** Live budget headroom and holdings opened in this thread, for the right-hand thread inspector. */

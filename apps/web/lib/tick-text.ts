@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from "react";
-
 const listeners = new Set<() => void>();
 let intervalId: number | null = null;
 
@@ -21,25 +19,4 @@ export function subscribeSecondTick(listener: () => void): () => void {
       intervalId = null;
     }
   };
-}
-
-/** The tab's clock, read once a second while something counts. */
-let clock = 0;
-function subscribeClock(onTick: () => void): () => void {
-  // Read now: React looks again once it has subscribed, and draws the fresh count.
-  clock = Date.now();
-  return subscribeSecondTick(() => {
-    clock = Date.now();
-    onTick();
-  });
-}
-const readClock = () => clock;
-const stillClock = () => () => undefined;
-
-/**
- * The time now, read again each second while `live`; 0 until the first read in this browser,
- * so a server render and the first paint agree. A count reads it as "nothing yet" there.
- */
-export function useSecondClock(live: boolean): number {
-  return useSyncExternalStore(live ? subscribeClock : stillClock, readClock, readClock);
 }

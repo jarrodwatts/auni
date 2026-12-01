@@ -605,9 +605,10 @@ const FROM_CHAT_MENU = (words: string) => `(async () => {
 
 /**
  * Toasts as a chat raises them, spread as a pointer over them spreads them: a pin that fails, and
- * an archive with its Undo. Neither reaches core (the archive is answered here, the pin refused),
- * so no later picture changes. Every read of the chats on this page then says what the answer
- * said, as core's would: the archived chat has left the list (the pin's failure reads it again).
+ * an archive with its Undo, which leaves the chat. Neither reaches core (the archive is answered
+ * here, the pin refused), so no later picture changes. Every read of the chats on this page then
+ * says what the answer said, as core's would: the archived chat has left the list (the pin's
+ * failure reads it again).
  */
 const TOASTS: Opener = {
   does: `(async () => {
@@ -800,7 +801,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const first = threads[0];
     if (first) {
       const chat = `${origin}/app/chat/${first.id}`;
-      await take(page, out, "toasts", chat, "end", TOASTS, { once: true });
+      // Archived from its own menu, the chat is left for where the owner goes next: that page
+      // from its top.
+      await take(page, out, "toasts", chat, "top", TOASTS, { once: true });
       await take(page, out, "confirm-delete", chat, "end", CONFIRM_DELETE, { once: true });
       await page.beforeEachPage(HOLD_CORE_READS);
       await take(page, out, "first-load", `${chat}?shot-hold=threads`, "top", undefined, {
@@ -981,8 +984,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         once: true,
       });
     }
-    // The ask for a star, once a page has sat idle half a minute (components/star). Last, as it
-    // clears the tab's note that it asked already from every page after it.
+    // The ask for a star, under the Apps page's apps once a page has sat idle half a minute
+    // (components/star). Last, as it clears the tab's note that it asked already from every page
+    // after it.
     if (!ONLY || ONLY.test("star-prompt")) {
       await page.beforeEachPage(
         `try { sessionStorage.removeItem("auni:star-prompt:asked") } catch {}`,
@@ -993,7 +997,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         "star-prompt",
         `${origin}/app/apps`,
         "top",
-        { does: PAUSE(31_000), shows: `document.querySelector("[data-sonner-toast]")` },
+        { does: PAUSE(31_000), shows: `document.querySelector("[data-star-ask]")` },
         { once: true },
       );
     }

@@ -22,16 +22,13 @@ vi.mock("@/lib/data/threads", async (actual) => ({
 }));
 // The chat's row as the list keeps it, read from core (Spending's chip reads it, a change patches
 // it); the AI picker and what's left of the budget aren't what this is about.
+const useListed = () =>
+  useQuery<readonly Thread[]>({ queryKey: ["threads"], queryFn: core.list, staleTime: Infinity })
+    .data ?? [];
 vi.mock("@/components/app/use-threads", async (actual) => ({
   ...(await actual<typeof import("@/components/app/use-threads")>()),
-  useThreads: () => ({
-    threads:
-      useQuery<readonly Thread[]>({
-        queryKey: ["threads"],
-        queryFn: core.list,
-        staleTime: Infinity,
-      }).data ?? [],
-  }),
+  useThreads: () => ({ threads: useListed() }),
+  useThread: (threadId: ThreadId) => useListed().find(({ id }) => id === threadId),
 }));
 vi.mock("@/components/portfolio/use-portfolio", () => ({
   useThreadState: () => ({ data: null }),

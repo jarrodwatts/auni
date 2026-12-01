@@ -32,29 +32,23 @@ function Skeleton({
 }
 
 /**
- * Where a place's name will stand while it first loads: Auni, thinking, at the name's own height,
- * so the bar says "getting it" at every width and keeps its height when the name lands. It shows
- * only once the wait is real, and steps aside while the chat's own messages load too, where Auni
- * already thinks in the middle (TimelineSkeleton): one Auni at a time. A screen reader hears
- * `label`.
- */
-function TitleLoading({ label }: { readonly label: string }) {
-  return (
-    <span className="auni-appear-late flex [body:has([data-timeline-loading])_&]:hidden">
-      <Auni state="thinking" size={24} label={label} />
-    </span>
-  );
-}
-
-/**
- * The chats' list while it first loads. Beside a page (the sidebar) it holds nothing: nothing
- * below it moves when the rows land, and the page's own bar shows Auni getting things
- * (TitleLoading). Where the list is the page itself (a phone's Chats, `data-under-tabs`), Auni
- * thinks in its middle instead of rows of grey. A screen reader hears it either way.
+ * The chats' list while it first loads: Auni, thinking, where the rows will land. Beside a page
+ * (the sidebar) it is 24px in a row's own place, lined up with the rows' marks, so the empty
+ * space under Money reads as "getting them", not "none"; it steps aside while a chat's messages
+ * load too, where Auni already thinks in the middle (TimelineSkeleton): one Auni at a time. Where
+ * the list is the page itself (a phone's Chats, `data-under-tabs`), it thinks at 48 in the
+ * middle. It shows only once the wait is real, and a screen reader hears it either way.
  */
 function PlaceRowsSkeleton() {
   return (
-    <div role="status" aria-label="Loading your chats" className="auni-appear-late">
+    <div
+      role="status"
+      aria-label="Loading your chats"
+      className="auni-appear-late [body:has([data-timeline-loading])_&]:invisible"
+    >
+      <span className="flex h-9 items-center px-2.5 [[data-under-tabs]_&]:hidden">
+        <Auni state="thinking" size={24} />
+      </span>
       <span className="hidden min-h-[50vh] items-center justify-center [[data-under-tabs]_&]:flex">
         <Auni state="thinking" size={48} />
       </span>
@@ -78,4 +72,4 @@ function TimelineSkeleton({ className }: { readonly className?: string }) {
   );
 }
 
-export { PlaceRowsSkeleton, Skeleton, TimelineSkeleton, TitleLoading };
+export { PlaceRowsSkeleton, Skeleton, TimelineSkeleton };

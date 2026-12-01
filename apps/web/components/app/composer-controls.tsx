@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { AutonomyPicker } from "@/components/app/autonomy-picker";
 import { Composer } from "@/components/app/composer";
 import { ModelPicker } from "@/components/app/model-picker";
-import { useChangeThread, useSpendingUnsaved, useThreads } from "@/components/app/use-threads";
+import { useChangeThread, useSpendingUnsaved, useThread } from "@/components/app/use-threads";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 
 /**
@@ -44,8 +44,7 @@ function ChatComposerControls({
   readonly threadId: ThreadId;
   readonly disabled?: boolean;
 }) {
-  const { threads } = useThreads();
-  const thread = threads.find(({ id }) => id === threadId);
+  const thread = useThread(threadId);
   const changeThread = useChangeThread();
   const state = useThreadState(threadId);
 

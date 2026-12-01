@@ -234,7 +234,7 @@ describe("the Hyperliquid statement", () => {
     expect(await cardsIn(starknet.id)).toEqual([
       expect.objectContaining({
         kind: "venue_event",
-        title: "Hyperliquid closed your STRK long",
+        title: "Hyperliquid closed STRK long",
         detail: "Its price moved against it until the margin behind it ran out.",
         pnlUsd: "-5.26",
         actionReference: outside[0]!.id,
@@ -244,7 +244,7 @@ describe("the Hyperliquid statement", () => {
     expect(await wakes()).toEqual([
       expect.objectContaining({
         data: expect.objectContaining({
-          reason: expect.stringContaining("Hyperliquid closed your STRK long."),
+          reason: expect.stringContaining("Hyperliquid closed STRK long."),
         }),
       }),
     ]);
@@ -355,7 +355,7 @@ describe("the Hyperliquid statement", () => {
     const told = (lost: string) => [
       expect.objectContaining({
         kind: "venue_event",
-        title: "Stop-loss closed your ETH long",
+        title: "Stop-loss closed ETH long",
         detail: "Hit your stop price on Hyperliquid.",
         pnlUsd: `-${lost}`,
         actionReference: stops.id,
@@ -405,7 +405,7 @@ describe("the Hyperliquid statement", () => {
     const stop = (actionReference: string) => [
       expect.objectContaining({
         kind: "venue_event",
-        title: "Stop-loss closed your ETH long",
+        title: "Stop-loss closed ETH long",
         actionReference,
       }),
     ];
@@ -505,7 +505,7 @@ describe("the Hyperliquid statement", () => {
       }),
     ]);
     expect(await cardsIn(thread.id)).toEqual([
-      expect.objectContaining({ title: "Your limit order opened your ETH long", outside: false }),
+      expect.objectContaining({ title: "Your limit order opened ETH long", outside: false }),
     ]);
   });
 
@@ -561,9 +561,9 @@ describe("the Hyperliquid statement", () => {
     const said =
       "The take-profit at $3,600.00 this order's card showed is no longer on Hyperliquid, so your ETH position has none. Set it again if you still want it.";
     expect(await cardsInThread(chat.id)).toEqual([
-      expect.objectContaining({ title: "Your limit order opened your ETH long", outside: false }),
+      expect.objectContaining({ title: "Your limit order opened ETH long", outside: false }),
       expect.objectContaining({
-        title: "Your limit order added to your ETH long",
+        title: "Your limit order added to ETH long",
         outside: false,
         detail: `A limit order Auni placed earlier filled. 0.02 ETH bought at $3,000.00. ${said}`,
       }),
@@ -600,7 +600,7 @@ describe("the Hyperliquid statement", () => {
 
     expect(await cardsInThread(chat.id)).toEqual([
       expect.objectContaining({
-        title: "Your limit order opened your ETH long",
+        title: "Your limit order opened ETH long",
         detail: "A limit order Auni placed earlier filled. 0.02 ETH bought at $3,000.00.",
       }),
     ]);
@@ -703,7 +703,7 @@ describe("the Hyperliquid statement", () => {
     // The move's own fill is told by its card; the stop is news.
     expect(await cardsIn(thread.id)).toEqual([
       expect.objectContaining({
-        title: "Stop-loss closed your ETH long",
+        title: "Stop-loss closed ETH long",
         detail: "Hit your stop price on Hyperliquid.",
         pnlUsd: "-7.50",
       }),
@@ -749,7 +749,7 @@ describe("the Hyperliquid statement", () => {
 
     // Its own fill is its card's to tell; the stop, though inside five minutes, is news.
     expect(await cardsIn(thread.id)).toEqual([
-      expect.objectContaining({ title: "Stop-loss closed your ETH long" }),
+      expect.objectContaining({ title: "Stop-loss closed ETH long" }),
     ]);
   });
 
@@ -785,7 +785,7 @@ describe("the Hyperliquid statement", () => {
     await readWhenDue();
 
     expect(await cardsInThread(chat.id)).toEqual([
-      expect.objectContaining({ title: "Stop-loss closed your ETH long" }),
+      expect.objectContaining({ title: "Stop-loss closed ETH long" }),
     ]);
   });
 

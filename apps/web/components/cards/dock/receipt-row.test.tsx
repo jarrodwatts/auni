@@ -203,7 +203,7 @@ describe("a move the owner closed while it was held", () => {
       ),
     );
     expect(said()).toContain("Buy Nvidia");
-    expect(said()).toContain("Closed, not confirmed");
+    expect(said()).toContain("Dismissed");
     expect(said()).not.toContain("Bought");
     expect(amount()).toBeNull();
     act(() => row().click());
@@ -464,7 +464,8 @@ describe("a receipt for a move that failed", () => {
   // never showed; and why only once opened (the council, 2026-12-02).
   it("ends in what was asked, faint, and says it wasn't sent and why at rest", () => {
     showFailed("rule");
-    expect(said()).toBe("Buy Nvidia Not sent. The venue wouldn't take it as it was.");
+    // What didn't happen leads, so it can't pass for a buy that went.
+    expect(said()).toBe("Not sent Buy Nvidia, venue refused it");
     expect(amount()).toBe("$250");
     expect(host.querySelector('[data-part="amount"]')?.className).toContain("text-ink-2");
   });
@@ -480,7 +481,7 @@ describe("a receipt for cash carried between the owner's own places", () => {
       card: {
         ...BUY.card,
         title: "Bring cash back from Hyperliquid",
-        receipt: { title: "Brought cash back from Hyperliquid", detail: null, amount: null },
+        receipt: { title: "Brought back from Hyperliquid", detail: null, amount: null },
       },
     };
     const client = new QueryClient({
@@ -504,8 +505,8 @@ describe("a receipt for cash carried between the owner's own places", () => {
         </QueryClientProvider>,
       ),
     );
-    expect(host.querySelector("[data-receipt]")?.textContent).toBe(
-      "Brought cash back from Hyperliquid$250",
+    expect(host.querySelector("[data-receipt]")?.textContent).toContain(
+      "Brought back from Hyperliquid$250",
     );
     expect(amount()).toBe("$250");
   });

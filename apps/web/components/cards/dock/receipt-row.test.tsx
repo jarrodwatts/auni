@@ -462,10 +462,11 @@ describe("a receipt for a move that failed", () => {
 
   // The old row read "Buy Nvidia  Not sent" with a red cross and nothing at its end, so how much
   // never showed; and why only once opened (the council, 2026-12-02).
-  it("names what was asked with its money, and says it wasn't sent and why at rest", () => {
+  it("ends in what was asked, faint, and says it wasn't sent and why at rest", () => {
     showFailed("rule");
-    expect(said()).toBe("Buy Nvidia for $250 Not sent. The venue wouldn't take it as it was.");
-    expect(amount()).toBeNull();
+    expect(said()).toBe("Buy Nvidia Not sent. The venue wouldn't take it as it was.");
+    expect(amount()).toBe("$250");
+    expect(host.querySelector('[data-part="amount"]')?.className).toContain("text-ink-2");
   });
 });
 

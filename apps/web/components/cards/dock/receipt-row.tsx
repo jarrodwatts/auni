@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AMOUNT,
   filledUsd,
   SOLANA_BRING_FIELD,
   type ActionCardWire,
@@ -233,16 +232,15 @@ function auto(card: ActionCardWire | AskCardWire): boolean {
 /**
  * A move as its receipt names it, which has the room a sheet's caption doesn't: a bet by its
  * whole market ("Sell Fed cut rates in December, Yes", where the sheet cuts it to "Sell Fed
- * cut…, Yes"), a plan of one move by that move's own words ("Opened a long on BTC"), and one that
- * moved nothing with the money it asked for ("Buy Coinbase for $400"), as no amount ends its row.
- * Cash carried between the owner's own places (a venue's cash brought home, a withdrawal) says
- * the amount the owner allowed to move, as its sheet did, though its card's receipt names none
+ * cut…, Yes"), and a plan of one move by that move's own words ("Opened a long on BTC"). Cash
+ * carried between the owner's own places (a venue's cash brought home, a withdrawal) ends in the
+ * amount the owner allowed to move, as its sheet did, though its card's receipt names none
  * because a fee takes a little on the way; what landed is in its details.
  */
 function named(
   card: ActionCardWire | ActionPlanCardWire | AskCardWire,
   model: SheetModel,
-): SheetModel & { readonly askedWhole?: string } {
+): SheetModel {
   if (card.kind === "action_plan") {
     const only = card.legs.length === 1 ? card.legs[0] : undefined;
     if (!only) return model;
@@ -254,19 +252,10 @@ function named(
   }
   if (card.kind !== "action") return model;
   const { pick, title } = card.card;
-  const money = model.hero.money && BigInt(card.amount.baseUnits) > 0n;
-  const moved =
-    card.flow === "move" && money && model.receipt.amount === null
-      ? { receipt: { ...model.receipt, amount: model.hero.value } }
-      : {};
   if (!pick)
-    return {
-      ...model,
-      ...moved,
-      ...(money && title.includes(AMOUNT)
-        ? { askedWhole: captionWith(title.replaceAll(AMOUNT, model.hero.value)) }
-        : {}),
-    };
+    return card.flow === "move" && model.hero.money && model.receipt.amount === null
+      ? { ...model, receipt: { ...model.receipt, amount: model.hero.value } }
+      : model;
   const market = `${marketName(pick.name)}${pick.tag ? `, ${pick.tag}` : ""}`;
   const verb = captionOf(title).split(" ")[0] ?? "";
   return {
@@ -276,20 +265,12 @@ function named(
   };
 }
 
-/** A face's title as a receipt says it with its money: the owner's own "your" left out, as a caption does. */
-function captionWith(title: string): string {
-  return title
-    .replace(/\byour\s+/giu, "")
-    .replace(/\s{2,}/gu, " ")
-    .trim();
-}
-
 /** A move's receipt: its marks, greyed once it ended without moving anything. */
 function ReceiptRow({
   model,
   spec,
   ...row
-}: Omit<QuietRowProps, "mark" | "title" | "status" | "amount" | "muted" | "auto"> & {
+}: Omit<QuietRowProps, "mark" | "title" | "status" | "amount" | "faint" | "muted" | "auto"> & {
   readonly model: SheetModel;
   readonly spec: RowSpec;
 }) {
@@ -311,6 +292,7 @@ function ReceiptRow({
         )
       }
       amount={spec.amount}
+      faint={spec.faint}
       muted={spec.muted}
       auto={spec.auto}
     />
@@ -360,6 +342,8 @@ interface QuietRowProps {
   /** Where it stands, said under its title: "Arriving", "Declined". Nothing once it's done. */
   readonly status?: ReactNode;
   readonly amount?: ReactNode;
+  /** Its amount is only what was asked, none of it moved: faint, the title still in ink. */
+  readonly faint?: boolean;
   /** Quiet: it ended without moving anything. */
   readonly muted?: boolean;
   /** Auto ran it within the take's budget. */
@@ -395,6 +379,7 @@ export function QuietRow({
   title,
   status = null,
   amount = null,
+  faint = false,
   muted = false,
   auto = false,
   more,
@@ -463,7 +448,7 @@ export function QuietRow({
                 data-part="amount"
                 className={cn(
                   "inline-block font-medium tabular-nums",
-                  muted ? "text-ink-2" : "text-ink",
+                  muted || faint ? "text-ink-2" : "text-ink",
                   landing && "invisible",
                 )}
               >

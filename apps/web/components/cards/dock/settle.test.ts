@@ -268,6 +268,7 @@ describe("the fold: what a card leaves in the thread", () => {
       tone: "quiet",
       reason: null,
       amount: "$250",
+      faint: false,
       muted: false,
       auto: false,
       action: null,
@@ -283,18 +284,20 @@ describe("the fold: what a card leaves in the thread", () => {
     });
   });
 
-  it("leaves a declined or failed one quiet, with no amount, since nothing moved", () => {
+  it("leaves a declined or failed one with what was asked, faint, since nothing moved", () => {
     expect(rowOf(sheet, { kind: "gone", how: "declined" })).toMatchObject({
       title: "Buy Nvidia",
       status: "Declined",
-      amount: null,
+      amount: "$250",
+      faint: true,
       muted: true,
     });
     expect(rowOf(sheet, { kind: "failed", reason: "x", retry: false })).toMatchObject({
       status: "Not sent",
       tone: "failed",
       reason: "x",
-      amount: null,
+      amount: "$250",
+      faint: true,
     });
   });
 

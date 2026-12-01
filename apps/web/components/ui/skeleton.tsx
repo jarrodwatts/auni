@@ -32,23 +32,15 @@ function Skeleton({
 }
 
 /**
- * The chats' list while it first loads: Auni, thinking, where the rows will land. Beside a page
- * (the sidebar) it is 24px in a row's own place, lined up with the rows' marks, so the empty
- * space under Money reads as "getting them", not "none"; it steps aside while a chat's messages
- * load too, where Auni already thinks in the middle (TimelineSkeleton): one Auni at a time. Where
- * the list is the page itself (a phone's Chats, `data-under-tabs`), it thinks at 48 in the
- * middle. It shows only once the wait is real, and a screen reader hears it either way.
+ * The chats' list while it first loads. Beside a page (the sidebar) it holds nothing: the page
+ * beside it is the owner's, and the rows settle into the empty space when they land
+ * (PlaceList), moving nothing; a mark alone there read as a stray glyph. Where the list is the
+ * page itself (a phone's Chats, `data-under-tabs`), Auni thinks at 48 in its middle, once the
+ * wait is real. A screen reader hears it either way.
  */
 function PlaceRowsSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="Loading your chats"
-      className="auni-appear-late [body:has([data-timeline-loading])_&]:invisible"
-    >
-      <span className="flex h-9 items-center px-2.5 [[data-under-tabs]_&]:hidden">
-        <Auni state="thinking" size={24} />
-      </span>
+    <div role="status" aria-label="Loading your chats" className="auni-appear-late">
       <span className="hidden min-h-[50vh] items-center justify-center [[data-under-tabs]_&]:flex">
         <Auni state="thinking" size={48} />
       </span>
@@ -57,15 +49,19 @@ function PlaceRowsSkeleton() {
 }
 
 /**
- * A chat while its messages first load: Auni, thinking, a little above the middle of the space
- * the chat will fill. It shows only once the wait is real.
+ * A chat while its messages first load: Auni, thinking, at the optical middle of the space the
+ * chat will fill (45% of it above, as Empty does), however the chat's frame holds it. It shows
+ * only once the wait is real.
  */
 function TimelineSkeleton({ className }: { readonly className?: string }) {
   return (
     <div
       role="status"
       aria-label="Loading this chat"
-      className={cn("auni-appear-late flex min-h-[60vh] items-center justify-center", className)}
+      className={cn(
+        "auni-appear-late flex h-full min-h-[60vh] flex-1 flex-col items-center before:flex-[9] before:content-[''] after:flex-[11] after:content-['']",
+        className,
+      )}
     >
       <Auni state="thinking" size={48} />
     </div>

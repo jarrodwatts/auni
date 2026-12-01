@@ -42,7 +42,7 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
  *
  *   Behind the scenes ⌄
  *
- *              Star Auni?  ((gh) Star)  x            the one-time ask, when it's on
+ *   Star Auni?  ((gh) Star)  x                     the one-time ask, when it's on
  */
 export function AppsScreen() {
   const apps = useApps();
@@ -109,7 +109,7 @@ export function AppsScreen() {
                 ))}
               </ul>
               <BehindTheScenes apps={all} onOpen={open} />
-              <StarAsk className="mt-3" />
+              <StarAsk />
             </div>
           )}
         </PageScroll>

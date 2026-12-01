@@ -168,7 +168,7 @@ export function Sidebar({
             icon={<Auni state="needs-you" size={16} />}
             title="Needs you"
             end={<span className="font-medium text-ink">{waitingCount}</span>}
-            className="text-ink"
+            className="auni-stagger-in text-ink"
           />
         ) : null}
       </div>

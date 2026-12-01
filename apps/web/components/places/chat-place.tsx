@@ -139,7 +139,7 @@ export function MissingPlace() {
   return (
     <section className="flex h-full min-h-0 flex-col">
       <PlaceHeader title={null} />
-      <NotFoundView title="This chat isn't here" back={{ href: "/app/new", label: "New take" }} />
+      <NotFoundView title="This chat isn't here" />
     </section>
   );
 }

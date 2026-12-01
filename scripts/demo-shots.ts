@@ -712,6 +712,25 @@ const TOASTS: Opener = {
   shows: `document.querySelectorAll("[data-sonner-toast]").length === 2 && document.querySelector('[data-sonner-toast][data-expanded="true"]')`,
 };
 
+/**
+ * The first chat, as core lists them, free to pin, archive and delete, whose title is more than
+ * its owner's first words (compared as title-echo.ts does): its id, or null.
+ */
+const TITLED_CHAT = `(async () => {
+  const plain = (words) => words.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+  const { threads } = await (await fetch("/core/threads")).json();
+  for (const { id, title, archivedAt, pinnedAt, waiting, status, moving } of threads) {
+    // Free to pin, archive and delete: nothing waiting on the owner, under way or landing.
+    const landing = moving && moving.done + moving.failed < moving.total;
+    if (archivedAt || pinnedAt || waiting || status === "running" || landing) continue;
+    const { messages } = await (await fetch("/core/threads/" + id + "/messages")).json();
+    const first = messages.find((message) => message.role === "user");
+    const words = (first?.parts ?? []).filter((part) => part.type === "text").map((part) => part.text).join(" ");
+    if (title && !plain(words).startsWith(plain(title))) return id;
+  }
+  return null;
+})()`;
+
 /** Delete from the chat's menu: the confirm, Cancel holding the focus. */
 const CONFIRM_DELETE: Opener = {
   does: FROM_CHAT_MENU("Delete"),
@@ -879,15 +898,21 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       once: true,
     });
     await page.evaluate(`document.querySelector('[aria-label="Show sidebar"]')?.click()`);
-    // Toasts, a delete's confirm, and a chat and its list while they first load, in the chat the
-    // demo opens first.
-    const first = threads[0];
-    if (first) {
-      const chat = `${origin}/app/chat/${first.id}`;
+    // Toasts and a delete's confirm, from the menu in a chat's bar: the first chat whose title
+    // isn't only its owner's first words, since a bar holds such a title (and its menu) back
+    // while those words show.
+    const titled = await page.evaluate<string | null>(TITLED_CHAT);
+    if (titled) {
+      const chat = `${origin}/app/chat/${titled}`;
       // Archived from its own menu, the chat is left for where the owner goes next: that page
       // from its top.
       await take(page, out, "toasts", chat, "top", TOASTS, { once: true });
       await take(page, out, "confirm-delete", chat, "end", CONFIRM_DELETE, { once: true });
+    }
+    // A chat and its list while they first load, in the chat the demo opens first.
+    const first = threads[0];
+    if (first) {
+      const chat = `${origin}/app/chat/${first.id}`;
       await page.beforeEachPage(HOLD_CORE_READS);
       await take(page, out, "first-load", `${chat}?shot-hold=threads`, "top", undefined, {
         once: true,

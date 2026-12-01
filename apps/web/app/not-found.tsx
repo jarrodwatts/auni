@@ -9,13 +9,13 @@ export const metadata: Metadata = {
 };
 
 /**
- * A link outside the app that leads nowhere (one inside it keeps the app's frame): its way on,
- * with no page of Auni's behind it, is into Auni.
+ * A link outside the app that leads nowhere (one inside it keeps the app's frame): its way on is
+ * into Auni.
  */
 export default function NotFound() {
   return (
     <main id="main-content" className="flex min-h-svh bg-paper">
-      <NotFoundView back={{ href: "/", label: "Open Auni" }} />
+      <NotFoundView to={{ href: "/", label: "Open Auni" }} />
     </main>
   );
 }

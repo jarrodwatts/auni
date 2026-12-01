@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
 /**
  * Halo's sheet, the one shape every dialog takes: paper floating on the one float shadow, at a
  * sheet's corner, with no edge, no band and no chrome. In the middle of a computer's screen,
- * 448px wide; on a phone it rises from the bottom edge and floats 8px off it, its foot clear of
- * the home indicator. Its title is a `text-title`, its actions a `DialogFooter`.
+ * 448px wide; on a phone it rises from the bottom edge and floats 12px off it and off each side,
+ * as the tab bar and the reply box do, its foot clear of the home indicator. Its title is a `text-title`, its actions a `DialogFooter`.
  *
  *   +--------------------------------------+
  *   |  Delete this chat?                   |   DialogHeader: the title, and at most one line
@@ -35,11 +35,12 @@ export const dialogContentClass =
   "group/dialog-content fixed top-[50%] left-[50%] z-50 grid translate-x-[-50%] translate-y-[-50%] gap-5 rounded-sheet bg-sheet p-6 text-ink shadow-float outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 motion-reduce:animate-none sm:max-w-md sm:p-7";
 
 /**
- * On a phone: up from the bottom edge, 8px off it and off each side, every corner round, sliding
- * 1rem as it fades. Its foot keeps clear of the home indicator.
+ * On a phone: up from the bottom edge, 12px off it and off each side (the phone's floating
+ * things all stand there: the tab bar, the reply box), every corner round, sliding 1rem as it
+ * fades. Its foot keeps clear of the home indicator.
  */
 export const dialogPhoneSheetClass =
-  "max-sm:top-auto max-sm:bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-sm:left-2 max-sm:w-[calc(100%-1rem)] max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:max-h-[calc(100dvh-3rem)] max-sm:px-5 max-sm:pt-6 max-sm:pb-5 max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom-4 max-sm:data-[state=closed]:slide-out-to-bottom-4";
+  "max-sm:top-auto max-sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:left-3 max-sm:w-[calc(100%-1.5rem)] max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:max-h-[calc(100dvh-3rem)] max-sm:px-5 max-sm:pt-6 max-sm:pb-5 max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom-4 max-sm:data-[state=closed]:slide-out-to-bottom-4";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;

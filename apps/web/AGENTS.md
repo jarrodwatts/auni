@@ -94,10 +94,9 @@ network on purpose, as a later `-H` wins.
   slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's box
   is a one-line `pill` (`composer-controls.tsx`): the words, Spending as its mark
-  (`autonomy-picker.tsx`; Auto is granted only by the hold), Send; nothing but words and Send
-  while a card is docked. The AI is picked in the chat's details (`model-picker.tsx`: models,
-  Effort a meter of stops), and in a new take's box by Send, Spending at its foot's start. Their
-  sheets hang off the box (`composer-popover.tsx`).
+  (`autonomy-picker.tsx`; Auto is granted only by the hold), Send; no mark while a card docks.
+  The AI (`model-picker.tsx`) is in a chat's details and a new take's box. Sheets
+  hang off the box (`composer-popover.tsx`).
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.
@@ -123,12 +122,12 @@ network on purpose, as a later `-H` wins.
   colour, size, radius, shadow or weight written in, a retired name, and a pair under AA.
   Motion (`lib/motion.ts`): what the owner can grab rides `springTo` (`settle`, `quick`).
 - Primitives (`components/ui/`), every button a pill: `Button` (`primary` ink, `secondary`
-  wash, `ghost`, `destructive` red words on wash (a confirm's own verb is the ink pill), `link` cobalt; `xs` to `lg` 52px, a 44px hit area on touch),
+  wash, `ghost`, `destructive` red words, `danger` a red pill (a confirm's verb), `link` cobalt; `xs` to `lg` 52px, a 44px hit area on touch),
   `Input`/`inputClass`, `Badge`, `Card`, `Row`/`Rows`, `Section`, `Tooltip`, `DropdownMenu`,
   `Dialog` (a paper sheet; `DialogFooter` is equal halves or one full width; a confirm opens
   focused on its question, no answer ringed), `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton`, `Empty`, `CopyLine`, `Address` (groups
   of four, none standing out; `shortAddress` in lists only), `Money` (half-size cents) and the
-  toaster (`sonner.tsx`: one at a time, a pill as wide as its words, centred over the column read in the bar's band, no icon; a failure's Try again is its action, never words alone). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
+  toaster (`sonner.tsx`: one pill, no icon, under the bar, or on a phone over the tab bar or box and its card; a failure's Try again is its action). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
   its art only in `auni-art.tsx`), never on money; then `Wordmark`, the owner's `OwnerInitial`,
   and `NoMark`/`AppMark` for a logo with no mark, never initials.
 - The look: light, unless the owner picks another in Settings (Dark, or

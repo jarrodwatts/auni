@@ -49,6 +49,8 @@ export function PlaceList({
   const [chatsOpen, setChatsOpen] = useSection("chats");
   const [archivedOpen, setArchivedOpen] = useSection("archived", false);
   const [allChats, setAllChats] = useState(false);
+  // Read for the first time while this list was on screen, its rows settle in as they land.
+  const [landing] = useState(!loaded);
 
   const isOpen = ({ thread }: Pick<ChatPlace, "thread">) =>
     route.kind === "chat" && route.id === thread.id;
@@ -113,7 +115,13 @@ export function PlaceList({
   const hiddenChats = others.length - shownChats.length;
 
   return (
-    <div className={cn("flex min-h-full flex-col", page ? "gap-6 pt-2" : "gap-6")}>
+    <div
+      className={cn(
+        "flex min-h-full flex-col",
+        page ? "gap-6 pt-2" : "gap-6",
+        landing && "auni-stagger-in",
+      )}
+    >
       {nothing ? (
         <p className="px-4 py-10 text-center text-body text-ink-2 md:text-ui">No chats yet</p>
       ) : null}

@@ -55,11 +55,7 @@ export function PlaceHeader({
       )}
     >
       {root ? null : <BackToChats preview={preview} />}
-      <nav
-        aria-label="Breadcrumb"
-        data-place-title=""
-        className="flex min-w-0 items-center gap-2 text-heading"
-      >
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-heading">
         {icon ? <span className="flex flex-none items-center">{icon}</span> : null}
         <h1 className="flex min-w-0 text-ink">
           {typeof title === "string" ? <span className="truncate">{title}</span> : title}

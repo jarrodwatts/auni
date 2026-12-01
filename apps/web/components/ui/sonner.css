@@ -3,8 +3,8 @@
    it; the look lives here instead, one class deeper than Sonner's own.
 
    A toast is a pill: paper on the float shadow, as wide as its words, 44px tall, its words 16px
-   in from the round end and its action an ink pill nested 6px inside the other, so the two
-   curves run together.
+   in from the round end, 12px before its action, an ink pill nested 6px inside the other end, so
+   the two curves run together.
 
      (  Chat archived   ( Undo ) )
 */
@@ -15,7 +15,7 @@
   width: fit-content;
   max-width: 100%;
   min-height: 44px;
-  padding: 6px 18px;
+  padding: 6px 16px;
   border: 0;
   border-radius: 999px;
   background: var(--sheet);
@@ -39,8 +39,9 @@
   box-shadow: var(--shadow-float);
 }
 
-/* A toast drops in from above and settles, and leaves the same way; a change of height is
-   quick. (The state rules name the list itself too, to outrank Sonner's own rules.) */
+/* A toast comes in from the edge it stands by (down from the bar, up from the tab bar) and
+   settles, and leaves the same way; a change of height is quick. (The state rules name the list
+   itself too, to outrank Sonner's own rules.) */
 .auni-toaster [data-sonner-toast]:not([data-swiping="true"]) {
   transition:
     transform 500ms var(--motion-settle),
@@ -55,20 +56,17 @@
   opacity: 0;
 }
 
-/* A bar's title the pill would cross gives way for its few seconds (useTitleClearance, in
-   sonner.tsx), so no words are ever half under it; one it clears stays. */
-[data-place-title] {
-  transition: opacity 200ms var(--motion-standard);
+.auni-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="bottom"][data-mounted="false"],
+.auni-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="bottom"][data-styled="true"][data-removed="true"][data-swipe-out="false"] {
+  --y: translateY(12px);
 }
 
-[data-place-title][data-under-toast] {
-  opacity: 0;
-}
-
-/* Where it stands: centred over the column the owner reads, in the bar's band (the toaster's
-   offset puts its middle on the bar's), the same at every width. That column is a chat's messages when a chat is
-   open (`--auni-column`; the details card beside them doesn't count), else the page, the shell's
-   <main> (`--auni-main`). Without anchor positioning, the window's centre, as Sonner places it. */
+/* Where it stands across: centred over the column the owner reads, the same at every width. That
+   column is a chat's messages when a chat is open (`--auni-column`; the details beside them
+   don't count), else the page, the shell's <main> (`--auni-main`). Without anchor positioning,
+   the window's centre, as Sonner places it. Up and down, the toaster's offsets (sonner.tsx). */
 [data-slot="conversation-content"] {
   anchor-name: --auni-column;
 }
@@ -152,7 +150,7 @@
   flex: none;
   justify-content: center;
   height: 32px;
-  margin: 0 0 0 4px;
+  margin: 0;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;

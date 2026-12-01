@@ -53,6 +53,7 @@ export function TabBar({
 
   return (
     <div
+      data-tab-bar=""
       className={cn(
         "pointer-events-none fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] flex justify-center gap-3 md:hidden pointer-coarse:group-has-[textarea:focus]/shell:hidden",
         // Over More's veil while it is open, so the bar stays in sight under its menu.

@@ -7,8 +7,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * An empty state, Halo's: a picture, a title, at most one short line, and at most one action
- * (show, don't tell), centred in the space it's given, a little above its middle, where the eye
- * expects a middle to be. Where Auni itself has nothing to show
+ * (show, don't tell), centred across the space it's given and at its optical middle up and
+ * down: 45% of the room left over above it, 55% below, at every width, where the eye expects a
+ * middle to be. Where Auni itself has nothing to show
  * (all caught up, not found), the picture is Auni: `<EmptyMedia mascot><Auni state="idle"
  * size={72} /></EmptyMedia>`; anywhere else, a line icon on a wash disc.
  *
@@ -24,7 +25,7 @@ function Empty({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="empty"
       className={cn(
-        "flex min-w-0 flex-1 flex-col items-center justify-center p-6 text-center text-balance md:p-12 md:pb-32",
+        "flex min-w-0 flex-1 flex-col items-center p-6 text-center text-balance before:flex-[9] before:content-[''] after:flex-[11] after:content-[''] md:p-12",
         className,
       )}
       {...props}

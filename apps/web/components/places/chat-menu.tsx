@@ -139,7 +139,7 @@ export function ChatMenu({
         onOpenChange={(next) => (next ? setAsking("rename") : close())}
       />
       <ConfirmDialog
-        title={tidy.onScreen ? "Delete this chat?" : `Delete “${thread.title}”?`}
+        title="Delete this chat?"
         body="Money and past moves stay."
         verb="Delete"
         open={asking === "delete"}

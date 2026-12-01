@@ -74,7 +74,6 @@
      all that stands out. */
   --shade: light-dark(#0e1014, #000000);
   --scrim: light-dark(rgb(14 16 20 / 18%), rgb(0 0 0 / 56%));
-  --scrim-ask: light-dark(rgb(14 16 20 / 32%), rgb(0 0 0 / 64%));
 
   /* What a logo or a QR code is printed on, and what is printed: the same in every look, as a
      logo is. A line around a mark, so a white logo doesn't melt into a white page or a dark one
@@ -151,7 +150,6 @@
   --color-danger: var(--danger);
   --color-shade: var(--shade);
   --color-scrim: var(--scrim);
-  --color-scrim-ask: var(--scrim-ask);
   --color-plate: var(--plate);
   --color-plate-ink: var(--plate-ink);
   --color-code-plate: var(--code-plate);

@@ -220,7 +220,7 @@ export function useTidyChat(thread: Thread) {
   return { onScreen, pin, rename, restore, archive, remove };
 }
 
-/** Wide enough for the sidebar: the chats are beside the page, so a chat put away isn't. */
+/** Wide enough for the sidebar: the chats sit beside the page, so a chat left goes to a new take. */
 const WIDE = "(min-width: 768px)";
 
 function RenameChatDialog({

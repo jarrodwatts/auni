@@ -143,7 +143,7 @@ export function StarAsk({ className }: { readonly className?: string }) {
       )}
     >
       <Auni state={ask === "thanks" ? "done" : "idle"} size={24} />
-      <p className="min-w-0 flex-1 text-body font-medium text-ink sm:text-ui">
+      <p className="min-w-0 flex-1 text-body font-medium text-balance text-ink sm:text-ui">
         {ask === "thanks" ? "Thanks for the star" : ASK}
       </p>
       {ask === "thanks" ? null : (

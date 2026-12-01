@@ -27,15 +27,17 @@ import { cn } from "@/lib/utils";
 
 /**
  * The page's scroller: its top 24px fade as the page slides under the header, its column 896px
- * in the middle, its sections 32px apart. `data-page-scroller` names it, for a
- * part that scrolls itself into view.
+ * in the middle, its sections 32px apart. `data-page-scroller` names it, for a part that scrolls
+ * itself into view. On a phone it runs under the floating tab bar (`data-under-tabs`), its end
+ * padded clear of it (`--tab-bar-room`, the shell's).
  */
 export function PageScroll({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-page-scroller
+      data-under-tabs=""
       className={cn(
-        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-5 pb-12 [scrollbar-gutter:stable_both-edges] mask-t-from-[calc(100%-24px)] sm:px-6 sm:pt-6",
+        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-5 pb-12 [scrollbar-gutter:stable_both-edges] mask-t-from-[calc(100%-24px)] max-md:pb-[calc(48px+var(--tab-bar-room,0px))] sm:px-6 sm:pt-6",
         className,
       )}
       {...props}

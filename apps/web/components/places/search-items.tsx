@@ -2,7 +2,7 @@
 
 import { APP_LISTINGS, type ThreadId } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Settings2 } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useDeferredValue, useMemo, type MouseEvent, type ReactNode } from "react";
 
@@ -14,18 +14,17 @@ import { useAppDialogs } from "@/components/app/app-dialogs";
 import { appHref, chatHref } from "@/lib/app-links";
 import { searchThreads } from "@/lib/data/threads";
 import type { ThreadSearchResult } from "@/lib/data/views";
-import { formatUsdcBalance } from "@/lib/money";
 
-import { hasMarks, ListMoney, PlaceMarks, WaitingFigure } from "./place-marks";
+import { hasMarks, PlaceMarks } from "./place-marks";
 import { matchScore } from "./search-match";
 import { useSearchActions } from "./search-pages";
+import { SettingMark } from "./search-setting-marks";
 import { useRecentPlaces } from "./stored-state";
 import { type ChatPlace, usePlaces } from "./use-places";
 
 /**
  * One result, as a palette row: a mark, its title (a second line rather than an ellipsis when it
- * must), the words around a match for words said, and what ends it: a take's worth, what a card
- * waits on, a value.
+ * must), the words around a match for words said, and, for an archived chat, that it is.
  */
 export type SearchItem = {
   readonly key: string;
@@ -48,6 +47,8 @@ export interface SearchGroup {
 }
 
 const LIMIT = 5;
+/** How many of each group an empty search offers. */
+const FIRST = 3;
 
 /** `text` with the first word that starts with what was typed set in 600, the match marked. */
 export function highlight(text: string, needle: string): ReactNode {
@@ -98,7 +99,8 @@ function best<T>(
 }
 
 /**
- * Everything the palette offers, grouped. With nothing typed: the chats opened last, by name.
+ * Everything the palette offers, grouped. With nothing typed: what Needs you, then the chats
+ * opened last, by name.
  * Typed: what Needs you, Takes, Chats, the places and actions that answer to it, Apps, Settings
  * and Holdings, in that order, each best match first, so Enter opens a chat before a page; words
  * said In messages only when nothing else answers. Ask Auni is the panel's own, always last.
@@ -114,38 +116,46 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
   const pathname = usePathname();
 
   return useMemo(() => {
+    // A chat by its name alone, typed or not: the palette finds and opens, and what a card
+    // waits on or a take is worth is Needs you's, Chats' and Money's to show (figures on some
+    // states and not others read as two rules, 2026-12-02 council).
     const chatItem = (place: ChatPlace): SearchItem => {
-      const { thread, take } = place;
+      const { thread } = place;
       return {
         key: thread.id,
-        // A chat that holds nothing and asks nothing has no mark, as in Chats.
-        mark: hasMarks(place) ? <PlaceMarks place={place} size={20} /> : null,
+        // A chat that holds nothing and asks nothing wears the Chats tab's glyph: among apps,
+        // settings and actions every row says what it is.
+        mark: hasMarks(place) ? (
+          <PlaceMarks place={place} size={20} />
+        ) : (
+          <MessageCircle aria-hidden strokeWidth={1.75} />
+        ),
         title: highlight(thread.title, needle),
-        // What it waits on, or what it's worth; a recent chat is only its name.
-        end: !needle ? undefined : place.waiting ? (
-          <WaitingFigure thread={thread} />
-        ) : take ? (
-          <ListMoney value={formatUsdcBalance(take.value)} />
-        ) : thread.archived ? (
-          "Archived"
-        ) : undefined,
+        end: needle && thread.archived ? "Archived" : undefined,
         href: chatHref(thread.id),
         thread: thread.id,
       };
     };
 
     if (!needle) {
+      // What waits on the owner first, under its own name, then the chats opened last: each
+      // chat once, and never the one already open.
+      const here = (place: ChatPlace) => chatHref(place.thread.id) === pathname;
+      const waiting = [...places.pinned, ...places.needsYou]
+        .filter((place) => place.waiting && !here(place))
+        .slice(0, FIRST);
       const chats = new Map(places.chats.map((place) => [chatHref(place.thread.id), place]));
       const visited = recent.flatMap((path) => {
-        const place = path === pathname ? undefined : chats.get(path);
+        const place = chats.get(path);
         return place ? [place] : [];
       });
-      const shown = [...visited, ...places.chats.filter((place) => !visited.includes(place))]
-        .filter((place) => chatHref(place.thread.id) !== pathname)
-        .slice(0, LIMIT);
-      return [{ label: "Recent", items: shown.map(chatItem) }].filter(
-        ({ items }) => items.length > 0,
-      );
+      const lately = [...visited, ...places.chats.filter((place) => !visited.includes(place))]
+        .filter((place) => !place.waiting && !here(place))
+        .slice(0, FIRST);
+      return [
+        { label: "Needs you", items: waiting.map(chatItem) },
+        { label: "Recent", items: lately.map(chatItem) },
+      ].filter(({ items }) => items.length > 0);
     }
 
     const holdsNames = ({ take }: ChatPlace) => take?.holds.map(({ name }) => name) ?? [];
@@ -198,7 +208,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
             .slice(0, 3)
             .map((result): SearchItem => ({
               key: `said:${result.thread.id}`,
-              mark: null,
+              mark: <MessageCircle aria-hidden strokeWidth={1.75} />,
               title: result.thread.title,
               sub: highlight(aroundMatch(result.snippet ?? "", needle), needle),
               href: chatHref(result.thread.id),
@@ -240,10 +250,10 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         items: searchSettings(needle)
           .filter(({ title, words }) => matchScore(needle, [title, ...words]) >= 2)
           .slice(0, 3)
-          // Each wears the sidebar's Settings glyph: what it is, not which pane it's in.
+          // Each wears a glyph of its own: two from one pane never look the same.
           .map((setting): SearchItem => ({
             key: `setting:${setting.target}`,
-            mark: <Settings2 aria-hidden strokeWidth={1.75} />,
+            mark: <SettingMark setting={setting} />,
             title: highlight(setting.title, needle),
             run: () => openSettings(setting.section),
           })),
@@ -256,7 +266,6 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
               key: `holding:${holding.id}`,
               mark: <AssetLogo holding={holding} size={20} />,
               title: highlight(holding.name, needle),
-              end: <ListMoney value={formatUsdcBalance(BigInt(holding.value.baseUnits))} />,
               href: "/app",
             } satisfies SearchItem,
             score: matchScore(needle, [holding.name, holding.detail]),

@@ -68,8 +68,9 @@ function NewChat({ preview }: { readonly preview: boolean }) {
 /**
  * Where a take begins: the box's top edge 5rem above the middle of the page (near the foot on a
  * short one), the question just above it and whatever follows just under it, neither in its
- * flow, so the box never moves as either changes. One axis: all of it centred, in a column of
- * 40rem, a chat's own width beside its details, 16px from a phone's edges.
+ * flow, so the box never moves as either changes. The hero (Auni, the question, the box) is
+ * centred in a column of 40rem, a chat's own width beside its details, 16px from a phone's edges;
+ * what follows is a list, so it reads from the box's own left edge.
  *
  *                    (o)                     Auni (`above`), 24px over the question
  *            What’s the take, Sam?          question: absolute, 16px over the box
@@ -77,8 +78,8 @@ function NewChat({ preview }: { readonly preview: boolean }) {
  *   | I think...                           |
  *   | (hand) Ask first    Claude Opus v (^) |
  *   '--------------------------------------'
- *         (B) BTC fell 1.7% today. Why?        ideas: in flow under the box, each row centred
- *      (P) A December cut at 66%. Test it
+ *     (B) BTC fell 1.7% today. Why?            ideas: in flow under the box, on its words' edge
+ *     (P) A December cut at 66%. Test it
  */
 export function TakeHero({
   title,

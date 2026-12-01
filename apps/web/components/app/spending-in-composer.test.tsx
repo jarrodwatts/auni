@@ -60,13 +60,13 @@ async function draw(node: React.ReactNode) {
 }
 
 /**
- * Holds "Hold to turn on Auto" as a screen reader does, once the pill has been there long enough for a
+ * Holds "Hold to turn on" as a screen reader does, once the pill has been there long enough for a
  * press to count: the first activation fills it, the second within 4s sends.
  */
 async function holdToTurnOn(times = 2) {
   await act(async () => new Promise((done) => setTimeout(done, 600)));
   const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
-  expect(pill.textContent).toBe("Hold to turn on Auto");
+  expect(pill.textContent).toBe("Hold to turn on");
   for (let press = 0; press < times; press += 1) await act(async () => pill.click());
 }
 
@@ -226,7 +226,7 @@ async function askFirst(host: HTMLElement) {
     host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
   );
   await act(async () =>
-    document.querySelector<HTMLElement>('[role=radiogroup] [data-mode="ask_first"]')!.click(),
+    document.querySelector<HTMLElement>('[role=dialog] [data-mode="ask_first"]')!.click(),
   );
 }
 

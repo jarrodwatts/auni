@@ -398,7 +398,7 @@ export function QuietRow({
         className={cn(
           "rounded-field bg-wash transition-colors duration-150 ease-standard",
           opens &&
-            "has-[[data-toggle]:hover]:bg-ink/8 has-[[data-toggle]:focus-visible]:outline-2 has-[[data-toggle]:focus-visible]:outline-offset-1 has-[[data-toggle]:focus-visible]:outline-auni",
+            "pointer-fine:has-[[data-toggle]:hover]:bg-ink/8 has-[[data-toggle]:focus-visible]:outline-2 has-[[data-toggle]:focus-visible]:outline-offset-1 has-[[data-toggle]:focus-visible]:outline-auni",
         )}
       >
         <div className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 px-4 py-3.5">

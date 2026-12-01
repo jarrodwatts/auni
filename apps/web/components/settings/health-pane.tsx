@@ -81,12 +81,12 @@ function Checks() {
     }
   };
 
-  // One move held in one chat is named as the owner knows it, that chat's own title, with what
-  // it needs under it; anything else one says as itself.
+  // What needs the owner leads ("1 move to check"); a move held in one chat is named under it as
+  // the owner knows it, that chat's own title, and Review takes them there.
   const chat = one?.chats.length === 1 ? one.chats[0]!.title : null;
   const title = diagnostics.data
     ? one
-      ? (chat ?? firstClause(one.says))
+      ? firstClause(one.says)
       : headline
     : diagnostics.isError
       ? "Couldn't run the checks"
@@ -117,17 +117,18 @@ function Checks() {
           }
           size={56}
         />
-        <h2 className="mt-3 max-w-full text-title text-balance text-ink" aria-live="polite">
+        <h2 className="mt-2 max-w-full text-title text-balance text-ink" aria-live="polite">
           {title}
           {one ? <span className="sr-only">. {sentence(one.says)}</span> : null}
         </h2>
         {chat ? (
-          <p aria-hidden className="text-body text-ink-2 sm:text-ui">
-            {firstClause(one!.says)}
+          <p className="max-w-full truncate text-body text-ink-2 sm:text-ui">
+            <span className="sr-only">In </span>
+            {chat}
           </p>
         ) : null}
         {one ? (
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
             <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} size="md" />
           </div>
         ) : null}
@@ -196,9 +197,9 @@ function Fixes({
 }
 
 /**
- * Updates, as one row: pressed, it asks whether a newer Auni is out. The version running is
- * named only with what it means: "Up to date" once a check found nothing newer, or the new one
- * that's out, with how to take it.
+ * Updates, as one row, the version running at its end as any row's value: pressed, it asks
+ * whether a newer Auni is out, and says "Up to date" once a check found nothing newer, or names
+ * the new one that's out, with how to take it.
  */
 function Version() {
   const about = useAbout(true);
@@ -232,13 +233,14 @@ function Version() {
       disabled={check.isPending}
       onClick={() => check.mutate()}
       end={
-        current && data ? (
-          <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">
-            {named(data.version)}
-          </span>
-        ) : (
-          <span />
-        )
+        <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">
+          {data ? (
+            <>
+              <span className="sr-only">Version </span>
+              {named(data.version)}
+            </>
+          ) : null}
+        </span>
       }
     />
   );
@@ -253,7 +255,7 @@ function Help() {
       <OutLink icon={<Bug />} label="Report a problem" href={`${AUNI_REPO_URL}/issues/new`} />
       <OutLink
         icon={<ShieldCheck />}
-        label="How your money stays safe"
+        label="Security"
         href={`${AUNI_REPO_URL}/blob/main/SECURITY.md`}
       />
       <SettingLink

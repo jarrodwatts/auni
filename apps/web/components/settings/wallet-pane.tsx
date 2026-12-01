@@ -18,11 +18,10 @@ import { SettingLink, SettingsGroup } from "./settings-layout";
 import { WalletKeysDialog } from "./wallet-keys-dialog";
 
 /**
- * Your wallet: the addresses it takes money on, each whole in groups of four, as two even lines,
- * under the marks of the networks it works on (one for every EVM network, one for Solana), and
- * its keys: shown only
- * after the owner proves it's them, added to where one network is missing, or a Solana key of
- * their own brought in. Adding money and withdrawing are Money's.
+ * Your wallet: the addresses it takes money on, each whole in groups of four under the network
+ * it's named by (one for every EVM network, led by Monad, one for Solana), and its keys: shown
+ * only after the owner proves it's them, added to where one network is missing, or a Solana key
+ * of their own brought in. Adding money and withdrawing are Money's.
  */
 export function WalletPane() {
   const me = useMe();
@@ -110,51 +109,37 @@ export function WalletPane() {
   );
 }
 
-/** How many networks' marks a shared address shows before the rest are a count. */
-const MARKS_SHOWN = 3;
-
 /**
- * One address as the owner checks one: the marks of the networks it takes money on (Monad's
- * first; past three, how many more, each named one hover away), or the one network's mark and
- * name; a copy beside them, and the whole address under them in groups of four, two even lines.
+ * One address as the owner checks one: its header (the first network's mark and name, Monad's
+ * for the EVM address, with how many more networks it works on, each named one hover away), a
+ * copy at the header's end, and the whole address under it in groups of four: on one line where
+ * the sheet has room, else in even lines. Both addresses are drawn the same way.
  *
- *   (M)(B)(A) +6                                (copy)
- *   0x3dFf BD72 50bf F2cD 4F57
- *   8a31 5cfA 55e8 31c0 cFF3
+ *   (M) Monad +8                                       (copy)
+ *   0x3dFf BD72 50bf F2cD 4F57 8a31 5cfA 55e8 31c0 cFF3
  */
 function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[number]) {
   const clipboard = useClipboardCopy();
   const copied = clipboard.copiedValue === address;
   const [first] = networks;
   if (!first) return null;
-  const many = networks.length > 1;
-  const more = networks.length - MARKS_SHOWN;
+  const more = networks.length - 1;
   return (
-    <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
+    <div className="flex flex-col gap-1.5 px-4 pt-3 pb-4">
       <div className="flex min-h-9 items-center gap-3">
-        <Tip tip={many ? networkNames(networks) : undefined}>
+        <Tip tip={more > 0 ? networkNames(networks) : undefined}>
           <span className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span aria-hidden className="flex flex-none -space-x-1">
-              {networks.slice(0, many ? MARKS_SHOWN : 1).map((network) => (
-                // Each cut out of the wash, so tucked together they stay discs.
-                <span key={network.key} className="flex rounded-full ring-2 ring-wash">
-                  <NetworkMark network={network} size={24} />
-                </span>
-              ))}
-            </span>
+            <NetworkMark network={first} size={24} />
             <span className="min-w-0 truncate text-body font-medium text-ink sm:text-ui">
-              {many ? (
+              {first.networkName}
+              {more > 0 ? (
                 <>
-                  {more > 0 ? (
-                    <span aria-hidden className="text-ink-2 tabular-nums">
-                      +{more}
-                    </span>
-                  ) : null}
-                  <span className="sr-only">{networkNames(networks)}</span>
+                  <span aria-hidden className="ms-1.5 font-normal text-ink-2 tabular-nums">
+                    +{more}
+                  </span>
+                  <span className="sr-only">, and {networkNames(networks.slice(1))}</span>
                 </>
-              ) : (
-                first.networkName
-              )}
+              ) : null}
             </span>
           </span>
         </Tip>
@@ -162,7 +147,9 @@ function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[
           variant="ghost"
           size="icon-sm"
           onClick={() => clipboard.copy(address)}
-          aria-label={copied ? "Copied" : `Copy your ${many ? "EVM" : first.networkName} address`}
+          aria-label={
+            copied ? "Copied" : `Copy your ${more > 0 ? "EVM" : first.networkName} address`
+          }
           className="-me-1.5 text-ink-2"
         >
           {copied ? <Check aria-hidden className="text-ink" /> : <Copy aria-hidden />}

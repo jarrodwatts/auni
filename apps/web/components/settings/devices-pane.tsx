@@ -1,7 +1,17 @@
 "use client";
 
 import type { AppWire, RemoteAccessWire } from "@auni/shared";
-import { ArrowUpRight, LoaderCircle, Monitor, Plus, Power, Smartphone, Server } from "lucide-react";
+import {
+  ArrowUpRight,
+  Laptop,
+  LoaderCircle,
+  Monitor,
+  Plus,
+  Power,
+  Smartphone,
+  Server,
+} from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 
 import { AppSheet } from "@/components/apps/app-sheet";
@@ -45,18 +55,20 @@ const said = (error: unknown, otherwise: string) =>
   error instanceof CoreApiError && error.detail ? error.detail : otherwise;
 
 /**
- * Your devices: the computer Auni runs on, with what it does there (talk in a chat app, keep
- * running, move to a computer that stays on), then the browsers that reach it and the one way to
- * add another, a phone's or this computer's. Each row is a name and how it stands, its detail on
- * a tap. Both groups are named: the computer by its own name, the browsers as browsers.
+ * Your devices, in two groups that name themselves. First the computer Auni runs on, its own row
+ * leading (its name, and "This computer" when that's where the owner is), then what Auni does
+ * there: run in the background, or move to a computer that stays on. Then every place the owner
+ * reaches Auni from: the browsers signed in (this one first), each chat app, and the one way to
+ * add another. Each row is a name and how it stands, its detail on a tap; every mark is the
+ * thing's own logo where it has one.
  *
- *   evo-t1
- *   [ (tg) Set up Telegram                     > ]
- *   [ (o)  Keep Auni running                 (o) ]
- *   [ (#)  Move to another computer            > ]
- *   Browsers
- *   [ (C)  Chrome on Linux              This one ]
- *   [ (+)  Add a phone or browser              > ]
+ *   [ (lap) evo-t1                  This computer ]
+ *   [ (o)   Run in the background             (o) ]
+ *   [ (#)   Move to another computer            > ]
+ *
+ *   [ (C)   Chrome on Linux              This one ]
+ *   [ (tg)  Telegram                      Set up > ]
+ *   [ (+)   Add a device                        > ]
  */
 export function DevicesPane() {
   const remote = useRemoteAccess(true);
@@ -90,8 +102,19 @@ function Devices({
   const local = data.mode === "local";
   return (
     <>
-      <SettingsGroup title={data.machine} tip={`Auni runs on ${data.machine}`}>
-        <Chats />
+      <SettingsGroup id="setting-machine" label={`${data.machine}, where Auni runs`}>
+        <Setting
+          inline
+          lead={
+            <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5">
+              <Laptop aria-hidden strokeWidth={1.75} />
+            </span>
+          }
+          label={data.machine}
+          tip={`Auni runs on ${data.machine}`}
+        >
+          {local ? <span className="text-body text-ink-2 sm:text-ui">This computer</span> : null}
+        </Setting>
         <Running data={data} />
         {local ? (
           <Disclosure
@@ -104,7 +127,7 @@ function Devices({
           </Disclosure>
         ) : null}
       </SettingsGroup>
-      <Browsers data={data} recheck={recheck} checking={checking} />
+      <Reach data={data} recheck={recheck} checking={checking} />
     </>
   );
 }
@@ -284,8 +307,9 @@ function Phone({
 }
 
 /**
- * Each chat app Auni can talk in, as one row saying how it stands; it opens the app's own sheet,
- * where its key goes in, it's paired with the owner's own chat, and switched.
+ * Each chat app Auni can talk in, as one row, its logo and name, saying how it stands ("Set up"
+ * until it is); it opens the app's own sheet, where its key goes in, it's paired with the owner's
+ * own chat, and switched.
  */
 function Chats() {
   const apps = useApps();
@@ -296,16 +320,14 @@ function Chats() {
   return (
     <>
       {chats.map((app) => {
-        // Not set up, the row says what pressing it does; else how it stands.
-        const standing = chatStanding(app);
         return (
           <SettingLink
             key={app.id}
             id="setting-telegram"
             icon={<ChatMark id={app.id} name={app.name} size={24} />}
-            label={standing ? app.name : `Set up ${app.name}`}
+            label={app.name}
             tip={`Talk to Auni on ${app.name}`}
-            {...(standing ? { value: standing } : {})}
+            value={chatStanding(app)}
             onClick={() => setOpen(app.id)}
           />
         );
@@ -326,16 +348,17 @@ function Chats() {
   );
 }
 
-/** How a chat app stands, in a word or two; null while it isn't set up yet. */
-function chatStanding(app: AppWire): string | null {
+/** How a chat app stands, in a word or two: what pressing it does, until it's set up. */
+function chatStanding(app: AppWire): string {
   if (!app.on) return "Off";
   if (app.pairing === "paired") return "Paired";
   if (app.pairing === "ready") return "Pair it";
-  return null;
+  return "Set up";
 }
 
 /**
- * Whether Auni keeps running when the terminal closes or the computer restarts: a switch where
+ * Whether Auni runs in the background, so it keeps running when the terminal closes and starts
+ * again when the computer restarts (installed as a service): a switch where
  * Auni can install itself as a service from here; where only the terminal can (started by hand,
  * or run by the service it would remove), the command, one tap away.
  */
@@ -388,7 +411,7 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
           id="setting-running"
           row
           icon={icon}
-          title="Keep Auni running"
+          title={RUNNING}
           hint={service.installed ? "On" : "Off"}
         >
           <div className="flex flex-col gap-3">
@@ -403,13 +426,13 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
           lead={
             <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5">{icon}</span>
           }
-          label="Keep Auni running"
+          label={RUNNING}
           tip={tip}
           under={failed ?? undefined}
         >
           {service.supported ? (
             <Switch
-              aria-label="Keep Auni running"
+              aria-label={RUNNING}
               checked={service.installed}
               disabled={busy}
               onCheckedChange={() => void toggle()}
@@ -432,23 +455,31 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
   );
 }
 
-/** Each browser's own glyph, in one ink, by the name it goes by. */
-const BROWSER_GLYPHS: Readonly<Record<string, string>> = {
-  Chrome: "/brand/browsers/chrome.svg",
-  Safari: "/brand/browsers/safari.svg",
-  Firefox: "/brand/browsers/firefox.svg",
+/** The row that keeps Auni running when the owner isn't in its terminal, as it's named. */
+const RUNNING = "Run in the background";
+
+/**
+ * Each browser's own mark, by the name it goes by: Chrome's logo in its own colours, as a chat
+ * app's is beside it; Safari's and Firefox's as one-ink glyphs until theirs are drawn.
+ */
+const BROWSER_MARKS: Readonly<Record<string, { readonly src: string; readonly logo: boolean }>> = {
+  Chrome: { src: "/brand/browsers/chrome.svg", logo: true },
+  Safari: { src: "/brand/browsers/safari.svg", logo: false },
+  Firefox: { src: "/brand/browsers/firefox.svg", logo: false },
 };
 
-/** A browser's mark at a row's start: its glyph, or the device it's on where it has none here. */
+/** A browser's mark at a row's start: its own, or the device it's on where it has none here. */
 function BrowserMark({ name }: { readonly name: string }) {
-  const glyph = BROWSER_GLYPHS[name.split(" on ")[0] ?? ""];
+  const mark = BROWSER_MARKS[name.split(" on ")[0] ?? ""];
   const Device = /iphone|android|ipad/iu.test(name) ? Smartphone : Monitor;
   return (
     <span aria-hidden className="grid size-6 flex-none place-items-center text-ink-2">
-      {glyph ? (
+      {mark?.logo ? (
+        <Image alt="" src={mark.src} width={24} height={24} unoptimized className="size-6" />
+      ) : mark ? (
         <span
           className="size-[18px] bg-current"
-          style={{ mask: `url(${glyph}) center / contain no-repeat` }}
+          style={{ mask: `url(${mark.src}) center / contain no-repeat` }}
         />
       ) : (
         <Device className="size-5" strokeWidth={1.75} />
@@ -458,12 +489,12 @@ function BrowserMark({ name }: { readonly name: string }) {
 }
 
 /**
- * The browsers that reach Auni: on this computer, each signed in (this one first, "This one";
- * any other with when it was last used and its sign-out), and the one way to add another, a
- * phone's through Tailscale or a browser's by a link that works once. Always on through
- * Tailscale, nothing signs in: there's only the phone's way in.
+ * Where the owner reaches Auni from: on this computer, each browser signed in (this one first,
+ * "This one"; any other with when it was last used and its sign-out), each chat app, and the one
+ * way to add another device, a phone's through Tailscale or a browser's by a link that works
+ * once. Always on through Tailscale, nothing signs in: there's only the phone's way in.
  */
-function Browsers({
+function Reach({
   data,
   recheck,
   checking,
@@ -489,7 +520,7 @@ function Browsers({
   };
 
   return (
-    <SettingsGroup id="setting-browsers" title="Browsers">
+    <SettingsGroup id="setting-browsers" label="Where you reach Auni">
       {sessions.map((session) => {
         const name = session.label || browserName(session.userAgent);
         return (
@@ -515,11 +546,12 @@ function Browsers({
           </Setting>
         );
       })}
+      <Chats />
       <Disclosure
         id="setting-phone"
         row
         icon={<Plus strokeWidth={1.75} />}
-        title={local ? "Add a phone or browser" : "Open on your phone"}
+        title={local ? "Add a device" : "Open on your phone"}
         holds={["setting-another-browser"]}
       >
         <div className="flex flex-col gap-4">

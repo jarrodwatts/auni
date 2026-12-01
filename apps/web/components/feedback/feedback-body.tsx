@@ -110,9 +110,10 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
             {feedback.title.replace(KIND_PREFIX, "")}
           </span>
           {version ? (
-            // "0.3.0 (c1f6b3fcd)": the release shown, its build in the tip; both are posted.
+            // "0.3.0 (c1f6b3fcd)": the release shown as any row's value (a version is no
+            // address, so Geist, in even figures), its build in the tip; both are posted.
             <Tip tip={`${version.label}: ${version.value}`}>
-              <span className="flex-none font-mono text-caption font-normal text-ink-2">
+              <span className="flex-none text-body font-normal text-ink-2 tabular-nums sm:text-ui">
                 <span className="sr-only">{version.label}: </span>
                 {version.value.split(" ")[0]}
               </span>

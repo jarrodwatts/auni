@@ -19,7 +19,7 @@ import { depositNetworks } from "@/lib/data/portfolio";
 import { useDiagnostics } from "@/lib/data/system";
 import { cn } from "@/lib/utils";
 
-import { firstClause, healthOf } from "./health";
+import { healthOf } from "./health";
 import { paneOf, searchSettings, SETTINGS_PANES, type SettingsSearchItem } from "./settings-search";
 
 /**
@@ -189,9 +189,12 @@ export function SettingsNav({
 }
 
 /**
- * The panes, each a row with how its part stands at its end: the AI Auni thinks with (its logo
- * leads the row), the wallet's address in its short form, the computer Auni runs on, and what
- * Health needs of the owner (Auni asking leads that row, where a heart rests otherwise).
+ * The owner, as the sheet's header (their initial and name, a little taller than a row and close
+ * over the rest), then the panes, each a row with how its part stands at its end, all in one ink
+ * at 60%: the AI Auni thinks with (its logo leads the row), the wallet's address in its short
+ * form, the computer Auni runs on, and how many things Health has for the owner to review (Auni
+ * asking leads that row, where a heart rests otherwise: its face says it's urgent, so the words
+ * stay quiet).
  */
 function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void }) {
   const me = useMe();
@@ -221,22 +224,18 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
       <span className="font-mono text-ink-2">{shortAddress(address.address)}</span>
     ) : null,
     devices: <span className="text-ink-2">{me.reach.machine}</span>,
-    health:
-      needs.length > 0 ? (
-        <span className="text-ink">
-          {needs.length === 1 ? firstClause(needs[0]!.says) : healthOf(needs).headline}
-        </span>
-      ) : null,
+    health: needs.length > 0 ? <span className="text-ink-2">{needs.length} to review</span> : null,
   };
 
   return (
-    <>
+    <div className="flex flex-col gap-3">
       <Group>
         <PaneRow
           onClick={() => onPick(you!.id)}
-          lead={<OwnerInitial name={me.name} size="md" />}
+          lead={<OwnerInitial name={me.name} size="lg" />}
           label={me.name ?? UNNAMED_OWNER}
           described={you!.label}
+          tall
         />
       </Group>
       <Group>
@@ -254,7 +253,7 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
           />
         ))}
       </Group>
-    </>
+    </div>
   );
 }
 
@@ -263,6 +262,7 @@ function PaneRow({
   label,
   described,
   end,
+  tall = false,
   onClick,
 }: {
   readonly lead: ReactNode;
@@ -270,15 +270,20 @@ function PaneRow({
   /** What a screen reader hears it is, where the words shown don't say. */
   readonly described?: string;
   readonly end?: ReactNode;
+  /** The owner's own row: a little taller, its initial larger, the sheet's header. */
+  readonly tall?: boolean;
   readonly onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex h-14 w-full items-center gap-3.5 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+      className={cn(
+        "flex w-full items-center gap-3.5 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
+        tall ? "h-18 gap-2.5 ps-3" : "h-14",
+      )}
     >
-      <span className="grid w-8 flex-none place-items-center">{lead}</span>
+      <span className={cn("grid flex-none place-items-center", tall ? "w-10" : "w-8")}>{lead}</span>
       <span className="min-w-0 flex-1 truncate text-body font-medium sm:text-ui">
         {described ? <span className="sr-only">{described}: </span> : null}
         {label}

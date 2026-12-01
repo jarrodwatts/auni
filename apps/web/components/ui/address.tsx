@@ -40,11 +40,12 @@ export function shortAddress(address: string): string {
  * out, since an address planted to pass a glance shares its first and last few with the real one
  * (so Halo's board, which dims the middle groups, is not followed here). The groups are spaced,
  * not split by spaces, so a copy of it is the address itself. `short` is the list's form,
- * `halves` sets it as two even lines at any width, the first the longer (a card's shape, as the
- * keys show one), and `copyable` puts a copy at its end that turns into a tick once copied.
+ * `halves` keeps it on one line where it fits and else sets it as two even lines, the first the
+ * longer (a card's shape, as the keys show one), and `copyable` puts a copy at its end that turns
+ * into a tick once copied.
  *
  *   0x8ba1 f109 551b D432 8030 1264 5Ac1 36dd d64D BA72        in full
- *   0x8ba1 f109 551b D432 8030                                 halves
+ *   0x8ba1 f109 551b D432 8030                                 halves, where one line won't fit
  *   1264 5Ac1 36dd d64D BA72
  *   0x8ba1…BA72                                                short
  */
@@ -68,7 +69,7 @@ export function Address({
     <span
       data-address=""
       className={cn("block min-w-0 flex-1", !halves && "text-balance")}
-      style={halves ? { maxWidth: halfWidth(groups) } : undefined}
+      style={halves ? { maxWidth: halvesWidth(groups) } : undefined}
     >
       {groups.map((group, index) => (
         <span key={index} data-group="" className="inline-block pe-[0.6ch] last:pe-0">
@@ -94,14 +95,18 @@ export function Address({
 }
 
 /**
- * How wide an address's first line is when it's set as two even lines: its first half of groups
- * (the larger half), each with the gap after it, in the mono font's even figures. A line can hold
- * no more, so the rest wraps to the second, softly: a copy is still the address alone.
+ * How wide a `halves` address may be: its whole line where the space it's in holds that, else
+ * its first half of groups (the larger half), so the rest wraps to a second line as long or a
+ * group shorter. In the mono font's even figures, each group with the gap after it; the wrap is
+ * soft, so a copy is still the address alone. (`clamp` picks: the huge middle term is above the
+ * whole line's width when the space holds it, and below the half's when it doesn't.)
  */
-function halfWidth(groups: readonly string[]): string {
-  const first = groups.slice(0, Math.ceil(groups.length / 2));
-  const chars = first.reduce((sum, group) => sum + group.length, 0);
-  return `${chars + first.length * 0.6 + 0.2}ch`;
+function halvesWidth(groups: readonly string[]): string {
+  const width = (some: readonly string[]) =>
+    `${some.reduce((sum, group) => sum + group.length, 0) + some.length * 0.6 + 0.2}ch`;
+  const whole = width(groups);
+  const half = width(groups.slice(0, Math.ceil(groups.length / 2)));
+  return `clamp(${half}, (100% - ${whole} + 1px) * 1000, ${whole})`;
 }
 
 function CopyAddress({ value }: { readonly value: string }) {

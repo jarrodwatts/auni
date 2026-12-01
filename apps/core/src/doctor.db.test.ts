@@ -409,7 +409,7 @@ describe("auni doctor", () => {
       await insertAction({ phase: "needs_owner", startedAt: new Date() });
       const { id } = await insertThread({ title: "Fed bet" });
       await insertAction({ threadId: id, phase: "needs_owner", startedAt: new Date() });
-      const held = (await doctor()).filter(({ says }) => says.includes("needs checking"));
+      const held = (await doctor()).filter(({ says }) => /to check|needs checking/u.test(says));
       expect(held).toEqual([
         expect.objectContaining({ status: "fix", chats: [{ id, title: "Fed bet" }] }),
         expect.objectContaining({
@@ -445,7 +445,7 @@ describe("auni doctor", () => {
         expect.objectContaining({
           check: "runner",
           status: "fix",
-          says: "1 move needs checking. Open its card in chat for details",
+          says: "1 move to check. Open its card in chat for details",
           chats: [{ id, title: "Fed bet" }],
         }),
         {
@@ -474,10 +474,10 @@ describe("auni doctor", () => {
       const b = await insertThread();
       for (const threadId of [a.id, b.id, a.id])
         await insertAction({ threadId, phase: "needs_owner", startedAt: new Date() });
-      const held = (await doctor()).filter(({ says }) => says.includes("need checking"));
+      const held = (await doctor()).filter(({ says }) => says.includes("moves to check"));
       expect(held).toEqual([
         expect.objectContaining({
-          says: "3 moves need checking. Open their cards in chat for details",
+          says: "3 moves to check. Open their cards in chat for details",
           chats: [
             { id: a.id, title: "Fed bet" },
             { id: b.id, title: null },

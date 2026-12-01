@@ -26,9 +26,6 @@ import { paneOf, type SettingsSearchItem } from "./settings-search";
 import { WalletPane } from "./wallet-pane";
 import { YouPane } from "./you-pane";
 
-/** How long where a search landed shows that it landed there. */
-const FLASH_MS = 2_400;
-
 /** How Settings moves between its panes: a step the browser's Back undoes, or not. */
 export type SettingsStep = "push" | "replace" | "back";
 
@@ -53,10 +50,10 @@ const PANES: Record<SettingsSection, () => React.JSX.Element> = {
  *
  *   +--------------------------------------+      +--------------------------------------+
  *   |              Settings            (x) |      |  <             You                   |
- *   |  [ (S) Sam                     >  ]  |      |  [ (S) Sam                         ] |
- *   |  [ (C) AI              Claude  >  ]  |  ->  |  [ Daily brief  Every day Weekdays ] |
- *   |  [ Wallet        0x3dFf...cFF3 >  ]  |      |  [ Time                 08:00 UTC  ] |
- *   |  [ (!) Health   1 move needs.. >  ]  |      |  [ What Auni knows               >  ] |
+ *   |  [ (S) Sam                     >  ]  |      |  [ Daily brief  Every day Weekdays ] |
+ *   |  [ (C) AI              Claude  >  ]  |  ->  |  [ Time                     08:00  ] |
+ *   |  [ Wallet        0x3dFf...cFF3 >  ]  |      |                                      |
+ *   |  [ (!) Health      1 to review >  ]  |      |  [ Name                       Sam  ] |
  *   +--------------------------------------+      +--------------------------------------+
  */
 export function SettingsDialog({
@@ -105,16 +102,13 @@ export function SettingsDialog({
     if (open) refreshMe();
   }, [open, refreshMe]);
 
-  // Where a search landed washes in Auni's colour for a moment (the setting scrolls itself into
-  // view once drawn). Where a link landed (n 0) stays washed until the owner does anything, as a
-  // page's linked line stays marked: they came for it, and may look away first.
+  // Where a search or a link landed is lit until the owner does anything. The setting scrolls
+  // itself into view once drawn, which may be only once its pane's data is in, and its ring shows
+  // for a moment from then and fades by itself (LANDING), so nothing stays marked.
   useEffect(() => {
     if (!jumped?.lit) return undefined;
-    const done = () => setJumped({ ...jumped, lit: false });
-    if (jumped.n > 0) {
-      const timer = window.setTimeout(done, FLASH_MS);
-      return () => window.clearTimeout(timer);
-    }
+    const { n } = jumped;
+    const done = () => setJumped((now) => (now?.n === n ? { ...now, lit: false } : now));
     window.addEventListener("pointerdown", done);
     window.addEventListener("keydown", done);
     return () => {

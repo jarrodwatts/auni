@@ -33,14 +33,14 @@ import { cn } from "@/lib/utils";
  * it is, its explanation one hover away, and its control), a row that goes somewhere (in Auni,
  * or outside it), and a folded section (a quiet heading that opens to what most owners never
  * need, such as the developer's detail). A search result lands on a
- * group, a setting or a folded section by its id: it scrolls into view and washes in Auni's
+ * group, a setting or a folded section by its id: it scrolls into view and rings in Auni's
  * colour for a moment, and a fold it
  * lands on or in opens, and stays open until the owner closes it.
  */
 
 /**
- * Where a search landed: the id it went to, and whether its wash still shows. Each search is a
- * new landing (`n`), so the wash ending never closes or scrolls anything again.
+ * Where a search landed: the id it went to, and whether it's still marked. Each search is a
+ * new landing (`n`), so its mark ending never closes or scrolls anything again.
  */
 export interface Jump {
   readonly n: number;
@@ -52,7 +52,7 @@ export const JumpedTo = createContext<Jump | null>(null);
 
 /**
  * For whatever has the id a search (or a link naming it) went to: it scrolls into view once it's
- * drawn (a pane may draw it only once its data is in), and whether it's still pulsing.
+ * drawn (a pane may draw it only once its data is in), and whether it's still marked.
  */
 export function useJumpTarget<T extends HTMLElement>(id: string | undefined) {
   const jump = useContext(JumpedTo);
@@ -305,7 +305,7 @@ export function Disclosure({
 }) {
   const jump = useContext(JumpedTo);
   const { ref, lit } = useJumpTarget<HTMLDivElement>(id);
-  // A search that lands on it or inside opens it, once: what's typed inside outlives the wash.
+  // A search that lands on it or inside opens it, once: what's typed inside outlives the mark.
   const landing =
     jump !== null && (jump.target === id || holds.includes(jump.target)) ? jump.n : null;
   const [shown, setShown] = useState(landing !== null);

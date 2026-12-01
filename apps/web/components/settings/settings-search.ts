@@ -132,9 +132,11 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "devices",
     target: "setting-phone",
-    title: "Add a phone or browser",
+    title: "Add a device",
     words: [
       "phone",
+      "browser",
+      "device",
       "mobile",
       "tailscale",
       "remote",
@@ -148,8 +150,18 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "devices",
     target: "setting-running",
-    title: "Keep Auni running",
-    words: ["always on", "background", "service", "reboot", "systemd", "launchd", "sleep"],
+    title: "Run in the background",
+    words: [
+      "keep running",
+      "always on",
+      "background",
+      "service",
+      "reboot",
+      "restart",
+      "systemd",
+      "launchd",
+      "sleep",
+    ],
   },
   {
     section: "devices",
@@ -185,7 +197,7 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     section: "health",
     target: "setting-help",
     title: "Get help",
-    words: ["help", "bug", "report", "issue", "github", "source", "security"],
+    words: ["help", "bug", "report", "issue", "github", "source", "security", "safe"],
   },
   {
     section: "developers",

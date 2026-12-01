@@ -1,13 +1,11 @@
 "use client";
 
-import type { BriefSchedule } from "@auni/shared";
+import { currentZoneName, type BriefSchedule } from "@auni/shared";
 import { LoaderCircle, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { useOwner } from "@/components/auth/owner-provider";
-import { OwnerInitial } from "@/components/brand/owner-initial";
 import { MoneyFeedback } from "@/components/cards/dock/feedback-settings";
-import { Group, LANDING } from "@/components/page/page";
 import {
   useAddWatchedWallet,
   useMe,
@@ -35,7 +33,6 @@ import {
   Setting,
   SETTINGS_INPUT,
   SettingsGroup,
-  useJumpTarget,
 } from "./settings-layout";
 
 /** Core's own words when it turns something down, else ours. */
@@ -46,15 +43,20 @@ function refusal(error: unknown, otherwise: string): string {
 /** "Australia/Sydney" as a person says it: "Sydney"; "UTC" stays itself. */
 const placeOf = (zone: string) => (zone.split("/").at(-1) ?? zone).replaceAll("_", " ");
 
+/** This browser's time zone, by its current name, as TimeZoneSync saves it. */
+const browserZone = () => currentZoneName(Intl.DateTimeFormat().resolvedOptions().timeZone);
+const never = () => () => undefined;
+
 /**
- * You: the owner as Auni knows them (their initial and name), then what it tells them unasked,
- * when and where, what it knows about them (which they can read and correct), and how it looks
- * and sounds here. Each group's rows name themselves, so no group needs a heading.
+ * You: what Auni tells the owner unasked, and when; what it knows about them, their name first
+ * (all of which they can read and correct); and how it looks and sounds here. The list's row
+ * already shows them as their initial and name, and the bar says You, so the pane starts at the
+ * first thing to set. Each group's rows name themselves, so no group needs a heading, and each
+ * row says how it stands at its end.
  */
 export function YouPane() {
   return (
     <>
-      <Identity />
       <Messages />
       <Known />
       <Look />
@@ -63,10 +65,10 @@ export function YouPane() {
 }
 
 /**
- * The owner, as the list shows them: their initial and their name, a field drawn as the name
- * itself, its fill showing as it's pointed at or typed in.
+ * The owner's name, as a row whose value is a field: quiet like any row's value until it's
+ * pointed at or typed in, saved as it's left.
  */
-function Identity() {
+function Name() {
   const me = useMe();
   const { setOwner } = useOwner();
   const update = useUpdateMe();
@@ -74,7 +76,6 @@ function Identity() {
   const [saved, setSaved] = useState(false);
   const name = (typed ?? me.name ?? "").trim();
   const changed = typed !== null && name !== "" && name !== (me.name ?? "");
-  const { ref: nameRef, lit: nameLit } = useJumpTarget<HTMLFormElement>("setting-name");
 
   const saveName = async () => {
     if (!changed) return setTyped(null);
@@ -85,46 +86,45 @@ function Identity() {
   };
 
   return (
-    <Group>
-      <div className="flex items-center gap-3.5 px-4 py-3">
-        <OwnerInitial name={name || me.name} size="lg" />
-        <form
-          ref={nameRef}
-          id="setting-name"
-          tabIndex={-1}
-          data-landing={nameLit || undefined}
-          className={cn("-ms-2 min-w-0 flex-1 rounded-inner outline-none", LANDING)}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void saveName();
-          }}
-        >
-          <input
-            aria-label="Your name"
-            maxLength={40}
-            autoComplete="given-name"
-            placeholder={UNNAMED_OWNER}
-            value={typed ?? me.name ?? ""}
-            onChange={(event) => setTyped(event.target.value)}
-            onBlur={() => void saveName().catch(() => undefined)}
-            className="h-9 max-w-full min-w-24 [field-sizing:content] rounded-inner bg-transparent px-2 text-heading text-ink transition-colors duration-150 outline-none placeholder:text-ink-2 hover:bg-hover focus:bg-well focus-field"
-          />
-        </form>
-        {saved ? <Saved /> : null}
-      </div>
-      {update.isError ? (
-        <div className="px-4 py-3">
+    <Setting
+      id="setting-name"
+      inline
+      label="Name"
+      tip="What Auni calls you"
+      under={
+        update.isError ? (
           <Refusal>{refusal(update.error, "Couldn't save that. Try again.")}</Refusal>
-        </div>
-      ) : null}
-    </Group>
+        ) : undefined
+      }
+    >
+      <form
+        className="flex min-w-0 items-center justify-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void saveName();
+        }}
+      >
+        {saved ? <Saved /> : null}
+        <input
+          aria-label="Your name"
+          maxLength={40}
+          autoComplete="given-name"
+          placeholder={UNNAMED_OWNER}
+          value={typed ?? me.name ?? ""}
+          onChange={(event) => setTyped(event.target.value)}
+          onBlur={() => void saveName().catch(() => undefined)}
+          className="-my-1.5 -me-2 h-9 max-w-48 min-w-16 [field-sizing:content] rounded-inner bg-transparent px-2 text-right text-body text-ink-2 transition-colors duration-150 outline-none placeholder:text-ink-3 hover:bg-hover focus:bg-well focus:text-ink focus-field sm:text-ui"
+        />
+      </form>
+    </Setting>
   );
 }
 
 /**
- * What Auni tells the owner without being asked: the daily brief, its time on their clock (their
- * time zone beside it, kept the browser's by TimeZoneSync), and, once a chat app is paired, where
- * Auni writes besides here.
+ * What Auni tells the owner without being asked: the daily brief, its time on their clock, and,
+ * once a chat app is paired, where Auni writes besides here. TimeZoneSync keeps their time zone
+ * this browser's, so the time is already local and its zone goes unsaid; only where they differ
+ * (the zone saved elsewhere, not yet this browser's) is it named beside the time.
  */
 function Messages() {
   const me = useMe();
@@ -134,6 +134,8 @@ function Messages() {
   const at = me.brief?.at ?? "08:00";
   const paired = me.channels.filter((channel) => channel.paired);
   const zone = me.timeZone.replaceAll("_", " ");
+  const here = useSyncExternalStore(never, browserZone, () => null);
+  const away = here !== null && here !== me.timeZone;
 
   const setBrief = async (next: BriefChoice, time: string) => {
     const brief: BriefSchedule | null = briefFor(next, time, me.brief);
@@ -187,10 +189,14 @@ function Messages() {
                 "h-10 w-[84px] px-0 text-center tabular-nums sm:h-9 @lg/row:w-[84px] [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-datetime-edit]:justify-center",
               )}
             />
-            <span className="text-body text-ink-2 sm:text-ui">
-              <span className="sr-only">Time zone: </span>
-              {placeOf(me.timeZone)}
-            </span>
+            {away ? (
+              <span className="text-body text-ink-2 sm:text-ui">
+                <span className="sr-only">Time zone: </span>
+                {placeOf(me.timeZone)}
+              </span>
+            ) : (
+              <span className="sr-only">Time zone: {zone}</span>
+            )}
           </span>
         </Setting>
       ) : null}
@@ -219,31 +225,27 @@ function Messages() {
 }
 
 /**
- * What Auni knows about the owner, a row each, its detail one tap away: the notes it keeps
- * (which they can read and correct, the group's first row and its name), and the public things
- * it reads to write them, an X handle and wallets of theirs elsewhere it may only look at.
+ * What Auni knows about the owner, a row each with how it stands at its end: their name, the
+ * notes it keeps (which they can read and correct), and the public things it reads to write them,
+ * an X handle and wallets of theirs elsewhere it may only look at ("Add" where there's none yet).
  */
 function Known() {
   const me = useMe();
   const wallets = me.watchedWallets.length;
   return (
-    <SettingsGroup id="setting-known" label="What Auni knows">
+    <SettingsGroup id="setting-known" label="About you">
+      <Name />
       <Disclosure id="setting-notes" row title="What Auni knows">
         <Notes />
       </Disclosure>
-      <Disclosure
-        id="setting-x"
-        row
-        title="X handle"
-        hint={me.xHandle ? `@${me.xHandle}` : undefined}
-      >
+      <Disclosure id="setting-x" row title="X handle" hint={me.xHandle ? `@${me.xHandle}` : "Add"}>
         <XHandle />
       </Disclosure>
       <Disclosure
         id="setting-watched"
         row
         title="Other wallets"
-        hint={wallets > 0 ? String(wallets) : undefined}
+        hint={wallets > 0 ? String(wallets) : "Add"}
       >
         <Watched />
       </Disclosure>

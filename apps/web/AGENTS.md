@@ -29,8 +29,8 @@ network on purpose, as a later `-H` wins.
 - Settings (`components/settings/`): one Halo sheet as tall as what it holds, its top fixed (`settings-dialog.tsx`),
   one thing at a time: its list (`settings-nav.tsx`: each pane with how it stands; search from the
   keyboard) or a pane pushed over it, back to the list or closed from its bar. Five panes over `/me`,
-  `/brains`, `/apps` and `/system/*` (`lib/data/system.ts`): You, AI, Wallet, Devices (Telegram,
-  service, handover; browsers, and adding a phone or browser) and Health (checks, updates, help;
+  `/brains`, `/apps` and `/system/*` (`lib/data/system.ts`): You, AI, Wallet, Devices (this
+  computer, its service and handover; then browsers, Telegram and adding a device) and Health (checks, updates, help;
   network links and tools under For developers); `?settings=<pane>` or `open`. Rows: `settings-layout.tsx`.
 - The owner's AI, made ready from any device: `components/brains/brain-row.tsx`, one row a brain
   on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in (a page

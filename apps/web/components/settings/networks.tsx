@@ -2,7 +2,7 @@
 
 import { NETWORKS, type NetworkKey, type RpcChainWire, type RpcsWire } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
@@ -30,16 +30,17 @@ const tileName = (name: string) => name.replace(/ Chain$/u, "");
 /**
  * The networks Auni reads and sends on, and the link each reads through: one Alchemy key for all
  * of them, or a link of the owner's own for any one. Each network is a tile, its mark and name,
- * ticked where it reads through the owner's own link; pressing one picks it (ringed in Auni's
- * colour) and opens its private field under the tiles, which takes the link once and never shows
- * it again. The Alchemy key is the group's last row. Which comes first and the file they're saved
- * in are one hover away.
+ * logos first; pressing one picks it (ringed in Auni's colour) and opens its private field under
+ * the tiles, which says what it reads through now (the link's host, Alchemy or a public one),
+ * takes a link once and never shows it again. No tile wears a status: Auni has no link failing to
+ * show, and ten alike would say nothing. The Alchemy key is the group's last row. Which comes
+ * first and the file they're saved in are one hover away.
  *
  *   Network links
  *   +----------------------------------------------+
- *   |  (M)✓   (B)✓   (A)✓   (P)✓   (E)✓            |
+ *   |  (M)    (B)    (A)    (P)    (E)             |
  *   |  Monad  Base   Arbit. Polyg. Ether.          |
- *   |  (U)✓   (I)✓   (R)✓   (B)✓   (S)✓            |
+ *   |  (U)    (I)    (R)    (B)    (S)             |
  *   |----------------------------------------------|
  *   |  (key) Alchemy key                    Add  > |
  *   +----------------------------------------------+
@@ -54,7 +55,7 @@ export function Networks() {
     <SettingsGroup
       id="setting-networks"
       title="Network links"
-      tip={`A tick is a link of your own. Each network uses your own link, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
+      tip={`Each network uses your own link, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
     >
       <div>
         <ul className="grid grid-cols-5 gap-0.5 p-1.5 sm:gap-2 sm:p-3">
@@ -89,8 +90,9 @@ export function Networks() {
 }
 
 /**
- * One network as a tile: its mark, ticked where it reads through the owner's own link, and its
- * name. One set from the environment is shown, not pressed: only the environment changes it.
+ * One network as a tile: its mark and its name (a screen reader hears where it reads through the
+ * owner's own link). One set from the environment is shown, not pressed: only the environment
+ * changes it.
  */
 function Tile({
   chain,
@@ -105,20 +107,10 @@ function Tile({
   const said = `${chain.name}${own ? ", your own link" : ""}`;
   const body = (
     <>
-      <span className="relative flex">
-        <NetworkMark network={NETWORKS[chain.key]} size={32} />
-        {own ? (
-          <span
-            aria-hidden
-            className="absolute -end-1 -bottom-1 grid size-4 place-items-center rounded-full bg-ink text-paper ring-2 ring-wash"
-          >
-            <Check className="size-2.5" strokeWidth={3} />
-          </span>
-        ) : null}
-      </span>
+      <NetworkMark network={NETWORKS[chain.key]} size={32} />
       <span
         className={cn(
-          "max-w-full truncate text-caption",
+          "max-w-full truncate text-caption tracking-normal",
           picked ? "font-medium text-ink" : "text-ink-2",
         )}
       >

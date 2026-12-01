@@ -22,7 +22,9 @@ import { FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feedback-bo
 
 /**
  * A problem the owner reports themselves, from a move that failed or from an app's sheet, as one
- * Halo sheet with Settings' bar (its title in the middle, the round close at its end): the issue
+ * Halo sheet drawn as Settings is: on a computer its top edge 48px from the window's top, not
+ * floating in the middle; on a phone up from the bottom edge. Settings' bar (its title in the
+ * middle, the round close at its end, as every Halo sheet's), then the issue
  * as GitHub will show it, in a small wash preview led by the app's logo, and Review on GitHub
  * the whole width of its foot, with Copy report as quiet words under it. Core says what it would
  * post from its own records; what happened is theirs to say on GitHub's form, which opens with
@@ -63,7 +65,7 @@ export function ReportDialog({
       <DialogContent
         sheetOnPhone
         showCloseButton={false}
-        className="flex flex-col gap-0 p-0 sm:max-w-[440px] sm:p-0 max-sm:p-0"
+        className="flex flex-col gap-0 p-0 sm:top-12 sm:max-w-[440px] sm:translate-y-0 sm:p-0 max-sm:p-0"
         // Its title first, so no ring shows on a control the owner hasn't reached yet.
         onOpenAutoFocus={focusDialogTitle}
         onCloseAutoFocus={(event) => {

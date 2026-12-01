@@ -51,7 +51,7 @@ export function chatLinks(
   }));
 }
 
-/** A finding's words up to their first stop, as a row's one line: "1 move needs checking". */
+/** A finding's words up to their first stop, as a row's one line: "1 move to check". */
 export function firstClause(says: string): string {
   const [first = says] = says.split(/(?<=\w)(?:\. |: )/u);
   return first.charAt(0).toUpperCase() + first.slice(1);

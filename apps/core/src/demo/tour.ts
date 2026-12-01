@@ -52,9 +52,12 @@ const SKIP = "Skip";
 /** What a tour's own chat is started with, and so titled. */
 const START = "Take the tour";
 
-/** A new chat's first starting point in the demo: the tour (brain.ts). */
+/**
+ * A new chat's first starting point in the demo: the tour (brain.ts), in the voice of core's own
+ * first point for a new owner ("New to Auni? Start here", facts.ts).
+ */
 export const TOUR_POINT = {
-  statement: "Auni in 10 minutes.",
+  statement: "New to Auni?",
   action: "Take the tour",
   prompt: START,
   facts: [1],

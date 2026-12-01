@@ -8,7 +8,6 @@ import { Composer } from "@/components/app/composer";
 import { ModelPicker } from "@/components/app/model-picker";
 import { storedDraft } from "@/components/app/composer-drafts";
 import { keptStartSpending } from "@/components/app/start-ids";
-import { StartStrip } from "@/components/app/start-strip";
 import { useStartConversation } from "@/components/app/use-start-conversation";
 import type { AuniLookTarget } from "@/components/brand/auni";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
@@ -19,15 +18,12 @@ export const NEW_TAKE_PLACEHOLDER = "I think…";
 /**
  * A new take's box, the same box a chat has: the words, then what the take may spend on its own
  * and the AI that will answer them, before Send. Both go with the first message, which starts the
- * take's chat. Their sheets open under the box, as the question stands over it. On first
- * run, where nothing can be spent yet, the row under it says where Auni runs and the wallet the
- * take comes with (StartStrip).
+ * take's chat. Their sheets open under the box, as the question stands over it. (First run's
+ * box is its own: components/first-run/first-take.tsx.)
  */
 export function WelcomeComposer({
-  firstRun = false,
   onCaretActivity,
 }: {
-  readonly firstRun?: boolean;
   readonly onCaretActivity?: (target: AuniLookTarget) => void;
 }) {
   const me = useMe();
@@ -64,21 +60,19 @@ export function WelcomeComposer({
         onCaretActivity={onCaretActivity}
         controls={
           <>
-            {firstRun ? null : (
-              <AutonomyPicker
-                shortcut
-                box="under"
-                disabled={busy}
-                actMode={spending.actMode}
-                budgetUsd={spending.budgetUsd}
-                onChange={(next) =>
-                  setSpending({
-                    actMode: next.actMode,
-                    budgetUsd: next.budgetUsd ?? spending.budgetUsd,
-                  })
-                }
-              />
-            )}
+            <AutonomyPicker
+              shortcut
+              box="under"
+              disabled={busy}
+              actMode={spending.actMode}
+              budgetUsd={spending.budgetUsd}
+              onChange={(next) =>
+                setSpending({
+                  actMode: next.actMode,
+                  budgetUsd: next.budgetUsd ?? spending.budgetUsd,
+                })
+              }
+            />
             <ModelPicker
               shortcut
               box="under"
@@ -88,7 +82,6 @@ export function WelcomeComposer({
             />
           </>
         }
-        below={firstRun ? <StartStrip /> : undefined}
         onSubmit={(message) => start(message, undefined, { modelSelection, spending })}
         placeholder={NEW_TAKE_PLACEHOLDER}
         sendLabel="Start this take"

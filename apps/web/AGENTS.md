@@ -21,9 +21,11 @@ network on purpose, as a later `-H` wins.
   states: not paired, link used, Tailscale only, starting, no database, moved), each read again
   by itself until the app can open: T3's boot shell or standalone page (`gate-screen.tsx`).
 - First run is the owner's first take (`components/first-run/first-take.tsx`, at `/app/new`):
-  the new take's hero with Auni over the question, and under the box where Auni runs and the
-  wallet (or Bring a wallet). Only an AI that can't think stops it (`pick-your-ai.tsx`, T3's
-  welcome page). The take's chat finishes it (core's
+  the question, a one-line box (the words and Send), the starting points as one centred block,
+  and Bring your wallet in the page's corner while core offers it. Only an AI that can't think
+  stops it (`pick-your-ai.tsx`; one AI's screen is its sign-in). Each step is a stage
+  (`stage.tsx`): centred on a computer, the way on at a phone's foot; the take's (`TakeStage`)
+  keeps Auni, the question and the box where `TakeHero` does. The take's chat finishes it (core's
   `POST /places/chat`, which makes the wallet, else the first move; `finish.ts` mirrors it); one
   the owner already has comes in before that (`bring-wallet.tsx`). Chat fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
 - Settings (`components/settings/`): one Halo sheet (`settings-dialog.tsx`), its nav and search a
@@ -32,15 +34,14 @@ network on purpose, as a later `-H` wins.
   through Tailscale, Telegram, service, browsers, handover) and Health (checks; networks, logs
   folded under For developers); `?settings=<pane>` or `open`. Rows: `settings-layout.tsx`.
 - The owner's AI, made ready from any device: `components/brains/brain-row.tsx`, one row a brain
-  on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in (a page
-  and code, or its prompt as a terminal, typed into by its private field). First run's ask for a
-  brain and a brain's sheet both show it.
+  on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in
+  (`brain-sign-in.tsx`: a code and its page, or the page and a code pasted back to its prompt).
+  First run's ask for a brain and a brain's sheet both show it.
 - A new take (`/app/new`): `components/app/conversation-welcome.tsx`, the hero (`TakeHero`: the
   box's top 5rem above the middle, Auni and the question over it, nothing moving it), the chat's
   own box with Spending in it (sent with the first message as `actMode` and `budgetUsd`), and the
-  starting points core wrote (`starting-points.tsx`, a centred block, stepping aside while a
-  sheet the box opened is up). First run's box has a chip row under it (`start-strip.tsx`: where
-  Auni runs, the wallet).
+  starting points core wrote (`starting-points.tsx`, a centred block of rows, stepping aside
+  while a sheet the box opened is up).
 - A chat's timeline (`components/conversation/`): each answer is Auni at 20px in its margin, its
   state saying where the answer is (`turn-body.tsx`), and its words; while it runs, one line of
   the step under way. Once it ends, its steps fold behind the marks of where it went and how

@@ -82,7 +82,7 @@ function NewChat({ preview }: { readonly preview: boolean }) {
  *         (B) BTC fell 1.7% today. Why?        ideas: in flow under the box, one centred block
  *         (P) A December cut at 66%. Test it
  */
-export function TakeHero({
+function TakeHero({
   title,
   above,
   preview = false,

@@ -1,0 +1,223 @@
+"use client";
+
+import type { SignInView } from "@auni/shared";
+import { Check, LockKeyhole } from "lucide-react";
+import { useState } from "react";
+
+import { Tip } from "@/components/page/page";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { typeIntoSignIn } from "@/lib/data/brains";
+import { useClipboardCopy } from "@/lib/use-clipboard-copy";
+
+import { signInPage } from "./sign-in-page";
+
+/**
+ * A CLI's own sign-in, as the two things the owner does with it, one under the other, in the
+ * order they're done: what goes between its page and the CLI, and the page to open (on any
+ * device). Codex shows a code to enter on its page: the code, in a field of its own that copies
+ * it at a tap, then the page, whose button copies it too on its way, so pasting it there is all
+ * that's left. Claude Code's page gives a code back: the page, then its prompt here to paste
+ * that code into (`PromptReply`). Until the CLI says where its page is, its place holds still.
+ * Settings draws it under the AI's row; first run, as its step's way on (at a phone's foot).
+ * `onAct` hears the owner take the code or open the page.
+ *
+ *     [          AUNI-DEMO           Copy ]     the code, copied by a tap, for a page opened elsewhere
+ *     (        Open sign-in page          )     the main action, which copies the code on its way
+ */
+export function BrainSignIn({
+  view,
+  name,
+  machine,
+  onAct,
+}: {
+  readonly view: SignInView | null;
+  readonly name: string;
+  readonly machine: string;
+  readonly onAct?: () => void;
+}) {
+  const clipboard = useClipboardCopy();
+  if (view === null) return <OpeningSignIn />;
+  if (view.kind === "code") {
+    const copy = () => {
+      clipboard.copy(view.code);
+      onAct?.();
+    };
+    return (
+      <div className="flex flex-col gap-4">
+        <SignInCode code={view.code} copied={clipboard.copiedValue === view.code} onCopy={copy} />
+        <OpenSignInPage url={view.url} onOpen={copy} />
+      </div>
+    );
+  }
+  const page = signInPage(view.output);
+  return (
+    <div className="flex flex-col gap-4">
+      {page ? <OpenSignInPage url={page} onOpen={onAct} /> : <OpeningSignIn />}
+      <PromptReply view={view} name={name} machine={machine} />
+    </div>
+  );
+}
+
+/** Where the page's button will be, held while the CLI starts: the same pill, not yet ready. */
+function OpeningSignIn() {
+  return (
+    <span
+      aria-busy
+      className={buttonVariants({
+        variant: "secondary",
+        size: "lg",
+        className: "pointer-events-none w-full text-ink-2",
+      })}
+    >
+      Opening sign-in
+    </span>
+  );
+}
+
+/**
+ * The page to sign in on, as the one ink pill, named for what it is: the AI is named over it
+ * already (its row, or first run's title). It opens in a new tab.
+ */
+function OpenSignInPage({ url, onOpen }: { readonly url: string; readonly onOpen?: () => void }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onOpen}
+      className={buttonVariants({ size: "lg", className: "w-full" })}
+    >
+      Open sign-in page
+    </a>
+  );
+}
+
+/**
+ * Codex's device code, as a field that is itself the copy: the code in its middle, on the
+ * page's one axis, and a tap anywhere on it copies it. "Copy" at its end says so, and becomes
+ * "Copied" with a tick once it has (the page's pill copies it too, on its way). Large enough to
+ * read across a room and type on another device: Geist Mono at `text-code`, the one size a code
+ * is set in.
+ *
+ *   [            AUNI-DEMO           Copy ]
+ */
+function SignInCode({
+  code,
+  copied,
+  onCopy,
+}: {
+  readonly code: string;
+  readonly copied: boolean;
+  readonly onCopy: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onCopy}
+      aria-label={`Copy the code ${code}`}
+      className="relative flex h-14 w-full items-center justify-center rounded-field bg-well px-24 transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
+    >
+      <code className="min-w-0 truncate font-mono text-code text-ink">{code}</code>
+      <span
+        aria-hidden
+        className="absolute inset-y-0 end-4 flex items-center gap-1 text-ui font-medium text-ink"
+      >
+        {copied ? (
+          <>
+            <Check className="size-4" />
+            Copied
+          </>
+        ) : (
+          "Copy"
+        )}
+      </span>
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Copied" : ""}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * A CLI's own sign-in prompt (Claude Code's): the code its page gives back, pasted here. What is
+ * pasted lives in this component alone, goes only to core's private field for this sign-in, and
+ * on to the CLI's prompt; the CLI prints no echo of it, so it shows nowhere. What the CLI printed
+ * is there to read, folded, for when it says something else.
+ */
+function PromptReply({
+  view,
+  name,
+  machine,
+}: {
+  readonly view: Extract<SignInView, { kind: "terminal" }>;
+  readonly name: string;
+  readonly machine: string;
+}) {
+  const [line, setLine] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = () => {
+    if (!line.trim() || sending) return;
+    setSending(true);
+    setError(null);
+    typeIntoSignIn(view.field, line)
+      .then(() => setLine(""))
+      .catch(() => setError(`Couldn't send the code to ${name}. Try again.`))
+      .finally(() => setSending(false));
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <form
+        className="flex h-14 items-center gap-3 rounded-field bg-well ps-4 pe-1.5 focus-field sm:h-12"
+        onSubmit={(event) => {
+          event.preventDefault();
+          send();
+        }}
+      >
+        <Tip tip={`Only ${name} on ${machine} sees it`}>
+          <span tabIndex={0} className="grid flex-none place-items-center rounded-full focus-ring">
+            <LockKeyhole aria-hidden className="size-4 text-ink-2" />
+            <span className="sr-only">Private</span>
+          </span>
+        </Tip>
+        <input
+          type="password"
+          value={line}
+          aria-label={`Code from ${name} sign-in`}
+          placeholder="Paste the code"
+          disabled={sending}
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          data-1p-ignore
+          data-lpignore="true"
+          onChange={(event) => setLine(event.target.value)}
+          className="h-full min-w-0 flex-1 bg-transparent font-mono text-body text-ink outline-none placeholder:font-sans placeholder:text-ink-2 sm:text-ui"
+        />
+        <Button type="submit" size="sm" disabled={!line.trim() || sending}>
+          Send
+        </Button>
+      </form>
+      {error ? (
+        <p role="alert" className="text-center text-ui text-danger">
+          {error}
+        </p>
+      ) : null}
+      <details className="group text-center text-caption text-ink-2">
+        <summary className="mx-auto w-fit cursor-pointer list-none rounded-full px-2 py-1 hover:text-ink focus-ring [&::-webkit-details-marker]:hidden">
+          What {name} printed
+        </summary>
+        {/* A few lines of it, fading at the foot and scrolling for the rest, so a long link it
+            printed never pushes the sign-in out of view. */}
+        <pre className="mt-2 max-h-[84px] overflow-y-auto rounded-field bg-wash px-3 pt-2.5 pb-4 text-left font-mono text-caption whitespace-pre-wrap wrap-anywhere text-ink [mask-image:linear-gradient(to_bottom,black_70%,transparent)]">
+          <span className="text-ink-3">$ {view.command}</span>
+          {"\n"}
+          {view.output}
+        </pre>
+      </details>
+    </div>
+  );
+}

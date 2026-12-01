@@ -161,8 +161,8 @@ interface ComposerProps {
   /** The controls in the row under the words, from its start: what it may spend, the AI. */
   readonly controls?: ReactNode;
   /**
-   * A chat's box: one line at rest, its controls and Send at the end of the words' own row
-   * (composer-shell.tsx), growing with the words.
+   * One line at rest, its controls and Send at the end of the words' own row
+   * (composer-shell.tsx), growing with the words: a chat's box, and first run's take.
    */
   readonly pill?: boolean;
   /** Under the box, at its width: a new take's chip row. */

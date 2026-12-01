@@ -492,9 +492,9 @@ const TURN_FAILS: Opener = {
   shows: `[...document.querySelectorAll('[role="alert"]')].some((el) => el.textContent.includes("mid-answer"))`,
 };
 
-/** First run's dialog for a wallet the owner already has, from the chip under the box. */
+/** First run's step for a wallet the owner already has, from its starting point under the box. */
 const BRING_WALLET: Opener = {
-  does: PRESS("Bring an existing wallet"),
+  does: PRESS("Bring your wallet"),
   shows: `document.querySelector('[role="dialog"]')`,
 };
 

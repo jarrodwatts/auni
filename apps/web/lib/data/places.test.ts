@@ -61,9 +61,7 @@ describe("starting a chat", () => {
     const failure = await start().catch((error: unknown) => error);
     expect(failure).toBe(refusal);
     expect(request).toHaveBeenCalledTimes(1);
-    expect(startFailure(failure)).toBe(
-      "Auni couldn't start this chat. Your words are back in the box to send again.",
-    );
+    expect(startFailure(failure)).toBe("Auni couldn't start your take.");
   });
 
   // Review, 2026-11-25 (round 5): both answers lost said the chat couldn't start, while core had
@@ -74,9 +72,7 @@ describe("starting a chat", () => {
       .mockRejectedValueOnce(new CoreApiError({ message: "", status: 502 }));
     const failure = await start().catch((error: unknown) => error);
     expect(request).toHaveBeenCalledTimes(2);
-    expect(startFailure(failure)).toBe(
-      "Auni couldn't confirm this chat started. Your words are back in the box: send them again to open it.",
-    );
+    expect(startFailure(failure)).toBe("Auni couldn't confirm your take started.");
   });
 
   // A take started on Auto carries its budget in the same ask (and in its retry), so the chat is

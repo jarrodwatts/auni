@@ -82,7 +82,7 @@ function startingPointsTurn(facts: readonly Fact[]) {
     systemPrompt: [
       "You write starting points for Auni, a personal money agent that works for one owner: three short ways into a new chat with it, each drawn from the numbered facts below about the owner and the markets now.",
       "Each point shows as one short line in two parts, what's true and then what to do about it, and has:",
-      `- statement: what's true, a plain sentence ending in a full stop, with the number it rests on ("PUMP fell 16.7% today.", "Your wallet is empty.", "A December cut at 64%.").`,
+      `- statement: what's true, a plain sentence ending in a full stop, with the number it rests on ("PUMP fell 16.7% today.", "Your wallet is empty.", "A December rate cut at 64%.").`,
       `- action: what to do about it, as the owner would say it, at most ${ACTION_MAX} characters ("Why?", "Get started", "Still right?", "Put it to work").`,
       `The statement and the action together are at most ${LINE_MAX} characters, counting spaces, since they show as one line on a phone: "$9,839 sits in cash." and "Put it to work" are 34. The limit is hard, and a point over it is not shown, so count, and say it in fewer words rather than run over. Never cut a word or a phrase short to fit.`,
       `- prompt: the message a tap sends Auni as the owner, at most ${PROMPT_MAX} characters, specific, with the numbers it rests on.`,

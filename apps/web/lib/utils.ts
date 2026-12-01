@@ -7,7 +7,7 @@ import { extendTailwindMerge } from "tailwind-merge";
  * holds these to the tokens.
  */
 export const SCALE = {
-  text: ["caption", "ui", "body", "heading", "title", "question", "money", "money-hero"],
+  text: ["caption", "ui", "body", "heading", "title", "code", "question", "money", "money-hero"],
   radius: ["inner", "field", "stage", "sheet"],
   shadow: ["float", "knob"],
 } as const;

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
  *
  *   [hand Ask first]                 [* Claude Opus] (^)    the box's foot
  */
-export function composerControlClass({ on = false }: { readonly on?: boolean } = {}): string {
+function composerControlClass({ on = false }: { readonly on?: boolean } = {}): string {
   return cn(
     "auni-touch-target relative inline-flex h-8 min-w-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-ui font-medium whitespace-nowrap outline-none transition-[background-color,color,scale] duration-150 ease-standard focus-ring has-[>svg:only-child]:px-0 disabled:pointer-events-none disabled:opacity-40 [&:active:not([aria-haspopup])]:scale-[0.97] motion-reduce:[&:active:not([aria-haspopup])]:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     on

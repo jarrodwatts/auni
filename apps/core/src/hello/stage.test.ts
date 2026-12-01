@@ -73,13 +73,13 @@ function upToThePage(scene: ReturnType<typeof play>, brain: typeof FOUND | typeo
 }
 
 describe("the terminal's Auni", () => {
-  it("never plays a step before it happens: it waits on its memory stone, blinking", () => {
+  it("never plays a step before it happens: it waits on its memory stone, breathing", () => {
     const scene = play();
     scene.run(4_000);
     expect(scene.stage.view.step).toBe("waking");
     expect(scene.stage.view.auni?.x).toBe(standingX(0));
     expect(scene.stage.view.said).toBe("Starting Auni");
-    expect(scene.views.some((view) => view.auni?.face === "shut")).toBe(true);
+    expect(scene.views.some((view) => view.auni?.pose === "bob")).toBe(true);
     expect(scene.signals).toEqual([]);
   });
 
@@ -158,12 +158,12 @@ describe("the terminal's Auni", () => {
     ]);
   });
 
-  it("frowns at the empty stone with no AI, hops over it, and says to sort it out in the browser", () => {
+  it("turns into a ! at the empty stone with no AI, hops over it, and says to sort it out in the browser", () => {
     const scene = play();
     upToThePage(scene, MISSING);
     scene.hear({ kind: "leave" });
     scene.leapt();
-    expect(scene.views.some((view) => view.auni?.face === "worry")).toBe(true);
+    expect(scene.views.some((view) => view.auni?.pose === "needs-you")).toBe(true);
     expect(scene.views.some((view) => view.said === "I need an AI to think with")).toBe(true);
     expect(scene.views.some((view) => view.said === "Let's set up your AI in the browser!")).toBe(
       true,
@@ -183,8 +183,8 @@ describe("the terminal's Auni", () => {
     expect(scene.frames.at(-1)).not.toContain(SIGN_IN_THERE);
   });
 
-  it("frowns only briefly once the browser is already opening on its page", () => {
-    const frowned = (opening: boolean) => {
+  it("is a ! only briefly once the browser is already opening on its page", () => {
+    const asked = (opening: boolean) => {
       const scene = play();
       scene.hear({ kind: "memory" });
       scene.hear({ kind: "firstRun", ahead: true });
@@ -194,15 +194,15 @@ describe("the terminal's Auni", () => {
       const found = scene.now;
       scene.hear({ kind: "brain", found: MISSING });
       if (!opening) {
-        // Asked to go only once it has started to frown.
-        scene.until(() => scene.stage.view.auni?.face === "worry");
+        // Asked to go only once it has turned into a !.
+        scene.until(() => scene.stage.view.auni?.pose === "needs-you");
         scene.hear({ kind: "leave" });
       }
       const went = scene.leapt() - found;
-      expect(scene.views.some((view) => view.auni?.face === "worry")).toBe(true);
+      expect(scene.views.some((view) => view.auni?.pose === "needs-you")).toBe(true);
       return went;
     };
-    expect(frowned(true)).toBeLessThan(frowned(false) - 500);
+    expect(asked(true)).toBeLessThan(asked(false) - 500);
   });
 
   it("waits on a brain check still running only so long once it has to go", () => {

@@ -79,10 +79,11 @@ function markLetter(name: string | null | undefined): string | null {
 }
 
 /**
- * What stands where a logo would when there is none: the first letter of its `name` ("Tether
- * Gold" reads T, at every size, so the bar's mark and the receipt's match), in ink on the plate
- * every logo sits on, so it reads as that thing's mark and never as a broken picture (Halo's
- * audit: a missing mark is a lettered disc). With no name to take a letter from, a neutral coin.
+ * What stands where a logo would when there is none: a token of Auni's own, the first letter of
+ * its `name` ("Tether Gold" reads T, at every size, so the bar's mark and the receipt's match)
+ * set in paper on a disc of ink, so it reads as that thing's mark, drawn on purpose, and never as
+ * a broken picture or an empty plate (Halo's audit: a missing mark is a lettered disc). With no
+ * name to take a letter from, a coin.
  */
 export function NoMark({
   size,
@@ -99,8 +100,8 @@ export function NoMark({
     <span
       aria-hidden
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-plate leading-none font-medium text-ink ring-1 ring-mark-line ring-inset select-none",
-        size >= 40 ? "text-body" : size >= 28 ? "text-ui" : "text-caption",
+        "inline-flex flex-none items-center justify-center rounded-full bg-ink leading-none font-medium text-paper select-none",
+        size >= 40 ? "text-title" : size >= 28 ? "text-body" : "text-caption",
         className,
       )}
       style={{ width: size, height: size }}

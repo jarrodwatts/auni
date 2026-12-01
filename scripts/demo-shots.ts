@@ -257,6 +257,30 @@ const PRESS = (label: string) => `(() => {
 })()`;
 
 /**
+ * Opens the menu whose button's label starts with `menu`, in the dialog on top, and picks the
+ * item whose words start with `item`, and says whether it was there. A menu opens on a pointer
+ * going down, not a click.
+ */
+const PICK = (menu: string, item: string) => `(async () => {
+  const top = [...document.querySelectorAll('[role="dialog"]')].at(-1) ?? document;
+  const trigger = [...top.querySelectorAll('button[aria-haspopup="menu"]')].find((el) =>
+    (el.getAttribute("aria-label") ?? "").startsWith(${JSON.stringify(menu)}),
+  );
+  if (!trigger) return false;
+  trigger.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+  await new Promise((open) => setTimeout(open, 300));
+  const choice = [...document.querySelectorAll('[role="menuitem"]')].find((el) =>
+    (el.textContent ?? "").trim().startsWith(${JSON.stringify(item)}),
+  );
+  choice?.click();
+  // A pick by hand leaves no keyboard ring on the button focus returns to; these events, sent by
+  // no hand, would.
+  await new Promise((closed) => setTimeout(closed, 100));
+  document.activeElement?.blur();
+  return Boolean(choice);
+})()`;
+
+/**
  * Holds the docked sheet's pill as an owner does, past the moment its fill is full, and lets go:
  * the one act that allows a money move (the dock's hold.ts).
  */
@@ -474,19 +498,27 @@ const BRING_WALLET: Opener = {
   shows: `document.querySelector('[role="dialog"]')`,
 };
 
-/** The AI picker, open from its chip: a new take's in its box, a chat's in its details. */
+/**
+ * Which AI answers, opened: a new take's sheet from its chip in the box; a chat's choices folded
+ * open in place under the AI row of its details.
+ */
 const AI_PICKER: Opener = {
   does: `(async () => {
-  const chip = () => [...document.querySelectorAll('[aria-label$="Change the AI."]')].find((el) => el.getClientRects().length > 0);
-  if (!chip()) {
-    [...document.querySelectorAll('[aria-label="Show details"]')].find((el) => el.getClientRects().length > 0)?.click();
-    await new Promise((done) => setTimeout(done, 600));
+  const shown = (el) => el.getClientRects().length > 0;
+  const chip = [...document.querySelectorAll('[aria-label$="Change the AI."]')].find(shown);
+  if (chip) {
+    chip.click();
+    return true;
   }
-  const found = chip();
-  found?.click();
-  return found !== undefined;
+  [...document.querySelectorAll('[aria-label="Show details"]')].find(shown)?.click();
+  await new Promise((done) => setTimeout(done, 600));
+  const row = [...document.querySelectorAll("button[aria-expanded]")].find(
+    (el) => shown(el) && el.textContent.trim().startsWith("AI"),
+  );
+  row?.click();
+  return row !== undefined;
 })()`,
-  shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"]')`,
+  shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"], [role="radiogroup"][aria-label="Models"]')`,
 };
 
 /** What a take may spend, open from the box's chip: on Ask first, Auto's budget to hold for. */
@@ -526,9 +558,15 @@ const AUTO_ON: Opener = {
   shows: `${SPENDING_CHIP}?.dataset.mode === "auto" && !${SPENDING_SHEET}`,
 };
 
-/** A chat on Auto, its budget raised a step: what it has spent, and the hold that would grant it. */
+/**
+ * A chat on Auto, read to its end, its budget raised a step: what it has spent, and the hold that
+ * would grant it. The picture's own scroll to the end can't reach the chat once a sheet is open.
+ */
 const AUTO_RAISED: Opener = {
   does: `(async () => {
+  const thread = document.querySelector(".auni-transcript");
+  if (thread) thread.scrollTop = thread.scrollHeight;
+  await new Promise((done) => setTimeout(done, 300));
   const chip = ${SPENDING_CHIP};
   chip?.click();
   await new Promise((done) => setTimeout(done, 200));
@@ -945,15 +983,15 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       `[...document.querySelectorAll('[role="dialog"]')].at(-1)?.textContent.includes(${JSON.stringify(words)})`;
     const wallet = `${origin}/app?settings=wallet`;
     const KEYS = `(async () => { ${PRESS("Show your keys")}; await ${PAUSE(800)}; return true; })()`;
-    const SHOWN = `(async () => { await ${KEYS}; ${PRESS("Show keys")}; await ${PAUSE(1_500)}; return true; })()`;
+    const SHOWN = `(async () => { await ${KEYS}; ${PRESS("Show")}; await ${PAUSE(1_500)}; return true; })()`;
     const shots: readonly [string, string, Opener | undefined][] = [
       ["add-money", `${origin}/app?fund=open`, undefined],
       [
         "add-money-solana",
         `${origin}/app?fund=open`,
         {
-          does: PRESS("Solana"),
-          shows: `document.querySelector('[role="dialog"] [data-networks="solana"][aria-checked="true"]')`,
+          does: PICK("Network to send on", "Solana"),
+          shows: `document.querySelector('[role="dialog"] [data-networks="solana"][aria-haspopup="menu"]')`,
         },
       ],
       ["add-money-for-a-card", `${origin}/app?fund=50-base`, undefined],
@@ -990,14 +1028,15 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
             ${PRESS("Withdraw")};
             await ${PAUSE(800)};
             ${FILL("amount", "120")};
-            ${PRESS("Monad")};
             ${FILL("address", "0x8ba1f109551bD432803012645Ac136ddd64DBA72")};
+            await ${PAUSE(300)};
+            await ${PICK("Network it's on", "Monad")};
             await ${PAUSE(300)};
             ${PRESS("Review")};
             await ${PAUSE(2_500)};
             return true;
           })()`,
-          shows: onTop("Check before you send"),
+          shows: onTop("Hold to withdraw"),
         },
       ],
       [
@@ -1009,22 +1048,29 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
             ${PRESS("Withdraw")};
             await ${PAUSE(500)};
             ${FILL("amount", "20")};
-            ${PRESS("Monad")};
             ${FILL("address", "0x2222222222222222222222222222222222222222")};
+            await ${PAUSE(300)};
+            await ${PICK("Network it's on", "Monad")};
             await ${PAUSE(4_000)};
             return true;
           })()`,
-          shows: onTop("Your exchange on Base"),
+          // With an address in, the places are behind its (x): the field holds one control.
+          shows: `document.querySelector('[role="dialog"] [data-address]')`,
         },
       ],
-      ["wallet-keys", wallet, { does: KEYS, shows: onTop("Show your keys?") }],
-      ["wallet-keys-shown", wallet, { does: SHOWN, shows: onTop("Your keys") }],
+      ["wallet-keys", wallet, { does: KEYS, shows: onTop("Anyone with this can take") }],
+      // The key just shown, its minute full; then a few seconds on, the ring running down.
+      [
+        "wallet-keys-shown",
+        wallet,
+        { does: SHOWN, shows: `document.querySelector('[role="dialog"] [data-key-shown]')` },
+      ],
       [
         "wallet-keys-revealed",
         wallet,
         {
-          does: `(async () => { await ${SHOWN}; ${PRESS("Show the Monad")}; return true; })()`,
-          shows: onTop("Your keys"),
+          does: `(async () => { await ${SHOWN}; await ${PAUSE(6_000)}; return true; })()`,
+          shows: `document.querySelector('[role="dialog"] [data-key-shown]')`,
         },
       ],
     ];
@@ -1063,7 +1109,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         `document.querySelector("[data-receipt]")?.textContent.includes("Bought Nvidia and Tesla")`,
         60_000,
       );
-      await take(page, out, "readme-allowed", chat, "end");
+      // The README shows this one on a phone alone, as step 2 of three phone pictures: what
+      // the README shows is what is taken, with no desktop beside it to shrink the receipt.
+      await take(page, out, "readme-allowed", chat, "end", undefined, { only: "phone" });
       await take(page, out, "readme-money", `${origin}/app?take=${story.id}`, "top");
     }
     // A turn at work ("Working for", the thought it began on, the step under way with its shine,

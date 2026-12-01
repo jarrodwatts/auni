@@ -53,6 +53,19 @@ describe("a turn that ended", () => {
     expect(draw({ ...ended, workedMs: 9_000, failed: true })).toContain("Stopped after 9s");
   });
 
+  // Its bare glyph stood between Auni's words and the receipt they led to (council round 2).
+  it("puts the toggle of a turn that only thought after the cards it put up, shown on hover", () => {
+    const thought: readonly TurnActivity[] = [
+      { key: "t1", offset: WORDS.length, thought: "Nvidia carries most." },
+      { key: "c1", offset: WORDS.length, cards: <div data-card>Bought Nvidia</div> },
+    ];
+    const html = draw(ended, thought);
+    expect(html.indexOf("Bought Nvidia")).toBeLessThan(html.indexOf('data-slot="turn-fold"'));
+    expect(html).toContain("group-hover/message:opacity-100");
+    // A turn that went somewhere keeps its marks under its words, at rest.
+    expect(draw(ended)).not.toContain("group-hover/message:opacity-100");
+  });
+
   it("has no line when it did no work", () => {
     const html = draw(ended, []);
     expect(html).not.toContain("Worked");

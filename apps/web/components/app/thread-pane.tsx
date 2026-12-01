@@ -229,8 +229,23 @@ export function ThreadPane({
   const writing =
     status === "streaming" && trailingMessage?.role === "assistant" ? trailingMessage : null;
   const dockCards = cardsToDock(turns, writing);
+  // The owner has said more since the last card was made, and Auni is on it (or that answer
+  // ended short): what it is doing now is the thing on screen, the cards one line each.
+  const lastAsk = turns.findLastIndex(({ role }) => role === "user");
+  const lastCard = turns.findLastIndex((turn) => cardsToDock([turn], null).length > 0);
+  const stepDown = (turnLive || place === "turn") && lastAsk > lastCard;
+  // The dock steps down for the answer to what the owner just said: that answer, and how it
+  // ended if it stopped short, is the thing on screen, so the end of the chat is, once the dock
+  // has its new room. The browser's own clamp of the scroll as the room shrinks would otherwise
+  // read as the reader scrolling away, and the answer would grow unfollowed under the dock. A
+  // turn Auni began itself keeps its start.
+  useLayoutEffect(() => {
+    if (stepDown && readFromStart === undefined)
+      void conversation.current?.scrollToBottom("instant");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only stepping down moves it
+  }, [stepDown, place]);
   const [pane, setPane] = useState<HTMLElement | null>(null);
-  const [moneyDocked, setMoneyDocked] = useState(false);
+  const [docked, setDocked] = useState<"move" | "ask" | null>(null);
   const dockThread = useCallback(
     () => ({
       viewport: conversation.current?.scrollRef.current ?? null,
@@ -376,7 +391,7 @@ export function ThreadPane({
             <ChatComposer
               threadId={threadId}
               // A card docked on the box is the thing to decide: the box is only words and Send.
-              quiet={moneyDocked}
+              quiet={docked !== null}
               // The box starts afresh with the returned or edited words under the cursor; the
               // money sheet docked on it carries on.
               resetKey={editing?.userMessageId ?? returnedDraft?.key ?? threadId}
@@ -388,7 +403,8 @@ export function ThreadPane({
                   pane={pane}
                   thread={dockThread}
                   linked={linkedCard}
-                  onDocked={setMoneyDocked}
+                  stepDown={stepDown}
+                  onDocked={setDocked}
                 />
               }
               // A linked card or open question gets the keyboard on arrival.
@@ -416,7 +432,13 @@ export function ThreadPane({
                 setEditing(null);
                 await submitMessage(content, crypto.randomUUID(), editingMessageId);
               }}
-              placeholder={openQuestion ? "Or say something else" : placeholder}
+              placeholder={
+                openQuestion
+                  ? "Or say something else"
+                  : docked === "move"
+                    ? "Ask about this move"
+                    : placeholder
+              }
               sendDisabled={!historyReady}
             />
           </div>

@@ -37,7 +37,8 @@ vi.mock("@/components/app/model-picker", () => ({ ModelPicker: () => null }));
 
 import { AutonomyPicker } from "./autonomy-picker";
 import { Composer } from "./composer";
-import { ChatComposer } from "./composer-controls";
+import { ChatComposer, ChatSpending } from "./composer-controls";
+import { useThreads } from "./use-threads";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -56,6 +57,13 @@ async function draw(node: React.ReactNode) {
   return host;
 }
 
+/** What an element says to a screen reader: the pill's "Let go to..." waits hidden until held. */
+function said(element: HTMLElement): string {
+  const copy = element.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll("[aria-hidden]")) hidden.remove();
+  return copy.textContent ?? "";
+}
+
 /**
  * Holds "Hold to turn on" as a screen reader does, once the pill has been there long enough for a
  * press to count: the first activation fills it, the second within 4s sends.
@@ -63,7 +71,7 @@ async function draw(node: React.ReactNode) {
 async function holdToTurnOn(times = 2) {
   await act(async () => new Promise((done) => setTimeout(done, 600)));
   const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
-  expect(pill.textContent).toBe("Hold to turn on");
+  expect(said(pill)).toBe("Hold to turn on");
   for (let press = 0; press < times; press += 1) await act(async () => pill.click());
 }
 
@@ -126,7 +134,7 @@ describe("Spending in a chat's box", () => {
     );
     await openAuto(host);
     const words = [...document.querySelectorAll("p")].find((p) =>
-      /still ask/u.test(p.textContent ?? ""),
+      /Auto budget/u.test(p.textContent ?? ""),
     )!;
     await act(async () => words.click());
     expect(document.activeElement).not.toBe(host.querySelector("textarea"));
@@ -157,7 +165,7 @@ describe("Spending in a chat's box", () => {
     );
     await act(async () => new Promise((done) => setTimeout(done, 600)));
     const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
-    expect(pill.textContent).toBe("Hold to update");
+    expect(said(pill)).toBe("Hold to update");
     expect(changed).not.toHaveBeenCalled();
     for (let press = 0; press < 2; press += 1) await act(async () => pill.click());
     expect(changed).toHaveBeenCalledWith({ actMode: "within_limits", budgetUsd: "5000" });
@@ -213,11 +221,21 @@ async function chatOnAuto() {
         initialMessage="Buy $250 of Nvidia"
         onSubmit={sent}
       />
+      <DetailsSpending />
     </QueryClientProvider>,
   );
   return { host, saves, sent };
 }
 
+/** The chat's details, as far as Spending goes: its chip there while the box shows none. */
+function DetailsSpending() {
+  const { threads } = useThreads();
+  return threads[0]?.actMode === "within_limits" ? null : (
+    <ChatSpending threadId={THREAD} side="bottom" />
+  );
+}
+
+/** Switches to Ask first from the box's chip, which then leaves the box for the details. */
 async function askFirst(host: HTMLElement) {
   await act(async () =>
     host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),

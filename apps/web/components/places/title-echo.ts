@@ -21,9 +21,10 @@ export function titleEchoes(title: string, firstWords: string): boolean {
 }
 
 /**
- * Whether the bar should hold its title back: while the owner's first words, which the title
- * only repeats, are whole on screen in the chat inside `chat`. Once they scroll away, the title comes
- * back, so the bar always says which chat this is when the chat itself doesn't.
+ * Whether the bar should hold its title back: while any of the owner's first words, which the
+ * title only repeats, are on screen in the chat inside `chat`. Once they have scrolled wholly
+ * away, the title comes back, so the bar says which chat this is when the chat itself doesn't,
+ * and never the same words over a sliver of them.
  */
 export function useTitleEchoed(chat: RefObject<HTMLElement | null>, title: string | null): boolean {
   const [echoed, setEchoed] = useState(false);
@@ -31,14 +32,10 @@ export function useTitleEchoed(chat: RefObject<HTMLElement | null>, title: strin
     const root = chat.current;
     if (!root || !title) return undefined;
     let watched: Element | null = null;
-    // Whole in sight: a sliver left under the bar's edge no longer says which chat this is.
-    const sight = new IntersectionObserver(
-      (entries) => {
-        const entry = entries.at(-1);
-        if (entry) setEchoed(entry.intersectionRatio > 0.98);
-      },
-      { threshold: [0, 0.99, 1] },
-    );
+    const sight = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
+      if (entry) setEchoed(entry.isIntersecting);
+    });
     // The first words land as the history does: find them again as the chat's turns change.
     const find = () => {
       const first = root.querySelector('[data-owner-turn] [data-slot="bubble-content"]');

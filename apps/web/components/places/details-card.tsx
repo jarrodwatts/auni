@@ -58,11 +58,13 @@ const CARD_CLASS_NAME =
   "flex w-[300px] flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float";
 
 /**
- * The details in their place for `mode`, once the owner opens them. Inline they are a wash pane
- * the chat's whole height, under the header at its right (as the sidebar is at its left), and
- * the chat, centred in what is left, steps aside for it; as a popover they hang under the toggle
- * at the window's corner and close on a click outside or Escape; on a phone they are a sheet
- * from the bottom.
+ * The details in their place for `mode`, once the owner opens them. Inline they are Halo's
+ * floating sheet down the chat's whole right side, from under the header to the box's foot, a
+ * column as the sidebar is on the left: what the take is at its top, how the chat runs at its
+ * foot, by the box (the pane's own `mt-auto`), and the chat, centred in what is left, steps aside
+ * for it. As a popover the same sheet hangs under the toggle at the window's corner, as tall as
+ * what it holds, and closes on a click outside or Escape; on a phone it is a sheet from the
+ * bottom, with a handle to drag it down by.
  */
 export function DetailsCard({
   mode,
@@ -78,11 +80,17 @@ export function DetailsCard({
   readonly title: string;
   readonly children: ReactNode;
 }) {
-  const body = <div className="auni-scrollbar-none min-h-0 overflow-y-auto">{children}</div>;
+  const body = (
+    <div className="auni-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {children}
+    </div>
+  );
   if (mode === "sheet")
     return (
       <AuniSheet open={open} onOpenChange={onOpenChange} side="bottom" title={title}>
-        <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 pb-[env(safe-area-inset-bottom)]">
+        {/* The handle it is dragged down by, where the sheet's drag strip already lies. */}
+        <div aria-hidden className="mx-auto mt-2 h-1 w-9 flex-none rounded-full bg-ink/15" />
+        <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1 pb-[env(safe-area-inset-bottom)]">
           {children}
         </div>
       </AuniSheet>
@@ -125,7 +133,8 @@ export function DetailsCard({
   return (
     <aside
       aria-label={title}
-      className="absolute top-[52px] right-3 bottom-3 z-10 flex w-[300px] flex-col overflow-hidden rounded-sheet bg-wash text-ink"
+      // Its foot on the box's: the chat's frame keeps 20px under the box at this width.
+      className={cn(CARD_CLASS_NAME, "absolute top-[52px] right-3 bottom-5 z-10")}
     >
       {body}
     </aside>

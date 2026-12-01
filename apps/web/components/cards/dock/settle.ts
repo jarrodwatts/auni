@@ -18,13 +18,13 @@ import type { SheetModel } from "./sheet-model";
  *   waiting ──hold──▶ sending ──▶ landed ─────────▶ (N) Bought Nvidia                $1,500
  *      │                 ├─────▶ later (landing) ─▶ (N) Buy Nvidia / Arriving        $1,500
  *      │                 ├─────▶ unsure ─────────▶ (N) Buy Nvidia / Not confirmed  [Check again]
- *      │                 └─────▶ failed ──Close──▶ (N) Not sent / Buy Nvidia, pool paused  $1,500
+ *      │                 └─────▶ failed ──Close──▶ (N) Didn't buy Nvidia / Market paused  $1,500
  *      │                   unsure ──owner closes──▶ (N) Buy Nvidia                  Dismissed
- *      └──Decline──────────────────────────────────▶ (N) Declined / Buy Nvidia      $1,500
+ *      └──Decline──────────────────────────────────▶ (N) Didn't buy Nvidia / Declined     $1,500
  *
- * Done is said by its verb alone. A move surely not made leads with that, the move it was under
- * it, so it can't pass for one that went; one still going, or that nobody can confirm, leads with
- * the move and says where it stands under it.
+ * Done is said by its verb alone. A move surely not made says so in its first line alone, by the
+ * verb it was asked with, and why under it, so it can't pass for one that went; one still going,
+ * or that nobody can confirm, leads with the move and says where it stands under it.
  */
 
 /** One move as core reads it now: an action, or a plan leg. */
@@ -50,8 +50,11 @@ export type Standing =
       readonly kind: "failed";
       /** One line, at most 45 characters, for the line held empty above the buttons. */
       readonly reason: string;
-      /** The same, as a receipt says it after the move: a few words, lowercase ("pool paused"). */
-      readonly brief: string;
+      /**
+       * The same, as a receipt says it under what didn't happen: a few plain words ("Market
+       * paused"); null when nothing more is known than that it didn't go.
+       */
+      readonly brief: string | null;
       /** Whether the sheet offers Hold to retry: core would run it again as it is. */
       readonly retry: boolean;
       /** A plan's legs (by their moves) that landed all the same: it partly went. */
@@ -87,33 +90,42 @@ const SHORT_REASONS: Readonly<Record<FailureKind | "none", string>> = {
   none: "It didn't go through.",
 };
 
-/** Why a move didn't go, as a receipt says it after the move's name: "Buy Nvidia, venue busy". */
-const BRIEF_REASONS: Readonly<Record<FailureKind | "none", string>> = {
-  funds: "not enough money",
-  glitch: "network blip",
-  busy: "venue busy",
-  price: "price moved past your limit",
-  rule: "venue refused it",
-  unfilled: "no one filled it",
-  fees: "fee coin not here yet",
-  sent: "part may have gone out",
-  stopped: "its money couldn't move",
-  unshown: "paused for now",
-  unknown: "didn't go through",
-  none: "didn't go through",
+/**
+ * Why a move didn't go, as its receipt says it under "Didn't buy Nvidia": a few words in the
+ * owner's own, never the venue's. None where nothing more is known than that it didn't go, which
+ * its first line says already.
+ */
+const BRIEF_REASONS: Readonly<Record<FailureKind | "none", string | null>> = {
+  funds: "Not enough money",
+  glitch: "Network blip",
+  busy: "Busy just now",
+  price: "Price moved",
+  rule: "Not accepted",
+  unfilled: "Not filled",
+  fees: "Fee coin on its way",
+  sent: "May have gone out",
+  stopped: "Money couldn't move",
+  unshown: "Paused for now",
+  unknown: null,
+  none: null,
 };
 
 /**
- * A refusal's own words as a receipt's few: "The pool is paused." reads "pool paused", the way a
- * headline drops what the eye doesn't need.
+ * A refusal's own words as a receipt's few: "The market is paused." reads "Market paused", the
+ * way a headline drops what the eye doesn't need.
  */
 function briefOf(refusal: string): string {
-  const words = refusal
+  return refusal
     .replace(/\.$/u, "")
-    .replace(/^the\s+/iu, "")
+    .replace(/^the\s+(\p{L})/iu, (_, first: string) => first.toUpperCase())
     .replace(/\s+(?:is|are)\s+/iu, " ");
-  return `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
 }
+
+/**
+ * The words a contract's builders use that the owner doesn't, as the owner would say them: a
+ * swap's "pool" is the market they buy in.
+ */
+const OWNER_WORDS: readonly (readonly [RegExp, string])[] = [[/\bpool(s?)\b/giu, "market$1"]];
 
 /**
  * What a move's own refusal said, when it reads as words: a simulation core ran first quotes the
@@ -124,9 +136,12 @@ function briefOf(refusal: string): string {
  */
 function refusalOf(error: string | null): string | null {
   const quoted = error ? /\("([^"]+)"\)/u.exec(error)?.[1]?.trim() : undefined;
-  if (!quoted || !/^[A-Za-z][A-Za-z' ]{2,42}[A-Za-z]$/u.test(quoted) || !quoted.includes(" "))
+  const said = quoted
+    ? OWNER_WORDS.reduce((words, [venue, own]) => words.replace(venue, own), quoted)
+    : undefined;
+  if (!said || !/^[A-Za-z][A-Za-z' ]{2,42}[A-Za-z]$/u.test(said) || !said.includes(" "))
     return null;
-  return `${quoted.charAt(0).toUpperCase()}${quoted.slice(1)}.`;
+  return `${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
 }
 
 /** What the sheet offers once a move didn't go: what the full failure would. */
@@ -242,20 +257,21 @@ export function planStanding(
 
 /**
  * A receipt in the thread: what happened, its amount, and, unless it simply went, the line under
- * that. No icon leads it: "Bought" says it went, "Not sent" that it didn't, in words.
+ * that. No icon leads it: "Bought" says it went, "Didn't buy" that it didn't, in words.
  */
 export interface RowSpec {
-  /** What happened: "Bought Nvidia", "Not sent"; or, while it goes, the move: "Buy Nvidia". */
+  /**
+   * What happened: "Bought Nvidia", "Didn't buy Nvidia"; or, while it goes, the move: "Buy
+   * Nvidia".
+   */
   readonly title: string;
   /**
    * The line under it: where it stands ("Arriving", "Not confirmed"), or, for a move not made,
-   * the move it was ("Buy Nvidia"). Null once it's done.
+   * why ("Market paused", "Declined"). Null once it's done.
    */
   readonly status: string | null;
   /** How its line reads: still going, or quiet. */
   readonly tone: "working" | "quiet";
-  /** Why it didn't go, after its line, in a few words: "pool paused". */
-  readonly reason: string | null;
   readonly amount: string | null;
   /** A word in the amount's place where none is known: "Dismissed". */
   readonly ended: string | null;
@@ -282,18 +298,21 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
     auto,
     action: null,
     tone: "quiet",
-    reason: null,
   } as const;
   const asked = { ...base, title: model.asked };
-  // Surely nothing moved (not sent, declined): that leads, the move it was under it, and the
-  // money asked still ends the row, faint, so every receipt keeps its amount in one column.
-  const unmoved = (outcome: string) => ({
-    ...base,
-    title: outcome,
-    status: model.asked,
-    amount: model.hero.money ? model.hero.value : null,
-    faint: true,
-  });
+  // Surely nothing moved (not sent, declined): the first line alone says what didn't happen, why
+  // under it, and the money asked still ends the row, faint, so every receipt keeps its amount
+  // in one column. A verb Auni doesn't know keeps the move's own words, and says how under them.
+  const unmoved = (how: string, why: string | null = how) => {
+    const didnt = notDone(model);
+    return {
+      ...base,
+      title: didnt ?? model.asked,
+      status: didnt ? why : how,
+      amount: model.hero.money ? model.hero.value : null,
+      faint: true,
+    };
+  };
   // Where nobody can say what moved, no amount is said.
   const unknown = { ...asked, amount: null };
   switch (standing.kind) {
@@ -322,7 +341,7 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
           status: standing.reason,
           amount: moneyOf(landed),
         };
-      return { ...unmoved("Not sent"), reason: standing.brief };
+      return unmoved("Not sent", standing.brief);
     }
     case "closed": {
       // A plan whose other legs landed says those, their money, and which it can't confirm.
@@ -355,6 +374,17 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
       // Only ever drawn where no dock holds it: it still waits on the owner.
       return { ...unknown, status: "Needs you" };
   }
+}
+
+/**
+ * A move surely not made, said in one line by the verb it was asked with: "Buy Coinbase" reads
+ * "Didn't buy Coinbase", "Long BTC" reads "Didn't go long BTC". Null for a move led by no verb
+ * Auni knows, whose words can't be turned so.
+ */
+function notDone({ verb, asked }: Pick<SheetModel, "verb" | "asked">): string | null {
+  const [first = "", ...rest] = asked.split(" ");
+  if (verb === "allow" || first.toLowerCase() !== verb) return null;
+  return `Didn't ${verb === "long" || verb === "short" ? "go " : ""}${[verb, ...rest].join(" ")}`;
 }
 
 /** "Nvidia and Tesla". */

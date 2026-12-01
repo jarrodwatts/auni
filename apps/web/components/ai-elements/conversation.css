@@ -1,17 +1,15 @@
-/* The words fade out over 24px as they scroll up under the chat's header (T3's topbar scroll
-   fade; the list opens 24px down, so nothing at rest is faded), and at the foot they ease out
-   rather than meet the box, or a sheet docked on it, at a hard edge: over 16px at rest, where the
-   last line never reaches, and while the jump control shows, clear under it and easing into the
-   words above it. A docked sheet (`--money-dock`, the room it takes over the window's foot)
-   lifts the whole foot fade to its top edge, so nothing slides under the sheet still inked. */
+/* The words end cleanly where the chat's frame does: cut at the header's edge, and at the box's
+   (or a sheet docked on it: `--money-dock`, the room it takes over the window's foot), never a
+   half-faded line under either, which read as a ghost of the words above it. Only while the
+   reader is away from the end does the foot ease out, clear under the jump control and into the
+   words above it. */
 .auni-transcript {
-  --auni-transcript-fade: 16px;
+  --auni-transcript-fade: 0px;
   --auni-transcript-mask: linear-gradient(
     to bottom,
-    transparent 0,
-    #000 1.5rem,
+    #000 0,
     #000 calc(100% - var(--money-dock, 0px) - var(--auni-transcript-fade)),
-    transparent calc(100% - var(--money-dock, 0px) - var(--auni-transcript-fade) * 0.4 + 6px)
+    transparent calc(100% - var(--money-dock, 0px))
   );
   -webkit-mask-image: var(--auni-transcript-mask);
   mask-image: var(--auni-transcript-mask);

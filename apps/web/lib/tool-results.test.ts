@@ -50,33 +50,26 @@ describe("toolResult", () => {
 
   it("says how much cash the portfolio holds", () => {
     expect(toolResult("get_portfolio", blocks(portfolio("412.00", "1240.55")))).toBe(
-      "$412 in cash",
+      "Cash $412",
     );
   });
 
   it("says Cash as Money shows it, leaving out savings a take holds", () => {
     expect(
       toolResult("get_portfolio", blocks(portfolio("9839.15", "21000.00", undefined, "4000.00"))),
-    ).toBe("$9,839.15 in cash");
+    ).toBe("Cash $9,839.15");
   });
 
-  // One figure beside the step; what waiting cards count on of the cash is the step's to open.
-  it("says the portfolio's Cash alone, and keeps what waiting cards count on for its reading", () => {
+  // One figure beside the step; the reading an answer draws is the whole.
+  it("says the portfolio's Cash alone, and keeps its total for its reading", () => {
     const read = blocks(portfolio("14.34", "35.28", "4.50"));
-    expect(toolResult("get_portfolio", read)).toBe("$14.34 in cash");
-    expect(portfolioReading("get_portfolio", read)).toEqual({
-      totalUsd: "35.28",
-      waitingUsd: "4.50",
-    });
-    expect(portfolioReading("get_portfolio", blocks(portfolio("14.34", "35.28")))).toEqual({
-      totalUsd: "35.28",
-      waitingUsd: null,
-    });
+    expect(toolResult("get_portfolio", read)).toBe("Cash $14.34");
+    expect(portfolioReading("get_portfolio", read)).toEqual({ totalUsd: "35.28" });
     expect(portfolioReading("find_instruments", read)).toBeNull();
   });
 
   it("says the portfolio's total when there is no cash", () => {
-    expect(toolResult("get_portfolio", portfolio("0.00", "1240.55"))).toBe("$1,240.55 in total");
+    expect(toolResult("get_portfolio", portfolio("0.00", "1240.55"))).toBe("Total $1,240.55");
   });
 
   it("says nothing for a portfolio that is a sentence rather than data", () => {

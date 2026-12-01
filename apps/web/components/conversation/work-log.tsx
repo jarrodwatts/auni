@@ -188,7 +188,9 @@ export function Shine({
   readonly ref?: (element: HTMLElement | null) => void;
 }) {
   return (
-    <span className="auni-shine" ref={ref}>
+    // The one line on screen while Auni works: at the size of its words and a step heavier than
+    // the work's quiet rows, so it reads at a glance under the shine.
+    <span className="auni-shine text-body font-medium" ref={ref}>
       {children}
     </span>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import type { PrivateCheckWire, PrivateFieldWire } from "@auni/shared";
+import { APP_LISTINGS, type PrivateCheckWire, type PrivateFieldWire } from "@auni/shared";
 import { useState, type Ref } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
@@ -14,6 +14,13 @@ type Stage =
   | { readonly kind: "checking" }
   | { readonly kind: "checked"; readonly check: PrivateCheckWire; readonly error?: string }
   | { readonly kind: "accepting"; readonly check: PrivateCheckWire | null };
+
+/** A field's own name without its app's, which a head over it says: "Elfa API key" is "API key". */
+function unnamed(label: string, app: string | undefined): string {
+  const name = APP_LISTINGS.find(({ id }) => id === app)?.name;
+  const rest = name && label.startsWith(`${name} `) ? label.slice(name.length + 1) : label;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
 
 /** The quiet button beside the main one while nothing is checked yet: "Decline", "Cancel". */
 interface Secondary {
@@ -40,6 +47,7 @@ export function PrivateInput({
   words,
   secondary,
   named = false,
+  headed = false,
   inputRef,
   onDone,
 }: {
@@ -49,6 +57,13 @@ export function PrivateInput({
   readonly secondary?: Secondary;
   /** The field's name is shown above it, so a lone input carries no label of its own. */
   readonly named?: boolean;
+  /**
+   * A head over it already shows whose it is (a docked key's sheet, its logo and ask): the field
+   * holds only what is typed and its eye, with no logo and no line under it (a masked field
+   * already says it is private), and waits with what it takes, without the app's name the head
+   * says: "API key", never a second "Paste".
+   */
+  readonly headed?: boolean;
   /** The first input, for whoever puts the cursor in it. */
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly onDone: (said: string | null) => void;
@@ -107,17 +122,17 @@ export function PrivateInput({
           key={input.name}
           label={input.label}
           value={values[input.name] ?? ""}
-          placeholder={input.placeholder}
+          placeholder={headed ? unnamed(input.label, field.app) : input.placeholder}
           disabled={locked}
           labelHidden={named && inputs.length === 1}
-          mark={<AppMark id={field.app} size={24} />}
+          {...(headed ? {} : { mark: <AppMark id={field.app} size={24} /> })}
           {...(index === 0 && inputRef ? { inputRef } : {})}
           onChange={(value) => setValues((before) => ({ ...before, [input.name]: value }))}
           onEnter={() => void next()}
         />
       ))}
 
-      <SecretNote says={field.goes} />
+      {headed ? null : <SecretNote says={field.goes} />}
 
       {checked ? (
         <div className="rounded-field bg-wash px-4 py-3 text-left text-caption">
@@ -172,7 +187,7 @@ export function PrivateInput({
             aria-busy={secondary.busy || undefined}
             disabled={locked || secondary.busy}
             onClick={secondary.onClick}
-            className="auni-touch-target h-11 rounded-full px-4 text-ui font-medium text-ink-2 transition-colors hover:text-ink focus-ring disabled:opacity-40 sm:h-10"
+            className="auni-touch-target h-11 rounded-full px-4 text-body font-medium text-ink-2 transition-colors hover:text-ink focus-ring disabled:opacity-40"
           >
             {secondary.label}
           </button>

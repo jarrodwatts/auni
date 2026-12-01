@@ -60,10 +60,16 @@ it("holds money for a card to the card's network, with other money a separate wa
   );
   const words = sheet.replaceAll(/<[^>]*>/gu, "");
   expect(words).toContain("Send $50 USDC on Base");
-  expect(words).toContain("Send on Base");
+  // The amount it takes leads, over what it takes it in: USDC, on the card's network.
+  expect(words).toContain("$50");
+  expect(words).toContain("USDC on Base");
+  expect(sheet).toContain('data-networks="base"');
   expect(words).toContain("Getting ready to watch for your transfer on Base");
   expect(sheet).not.toContain('role="radiogroup"');
-  expect(words).toContain("Add other money");
+  // The card needs Base, so "USDC on Base" is the amount's caption, never a choice (Halo council,
+  // 2026-12-02): other money comes in by Add money itself, not from this sheet.
+  expect(sheet).not.toContain("Network to send on");
+  expect(sheet).not.toContain('aria-haspopup="menu"');
 });
 
 afterEach(() => vi.useRealTimers());

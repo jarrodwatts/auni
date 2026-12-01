@@ -92,9 +92,9 @@ function waitingWords(row: ActionRow): string {
 }
 
 /**
- * Each thread's card waiting on the person: the one in front of its dock, the oldest still to
- * allow (as the dock stacks them, in core's order), else a held move to check or close (see
- * money/held.ts). Said in one line as its tap is with its money, with the card itself as the
+ * Each thread's card waiting on the person: the one in front of its dock, the newest still to
+ * allow (as the dock stacks them, since it answers the chat's last words), else a held move to
+ * check or close (see money/held.ts). Said in one line as its tap is with its money, with the card itself as the
  * thread holds it.
  */
 async function waitingCards(threadIds: readonly string[]): Promise<Map<string, Waiting>> {
@@ -110,7 +110,7 @@ async function waitingCards(threadIds: readonly string[]): Promise<Map<string, W
     )
     .orderBy(asc(actions.seq));
   const asks = new Map<string, { says: string; card: string; leg: string | null }>();
-  const toAllow = waiting.filter(({ status }) => status === "awaiting_permission");
+  const toAllow = waiting.filter(({ status }) => status === "awaiting_permission").reverse();
   for (const action of [...toAllow, ...waiting.filter((action) => !toAllow.includes(action))]) {
     if (!action.threadId || asks.has(action.threadId)) continue;
     const held = action.phase === "needs_owner";

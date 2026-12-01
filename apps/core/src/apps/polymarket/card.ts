@@ -105,7 +105,7 @@ export function withdrawFace({ arrives, least, all }: WithdrawWords): CardFace {
     ),
     finePrint: `${all ? "That is all the cash there now. " : ""}${about.name}'s dollars become USDC through a pool, so about what leaves arrives, and never less than the least shown here. Your bets stay where they are.`,
     receipt: {
-      title: `Brought back from ${about.name}`,
+      title: "Back in your wallet",
       detail: "To your own wallet on Polygon, as USDC",
       amount: "spent",
     },

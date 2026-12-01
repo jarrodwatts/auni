@@ -31,7 +31,8 @@ function Said({
 /**
  * The one way on: Ask again, Send again, Reload. Where it is the page's only action it is the ink
  * pill; in a chat, under a card that may be waiting on the owner, it is ink words in 500, quiet
- * beside what happened, so the card keeps the one main action.
+ * beside what happened, on that line's own height (its touch target still 44px), so the card
+ * keeps the one main action.
  */
 function WayOn({
   failure,
@@ -46,7 +47,7 @@ function WayOn({
   if (!failure.action) return null;
   return (
     <Button
-      className={cn("flex-none", quiet && "px-3 text-ink")}
+      className={cn("flex-none", quiet && "auni-touch-target h-6 px-2 text-ui text-ink")}
       onClick={onRetry}
       size="sm"
       type="button"
@@ -58,11 +59,13 @@ function WayOn({
 }
 
 /**
- * An answer that stopped, ended where it stopped by one quiet wash pill: Auni gone to `oops`,
- * what happened, and the one thing to do, in words. No red: the words and Auni's face say it.
+ * An answer that stopped ends on how it ended, one recovery line under its words: what happened
+ * in quiet words and the one thing to do in ink, on the words' own edge. Auni at a loss is the
+ * answer's own mark, at its top, where it stands beside every answer: never a second one here.
+ * No red: the words and Auni's face say it.
  *
- *   ...the words it got to.
- *   ( (x) Stopped mid-answer   Ask again )
+ *    (x)  ...the words it got to.
+ *         Stopped mid-answer  Ask again
  */
 export function ThreadFailureNotice({
   failure,
@@ -73,11 +76,10 @@ export function ThreadFailureNotice({
 }) {
   return (
     <div
-      className="flex min-h-11 w-fit max-w-full min-w-0 items-center gap-1 rounded-full bg-wash py-1 ps-3 pe-1 text-ui"
+      className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-1 text-ui"
       data-slot="turn-stopped"
       role="alert"
     >
-      <Auni size={20} state="oops" className="me-1.5 flex-none" />
       <Said failure={failure} className="text-ink-2" />
       <WayOn failure={failure} onRetry={onRetry} quiet />
     </div>
@@ -85,8 +87,9 @@ export function ThreadFailureNotice({
 }
 
 /**
- * Words the owner sent that may not have reached Auni, said under their own faded bubble, as a
- * phone says a message didn't send: a few quiet words, and Send again in ink words beside them.
+ * Words the owner sent that may not have reached Auni, said under their own bubble, as a
+ * phone says a message didn't send: a few words at the row's own size, readable in a glance,
+ * and Send again in ink words beside them.
  */
 export function SentFailure({
   failure,
@@ -97,7 +100,7 @@ export function SentFailure({
 }) {
   return (
     <div
-      className="-me-3 flex min-h-8 min-w-0 items-center justify-end gap-0.5 text-caption text-ink-2"
+      className="-me-2 flex min-h-8 min-w-0 items-center justify-end gap-0.5 text-ui text-ink-2"
       role="alert"
     >
       <Said failure={failure} />

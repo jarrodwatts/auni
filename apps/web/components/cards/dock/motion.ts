@@ -65,10 +65,10 @@ function bezier(x1: number, y1: number, x2: number, y2: number): Bezier {
 }
 
 /**
- * The hold's fill: it moves from the first frame (about 12px of a 220px pill) and is still moving
- * as it fills (15px left at 450ms), so "full" can't be mistaken for "armed" early.
+ * The hold's fill: straight with time, so half the hold is half the pill, and it is still moving
+ * as it fills (a tenth left at 450ms), so "full" can't be mistaken for "armed" early.
  */
-export const FILL = bezier(0.3, 0.5, 0.7, 0.8);
+export const FILL = bezier(0.25, 0.25, 0.75, 0.75);
 /** The done mark: the spinner's arc runs on round at about its own speed until the ring closes. */
 export const CLOSE = bezier(0.4, 0.1, 0.9, 0.85);
 /** Then the tick: its short leg by 50ms, its long leg by 113ms, and a soft stop. */

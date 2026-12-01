@@ -19,19 +19,20 @@ export function loneArrival(turns: readonly AuniUiMessage[]): ArrivalCardWire | 
 }
 
 /** The dollars core's words for an arrival lead with ("$12,000 arrived"), or null. */
-function arrivedUsd(title: string): string | null {
+export function arrivedUsd(title: string): string | null {
   return /^\$\d[\d,]*(?:\.\d+)?(?=\s)/u.exec(title)?.[0] ?? null;
 }
 
 /**
  * Money that came in, as the done moment a chat that holds nothing else is: centred where the
- * chat's words would be, the coin it came as (its network a badge on it), then what came in Halo
- * money, then where and when, quietly. No mascot: it never stands on an amount. Its receipt row's
- * details are where the chat's other turns would be: a tap on Money.
+ * chat's words would be, the coin it came as at 40px with the network it came on as its badge, as
+ * every arrival row wears it, then what came in Halo money, the first thing the eye lands on,
+ * then when, quietly. No mascot: it never stands on an amount. Its receipt row's details are
+ * where the chat's other turns would be: a tap on Money.
  *
- *            (U)
+ *            (U)m
  *        +$12,000
- *     Arrived on Base, Saturday
+ *          Oct 21
  */
 export function ArrivalMoment({
   card,
@@ -48,7 +49,7 @@ export function ArrivalMoment({
       data-slot="arrival-moment"
       data-testid="arrival"
     >
-      <EventMark coin={card.moved[0]?.symbol ?? null} network={card.network} size={48} />
+      <EventMark coin={card.moved[0]?.symbol ?? null} network={card.network} size={40} on="paper" />
       <div className="flex flex-col items-center gap-1">
         {usd ? (
           <Money value={`+${usd}`} className="text-money" />
@@ -56,8 +57,14 @@ export function ArrivalMoment({
           <p className="text-title text-ink">{card.title}</p>
         )}
         <p className="text-ui text-ink-2">
-          {usd ? `Arrived on ${card.network}` : card.network}
-          {day ? `, ${day}` : ""}
+          {usd ? (
+            <>
+              <span className="sr-only">Arrived on {card.network}, </span>
+              {day ?? "Today"}
+            </>
+          ) : (
+            `${card.network}${day ? `, ${day}` : ""}`
+          )}
         </p>
       </div>
     </div>

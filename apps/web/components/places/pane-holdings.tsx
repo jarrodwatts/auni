@@ -7,8 +7,7 @@ import { changePercent, formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 import { DETAIL_ROW } from "./pane-sections";
-import { RowMarks } from "./place-marks";
-import { takeValue } from "./use-takes";
+import { takeValue, type TakeValue } from "./use-takes";
 
 /**
  * What the take is worth, as the details' one figure: its marks and name (the holding's, when it
@@ -26,14 +25,44 @@ export function PaneWorth({ holdings }: { readonly holdings: readonly Holding[] 
   return (
     <div className="flex flex-col px-3 pt-2 pb-2">
       <span className="flex min-w-0 items-center gap-2 text-ui font-medium text-ink">
-        {only ? <AssetLogo holding={only} size={20} /> : <RowMarks holds={take.holds} size={20} />}
+        <HoldsMarks holds={take.holds} />
         <span className="min-w-0 truncate">{only ? only.name : `${holdings.length} holdings`}</span>
       </span>
       <Money value={formatUsdcBalance(take.value)} className="mt-3 text-money" />
+      {/* Tight under the figure, as one value with it: the figure's line keeps room under its
+          digits that would set the change apart. */}
       {take.change === null ? null : (
-        <Change pct={changePercent(take.change, take.value)} period="today" className="text-ui" />
+        <Change
+          pct={changePercent(take.change, take.value)}
+          period="today"
+          className="-mt-1 text-ui text-ink-2"
+        />
       )}
     </div>
+  );
+}
+
+/**
+ * What a take holds, by its name or its worth, outside a list: its largest holding's logo at
+ * 20px, and a second beside it, overlapping it over a ring of the paper, so each reads as itself
+ * (a pair shrunk into one mark's square, as a list keeps its titles on one edge, blurred into one
+ * blot at a title's size).
+ */
+export function HoldsMarks({ holds }: { readonly holds: TakeValue["holds"] }) {
+  return (
+    <span aria-hidden className="flex flex-none">
+      {holds.slice(0, 2).map((holding, index) => (
+        <span
+          key={holding.id}
+          className={cn(
+            "flex rounded-full",
+            index > 0 && "-ms-1.5 ring-2 ring-(--mark-ring,var(--paper))",
+          )}
+        >
+          <AssetLogo holding={holding} size={20} />
+        </span>
+      ))}
+    </span>
   );
 }
 

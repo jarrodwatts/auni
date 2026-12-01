@@ -17,10 +17,11 @@ import { turnLineWords } from "./turn-time";
 import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
 
 /**
- * A card in an answer (a receipt, a quiet row) takes the answer's whole width,
- * from under Auni in the margin: the margin is for Auni's words, and a card is a thing of its own.
+ * A card in an answer (a receipt, a quiet row) sits on its words' edge, so a turn reads down one
+ * left edge, Auni alone in the margin: what the words led to, under them. On a phone, where the
+ * margin is room a card can't spare, it takes the answer's whole width, from under Auni.
  */
-export const CARD_CLASS_NAME = "-ms-8 min-w-0";
+export const CARD_CLASS_NAME = "min-w-0 max-sm:-ms-8";
 
 /** Mid-turn quiet, with nothing visibly under way, before a thinking row shows. */
 const MID_TURN_PAUSE_MS = 700;
@@ -77,7 +78,10 @@ export function TurnBody({
   turn,
 }: {
   readonly text: string;
-  /** Before its words: what the answer read, drawn (an answer about money opens with it). */
+  /**
+   * Before its words, first in their column beside Auni: what the answer read, drawn (an answer
+   * about money opens with it).
+   */
   readonly lead?: ReactNode;
   readonly turn: TurnFacts;
   /** The answer's own actions (copy, ask again, its time), shown while pointed at. */
@@ -116,51 +120,45 @@ export function TurnBody({
   // Under a second is no time an owner would read; it says only how the turn ended.
   const ms = turn.workedMs !== undefined && turn.workedMs >= 1_000 ? turn.workedMs : null;
   const said = turnLineWords({ live, ms, stopped, failed });
-  // Auni in the margin, saying where the answer is. A report with nothing to say (money in, a
-  // card alone) has none: its card speaks for itself. An answer that ended short on a notice has
-  // Auni there, at a loss beside what happened (ThreadFailureNotice), not here as well.
+  // Auni in the margin, at the answer's top, saying where the answer is: at a loss for one that
+  // failed or ended short on a notice, whose line under the words then wears no mark of its own
+  // (ThreadFailureNotice). A report with nothing to say (money in, a card alone) has none: its
+  // card speaks for itself.
   const mark: AuniState | null = live
     ? running
       ? "working"
       : "thinking"
-    : ending
-      ? null
-      : failed
-        ? "oops"
-        : text.length > 0 || worked || stopped
-          ? "idle"
-          : null;
+    : failed || ending
+      ? "oops"
+      : text.length > 0 || worked || stopped
+        ? "idle"
+        : null;
 
-  // Opened, the marks become the work they open: the row they sit in becomes one wash stage of
-  // its rows, the toggle (the same element, so the keyboard keeps its place) left as a chevron in
-  // its top corner, the actions under it.
+  const marks = trailMarks(activities);
+  // A turn that only thought went nowhere to show: its toggle is a bare glyph, so at rest it
+  // waits with the answer's own actions, after everything the turn put up, and shows while the
+  // answer is pointed at (always on touch). Its words lead straight to the receipt they led to.
+  const hangs = folds && marks.length === 0;
+  // Opened, the receipt stays where it was, its caret turned, and the steps follow under it as
+  // rows on the page, each as wide as what it says: no stage, and no second control.
   const trail = folds ? (
-    <>
-      <div
-        className={cn(
-          "relative flex min-w-0 flex-col",
-          open && "rounded-stage bg-wash ps-3 pe-10 pt-2 pb-2.5",
-        )}
-        data-slot={open ? "work" : undefined}
-      >
-        <div
-          className={cn(
-            "flex min-h-7 items-center gap-1",
-            open && "absolute end-2.5 top-2 min-h-0",
-          )}
-        >
-          <WorkToggle
-            marks={trailMarks(activities)}
-            onOpenChange={setOpen}
-            open={open}
-            said={said}
-          />
-          {open ? null : meta}
-        </div>
-        {open ? <WorkRows activities={activities} /> : null}
+    <div className="flex min-w-0 flex-col" data-slot={open ? "work" : undefined}>
+      <div className="flex min-h-7 items-center gap-1">
+        <WorkToggle
+          marks={marks}
+          steps={activities.filter(({ step }) => step !== undefined).length}
+          onOpenChange={setOpen}
+          open={open}
+          said={said}
+        />
+        {meta}
       </div>
-      {open && meta ? <div className="flex min-h-7 items-center">{meta}</div> : null}
-    </>
+      {open ? (
+        <div className="flex min-w-0 flex-col gap-1 pt-1 pb-1">
+          <WorkRows activities={activities} />
+        </div>
+      ) : null}
+    </div>
   ) : null;
 
   return (
@@ -170,7 +168,7 @@ export function TurnBody({
       </div>
       <div className="relative flex min-w-0 flex-col gap-2">
         {live ? <span className="sr-only">{said}</span> : null}
-        {lead}
+        {lead ? <div className="pb-2">{lead}</div> : null}
         {segments.map((segment, index) => (
           <SegmentView
             key={index}
@@ -179,10 +177,10 @@ export function TurnBody({
             segment={segment}
             shut={folds}
             streaming={live && index === segments.length - 1}
-            under={index === lastWords ? trail : undefined}
+            under={index === lastWords && !hangs ? trail : undefined}
           />
         ))}
-        {lastWords === -1 ? trail : null}
+        {lastWords === -1 && !hangs ? trail : null}
         {thinking ? <ThinkingRow /> : null}
         {!live && (stopped || failed) && !ending ? (
           <p className="text-ui text-ink-2">{said}</p>
@@ -192,6 +190,17 @@ export function TurnBody({
         {/* With no marks to stand beside, the actions take no room: they hang under the answer,
             in the space before the next message. */}
         {!folds && meta ? <div className="absolute start-0 top-full pt-1">{meta}</div> : null}
+        {hangs ? (
+          <div
+            className={cn(
+              open
+                ? "flex min-w-0 flex-col"
+                : "absolute start-0 top-full flex flex-col pt-1 opacity-0 transition-opacity duration-200 ease-standard group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none",
+            )}
+          >
+            {trail}
+          </div>
+        ) : null}
       </div>
     </div>
   );

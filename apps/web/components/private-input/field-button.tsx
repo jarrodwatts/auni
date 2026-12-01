@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * One of a private field's buttons: its main one (an ink pill), or a quiet one beside it (a wash
- * pill), each 52px tall. A main one that can't be pressed yet waits faint, and darkens the moment
- * it can. Busy, it keeps its width and shows a spinner in place of its words.
+ * pill), each 52px tall. A main one that can't be pressed yet waits as a wash pill with its word
+ * at 45% ink, and turns ink the moment it can. Busy, it keeps its width and shows a spinner in place of its words.
  */
 export function FieldButton({
   busy = false,
@@ -37,9 +37,11 @@ export function FieldButton({
       onClick={onClick}
       className={cn(
         buttonVariants({ variant: tone === "quiet" ? "secondary" : "primary", size: "lg" }),
-        // Waiting to be pressed, the main one is the ink pill barely there: never a grey pill
-        // heavier than what's beside it.
-        tone === "primary" && "disabled:opacity-20",
+        // Waiting to be pressed, the main one is Halo's waiting pill: the wash, its word at 45%
+        // ink, readable and plainly not ready; the ink pill the moment it can be pressed. Drawn
+        // as colours, not see-through: a see-through button is drawn on a layer of its own,
+        // which left a lighter block behind its words.
+        tone === "primary" && "disabled:bg-wash disabled:text-ink-3 disabled:opacity-100",
         busy && (tone === "primary" ? "disabled:bg-ink disabled:text-paper" : ""),
         busy && "disabled:opacity-100",
         className,

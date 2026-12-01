@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
@@ -73,6 +74,18 @@ export function listedModelNames(models: readonly string[], brain: string): stri
   return shared ? names.map((name) => name.slice(family.length + 1)) : names;
 }
 
+/**
+ * The one name a model goes by, on the chip and in the list alike (`listedModelNames`): "Opus",
+ * never "Claude Opus" on the chip and "Opus" under it.
+ */
+function modelName(brain: UsableBrain, model: BrainModelWire): string {
+  const names = listedModelNames(
+    brain.models.map(({ name }) => name),
+    brain.name,
+  );
+  return names[brain.models.indexOf(model)] ?? model.name;
+}
+
 function defaultModelFor(brain: UsableBrain): BrainModelWire | undefined {
   return brain.models.find((model) => model.isDefault) ?? brain.models[0];
 }
@@ -128,15 +141,34 @@ export function shownModels(brains: readonly UsableBrain[], query: string): Entr
 }
 
 /**
- * Which AI answers and how hard it thinks. The chip, by Send, is the AI's mark and the model in
- * quiet ink. Its sheet (where `box` says, hung from the box's end) is the models, the picked one
- * ticked in Auni's cobalt and a search only once there are many, then Effort as a meter of one
- * stop a level (EffortScale).
+ * The AI a selection comes to, against the brains there are now, and what the owner may change
+ * it to: null until one can answer.
+ */
+function useModelChoice(value: ModelSelectionWire | null | undefined) {
+  const me = useMe();
+  const brainsQuery = useBrains();
+  const usable = useMemo(
+    () => (brainsQuery.data?.rows ?? []).map(({ row }) => row).filter(isUsable),
+    [brainsQuery.data],
+  );
+  const canConnect = (brainsQuery.data?.rows.length ?? 0) > usable.length;
+  const active = useMemo(
+    () => resolveSelection(usable, value, me.defaultModelSelection),
+    [me.defaultModelSelection, usable, value],
+  );
+  return active ? { usable, canConnect, active } : null;
+}
+
+/**
+ * Which AI answers and how hard it thinks, in a new take's box. The chip, by Send, is the AI's
+ * mark and the model's one name (modelName) in quiet ink. Its sheet (where `box` says, hung from
+ * the box's end) is the models, the picked one ticked in Auni's cobalt and a search only once
+ * there are many, then Effort (EffortScale).
  *
  *   * Opus                      v     <- picked
  *   * Sonnet
  *   Effort  High
- *   [====][====][====][    ][    ]
+ *   .----.----(o)----.----.
  */
 export function ModelPicker({
   value,
@@ -152,23 +184,13 @@ export function ModelPicker({
   readonly shortcut?: boolean;
   readonly box?: BoxSheet;
 }) {
-  const me = useMe();
-  const brainsQuery = useBrains();
+  const choice = useModelChoice(value);
   const [open, setOpen] = useState(false);
   const chip = useRef<HTMLButtonElement>(null);
-
-  const usable = useMemo(
-    () => (brainsQuery.data?.rows ?? []).map(({ row }) => row).filter(isUsable),
-    [brainsQuery.data],
-  );
-  const canConnect = (brainsQuery.data?.rows.length ?? 0) > usable.length;
-  const active = useMemo(
-    () => resolveSelection(usable, value, me.defaultModelSelection),
-    [me.defaultModelSelection, usable, value],
-  );
+  const ready = choice !== null;
 
   useEffect(() => {
-    if (!shortcut || disabled || !active) return undefined;
+    if (!shortcut || disabled || !ready) return undefined;
     const onKey = (event: KeyboardEvent) => {
       if (!isComposerShortcut(event, "m")) return;
       event.preventDefault();
@@ -176,11 +198,10 @@ export function ModelPicker({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, disabled, shortcut]);
+  }, [ready, disabled, shortcut]);
 
-  if (!active) return null;
-
-  const name = shortModelName(active.model.name, active.brain.name);
+  if (!choice) return null;
+  const { active } = choice;
   const effort = active.effort && active.model.efforts.length > 1 ? active.effort : undefined;
 
   return (
@@ -197,7 +218,7 @@ export function ModelPicker({
               className="ms-auto max-w-48 sm:max-w-56"
             >
               {hasMark(active.brain.id) ? <AppMark id={active.brain.id} size={16} /> : null}
-              <span className="truncate">{name}</span>
+              <span className="truncate">{modelName(active.brain, active.model)}</span>
               {/* Says the name opens a choice, not a label. */}
               <ChevronDown aria-hidden className="-ms-0.5 size-3.5 text-ink-3" />
             </ComposerControl>
@@ -229,14 +250,44 @@ export function ModelPicker({
         className="w-(--radix-popover-trigger-width) rounded-stage p-2 sm:w-72"
       >
         <PickerBody
-          brains={usable}
+          brains={choice.usable}
           active={active}
-          canConnect={canConnect}
+          canConnect={choice.canConnect}
           onClose={() => setOpen(false)}
           onChange={onChange}
         />
       </ComposerPopoverContent>
     </Popover.Root>
+  );
+}
+
+/** The name of the model a selection comes to (modelName), or null until one can answer. */
+export function useModelName(value: ModelSelectionWire | null | undefined): string | null {
+  const choice = useModelChoice(value);
+  return choice ? modelName(choice.active.brain, choice.active.model) : null;
+}
+
+/**
+ * The same choices as the box's sheet, drawn in place where they are opened (a chat's details
+ * fold them under its AI row): the models, then Effort.
+ */
+export function ModelChoices({
+  value,
+  onChange,
+}: {
+  readonly value: ModelSelectionWire | null | undefined;
+  readonly onChange: (next: ModelSelectionWire) => void;
+}) {
+  const choice = useModelChoice(value);
+  if (!choice) return null;
+  return (
+    <PickerBody
+      brains={choice.usable}
+      active={choice.active}
+      canConnect={choice.canConnect}
+      onClose={() => undefined}
+      onChange={onChange}
+    />
   );
 }
 
@@ -260,13 +311,6 @@ function PickerBody({
   const efforts = active.model.efforts;
   // A heading for each AI only when there are two: one's own mark and models say whose they are.
   const headed = brains.length > 1;
-  const listed = ({ brain, model }: Entry) => {
-    const names = listedModelNames(
-      brain.models.map(({ name }) => name),
-      brain.name,
-    );
-    return names[brain.models.indexOf(model)] ?? model.name;
-  };
 
   const pickModel = ({ brain, model }: Entry) => {
     const effort =
@@ -332,7 +376,7 @@ function PickerBody({
                 >
                   {hasMark(entry.brain.id) ? <AppMark id={entry.brain.id} size={16} /> : null}
                   <span className={cn("min-w-0 truncate", resting && "text-ink-2")}>
-                    {listed(entry)}
+                    {modelName(entry.brain, entry.model)}
                     {headed ? null : <span className="sr-only">, {entry.brain.name}</span>}
                   </span>
                   {resting ? (
@@ -376,13 +420,14 @@ function PickerBody({
 }
 
 /**
- * How hard the model thinks, as Auni's own meter rather than a stock slider: a track cut into one
- * stop a level, filled in ink up to the level it is on, whose name stands right beside "Effort".
- * A tap on a stop picks its level; pointing at one shows its name and fill first; the arrow keys
- * step it, each step a pick. The sheet stays open, as it does for a model.
+ * How hard the model thinks, as Auni's own five-stop control: a hairline track with a tick at
+ * each level and an ink knob on the level it is on, whose name stands beside "Effort". Nothing
+ * fills the track: it is a place on a scale, not a meter of progress. A tap on a stop, or a drag
+ * along the track, picks a level (pointing at one names it first); the arrow keys step it, each
+ * step a pick. The sheet stays open, as it does for a model.
  *
  *   Effort  High
- *   [====][====][====][    ][    ]
+ *   .-----.----(o)----.-----.
  */
 export function EffortScale({
   efforts,
@@ -394,15 +439,23 @@ export function EffortScale({
   readonly onPick: (effort: string) => void;
 }) {
   const at = Math.max(0, value ? efforts.indexOf(value) : 0);
-  // The stop a mouse points at, shown before it is picked.
+  // The stop a mouse points at, named before it is picked.
   const [pointed, setPointed] = useState<number | null>(null);
+  // The stop a drag last picked, so a drag picks each stop it crosses once.
+  const dragged = useRef<number | null>(null);
   const named = useId();
-  const shown = pointed ?? at;
+  const stops = efforts.length;
   const pick = (index: number) => {
     if (index !== at) onPick(efforts[index]!);
   };
+  // The stop nearest the pointer along the track.
+  const under = (event: ReactPointerEvent<HTMLElement>) => {
+    const track = event.currentTarget.getBoundingClientRect();
+    const share = (event.clientX - track.left) / track.width;
+    return Math.max(0, Math.min(stops - 1, Math.round(share * (stops - 1))));
+  };
   const onKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const last = efforts.length - 1;
+    const last = stops - 1;
     const to = {
       ArrowLeft: at - 1,
       ArrowDown: at - 1,
@@ -417,6 +470,10 @@ export function EffortScale({
     pick(index);
     event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[index]?.focus();
   };
+  // Where a stop's tick (and the knob on it) stands along the track: the first and last on its
+  // ends, which lie half a knob in from the column's edges, so the knob at either end lines up
+  // with the words over it.
+  const along = (index: number) => `${(index / (stops - 1)) * 100}%`;
   return (
     // Last in the sheet, its stops' own room stands in for part of the sheet's padding under
     // them, so the space under the track is the space over the first model's words (whose rows
@@ -427,16 +484,39 @@ export function EffortScale({
           Effort
         </span>
         <span aria-hidden className="text-ink">
-          {effortLabel(efforts[shown]!)}
+          {effortLabel(efforts[pointed ?? at]!)}
         </span>
       </p>
       <div
         role="radiogroup"
         aria-labelledby={named}
         onKeyDown={onKey}
+        // A press picks the stop under it and holds the pointer, so a drag picks along the
+        // track; the click it ends in comes to the track, not a stop (only keys click a stop).
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragged.current = under(event);
+          pick(dragged.current);
+        }}
+        onPointerMove={(event) => {
+          const index = under(event);
+          if (dragged.current === null) {
+            if (event.pointerType === "mouse") setPointed(index);
+          } else if (index !== dragged.current) {
+            dragged.current = index;
+            pick(index);
+          }
+        }}
+        onPointerUp={() => (dragged.current = null)}
+        onPointerCancel={() => (dragged.current = null)}
         onPointerLeave={() => setPointed(null)}
-        className="flex gap-1"
+        className="relative mx-2 h-10 touch-none"
       >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-ink/10"
+        />
         {efforts.map((effort, index) => (
           <button
             key={effort}
@@ -445,20 +525,26 @@ export function EffortScale({
             aria-checked={index === at}
             aria-label={effortLabel(effort)}
             tabIndex={index === at ? 0 : -1}
-            onPointerEnter={(event) => {
-              if (event.pointerType === "mouse") setPointed(index);
+            // A key's click (Enter, Space) has no pointer under it; a press is the track's.
+            onClick={(event) => {
+              if (event.detail === 0) pick(index);
             }}
-            onClick={() => pick(index)}
-            className="auni-touch-target flex h-10 min-w-0 flex-1 cursor-pointer items-center rounded-inner focus-ring-inset"
+            className="auni-touch-target absolute top-0 grid size-10 -translate-x-1/2 cursor-pointer place-items-center rounded-full focus-ring-inset"
+            style={{ left: along(index) }}
           >
             <span
               className={cn(
-                "h-1.5 w-full rounded-full transition-colors duration-150 ease-standard",
-                index <= shown ? "bg-ink" : "bg-hairline",
+                "size-1.5 rounded-full transition-[background-color,scale] duration-150 ease-standard",
+                index === pointed && index !== at ? "scale-150 bg-ink-2" : "bg-ink/25",
               )}
             />
           </button>
         ))}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink transition-[left] duration-200 ease-standard motion-reduce:transition-none"
+          style={{ left: along(at) }}
+        />
       </div>
     </div>
   );

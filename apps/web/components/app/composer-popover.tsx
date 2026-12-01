@@ -1,7 +1,7 @@
 "use client";
 
 import { Popover } from "radix-ui";
-import { useMemo, type ComponentProps, type RefObject } from "react";
+import { useLayoutEffect, useMemo, type ComponentProps, type RefObject } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -11,26 +11,28 @@ export const COMPOSER_BOX_SLOT = "composer-box";
 /**
  * Where a chip's sheet stands, clear of the box the chip sits in, never over the box's own words:
  *
- *   over    a chat's box: 8px above it, where a money sheet docks, over the conversation on its
- *           float shadow alone
+ *   over    a chat's box: 8px above it, where a money sheet docks, the thread making room for it
+ *           as it does for one (useSheetRoom), so no line of the chat is cut by its edge
  *   under   a new take's box: 16px under it, where the question above stays in sight, far enough
  *           that the wash box and the white sheet never read as one double box; the starting
  *           points step aside meanwhile (TakeHero)
  *
- * Side to side a sheet hangs from its own chip's end of the box, at its own width, so it reads as
- * come from that chip and shares an edge with the box: Spending's (at the foot's start) from the
- * box's start, the AI's (by Send) from its end. Over a chat, Spending's is the box's width, as the
- * money sheet that docks there is, so no half of a line reads beside it. On a phone every sheet
- * is the box's width.
+ * Side to side each sheet is as wide as what it holds, placed by its caller (`align`): the AI's
+ * menu hangs from the box's end, by its chip; Spending's sits centred under a new take's box, on
+ * the hero's axis, and over a chat from the box's end, above its chip there. On a phone every
+ * sheet is the box's width.
  *
  *   .----------------------------------------.
  *   | (hand) Ask first          Opus v   (^) |
  *   '----------------------------------------'
- *   .-----------------.         .------------.
- *   |   Spending's    |         |   the AI's |
- *   '-----------------'         '------------'
+ *           .--------------.    .------------.
+ *           |  Spending's  |    |   the AI's |
+ *           '--------------'    '------------'
  */
 export type BoxSheet = "over" | "under";
+
+/** How far a sheet stands off the box: over a chat's, and under a new take's. */
+const OFF_BOX = { over: 8, under: 16 } as const;
 
 /**
  * What a chip's sheet is placed by: the box the chip sits in, whose edges the sheet stands off
@@ -57,6 +59,41 @@ export function BoxAnchor({ chip }: { readonly chip: RefObject<HTMLElement | nul
 }
 
 /**
+ * While a chip's `sheet` stands over a chat, the room it takes over the thread's foot, said as a
+ * docked money sheet says its own (`--money-dock`, ai-elements/conversation.css), but on the
+ * thread's scroller rather than the pane, so the dock's word on the pane is never overwritten or
+ * cleared: the thread's end rides up clear of the sheet, and what is under it fades out at its
+ * top edge. A box shows no chip while a money card is docked on it, so the two never meet.
+ */
+export function useSheetRoom(chip: RefObject<HTMLElement | null>, sheet: HTMLElement | null): void {
+  useLayoutEffect(() => {
+    const box = chip.current?.closest<HTMLElement>(`[data-slot="${COMPOSER_BOX_SLOT}"]`);
+    const thread = box
+      ?.closest(":has(.auni-transcript)")
+      ?.querySelector<HTMLElement>(".auni-transcript");
+    if (!sheet || !box || !thread) return undefined;
+    // From the thread's foot to the sheet's top edge: its height, and the gap it stands off the
+    // box, less what already lies between the thread and the box. Measured by size, not place,
+    // so a sheet not yet placed is measured right. A thread read to its end stays at its end, as
+    // under a docked sheet (dock-stage.ts), so its last words ride up clear of the sheet.
+    const measure = () => {
+      const between = box.getBoundingClientRect().top - thread.getBoundingClientRect().bottom;
+      const room = sheet.offsetHeight + OFF_BOX.over - between;
+      const atEnd = thread.scrollHeight - thread.clientHeight - thread.scrollTop < 8;
+      thread.style.setProperty("--money-dock", `${Math.max(0, Math.round(room))}px`);
+      if (atEnd) thread.scrollTop = thread.scrollHeight;
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(sheet);
+    measure();
+    return () => {
+      watch.disconnect();
+      thread.style.removeProperty("--money-dock");
+    };
+  }, [chip, sheet]);
+}
+
+/**
  * What a chip in the reply box opens: Halo's floating sheet on the one float shadow, where `box`
  * says (BoxSheet), as wide as its caller's class says. It takes focus itself, not its first
  * choice: a ring on a choice read as the one picked; Tab reaches the choices from it. `ease`
@@ -66,7 +103,7 @@ export function ComposerPopoverContent({
   className,
   box = "over",
   ease = false,
-  sideOffset = box === "under" ? 16 : 8,
+  sideOffset = OFF_BOX[box],
   collisionPadding = 12,
   onOpenAutoFocus,
   ...props

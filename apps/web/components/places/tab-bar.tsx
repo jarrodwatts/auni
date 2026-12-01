@@ -32,7 +32,7 @@ const TAB =
  * wherever the owner is. Needs you shows how many wait, the count itself as its glyph (Auni
  * asleep when nothing does). More opens its sheet over the bar, lit while it's open. What scrolls
  * runs under the bar. It steps aside in a chat, which is a screen pushed over the lists, and
- * while the owner types.
+ * while the owner types. On a new take New take steps aside: the page is already what it opens.
  */
 export function TabBar({
   moreOpen,
@@ -117,14 +117,16 @@ export function TabBar({
             <Ellipsis aria-hidden className="size-6" strokeWidth={1.75} />
             More
           </button>
-          <PlaceLink
-            href="/app/new"
-            onClick={startNew}
-            aria-label="New take"
-            className="grid size-[52px] flex-none place-items-center rounded-full bg-ink text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-95 motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]"
-          >
-            <Plus aria-hidden className="size-6" strokeWidth={2} />
-          </PlaceLink>
+          {route.kind === "new" ? null : (
+            <PlaceLink
+              href="/app/new"
+              onClick={startNew}
+              aria-label="New take"
+              className="grid size-[52px] flex-none place-items-center rounded-full bg-ink text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-95 motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]"
+            >
+              <Plus aria-hidden className="size-6" strokeWidth={2} />
+            </PlaceLink>
+          )}
           <MoreSheet onDone={() => onMoreChange(false)} />
         </nav>
       </div>

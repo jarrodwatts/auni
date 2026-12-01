@@ -1,9 +1,7 @@
 "use client";
 
-import { Brain } from "lucide-react";
-
 import { SpendingIcon } from "@/components/app/autonomy-picker";
-import { ChatModel } from "@/components/app/composer-controls";
+import { ChatModel, ChatSpending } from "@/components/app/composer-controls";
 import { useThread } from "@/components/app/use-threads";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,16 +24,17 @@ export function autoLabel(state: ThreadState | undefined): string {
 /**
  * A chat's details: what its take is worth, as its one figure in Halo money (each holding a row
  * under it when there are several); what Auto has left, as a meter; what it watches; Auni's
- * notes; its moves; and which AI answers here. Ask first, the way every chat starts, says
- * nothing here: the box's own chip says it and changes it.
+ * notes; its moves. At its foot, by the box, how the chat runs, as rows of the same column: what
+ * it may spend (on Ask first: Auto is the box's own chip), then, quieter, which AI answers here.
  *
  *   (B) BTC 3x long
  *   $573.34              <- 44/300, cents half size
- *   -4.6%
+ *   -4.6%                <- 14/20, 60% ink, tight under it
  *   (/) Bitcoin falls below $90,000   >
- *       Watching
- *   (h) Moves                      6  v
- *   (b) AI              [* Claude Opus v]
+ *   (h) 6 moves                       v
+ *
+ *   (hand) Ask first                  >
+ *   (b) AI                     Opus   v   <- quiet
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
   const thread = useThread(threadId);
@@ -48,7 +47,7 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
   const holdings = state.data?.holdings ?? [];
   const auto = thread.actMode === "within_limits";
   return (
-    <div className="flex flex-col p-3">
+    <div className="flex flex-1 flex-col p-3">
       {holdings.length > 0 ? (
         <section aria-label="Holdings" className="flex flex-col pb-3">
           <PaneWorth holdings={holdings} />
@@ -60,13 +59,11 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         <PaneWatches threadId={thread.id} />
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
-        <div className={DETAIL_ROW}>
-          <RowMark>
-            <Brain />
-          </RowMark>
-          <span className="min-w-0 flex-1 font-medium">AI</span>
-          <ChatModel threadId={thread.id} />
-        </div>
+      </section>
+      {/* How the chat runs, at the foot, by the box: rows of the same column. */}
+      <section aria-label="How this chat runs" className="mt-auto flex flex-col pt-3">
+        {auto || thread.archived ? null : <ChatSpending threadId={thread.id} side="top" />}
+        <ChatModel threadId={thread.id} />
       </section>
     </div>
   );
@@ -92,7 +89,8 @@ function AutoLeft({
   const left = state ? Number(state.freeBudgetUsd) : null;
   const spent = left !== null && budget > 0 ? Math.max(0, Math.min(1, 1 - left / budget)) : 0;
   return (
-    <div className={DETAIL_ROW} role="group" aria-label={autoLabel(state)}>
+    // Steps out while Spending's sheet, the same budget, is open (composer.css).
+    <div data-auto-left="" className={DETAIL_ROW} role="group" aria-label={autoLabel(state)}>
       <RowMark>
         <SpendingIcon auto />
       </RowMark>

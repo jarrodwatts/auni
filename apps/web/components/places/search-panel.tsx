@@ -1,37 +1,39 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
-// command.tsx, ui/kbd.tsx, CommandPaletteContent.tsx and CommandPaletteResults.tsx, commit
-// 50a1a636): the palette's classes, onto Auni's own list. MIT License, Copyright (c) 2026 T3
-// Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ArrowUp, Search } from "lucide-react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useStartConversation } from "@/components/app/use-start-conversation";
-import { Auni } from "@/components/brand/auni";
+import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
 import { type SearchItem, useSearchGroups } from "./search-items";
 import { useSearch } from "./search-palette";
-import { shortcut } from "./sidebar-rows";
+import { Hint } from "./sidebar-rows";
 
 /**
- * T3's command palette over Auni: what's typed finds actions, takes, chats, apps, settings,
- * holdings and words said, grouped, each a row; and the last row always asks Auni instead, so a
- * search never dead-ends. Arrows move, Enter opens, Mod+Enter asks from anywhere, Escape closes.
+ * Search, as Auni's own bar: a sheet that rises from the foot of the page, its field at the
+ * bottom where the composer sits, and what answers above it. Nothing typed, the chats opened
+ * last; typed, what needs the owner, takes, chats, actions, apps, settings and holdings, best
+ * first, each one line (and words said, when nothing else answers). The field's send asks Auni
+ * instead, as the composer's does (ink while it is what Enter does), so a search never
+ * dead-ends. Arrows move, Enter opens
+ * (or asks, when nothing answers), Mod+Enter asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  // Nothing typed, nothing is picked until the arrows or the pointer pick it: the field is the
+  // one thing waiting. Typed, the best match is, as Enter opens it.
+  const [active, setActive] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
   const { withdraw } = useSearch();
   const { start } = useStartConversation();
   const groups = useSearchGroups(query, withdraw);
   const needle = query.trim();
   const items = groups.flatMap((group) => group.items);
-  const count = items.length + (needle ? 1 : 0);
-  const current = Math.min(active, Math.max(0, count - 1));
+  const count = items.length;
+  const current = Math.min(active, count - 1);
   const optionId = (index: number) => `${id}-option-${index}`;
   // Where each group's rows start in the one list the arrows walk.
   const starts = groups.map((_, at) =>
@@ -41,7 +43,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   // Each new query starts on its best match.
   const type = (next: string) => {
     setQuery(next);
-    setActive(0);
+    setActive(next.trim() ? 0 : -1);
   };
 
   useEffect(() => {
@@ -52,19 +54,22 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   }, [current]);
 
   const ask = () => {
+    if (!needle) return;
     onDone();
     void start(needle);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing || count === 0) return;
-    const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (move) {
+    if (event.nativeEvent.isComposing) return;
+    const move = ({ ArrowDown: 1, ArrowUp: -1 } as Readonly<Record<string, number>>)[event.key];
+    if (move && count > 0) {
       event.preventDefault();
-      setActive((current + move + count) % count);
+      setActive(current < 0 ? (move > 0 ? 0 : count - 1) : (current + move + count) % count);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      if ((event.metaKey || event.ctrlKey) && needle) return ask();
+      // Asked for, or nothing answers: Auni is asked instead.
+      if (event.metaKey || event.ctrlKey || count === 0) return ask();
+      if (current < 0) return;
       // The row does what a click on it would, modifier keys and all.
       listRef.current
         ?.querySelector<HTMLElement>(`[id="${CSS.escape(optionId(current))}"]`)
@@ -72,48 +77,36 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
     }
   };
 
+  const open = count > 0 || needle.length > 0;
   return (
     <div className="flex min-h-0 flex-col">
-      <div className="relative flex-none px-2 py-1.5">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-ink-3"
-        />
-        <input
-          value={query}
-          onChange={(event) => type(event.target.value)}
-          onKeyDown={onKeyDown}
-          autoFocus
-          role="combobox"
-          aria-label="Search or ask Auni"
-          aria-expanded={count > 0}
-          aria-controls={`${id}-list`}
-          aria-activedescendant={count > 0 ? optionId(current) : undefined}
-          aria-autocomplete="list"
-          autoComplete="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          placeholder="Search or ask Auni..."
-          className="h-9.5 w-full bg-transparent pr-3 pl-9 text-body text-ink outline-none placeholder:text-ink-2 sm:h-8.5 sm:text-ui"
-        />
-      </div>
-
       <div
         ref={listRef}
         id={`${id}-list`}
         role="listbox"
         aria-label="Results"
-        className="auni-scrollbar-none max-h-[min(28rem,70vh)] min-h-0 scroll-py-2 overflow-y-auto overscroll-contain p-2"
+        className={cn(
+          "auni-list-fade auni-scrollbar-none min-h-0 scroll-py-2 overflow-y-auto overscroll-contain px-2 pt-2 pb-1",
+          !open && "hidden",
+        )}
       >
-        {needle && items.length === 0 ? (
-          <p className="py-6 text-center text-ui text-ink-2">No match for &ldquo;{needle}&rdquo;</p>
+        {needle && count === 0 ? (
+          <p className="px-3 py-3 text-body text-ink-2 sm:text-ui">Nothing here. Ask Auni.</p>
         ) : null}
         {groups.map((group, groupAt) => (
-          <Group key={group.label} label={group.label}>
+          <div
+            key={group.label}
+            role="group"
+            aria-label={group.label}
+            className="flex flex-col [&+&]:mt-2"
+          >
+            <p aria-hidden className="px-3 pt-1 pb-1 text-caption font-medium text-ink-2">
+              {group.label}
+            </p>
             {group.items.map((item, itemAt) => {
               const at = (starts[groupAt] ?? 0) + itemAt;
               return (
-                <Row
+                <Option
                   key={item.key}
                   id={optionId(at)}
                   item={item}
@@ -123,96 +116,65 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
                 />
               );
             })}
-          </Group>
+          </div>
         ))}
-        {needle ? (
-          <Group label="Ask Auni">
+      </div>
+
+      {/* The field, at the sheet's foot where the composer sits, a wash pill as the composer is;
+          its send asks Auni. */}
+      <div className="flex-none p-2">
+        <label className="flex h-12 cursor-text items-center gap-3 rounded-full bg-wash pr-1.5 pl-3">
+          <span aria-hidden className={MARK_CLASS_NAME}>
+            <Search className="text-ink-3" />
+          </span>
+          <input
+            value={query}
+            onChange={(event) => type(event.target.value)}
+            onKeyDown={onKeyDown}
+            autoFocus
+            role="combobox"
+            aria-label="Search or ask Auni"
+            aria-expanded={count > 0}
+            aria-controls={`${id}-list`}
+            aria-activedescendant={current >= 0 ? optionId(current) : undefined}
+            aria-autocomplete="list"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            placeholder="Search or ask Auni"
+            className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2"
+          />
+          <Hint label="Ask Auni" side="top">
             <button
-              id={optionId(items.length)}
               type="button"
-              role="option"
-              aria-selected={current === items.length}
-              tabIndex={-1}
-              onPointerMove={current === items.length ? undefined : () => setActive(items.length)}
+              aria-label="Ask Auni"
+              aria-keyshortcuts="Meta+Enter Control+Enter"
+              disabled={!needle}
               onClick={ask}
-              className={ROW_CLASS_NAME}
+              className={cn(
+                "grid size-9 flex-none place-items-center rounded-full transition-[opacity,background-color,color] duration-150 ease-standard focus-ring disabled:opacity-0",
+                // Ink only while it is what Enter does: when nothing else answers.
+                count === 0 ? "bg-ink text-paper" : "bg-raised text-ink-2 hover:text-ink",
+              )}
             >
-              <span aria-hidden className={PIC_CLASS_NAME}>
-                <Auni size={16} />
-              </span>
-              <span className="min-w-0 flex-1 truncate">
-                <span className="sr-only">Ask Auni </span>
-                <span className="font-medium">&ldquo;{needle}&rdquo;</span>
-              </span>
-              <End>{shortcut({ mod: true, key: "Enter" })}</End>
+              <ArrowUp aria-hidden className="size-4" strokeWidth={2.25} />
             </button>
-          </Group>
-        ) : null}
-      </div>
-
-      <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 rounded-b-[inherit] border-t border-ink/7 bg-ink/2.5 px-4 py-2.5 text-ui font-medium text-ink-2 max-sm:hidden">
-        <span className="flex items-center gap-1.5">
-          <Kbd>
-            <ArrowUp aria-hidden className="size-3" />
-          </Kbd>
-          <Kbd>
-            <ArrowDown aria-hidden className="size-3" />
-          </Kbd>
-          Navigate
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Kbd>Enter</Kbd>
-          Open
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Kbd>{shortcut({ mod: true, key: "" }).replace(/\+$/u, "")}</Kbd>
-          <Kbd>Enter</Kbd>
-          Ask Auni
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Kbd>Esc</Kbd>
-          Close
-        </span>
+          </Hint>
+        </label>
       </div>
     </div>
   );
 }
 
-function Group({ label, children }: { readonly label: string; readonly children: ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="[&+&]:mt-1.5">
-      <p aria-hidden className="px-2 py-1.5 text-caption font-medium text-ink-2">
-        {label}
-      </p>
-      {children}
-    </div>
-  );
-}
-
-function Kbd({ children }: { readonly children: ReactNode }) {
-  return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-inner bg-ink/8 px-1 font-sans text-caption font-medium text-ink">
-      {children}
-    </kbd>
-  );
-}
-
-function End({ children }: { readonly children: ReactNode }) {
-  return (
-    <span className="ml-auto flex flex-none items-center gap-1 self-center pl-3 text-caption whitespace-nowrap text-ink-2 tabular-nums">
-      {children}
-    </span>
-  );
-}
-
-/** T3's palette item: the pointer and the arrow keys light it alike; nothing else does. */
+/** A result: the pointer and the arrow keys light it alike, on the wash; nothing else does. */
 const ROW_CLASS_NAME =
-  "flex min-h-8 w-full items-start gap-2 rounded-inner px-2 py-1.5 text-left text-body text-ink outline-none aria-selected:bg-ink/9 sm:min-h-7 sm:text-ui";
+  "flex min-h-11 w-full items-center gap-3 rounded-field px-3 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-wash sm:min-h-10 sm:text-ui";
 
-/** One or two marks, or a glyph, in a box as wide as two marks, so every title lines up. */
-const PIC_CLASS_NAME = "flex h-5 min-w-[27px] flex-none items-center text-ink-2 [&_svg]:size-4";
+/** A mark's slot, as wide as a pair of 20px logos, so every title lines up. */
+const MARK_CLASS_NAME =
+  "flex h-5 w-[34px] flex-none items-center justify-center text-ink-2 [&>svg]:size-[18px]";
 
-function Row({
+function Option({
   id,
   item,
   active,
@@ -227,23 +189,22 @@ function Row({
 }) {
   const body = (
     <>
-      <span aria-hidden className={PIC_CLASS_NAME}>
+      <span aria-hidden className={MARK_CLASS_NAME}>
         {item.mark}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className="truncate">{item.title}</span>
-          {item.aside ? (
-            <span className="max-w-[45%] min-w-0 truncate text-caption text-ink-2">
-              {item.aside}
-            </span>
-          ) : null}
-        </span>
+        <span className="line-clamp-2 text-pretty">{item.title}</span>
         {item.sub ? (
-          <span className="flex min-w-0 items-center text-caption text-ink-2">{item.sub}</span>
+          <span className="auni-fade-end overflow-hidden text-caption whitespace-nowrap text-ink-2">
+            {item.sub}
+          </span>
         ) : null}
       </span>
-      {item.end ? <End>{item.end}</End> : null}
+      {item.end ? (
+        <span className="ml-auto flex flex-none items-center pl-3 text-ui whitespace-nowrap text-ink tabular-nums">
+          {item.end}
+        </span>
+      ) : null}
     </>
   );
   const shared = {

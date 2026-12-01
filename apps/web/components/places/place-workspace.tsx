@@ -1,9 +1,8 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/
-// AppSidebarLayout.tsx and ui/sidebar.tsx, commit 50a1a636): the off-canvas sidebar, its fixed
-// toggle and Mod+B. MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
+// The off-canvas sidebar and Mod+B are adapted from T3 Code (https://github.com/pingdotgg/t3code,
+// apps/web/src/components/AppSidebarLayout.tsx and ui/sidebar.tsx, commit 50a1a636). MIT
+// License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { PanelLeft, PanelLeftClose } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -20,28 +19,28 @@ import { ConversationLaunchStage } from "@/components/app/conversation-launch-st
 import { CloseMobileThreadMenuContext } from "@/components/app/mobile-thread-menu";
 import { useLiveThreadRows } from "@/components/app/use-threads";
 import { useFirstRun } from "@/components/first-run/use-first-run";
-import { buttonVariants } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import { ArrivingContext } from "./arriving";
 import { SearchProvider } from "./search-palette";
-import { Sidebar, sidebarWidthFor } from "./sidebar";
-import { Hint, shortcut } from "./sidebar-rows";
+import { Sidebar, SidebarGlyph, sidebarWidthFor } from "./sidebar";
+import { Hint, ICON_BUTTON_CLASS_NAME, shortcut } from "./sidebar-rows";
 import { useStoredChoice, useStoredFlag } from "./stored-state";
-import { MoreSheet, TabBar } from "./tab-bar";
+import { MoreMenu, TabBar } from "./tab-bar";
 import { usePlaceRoute } from "./use-places";
 
-/** T3's breakpoint: under it the sidebar gives way to the phone's tab bar. */
+/** Under this width the sidebar gives way to the phone's tab bar. */
 const WIDE = "(min-width: 768px)";
 
 /** What the floating tab bar covers at a phone's foot: its 62px, its 12px lift and a breath. */
 const TAB_BAR_ROOM = "calc(62px + 24px + env(safe-area-inset-bottom))";
 
 /**
- * T3 Code's frame. On a wide screen the sidebar sits at the left, its toggle fixed at the
- * corner so it never moves, and hides fully off the page (Mod+B); the place fills the rest. On a
- * phone, one place at a time over the floating tab bar, and a chat pushed over it.
+ * The shell. On a wide screen the sidebar sits at the left and hides fully off the page (Mod+B,
+ * or the two-line glyph beside its wordmark), leaving that glyph alone in the page's corner to
+ * bring it back; the place fills the rest. On a phone, one place at a time over the floating tab
+ * bar, and a chat pushed over it.
  *
  * The shell sets three variables for what's inside: `--sidebar-width`, `--header-start` (where a
  * header's words start on a wide screen, clear of the toggle) and `--tab-bar-room` (what the tab
@@ -91,18 +90,28 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const shell = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const showRef = useRef<HTMLButtonElement>(null);
+  const hideRef = useRef<HTMLButtonElement>(null);
+  /** Focus was on a control that the toggle takes away: hand it to the one that replaces it. */
+  const moveFocus = useRef(false);
   const sidebarShown = !firstRun;
 
   const toggle = useCallback(
     (next = !open) => {
-      // Focus in a sidebar going away would be lost in it: it goes to the toggle instead.
-      if (!next && shell.current?.querySelector("aside")?.contains(document.activeElement))
-        toggleRef.current?.focus();
+      const active = document.activeElement;
+      moveFocus.current = next
+        ? active === showRef.current
+        : Boolean(shell.current?.querySelector("aside")?.contains(active));
       setOpen(next);
     },
     [open, setOpen],
   );
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (open ? hideRef : showRef).current?.focus();
+  }, [open]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -124,7 +133,7 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
   const tabs = !firstRun && route.kind !== "chat";
   const style = {
     "--sidebar-width": `${width}px`,
-    "--header-start": sidebarShown && !open ? "52px" : "20px",
+    "--header-start": sidebarShown && !open ? "60px" : "20px",
     "--tab-bar-room": tabs ? TAB_BAR_ROOM : "0px",
   } as CSSProperties;
 
@@ -140,6 +149,7 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
             <div className="hidden h-full md:flex">
               <Sidebar
                 open={open}
+                hideRef={hideRef}
                 onResize={(next) =>
                   shell.current?.style.setProperty("--sidebar-width", `${next}px`)
                 }
@@ -155,20 +165,21 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
                 onHide={() => toggle(false)}
               />
             </div>
-            <Hint label="Toggle sidebar" keys={shortcut({ mod: true, key: "B" })}>
+            <Hint label="Show sidebar" keys={shortcut({ mod: true, key: "B" })}>
               <button
-                ref={toggleRef}
+                ref={showRef}
                 type="button"
-                aria-label={open ? "Hide sidebar" : "Show sidebar"}
-                aria-expanded={open}
+                aria-label="Show sidebar"
+                aria-expanded={false}
                 aria-keyshortcuts="Meta+B Control+B"
-                onClick={() => toggle()}
+                onClick={() => toggle(true)}
                 className={cn(
-                  buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                  "fixed top-3 left-[calc(env(safe-area-inset-left)+13px)] z-50 hidden md:inline-flex [&_svg]:opacity-80",
+                  ICON_BUTTON_CLASS_NAME,
+                  "fixed top-1.5 left-[calc(env(safe-area-inset-left)+14px)] z-50 hidden size-10 text-ink [&_svg]:size-5",
+                  !open && "md:inline-grid",
                 )}
               >
-                {open ? <PanelLeftClose aria-hidden /> : <PanelLeft aria-hidden />}
+                <SidebarGlyph />
               </button>
             </Hint>
           </>
@@ -181,8 +192,8 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
         </main>
         {tabs ? (
           <CloseMobileThreadMenuContext value={closeMore}>
-            <TabBar moreOpen={moreOpen} onMore={() => setMoreOpen(true)} />
-            <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
+            <TabBar moreOpen={moreOpen} onMore={() => setMoreOpen((was) => !was)} />
+            <MoreMenu open={moreOpen} onOpenChange={setMoreOpen} />
           </CloseMobileThreadMenuContext>
         ) : null}
       </div>

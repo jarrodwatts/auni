@@ -1,0 +1,14 @@
+/*
+ * While a sheet a chip in the reply box opened stands over a chat (composer-popover.tsx), the
+ * conversation behind it steps back, so the sheet never cuts across words still drawn at full
+ * strength; it comes back as the sheet closes. A new take's starting points step aside the same
+ * way (TakeHero).
+ */
+[data-slot="conversation-content"] {
+  transition: opacity var(--motion-duration-quick) var(--motion-standard);
+}
+
+:root:has([data-slot="composer-box"] [data-slot="composer-control"][aria-expanded="true"])
+  [data-slot="conversation-content"] {
+  opacity: 0.35;
+}

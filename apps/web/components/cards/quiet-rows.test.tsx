@@ -78,7 +78,10 @@ describe("what only reports is a quiet row", () => {
   // Halo sets a loss in ink with its sign: red is only for something that failed.
   it("says what a venue locked in as a loss, by its sign, and why one tap away", () => {
     const html = renderToStaticMarkup(<VenueEventCard card={stop} />);
-    expect(text(html)).toBe("Your stop-loss closed your ETH short −$76.51 realized loss");
+    // The cents are set apart in a span of their own: read as one figure.
+    expect(text(html.replace(/<\/?span[^>]*>/gu, ""))).toBe(
+      "Your stop-loss closed your ETH short −$76.51 realized loss",
+    );
     expect(html).not.toContain("text-danger");
     expect(html).not.toContain("It filled at");
   });
@@ -90,13 +93,15 @@ describe("what only reports is a quiet row", () => {
   });
 });
 
-// No card in the thread peeks over its edge any more: Auni is the one speaking above it.
+// No card in the thread peeks over its edge any more: Auni is the one speaking above it. Nor does
+// a card wear Auni at all, not even as a mark beside "Waiting": a card is money, and Halo keeps
+// the mascot off money (the council, 2026-12-02).
 it("draws no mascot on any card", () => {
   const files = readdirSync(import.meta.dirname, { recursive: true, encoding: "utf8" }).filter(
     (name) => /\.tsx?$/u.test(name) && !name.includes(".test."),
   );
   for (const name of files)
     expect(readFileSync(join(import.meta.dirname, name), "utf8"), name).not.toMatch(
-      /brand\/(?:mascot|edge-mascot)/u,
+      /brand\/(?:mascot|edge-mascot|auni)\b|<Auni\b/u,
     );
 });

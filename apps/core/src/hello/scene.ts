@@ -1,4 +1,4 @@
-import { INK, SPRITE_W, spritePixels, type Face, type Pixel } from "./sprite.ts";
+import { SPRITE_W, spritePixels, STEM, type Pixel, type Pose } from "./sprite.ts";
 
 // One frame of the terminal moment as `auni` starts (stage.ts plays it): Auni on three stones,
 // one for each thing it really starts, in the order they come: its memory (the database), its
@@ -9,8 +9,8 @@ import { INK, SPRITE_W, spritePixels, type Face, type Pixel } from "./sprite.ts"
 //      ╭──────────────────────────╮
 //      │ See you in your browser! │
 //      ╰─────────────▾────────────╯
-//                    ▄██▀▀▄
-//                   ████████        Auni, two pixels a character, with half blocks
+//                       ▄█▄
+//                    ▀▄  ▀          Auni, two pixels a character, with half blocks
 //   ╭───────────────╮   ╭───────────────╮   ╭───────────────╮
 //   │   ✓ memory    │   │ ✓ Claude Code │   │  ✓ your page  │
 //   ╰───────────────╯   ╰───────────────╯   ╰───────────────╯
@@ -25,7 +25,7 @@ export interface SceneState {
     readonly x: number;
     /** How many pixels above its stone it is. */
     readonly lift: number;
-    readonly face: Face;
+    readonly pose: Pose;
     readonly look: -1 | 0 | 1;
     readonly squash: number;
   } | null;
@@ -116,8 +116,8 @@ function drawSky(state: SceneState, width: number, color: ColorMode): Cell[][] {
     Array.from({ length: width }, () => null),
   );
   if (state.auni) {
-    const { x, lift, face, look, squash } = state.auni;
-    const sprite = spritePixels({ face, look, squash });
+    const { x, lift, pose, look, squash } = state.auni;
+    const sprite = spritePixels({ pose, look, squash });
     const top = height - sprite.length - Math.round(lift);
     const left = Math.round(x) - Math.max(0, Math.round((sprite[0]!.length - SPRITE_W) / 2));
     sprite.forEach((row, dy) =>
@@ -139,13 +139,18 @@ function drawSky(state: SceneState, width: number, color: ColorMode): Cell[][] {
 
 /**
  * Two pixels in one character: the upper as the glyph's colour over the lower as its background.
- * Without colour, Auni is its silhouette, its eyes holes in it.
+ * Auni's body is the terminal's own text colour, which only a glyph can wear, so a cell with the
+ * body in it draws the body as the glyph, over the head's cobalt if that is its other half.
+ * Without colour, Auni is its silhouette.
  */
 function halfBlock(top: Pixel, bottom: Pixel, color: ColorMode): Cell {
   if (color === "none") {
-    const up = top !== null && top !== INK;
-    const down = bottom !== null && bottom !== INK;
-    return { ch: up && down ? "█" : up ? "▀" : down ? "▄" : " " };
+    return { ch: top && bottom ? "█" : top ? "▀" : bottom ? "▄" : " " };
+  }
+  if (top === STEM || bottom === STEM) {
+    if (top === bottom) return { ch: "█" };
+    const behind = top === STEM ? bottom : top;
+    return { ch: top === STEM ? "▀" : "▄", bg: behind ?? undefined };
   }
   // One colour fills the whole cell as its background alone.
   if (top && top === bottom) return { ch: " ", bg: top };

@@ -3,7 +3,7 @@ import type { VenueEventCardWire } from "@auni/shared";
 import { formatUsdcChange } from "@/lib/money";
 import { dollarsToBaseUnits } from "@/lib/data/usdc";
 
-import { QuietRow } from "./dock/receipt-row";
+import { Amount, QuietRow } from "./dock/receipt-row";
 import { EventMark } from "./event-mark";
 
 /**
@@ -17,18 +17,17 @@ export function VenueEventCard({ card }: { readonly card: VenueEventCardWire }) 
   return (
     <div data-outside={card.outside} data-testid="venue-event">
       <QuietRow
-        icon={card.outside ? "alert" : "check"}
         mark={<EventMark logoUrl={card.logoUrl} />}
         title={card.title}
         amount={
           pnl !== null ? (
             <span className="text-ink">
-              {formatUsdcChange(pnl)}
+              <Amount value={formatUsdcChange(pnl)} />
               <span className="sr-only">{pnl < 0n ? " realized loss" : " realized gain"}</span>
             </span>
           ) : null
         }
-        more={<p className="text-caption text-pretty text-ink-2">{card.detail}</p>}
+        more={<p className="text-ui text-pretty text-ink-2">{card.detail}</p>}
       />
     </div>
   );

@@ -46,10 +46,9 @@ describe("moneyProgress", () => {
 });
 
 describe("rowStatus", () => {
-  it("says a card waits on the owner, unless the row sits under Needs you, which says it", () => {
-    const waiting = thread({ waiting: { says: "Buy $250", card: null } });
+  it("says a card waits on the owner, ahead of a reply about it", () => {
+    const waiting = thread({ unread: true, waiting: { says: "Buy $250", card: null } });
     expect(rowStatus(waiting)).toEqual({ kind: "waiting", label: "Needs you" });
-    expect(rowStatus(waiting, { inNeeds: true })).toBeNull();
   });
 
   it("counts from when Auni's turn began, while it works", () => {
@@ -86,11 +85,6 @@ describe("rowStatus", () => {
   it("marks a reply not yet read, and nothing once it is", () => {
     expect(rowStatus(thread({ unread: true }))).toEqual({ kind: "done", label: "New reply" });
     expect(rowStatus(thread({}))).toBeNull();
-  });
-
-  it("keeps the time under Needs you for a reply, as the row waits on the owner anyway", () => {
-    const waiting = thread({ unread: true, waiting: { says: "Buy $250", card: null } });
-    expect(rowStatus(waiting, { inNeeds: true })).toBeNull();
   });
 
   it("keeps money that is still moving ahead of a reply about it", () => {

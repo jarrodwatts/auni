@@ -249,14 +249,14 @@ function moves(facts: ActivityFacts): Listed[] {
       leg.closed === null && leg.does.kind === "pick" ? [leg.does] : [],
     );
     const asked = card.legs.flatMap((leg) =>
-      leg.closed !== null && leg.does.kind === "pick" ? [leg.closed] : [],
+      leg.closed !== null && leg.does.kind === "pick" ? [{ ...leg.does, asked: leg.closed }] : [],
     );
     return {
       touches: [...new Set(card.legs.flatMap((leg) => leg.touches))],
       item: {
         kind: "move",
         id: card.id,
-        title: only?.text ?? (landed.length > 0 ? titleOf(landed) : askedTitle(asked)),
+        title: only?.text ?? (landed.length > 0 ? titleOf(landed) : triedTitle(asked)),
         subtitle: `${name?.trim() || "Auni"}, ${when(card.at, facts.timeZone)}`,
         category: card.picks.some((pick) => pick.money?.flow === "out") ? "transfer" : "trade",
         amount: only
@@ -289,9 +289,35 @@ function unconfirmed(legs: readonly Leg[]): string | null {
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
-/** A card whose every pick the owner closed while it was held, named as it was asked. */
-function askedTitle(asked: readonly string[]): string {
-  const [first = "", ...rest] = asked;
+/** What each verb a move is named by asks for, as "Tried to" says it: "Sold" asks to "sell". */
+const ASKS: Readonly<Record<string, string>> = {
+  Bought: "buy",
+  Sold: "sell",
+  Opened: "open",
+  Closed: "close",
+  "Closed part of": "close part of",
+  "Placed an order for": "place an order for",
+  "Set stops on": "set stops on",
+  Withdrew: "withdraw",
+  Saved: "save",
+  Used: "use",
+  Wrapped: "wrap",
+  Unwrapped: "unwrap",
+};
+
+/**
+ * A card whose every pick the owner closed while it was held, named as a move is, in the past,
+ * but claiming nothing went: "Tried to sell “Will the Fed cut rates in December?”" (nothing
+ * confirmed it: see closedByOwner). One whose verb this doesn't know is named as it was asked.
+ */
+function triedTitle(picks: readonly (Extract<LegDoes, { kind: "pick" }> & { asked: string })[]) {
+  const tried = picks.map(({ verb, name }) => ({ verb: ASKS[verb], name }));
+  if (
+    tried.length > 0 &&
+    tried.every((pick): pick is { verb: string; name: string } => !!pick.verb)
+  )
+    return `Tried to ${titleOf(tried)}`;
+  const [first = "", ...rest] = picks.map(({ asked }) => asked);
   return rest.length === 0 ? first : `${first} and ${rest.length} more`;
 }
 
@@ -823,10 +849,10 @@ function madeBy(filled: readonly FillRow[]): { made?: bigint } {
 function linksOf(row: ActionRow, lands: string | null): Story["links"] {
   const seen = [
     ...row.txs.flatMap(({ chain, hash, setup, buysFees }) =>
-      hash && !setup && !buysFees ? [{ chain, hash, verb: "See it" }] : [],
+      hash && !setup && !buysFees ? [{ chain, hash, verb: "View" }] : [],
     ),
     ...(row.run.delivered && lands
-      ? [{ chain: lands, hash: row.run.delivered, verb: "See it arrive" }]
+      ? [{ chain: lands, hash: row.run.delivered, verb: "View arrival" }]
       : []),
   ];
   return seen
@@ -894,7 +920,7 @@ async function doesOf(
           ),
           money: null,
         };
-      // A position is opened and closed, never bought: "Opened an ETH long", "Closed your BTC long".
+      // A position is opened and closed, never bought: "Opened an ETH long", "Closed BTC long".
       if (subject.opens)
         return {
           ...pick("Opened", `Opened ${name}, ${subject.opens.leverage}x ${subject.opens.side}`),
@@ -915,7 +941,10 @@ async function doesOf(
         ? { ...pick("Withdrew", "Sent to your address", "out"), name: dollars(row.amountUsd) }
         : {
             ...pick("Saved", "Put into savings"),
-            name: dollars(row.amountUsd),
+            // Named by where it's kept, as its card's receipt is ("Saved on" the app): "Saved"
+            // alone read as a bookmark (council, 2026-12-02). Its amount stands beside it wherever
+            // it's listed, so its name doesn't say it again.
+            name: row.venue ? `on ${venueName(row)}` : "",
             // Savings wear the mark of the app that keeps them.
             logo: row.venue
               ? { src: appListing(row.venue)?.logo ?? null, name: venueName(row) }
@@ -941,9 +970,9 @@ async function doesOf(
   }
 }
 
-/** What closing a position did, before its name: "Closed your" BTC long, or part of it. */
+/** What closing a position did, before its name: "Closed" BTC long, or part of it. */
 function closed(all: boolean): string {
-  return `Closed ${all ? "" : "part of "}your`;
+  return all ? "Closed" : "Closed part of";
 }
 
 /** The leveraged position a recorded move opens, as its recipe says; undefined for one that opens none. */

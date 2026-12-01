@@ -58,10 +58,12 @@ vi.mock("@/components/places/open-place", () => ({
 }));
 vi.mock("@/components/app/use-start-conversation", () => ({ useStartNew: () => undefined }));
 vi.mock("@/components/app/app-dialogs", () => ({ useAppDialogs: () => ({ addMoneyHref: "/" }) }));
-vi.mock("./money-overview", () => ({ MoneyOverview: () => <p>Your money</p> }));
-vi.mock("./money-header", () => ({ MoneyHeaderActions: () => null }));
+vi.mock("./money-overview", () => ({
+  MoneyOverview: () => <p>Your money</p>,
+  MoneyActions: () => null,
+}));
 vi.mock("@/components/withdraw/withdraw-dialog", () => ({ WithdrawDialog: () => null }));
-vi.mock("./holding-groups", () => ({ CashGroup: () => null, OtherHoldings: () => null }));
+vi.mock("./holding-groups", () => ({ CashRow: () => null, OtherRow: () => null }));
 vi.mock("./recent", () => ({
   Recent: ({ activity }: { activity: { data: { items: ActivityItemWire[] } } }) => (
     <ul>
@@ -90,23 +92,44 @@ describe("MoneyScreen", () => {
     expect(page).toContain("Recent: Withdrew $20");
   });
 
-  it("shows a take's own moves, however many newer ones other takes made", () => {
-    reads.takes = [{ threadId: TAKE, title: "AI buildout", value: 0n, change: null, holdings: [] }];
-    // The account's latest moves are all another take's; this take's first buy is older.
-    reads.everything = Array.from({ length: 200 }, (_, index) =>
-      move(`o${index}`, `Bought Solana ${index}`, "other"),
-    );
-    // A move its own chat didn't make, but which touched it, is still one of its moves.
-    reads.byTake.set(TAKE, [
-      move("sold", "Sold Tesla", "other"),
-      move("first", "Bought Nvidia", TAKE),
-    ]);
+  // Opened by a link from its chat, a take used to lead the list, so the row the owner meant
+  // moved away from where they knew it (council, 2026-12-02). It opens where it stands. A take of
+  // one thing is named by it when that's shorter than its title (its first message, so often a
+  // sentence), and its way to its chat says the chat's own name to a screen reader.
+  it("opens a take linked to where it stands, named by its one holding", () => {
+    const holding = (id: string, name: string) =>
+      ({
+        id,
+        name,
+        detail: null,
+        logoUrl: null,
+        value: { baseUnits: "0", currency: { symbol: "USDC", decimals: 6 } },
+        todayChangeBaseUnits: null,
+        change: null,
+        savings: false,
+      }) as unknown as Take["holdings"][number];
+    reads.takes = [
+      {
+        threadId: "00000000-0000-4000-8000-00000000000b" as ThreadId,
+        title: "Keep my idle cash earning",
+        value: 0n,
+        change: null,
+        holdings: [holding("aave", "Savings on Aave")],
+      },
+      {
+        threadId: TAKE,
+        title: "Buy $30 of gold",
+        value: 0n,
+        change: null,
+        holdings: [holding("xaut", "Tether Gold")],
+      },
+    ];
 
     const page = renderToStaticMarkup(<MoneyScreen openTake={TAKE} />);
-    const takes = page.slice(0, page.indexOf("Recent:"));
 
-    expect(takes).toContain("Bought Nvidia");
-    expect(takes).toContain("Sold Tesla");
-    expect(takes).not.toContain("Bought Solana");
+    expect(page.indexOf("Savings on Aave")).toBeLessThan(page.indexOf("Tether Gold"));
+    const gold = page.slice(page.indexOf("Tether Gold"));
+    expect(gold).toContain('Open chat<span class="sr-only">: Buy $30 of gold</span>');
+    expect(page.match(/aria-expanded="true"/gu)).toHaveLength(1);
   });
 });

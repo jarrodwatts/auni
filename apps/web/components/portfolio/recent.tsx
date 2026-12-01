@@ -1,28 +1,24 @@
 "use client";
 
-import type { ActivityItemWire, ActivityWire } from "@auni/shared";
+import { NOT_CONFIRMED, type ActivityItemWire, type ActivityWire } from "@auni/shared";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { activityGroups } from "@/components/activity/activity-groups";
-import { ItemMark, ItemValue } from "@/components/activity/activity-receipt";
+import { ItemAmount, ItemMark } from "@/components/activity/activity-receipt";
 import { useSeeActivity } from "@/components/activity/use-activity";
-import { Group, PageSection } from "@/components/page/page";
-import { useMinute } from "@/components/places/use-places";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChoicePills } from "@/components/ui/choice-pills";
 import { cn } from "@/lib/utils";
 
-import { RECENT_FILTERS, recentOf, type RecentFilter } from "./money-groups";
+import { MARK, RowEnd } from "./money-rows";
 import { stampAt } from "./value-chart-scale";
 
 /** How many moves show before the owner asks for more, and how many more each time. */
-const PAGE = 10;
+const PAGE = 6;
 
 /**
- * Every move, newest first, under the week or month it happened in, each period a wash stage of
- * rows like every list on the page: its mark 16px in, what it was, when, and what it moved, each
- * opening its receipt; narrowed to trades, or to money in and out, by the segments at its head.
+ * Every move, newest first, as rows like the rest of Money's: its mark, what it was and on what
+ * day, and what it moved, each opening its receipt, under a heading on the marks' edge. Six show
+ * until the owner asks for more.
  */
 export function Recent({
   activity,
@@ -31,39 +27,24 @@ export function Recent({
   readonly activity: UseQueryResult<ActivityWire>;
   readonly onOpen: (item: ActivityItemWire) => void;
 }) {
-  const [filter, setFilter] = useState<RecentFilter>("all");
   const [count, setCount] = useState(PAGE);
   const fresh = useSeeActivity(activity.data);
-  const now = useMinute();
-  const all = activity.data?.items ?? [];
-  const items = recentOf(all, filter);
+  const items = activity.data?.items ?? [];
   return (
-    <PageSection
-      aria-label="Recent"
-      title="Recent"
-      end={
-        all.length > 0 ? (
-          <ChoicePills
-            label="Show"
-            options={RECENT_FILTERS}
-            value={filter}
-            onChange={(next) => {
-              setFilter(next);
-              setCount(PAGE);
-            }}
-          />
-        ) : null
-      }
-    >
+    <section aria-label="Recent" className="flex min-w-0 flex-col gap-1">
+      {/* On the marks' edge, the list's own left edge. */}
+      <h2 className="px-[18px] text-heading text-ink sm:px-[22px]">Recent</h2>
       {activity.isError && !activity.data ? (
-        <p className="px-4 text-ui text-ink-2">
-          Couldn&apos;t load your recent moves. Your money is untouched. Reload to try again.
+        <p className="px-2 text-ui text-ink-2 sm:px-3">
+          Couldn&apos;t load your recent moves. Your money is untouched.
         </p>
       ) : !activity.data ? (
-        <Group className="auni-appear-late">
+        <div className="auni-appear-late">
           {[0, 1, 2].map((key) => (
-            <div key={key} className="flex items-center gap-3 px-4 py-3">
-              <Skeleton className="size-5 rounded-full" />
+            <div key={key} className="flex min-h-13 items-center gap-3 px-2 py-2 sm:px-3">
+              <span className={MARK}>
+                <Skeleton className="size-8 rounded-full" />
+              </span>
               <span className="flex flex-1 flex-col gap-1.5">
                 <Skeleton className="h-3.5 w-2/5" />
                 <Skeleton className="h-3 w-1/5" />
@@ -71,48 +52,31 @@ export function Recent({
               <Skeleton className="h-3.5 w-14" />
             </div>
           ))}
-        </Group>
+        </div>
       ) : items.length === 0 ? (
-        <p className="px-4 text-ui text-ink-2">
-          {filter === "all"
-            ? "No moves yet."
-            : filter === "trades"
-              ? "No trades yet."
-              : "No money in or out yet."}
-        </p>
+        <p className="px-2 text-ui text-ink-2 sm:px-3">No moves yet.</p>
       ) : (
-        <div className="flex flex-col">
-          {activityGroups(items.slice(0, count), now).map(({ label, items: rows }, index) => (
-            <section key={label} aria-label={label}>
-              <h3
-                className={cn(
-                  "px-4 pb-2 text-caption font-medium text-ink-2",
-                  index === 0 ? "pt-0.5" : "pt-4",
-                )}
-              >
-                {label}
-              </h3>
-              <Group role="list">
-                {rows.map((item) => (
-                  <div key={item.id} role="listitem">
-                    <RecentRow item={item} fresh={fresh.has(item.id)} onOpen={() => onOpen(item)} />
-                  </div>
-                ))}
-              </Group>
-            </section>
-          ))}
+        <>
+          <ul className="flex flex-col">
+            {items.slice(0, count).map((item) => (
+              <li key={item.id}>
+                <RecentRow item={item} fresh={fresh.has(item.id)} onOpen={() => onOpen(item)} />
+              </li>
+            ))}
+          </ul>
           {items.length > count ? (
             <button
               type="button"
               onClick={() => setCount(count + PAGE * 2)}
-              className="mx-4 mt-3 self-start rounded-inner text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink"
+              // A link, in cobalt, on the names' edge: the list's words begin on one line.
+              className="ms-[72px] inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline sm:ms-[76px]"
             >
               Show more
             </button>
           ) : null}
-        </div>
+        </>
       )}
-    </PageSection>
+    </section>
   );
 }
 
@@ -125,25 +89,38 @@ function RecentRow({
   readonly fresh: boolean;
   readonly onOpen: () => void;
 }) {
+  // What nothing confirmed of a move follows its day, under its name, never beside it: it was
+  // sent, and nothing says whether it landed.
+  const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
+  const day = stampAt(Date.parse(item.at), "day");
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-[62px] w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+      className="flex min-h-13 w-full min-w-0 cursor-pointer items-center gap-3 rounded-stage px-2 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover sm:px-3"
     >
-      <span className="flex w-[34px] flex-none">
-        <ItemMark item={item} size={20} />
+      <span className={MARK}>
+        <ItemMark item={item} size={32} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("truncate text-ui font-medium text-ink", fresh && "font-semibold")}>
+        <span className={cn("text-ui font-medium text-pretty text-ink", fresh && "font-semibold")}>
           {fresh ? <span className="sr-only">New: </span> : null}
           {item.title}
         </span>
-        <span className="truncate text-caption text-ink-2">
-          {stampAt(Date.parse(item.at), "day-time")}
+        <span className="text-caption text-pretty text-ink-2">
+          {unconfirmed ? `${day}, ${afterDay(unconfirmed)}` : day}
         </span>
       </span>
-      <ItemValue item={item} className="flex-none text-ui font-medium tabular-nums" />
+      {/* Its figure on the list's one edge, the slot a row that opens wears a chevron in kept. */}
+      <RowEnd value={<ItemAmount item={item} />} />
     </button>
   );
+}
+
+/**
+ * What nothing confirmed of a move, as it reads after its day: "Nov 8, not confirmed" for a move
+ * none of which was (whose name already says it was only tried), "Nov 8, Tesla not confirmed".
+ */
+function afterDay(unconfirmed: string): string {
+  return unconfirmed === NOT_CONFIRMED ? "not confirmed" : unconfirmed;
 }

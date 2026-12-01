@@ -1,110 +1,64 @@
 "use client";
 
-import { listed, type ActivityItemWire, type ThreadId } from "@auni/shared";
-import { MessageSquare, Plus } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { listed, type ThreadId } from "@auni/shared";
+import { useEffect, useRef, useState } from "react";
 
-import { ItemMark, ItemValue } from "@/components/activity/activity-receipt";
-import { useActivity } from "@/components/activity/use-activity";
-import { useStartNew } from "@/components/app/use-start-conversation";
-import { AssetLogo } from "@/components/brand/marks";
-import {
-  DefLine,
-  Fold,
-  FoldChevron,
-  FoldLabel,
-  Group,
-  PageSection,
-  Tip,
-} from "@/components/page/page";
+import { Tip } from "@/components/page/page";
 import { PlaceLink } from "@/components/places/open-place";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chatHref } from "@/lib/app-links";
 import type { Take } from "@/lib/data/takes";
-import { formatUsdcBalance, formatUsdcChange } from "@/lib/money";
-import { cn } from "@/lib/utils";
+import { formatUsdcBalance } from "@/lib/money";
 
-import { takeTimeline } from "./money-groups";
+import { sameFigure, takeNames } from "./money-groups";
+import { FoldingRow, LogoStack, MARK, ROW_LINK, RowFoot, SplitBar, SplitLine } from "./money-rows";
 import { TakeChange } from "./take-change";
-import { stampAt } from "./value-chart-scale";
 
 /**
- * Each take as one row of a settings group: its logos, its name, what it's worth and what it
- * made since entry. A row folds open to its holdings and the moves that built it, each opening
- * its receipt, and the way to its chat.
+ * Each take as a row of Money's list, as plain as Cash's: its logos, its name (`takeNames`) and
+ * what it's worth (its day is the sidebar's to say, the account's period the chart's). A row opens
+ * in place, where it stands in the list, to how it splits, what it made and a way to its chat. A
+ * take linked to (from its chat) opens as the page does, brought into view.
  */
-export function YourTakes({
+export function TakeRows({
   takes,
   failed,
   openTake,
-  onOpenMove,
 }: {
   /** Null until read. */
   readonly takes: readonly Take[] | null;
   readonly failed: boolean;
   /** A take to open as the page loads (a link from its chat). */
   readonly openTake: ThreadId | null;
-  readonly onOpenMove: (move: ActivityItemWire) => void;
 }) {
-  const startNew = useStartNew();
-  return (
-    <PageSection
-      id="sec-takes"
-      aria-label="Your takes"
-      title="Takes"
-      tip={takes && takes.length > 0 ? "Change since entry" : undefined}
-      end={
-        <Link
-          href="/app/new"
-          onClick={startNew}
-          className="inline-flex items-center gap-1 rounded-inner text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink"
-        >
-          <Plus aria-hidden className="size-3.5" />
-          New take
-        </Link>
-      }
-    >
-      {failed ? (
-        <p className="px-4 text-ui text-ink-2">
-          Couldn&apos;t load your takes. Your money is untouched. Reload to try again.
-        </p>
-      ) : takes === null ? (
-        <Group>
-          <SkeletonRows count={3} />
-        </Group>
-      ) : takes.length === 0 ? (
-        <p className="px-4 text-ui text-ink-2">No open takes yet.</p>
-      ) : (
-        <Group>
-          {takes.map((take) => (
-            <TakeRow
-              key={take.threadId}
-              take={take}
-              initiallyOpen={take.threadId === openTake}
-              onOpenMove={onOpenMove}
-            />
-          ))}
-        </Group>
-      )}
-    </PageSection>
-  );
+  if (failed)
+    return (
+      <p className="px-2 py-3 text-ui text-ink-2 sm:px-3">
+        Couldn&apos;t load your takes. Your money is untouched.
+      </p>
+    );
+  if (takes === null) return <SkeletonRows count={3} />;
+  const names = takeNames(takes);
+  return takes.map((take) => (
+    <TakeRow
+      key={take.threadId}
+      take={take}
+      named={names.get(take.threadId) ?? { name: take.title, sub: null }}
+      initiallyOpen={take.threadId === openTake}
+    />
+  ));
 }
 
 function TakeRow({
   take,
+  named,
   initiallyOpen,
-  onOpenMove,
 }: {
   readonly take: Take;
+  readonly named: { readonly name: string; readonly sub: string | null };
   readonly initiallyOpen: boolean;
-  readonly onOpenMove: (move: ActivityItemWire) => void;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
-  // A take's moves are read once it is first opened, and kept while it folds away.
-  const [opened, setOpened] = useState(initiallyOpen);
-  if (open && !opened) setOpened(true);
   // A link to this take opens it whenever it's followed, the page already open or not.
   const [asked, setAsked] = useState(initiallyOpen);
   if (asked !== initiallyOpen) {
@@ -113,191 +67,123 @@ function TakeRow({
   }
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // The page's own scroller, never the layout around it, brings the take to the top.
+    // Opened by a link, it comes into view where it stands, through the page's own scroller,
+    // never the layout around it: the whole card, or its top when it's taller than the view.
     const node = row.current;
     const scroller = node?.closest("[data-page-scroller]");
     if (!initiallyOpen || !node || !scroller) return;
-    const gap = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    scroller.scrollTop += gap - 16;
+    const box = node.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    if (box.top >= view.top && box.bottom <= view.bottom) return;
+    scroller.scrollTop += Math.min(box.top - view.top - 16, box.bottom - view.bottom + 16);
   }, [initiallyOpen]);
-  const panel = `take-${take.threadId}`;
-  const savings = take.holdings.every((holding) => holding.savings);
+  const several = take.holdings.length > 1;
   return (
-    <div ref={row}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panel}
-        onClick={() => setOpen(!open)}
-        className={ROW_BUTTON}
+    <div ref={row} className="scroll-mt-4">
+      <FoldingRow
+        id={`take-${take.threadId}`}
+        open={open}
+        onOpenChange={setOpen}
+        mark={
+          <Tip tip={listed(take.holdings.map(({ name }) => name))}>
+            <span className="flex">
+              <LogoStack holdings={take.holdings} />
+            </span>
+          </Tip>
+        }
+        name={named.name}
+        // A take named by its title says where its one holding is under it.
+        sub={named.sub ?? undefined}
+        value={formatUsdcBalance(take.value)}
       >
-        <Tip tip={listed(take.holdings.map(({ name }) => name))}>
-          <span className="flex w-[34px] flex-none">
-            <LogoStack holdings={take.holdings} />
-          </span>
-        </Tip>
-        <FoldName open={open}>{take.title}</FoldName>
-        <span className="flex flex-none flex-col items-end text-right">
-          <span className="text-ui font-medium whitespace-nowrap text-ink tabular-nums">
-            {formatUsdcBalance(take.value)}
-          </span>
-          {/* Savings that have earned nothing yet say so inside, not on the row. */}
-          {take.change && !(savings && !formatUsdcChange(take.change.amount).startsWith("+")) ? (
-            <TakeChange
-              change={take.change}
-              savings={savings}
-              className="text-caption leading-[18px]"
-            />
-          ) : null}
-        </span>
-      </button>
-      <Fold open={open} id={panel} className={FOLD_INSIDE}>
-        {opened ? <TakeInside take={take} onOpenMove={onOpenMove} /> : null}
-      </Fold>
+        {several ? (
+          <>
+            <SplitBar values={take.holdings.map(({ value }) => BigInt(value.baseUnits))} />
+            {take.holdings.map((holding, index) => (
+              <Holding key={holding.id} holding={holding} index={index} />
+            ))}
+          </>
+        ) : null}
+        <RowFoot made={<Made take={take} />}>
+          <PlaceLink href={chatHref(take.threadId)} thread={take.threadId} className={ROW_LINK}>
+            Open chat
+            <span className="sr-only">: {take.title}</span>
+          </PlaceLink>
+        </RowFoot>
+      </FoldingRow>
     </div>
   );
 }
 
 /**
- * A row that opens: the full width of its group, 62px at least, so a take keeps one height. Its
- * logo stands 16px in, where every row's on the page does; what it opens to says so by the
- * chevron after its name, which turns as it opens.
+ * What a take has made since Auni bought it, its one number besides its worth: "+$73.47
+ * (14.7%)"; savings, what they earned. Nothing when nothing records what it cost.
  */
-export const ROW_BUTTON =
-  "flex min-h-[62px] w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover";
-
-/** What a row opens to: on the same 16px axis as the rows' logos. */
-export const FOLD_INSIDE = "flex flex-col gap-1 px-4 py-2 pb-3.5";
-
-/** A folding row's name, its chevron just after it, kept in view however long the name. */
-export function FoldName({
-  open,
-  children,
-}: {
-  readonly open: boolean;
-  readonly children: ReactNode;
-}) {
+function Made({ take }: { readonly take: Take }) {
+  const [only, second] = take.holdings;
+  if (!take.change) return null;
+  if (only?.savings && !second) return <TakeChange change={take.change} savings />;
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-1">
-      <span className="min-w-0 truncate text-ui font-medium text-ink">{children}</span>
-      <FoldChevron open={open} className="size-3.5" />
-    </span>
+    <Tip tip="Since Auni bought it">
+      <span tabIndex={0} className="rounded-inner focus-ring">
+        <TakeChange change={take.change} />
+      </span>
+    </Tip>
   );
 }
 
-/** Up to two holdings' logos, the largest in front, the second tucked behind it. */
-function LogoStack({
-  holdings,
-  size = 20,
-}: {
-  readonly holdings: readonly { readonly id: string; readonly logoUrl: string | null }[];
-  readonly size?: number;
-}) {
-  const shown = holdings.slice(0, 2);
-  return (
-    <span className="flex flex-none items-center">
-      {shown.map((holding, index) => (
-        <span
-          key={holding.id}
-          className={cn("flex rounded-full", index > 0 && "-ml-1.5 ring-[1.5px] ring-paper")}
-          style={{ zIndex: shown.length - index }}
-        >
-          <AssetLogo holding={holding} size={size} />
-        </span>
-      ))}
-    </span>
-  );
+/** How much of a holding there is, unless that's just its worth again ("4,000 USDC" worth $4,000). */
+function unsaid(holding: Take["holdings"][number]): string | undefined {
+  const detail = holding.detail;
+  return detail && !sameFigure(detail, Number(holding.value.baseUnits) / 1e6) ? detail : undefined;
 }
 
 /**
- * A take's holdings and its moves: every move it took part in, as core reads them for this take
- * (not the latest moves of all, which newer moves elsewhere would push its first ones out of).
+ * One of a take's several holdings, under the split: its segment's tick, its name and worth, and
+ * how much of it there is one hover or tap away (or a keyboard's focus).
  */
-function TakeInside({
-  take,
-  onOpenMove,
+function Holding({
+  holding,
+  index,
 }: {
-  readonly take: Take;
-  readonly onOpenMove: (move: ActivityItemWire) => void;
+  readonly holding: Take["holdings"][number];
+  readonly index: number;
 }) {
-  const [all, setAll] = useState(false);
-  const moves = useActivity(take.threadId).data?.items ?? [];
-  const timeline = takeTimeline(moves);
-  const shown = all ? moves.toReversed() : timeline.moves;
-  return (
-    <>
-      {take.holdings.map((holding) => (
-        <DefLine
-          key={holding.id}
-          mark={<AssetLogo holding={holding} size={20} />}
-          name={holding.name}
-          sub={holding.detail}
-          value={formatUsdcBalance(BigInt(holding.value.baseUnits))}
-          note={
-            holding.change ? (
-              <TakeChange change={holding.change} savings={holding.savings} hidePercent />
-            ) : null
-          }
-        />
-      ))}
-      {shown.length > 0 ? (
+  const detail = unsaid(holding);
+  const line = (
+    <SplitLine
+      index={index}
+      name={
         <>
-          <FoldLabel>Moves</FoldLabel>
-          {shown.map((move) => (
-            <MoveLine key={move.id} move={move} onOpen={() => onOpenMove(move)} />
-          ))}
+          {holding.name}
+          {detail ? <span className="sr-only">, {detail}</span> : null}
         </>
-      ) : null}
-      <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        <PlaceLink
-          href={chatHref(take.threadId)}
-          thread={take.threadId}
-          className={buttonVariants({ variant: "secondary", size: "xs" })}
-        >
-          <MessageSquare aria-hidden />
-          View chat
-        </PlaceLink>
-        {!all && timeline.earlier > 0 ? (
-          <Button variant="ghost" size="xs" onClick={() => setAll(true)}>
-            {timeline.earlier === 1 ? "1 earlier move" : `${timeline.earlier} earlier moves`}
-          </Button>
-        ) : null}
-      </div>
-    </>
-  );
-}
-
-/** One move in a fold: its mark, what it was and when, and what it moved; it opens its receipt. */
-function MoveLine({
-  move,
-  onOpen,
-}: {
-  readonly move: ActivityItemWire;
-  readonly onOpen: () => void;
-}) {
-  return (
-    <DefLine
-      mark={<ItemMark item={move} size={20} />}
-      name={move.title}
-      sub={stampAt(Date.parse(move.at), "day")}
-      value={<ItemValue item={move} />}
-      onClick={onOpen}
+      }
+      value={formatUsdcBalance(BigInt(holding.value.baseUnits))}
     />
   );
+  return detail ? (
+    <Tip tip={detail}>
+      <div tabIndex={0} className="rounded-field focus-ring-inset">
+        {line}
+      </div>
+    </Tip>
+  ) : (
+    line
+  );
 }
 
-/** Rows in a group's shape while what goes in them is read. */
+/** Rows in the list's shape while what goes in them is read. */
 export function SkeletonRows({ count }: { readonly count: number }) {
   return (
     <>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="flex items-center gap-3 px-4 py-3">
-          <Skeleton className="size-5 rounded-full" />
-          <span className="flex flex-1 flex-col gap-1.5">
-            <Skeleton className="h-3.5 w-2/5" />
-            <Skeleton className="h-3 w-1/4" />
+        <div key={index} className="flex min-h-13 items-center gap-3 px-2 py-2 sm:px-3">
+          <span className={MARK}>
+            <Skeleton className="size-8 rounded-full" />
           </span>
-          <Skeleton className="h-3.5 w-16" />
+          <Skeleton className="h-3.5 w-2/5" />
+          <Skeleton className="ms-auto h-3.5 w-16" />
         </div>
       ))}
     </>

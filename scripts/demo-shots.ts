@@ -185,9 +185,10 @@ interface Opener {
 
 /**
  * Takes `url` into `out` at each width, a window at a time across all of it: from its top down
- * for a page, from its end back up for a conversation, which opens at its latest message.
- * `first` opens the state the picture is of; if it can't, the run stops, so no picture of the
- * screen it was opened over is ever saved under that state's name. `only`
+ * for a page, from its end back up for a conversation, which opens at its latest message, and
+ * from wherever `first` left it ("here") down. `first` opens the state the picture is of; if it
+ * can't, the run stops, so no picture of the screen it was opened over is ever saved under that
+ * state's name. `only`
  * takes one width, for a state the other doesn't have (a phone's menu), and `once` one window,
  * for something open over the page (the page scrolling under it shows nothing new).
  */
@@ -196,10 +197,11 @@ async function take(
   out: ShotFolder,
   name: string,
   url: string,
-  from: "top" | "end",
+  start: "top" | "end" | "here",
   first?: Opener,
   { only, once = false }: { only?: ShotSize; once?: boolean } = {},
 ): Promise<void> {
+  const from = start === "end" ? "end" : "top";
   if (ONLY && !ONLY.test(name)) return;
   const screen = out.screen(name);
   for (const { name: size, width, height } of SHOT_WIDTHS.filter((w) => !only || w.name === only)) {
@@ -225,7 +227,7 @@ async function take(
       }
       await sleep(600);
     }
-    await page.evaluate(SCROLL(from, from));
+    if (start !== "here") await page.evaluate(SCROLL(from, from));
     await sleep(300);
     for (let part = 1; part <= 8; part += 1) {
       const file = screen.save(size, part, await page.picture(width, height));
@@ -303,6 +305,18 @@ const OPEN_RECEIPT: Opener = {
   return row !== null;
 })()`,
   shows: `document.querySelector('[role="dialog"]')`,
+};
+
+/** Money with a take opened, its card brought to the top of the page's scroller. */
+const AT_OPEN_TAKE: Opener = {
+  does: `(() => {
+  const card = document.querySelector('[data-page-scroller] button[aria-expanded="true"]')?.parentElement;
+  const scroller = card?.closest("[data-page-scroller]");
+  if (!card || !scroller) return false;
+  scroller.scrollTop += card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12;
+  return true;
+})()`,
+  shows: `document.querySelector('[data-page-scroller]').scrollTop > 0`,
 };
 
 /**
@@ -1112,7 +1126,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       // The README shows this one on a phone alone, as step 2 of three phone pictures: what
       // the README shows is what is taken, with no desktop beside it to shrink the receipt.
       await take(page, out, "readme-allowed", chat, "end", undefined, { only: "phone" });
-      await take(page, out, "readme-money", `${origin}/app?take=${story.id}`, "top");
+      // Framed at the take, as the README pictures it: what it holds, the cash after it, and
+      // the move that made it.
+      await take(page, out, "readme-money", `${origin}/app?take=${story.id}`, "here", AT_OPEN_TAKE);
     }
     // A turn at work ("Working for", the thought it began on, the step under way with its shine,
     // held there), and one that fails, with the banner it pins over the chat. Late, as each adds

@@ -3,7 +3,12 @@ import { Coins } from "lucide-react";
 import Image, { getImageProps } from "next/image";
 import { useState, type ReactNode } from "react";
 
-import { isTradeGlyph, logoInset, TradeGlyph } from "@/components/integrations/integration-mark";
+import {
+  isTradeGlyph,
+  logoInset,
+  logoPlate,
+  TradeGlyph,
+} from "@/components/integrations/integration-mark";
 import type { Holding } from "@/lib/data/views";
 import { formatPercentChange } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -48,11 +53,17 @@ export function LogoImage({
   // A glyph of Auni's own is no logo, so it takes no logo's white plate.
   if (isTradeGlyph(src)) return <TradeGlyph size={size} src={src} />;
   const inset = logoInset(src);
+  const plate = logoPlate(src);
   return (
     <span
       className={cn(CIRCLE, className)}
       // In pixels: a share given as a percentage would be of the row the mark sits in.
-      style={{ width: size, height: size, ...(inset ? { padding: size * inset } : {}) }}
+      style={{
+        width: size,
+        height: size,
+        ...(inset ? { padding: size * inset } : {}),
+        ...(plate ? { background: plate } : {}),
+      }}
     >
       {/* Through the optimizer: the page's CSP admits only same-origin images. */}
       <Image
@@ -61,9 +72,9 @@ export function LogoImage({
           "size-full",
           inset ? "object-contain" : "object-cover",
           // xStocks artwork sets a dark triangle into the middle of each edge, its tip 31.5% of
-          // the way in: drawn at 1.46 times, the circle stops short of every tip, so none peeks in
-          // as a notch at 12, 3, 6 and 9 o'clock (measured on NVDAx, TSLAx, COINx, LLYx, NVOx).
-          src.includes("xstocks-metadata") && "scale-[1.46]",
+          // the way in (measured on NVDAx, TSLAx, COINx, LLYx, NVOx): drawn at 1.5 times, the
+          // circle stops short of every tip with room to spare, so none peeks in as a notch.
+          src.includes("xstocks-metadata") && "scale-150",
         )}
         height={logoPixels(size)}
         onError={() => setFailed(src)}

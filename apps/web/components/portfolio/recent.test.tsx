@@ -48,11 +48,13 @@ const recent = (items: readonly ActivityItemWire[]) =>
 // "Closed, not confirmed" (2026-12-01 review). Core now names it as asked with no amount, and
 // says what isn't confirmed; every place that shows a move says it too.
 describe("a move the owner closed while it was held", () => {
-  it("reads on Recent as closed, not confirmed, with no amount", () => {
-    const row = recent([move({})]);
-    expect(row).toContain("Buy about $250 of Nvidia");
-    expect(row).toContain("Closed, not confirmed");
-    expect(row).not.toContain("$250.00");
+  // Its name says it was only tried ("Tried to buy Nvidia", core's), so the line under it is its
+  // day and "not confirmed", in ink-2 like every row's day (council, 2026-12-02).
+  it("reads on Recent as not confirmed, after its day, with no amount", () => {
+    const row = recent([move({ title: "Tried to buy Nvidia" })]);
+    expect(row).toContain("Tried to buy Nvidia");
+    expect(row).toContain("Nov 20, not confirmed");
+    expect(row).not.toContain("$250");
   });
 
   it("says which of a card's moves isn't confirmed beside what the rest moved", () => {
@@ -68,9 +70,11 @@ describe("a move the owner closed while it was held", () => {
   });
 
   // A card whose several closed legs are each named made a long label, which sat in the row's
-  // unshrinking, unwrapping end and pushed the move's name and date out on a phone (codex on #31).
-  // jsdom has no layout, so the classes are what this can see.
-  it("wraps a long label within its end of the row, the amount kept whole", () => {
+  // end and pushed the move's name and date out on a phone (codex on #31); in the amount's column
+  // it wrapped to lines of its own (council, 2026-12-02). It stands under the name, where the day
+  // would, and the amount keeps the end whole. jsdom has no layout, so the markup is what this
+  // can see.
+  it("says what isn't confirmed under the move's name, the amount kept whole at its end", () => {
     document.body.innerHTML = recent([
       move({
         title: "Bought Nvidia",
@@ -78,16 +82,18 @@ describe("a move the owner closed while it was held", () => {
         unconfirmed: "Tesla, Apple and Microsoft not confirmed",
       }),
     ]);
-    const words = [...document.querySelectorAll("span")].find(
-      (span) => span.textContent === "Tesla, Apple and Microsoft not confirmed",
+    const spans = [...document.querySelectorAll("span")];
+    const words = spans.find(
+      (span) => span.textContent === "Nov 20, Tesla, Apple and Microsoft not confirmed",
     )!;
-    expect(words.className).toContain("whitespace-normal");
-    expect(words.parentElement!.className).toMatch(/max-w-/u);
-    expect(words.parentElement!.className).not.toContain("whitespace-nowrap");
-    const amount = [...document.querySelectorAll("span")].find(
-      (span) => span.textContent === "$1,800",
+    const name = spans.find((span) => span.textContent === "Bought Nvidia")!;
+    expect(words.parentElement).toBe(name.parentElement);
+    const amount = spans.find(
+      (span) => span.className.includes("whitespace-nowrap") && span.textContent === "$1,800",
     )!;
-    expect(amount.className).toContain("whitespace-nowrap");
+    expect(amount).toBeDefined();
+    expect(amount.closest("button")).not.toBeNull();
+    expect(name.parentElement!.contains(amount)).toBe(false);
   });
 
   it("says so on its receipt", () => {

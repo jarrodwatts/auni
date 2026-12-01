@@ -1,10 +1,11 @@
 import type { ActivityItemWire } from "@auni/shared";
 import { describe, expect, it } from "vitest";
 
+import type { Take } from "@/lib/data/takes";
 import { usdc } from "@/lib/data/usdc";
 import type { Holding } from "@/lib/data/views";
 
-import { moneyView, recentOf, splitDust, takeTimeline } from "./money-groups";
+import { moneyView, splitDust, takeNames } from "./money-groups";
 
 const holding = (id: string, dollars: number): Holding => ({
   id,
@@ -42,32 +43,37 @@ describe("splitDust", () => {
   });
 });
 
-describe("recentOf", () => {
-  const buy = item({ id: "buy", category: "trade" });
-  const sent = item({ id: "sent", category: "transfer" });
-  const arrived = item({ id: "arrived", kind: "arrival", category: "transfer" });
-  // A stop-loss that lost money is a trade, though its amount reads as money out.
-  const stopped = item({
-    id: "stopped",
-    kind: "outside",
-    category: "trade",
-    amount: { usd: "76.51", direction: "out", tone: "loss" },
+describe("takeNames", () => {
+  const take = (threadId: string, title: string, ...names: string[]) => ({
+    threadId: threadId as Take["threadId"],
+    title,
+    holdings: names.map((name) => ({ ...holding(name, 10), change: null, savings: false })),
   });
-  const all = [buy, sent, arrived, stopped];
 
-  it("splits every item by what it is, and All keeps them all", () => {
-    expect(recentOf(all, "all")).toEqual(all);
-    expect(recentOf(all, "trades").map(({ id }) => id)).toEqual(["buy", "stopped"]);
-    expect(recentOf(all, "transfers").map(({ id }) => id)).toEqual(["sent", "arrived"]);
+  it("names a take of one thing by it, when that says it in fewer letters than the title", () => {
+    const names = takeNames([
+      take("btc", "I want to go long bitcoin", "BTC 3x long"),
+      take("gold", "Gold", "Tether Gold"),
+    ]);
+    expect(names.get("btc")).toEqual({ name: "BTC 3x long", sub: null });
+    // A short title stays, and what it holds goes under it.
+    expect(names.get("gold")).toEqual({ name: "Gold", sub: "Tether Gold" });
   });
-});
 
-describe("takeTimeline", () => {
-  it("is the take's latest moves, oldest first, and how many came before", () => {
-    const items = ["6", "5", "4", "3", "2", "1"].map((id) => item({ id }));
-    const { moves, earlier } = takeTimeline(items);
-    expect(moves.map(({ id }) => id)).toEqual(["3", "4", "5", "6"]);
-    expect(earlier).toBe(2);
+  it("keeps the title of a take of several things, the idea that ties them", () => {
+    expect(takeNames([take("ai", "Double down on AI", "Nvidia", "Tesla")]).get("ai")).toEqual({
+      name: "Double down on AI",
+      sub: null,
+    });
+  });
+
+  it("keeps the titles of two takes that would read the same", () => {
+    const names = takeNames([
+      take("a", "I want to go long bitcoin", "BTC 3x long"),
+      take("b", "Another bitcoin long, smaller", "BTC 3x long"),
+    ]);
+    expect(names.get("a")?.name).toBe("I want to go long bitcoin");
+    expect(names.get("b")).toEqual({ name: "Another bitcoin long, smaller", sub: "BTC 3x long" });
   });
 });
 

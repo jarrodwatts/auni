@@ -27,16 +27,11 @@ import { cn } from "@/lib/utils";
 
 /**
  * The page's scroller: its top 24px fade as the page slides under the header, its column 896px
- * (or 1024 `wide`) in the middle, its sections 32px apart. `data-page-scroller` names it, for a
- * part that scrolls itself into view. On a phone it runs under the floating tab bar
- * (`data-under-tabs`), its end padded clear of it (`--tab-bar-room`, the shell's).
+ * in the middle, its sections 32px apart. `data-page-scroller` names it, for a part that scrolls
+ * itself into view. On a phone it runs under the floating tab bar (`data-under-tabs`), its end
+ * padded clear of it (`--tab-bar-room`, the shell's).
  */
-export function PageScroll({
-  wide = false,
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & { readonly wide?: boolean }) {
+export function PageScroll({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-page-scroller
@@ -47,14 +42,7 @@ export function PageScroll({
       )}
       {...props}
     >
-      <div
-        className={cn(
-          "mx-auto flex w-full min-w-0 flex-col gap-8",
-          wide ? "max-w-5xl" : "max-w-4xl",
-        )}
-      >
-        {children}
-      </div>
+      <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-8">{children}</div>
     </div>
   );
 }
@@ -140,39 +128,6 @@ function TapTip({
 /** What a tip says, for a screen reader, beside what it's about. */
 function Said({ tip }: { readonly tip?: ReactNode }) {
   return tip ? <span className="sr-only">. {tip}</span> : null;
-}
-
-/**
- * A section of a page: Halo's label (12px, medium, ink-2; its tip one hover away), a control at
- * its end, and what it holds 8px under it. The label stands 16px in, over its rows' marks, as a
- * settings section's does.
- */
-export function PageSection({
-  title,
-  tip,
-  end,
-  className,
-  children,
-  ...props
-}: Omit<React.ComponentProps<"section">, "title"> & {
-  readonly title: ReactNode;
-  readonly tip?: ReactNode;
-  readonly end?: ReactNode;
-}) {
-  return (
-    <section className={cn("flex min-w-0 scroll-mt-6 flex-col gap-2", className)} {...props}>
-      <div className="flex min-h-7 items-center gap-3 px-4">
-        <Tip tip={tip}>
-          <h2 className="text-caption font-medium text-ink-2">
-            {title}
-            <Said tip={tip} />
-          </h2>
-        </Tip>
-        {end ? <div className="ms-auto flex items-center gap-2">{end}</div> : null}
-      </div>
-      {children}
-    </section>
-  );
 }
 
 /**
@@ -535,11 +490,4 @@ export function DefLine({
     </div>
   );
   return <Tip tip={tip}>{line}</Tip>;
-}
-
-/** A label inside a fold or a sheet, over the lines it names: "Moves", "Try it". */
-export function FoldLabel({ className, ...props }: React.ComponentProps<"p">) {
-  return (
-    <p className={cn("pt-2.5 pb-0.5 text-caption font-medium text-ink-2", className)} {...props} />
-  );
 }

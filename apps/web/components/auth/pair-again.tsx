@@ -40,7 +40,7 @@ export function PairAgain({
     // It appears where the owner tapped; in a pane that scrolls, all of it comes into view.
     note.current?.scrollIntoView({ block: "nearest" });
   }, []);
-  const machine = useRemoteMachine();
+  const where = whereToRun(useRemoteMachine());
   return (
     <div
       ref={note}
@@ -48,9 +48,9 @@ export function PairAgain({
       className={cn("flex flex-col items-start gap-2.5 text-left", className)}
     >
       <p className="text-ui font-medium text-ink">Pair again to confirm it&apos;s you</p>
-      <CopyPill value="auni pair" quiet className="items-start" />
+      <CopyPill value="auni pair" look="quiet" className="items-start" />
       <p className="text-caption text-pretty text-ink-2">
-        {machine ? `${whereToRun(machine)}. ` : ""}
+        {where ? `${where}. ` : ""}
         {then}
       </p>
     </div>

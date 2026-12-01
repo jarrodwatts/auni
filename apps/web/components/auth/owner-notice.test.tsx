@@ -20,8 +20,8 @@ describe("the gate's pages", () => {
       expect(page).toContain(title);
       expect(page).toContain("auni pair");
       expect(html).toContain('aria-label="Copy auni pair"');
-      // Where to run it, before it's copied.
-      expect(page).toContain("Run in your terminal");
+      // On Auni's own computer nothing says where to run it: the owner is at its terminal.
+      expect(page).not.toContain("Run ");
       // The page carries on by itself, and says so to a screen reader.
       expect(page).toContain("Waiting");
     }
@@ -30,7 +30,7 @@ describe("the gate's pages", () => {
   it("put money first when the database is out of reach", () => {
     const page = text(renderToStaticMarkup(<OwnerNotice refusal={{ status: "database" }} />));
     expect(page).toContain("Can't reach the database");
-    expect(page).toContain("Stop orders stay active");
+    expect(page).toContain("Moves paused. Stops stay active.");
     expect(page).toContain("auni doctor");
   });
 
@@ -41,6 +41,7 @@ describe("the gate's pages", () => {
     expect(html).toContain(`aria-label="Copy ${at}"`);
     expect(html).toContain(`href="${at}"`);
     expect(text(html)).toContain("Open Auni");
+    expect(text(html)).toContain("Tailscale");
     expect(html).toContain(`aria-label="QR code to open evo-t1.tailnet-example.ts.net"`);
     expect(text(html)).not.toContain("auni pair");
   });
@@ -50,7 +51,8 @@ describe("the gate's pages", () => {
       <HandedOverNotice to="https://evo-t1.example" machine="evo-t1" />,
     );
     expect(text(html)).toContain("Auni moved to evo-t1");
+    // The button names where it goes.
     expect(html).toContain('aria-label="Open Auni on evo-t1"');
-    expect(text(html)).toContain("Open Auni");
+    expect(text(html)).toContain("Open on evo-t1");
   });
 });

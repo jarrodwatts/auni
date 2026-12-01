@@ -14,9 +14,10 @@ const SLOW_MS = 75_000;
 /**
  * Auni isn't answering yet: either the page is asking who this browser is (`opening`, usually a
  * blink, so the mascot shows only once the wait is real and its words a second after that), or
- * no Auni answers yet (`starting`), read again every few seconds until it does, when the page
- * carries on by itself. Starting says how long it has waited, so it never looks frozen; a start
- * that takes longer than a first one should becomes a page that says where to see why.
+ * no Auni answers yet (`starting`, Auni thinking), read again every few seconds until it does,
+ * when the page carries on by itself. Starting says how long it has waited, so it never looks
+ * frozen; a start that takes longer than a first one should becomes a page that says where to see
+ * why.
  */
 export function Waking({ step = "opening" }: { readonly step?: "opening" | "starting" }) {
   const machine = useRemoteMachine();
@@ -43,12 +44,12 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
     return (
       <BootShell
         pose="thinking"
-        label={`Waiting for Auni${on}`}
+        label={`Auni is still starting${on}`}
         status={
           // The count hangs off the words' end, so they stay put as it grows; a usual start is
           // over before it shows.
           <span className="relative">
-            Waiting for Auni
+            Auni is still starting
             <WaitedFor
               since={since}
               from={5}

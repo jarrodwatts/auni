@@ -37,4 +37,13 @@ describe("a command to take to the terminal", () => {
     expect(writeText).toHaveBeenCalledWith("auni pair");
     expect(line()).toBe("Then open the link here");
   });
+
+  it("says nothing before it's copied on Auni's own computer, then the next step", async () => {
+    vi.stubGlobal("navigator", { clipboard: { writeText: () => Promise.resolve() } });
+    act(() => root.render(<CopyPill value="auni pair" then="Then open the link here" />));
+    expect(line()).toBe("");
+
+    await act(async () => host.querySelector("button")!.click());
+    expect(line()).toBe("Then open the link here");
+  });
 });

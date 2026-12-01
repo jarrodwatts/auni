@@ -230,7 +230,14 @@ export interface RowSpec {
  * What a card leaves in the thread once it has answered, as it stands now. `auto` is a card core
  * ran within Auto's budget without asking, which never shows a sheet.
  */
-export function rowOf(model: SheetModel, standing: Standing, auto = false): RowSpec {
+export function rowOf(
+  model: SheetModel & {
+    /** What was asked with its money in it ("Buy Coinbase for $400"), for a row with no amount. */
+    readonly askedWhole?: string;
+  },
+  standing: Standing,
+  auto = false,
+): RowSpec {
   const base = {
     amount: model.receipt.amount,
     muted: false,
@@ -240,6 +247,8 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
     reason: null,
   } as const;
   const asked = { ...base, title: model.asked };
+  // Nothing moved, so no amount stands at its end: what was asked says how much instead.
+  const unmoved = { ...base, title: model.askedWhole ?? model.asked, amount: null };
   switch (standing.kind) {
     case "landed":
       return { ...base, title: model.receipt.title, status: null };
@@ -253,7 +262,7 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
         : { ...asked, status: "Checking", tone: "working" };
     case "failed": {
       // Part of it may have gone out: nobody can say it wasn't sent, so it isn't said.
-      if (standing.maybe) return { ...asked, status: "Not confirmed", amount: null };
+      if (standing.maybe) return { ...unmoved, status: "Not confirmed" };
       // A plan that partly went: what landed, its money, and what didn't go.
       const landed = model.legs.filter((leg) => standing.landed?.includes(leg.key));
       if (landed.length > 0)
@@ -267,13 +276,7 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
           tone: "failed",
           amount: moneyOf(landed),
         };
-      return {
-        ...asked,
-        status: "Not sent",
-        tone: "failed",
-        reason: standing.reason,
-        amount: null,
-      };
+      return { ...unmoved, status: "Not sent", tone: "failed", reason: standing.reason };
     }
     case "closed": {
       // A plan whose other legs landed says those, their money, and which it can't confirm.
@@ -288,23 +291,22 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
           status: `${listed(standing.names ?? [])} not confirmed`,
           amount: moneyOf(landed),
         };
-      return { ...asked, status: NOT_CONFIRMED, amount: null, muted: true };
+      return { ...unmoved, status: NOT_CONFIRMED, muted: true };
     }
     case "gone":
       return {
-        ...asked,
+        ...unmoved,
         status:
           standing.how === "declined"
             ? "Declined"
             : standing.how === "replaced"
               ? "Updated below"
               : "Taken back",
-        amount: null,
         muted: true,
       };
     case "waiting":
       // Only ever drawn where no dock holds it: it still waits on the owner.
-      return { ...asked, status: "Needs you", amount: null };
+      return { ...unmoved, status: "Needs you" };
   }
 }
 

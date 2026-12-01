@@ -459,4 +459,53 @@ describe("a receipt for a move that failed", () => {
     showFailed("glitch");
     expect(report()).toBeUndefined();
   });
+
+  // The old row read "Buy Nvidia  Not sent" with a red cross and nothing at its end, so how much
+  // never showed; and why only once opened (the council, 2026-12-02).
+  it("names what was asked with its money, and says it wasn't sent and why at rest", () => {
+    showFailed("rule");
+    expect(said()).toBe("Buy Nvidia for $250 Not sent. The venue wouldn't take it as it was.");
+    expect(amount()).toBeNull();
+  });
+});
+
+// Cash brought home from a venue names no amount in its card's receipt, as a fee takes a little
+// on the way; its row ended in nothing, and the owner had to look back at what they asked for.
+describe("a receipt for cash carried between the owner's own places", () => {
+  it("says the amount the owner allowed to move, as its sheet did", () => {
+    const home = {
+      ...BUY,
+      flow: "move" as const,
+      card: {
+        ...BUY.card,
+        title: "Bring cash back from Hyperliquid",
+        receipt: { title: "Brought cash back from Hyperliquid", detail: null, amount: null },
+      },
+    };
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    client.setQueryData(["action", BUY.actionReference], {
+      id: BUY.actionReference,
+      status: "done",
+      phase: null,
+      error: null,
+      failureKind: null,
+      retryable: false,
+      attempts: 1,
+      run: {},
+      txs: [],
+    });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <MoveReceipt card={home} />
+        </QueryClientProvider>,
+      ),
+    );
+    expect(host.querySelector("[data-receipt]")?.textContent).toBe(
+      "Brought cash back from Hyperliquid$250",
+    );
+    expect(amount()).toBe("$250");
+  });
 });

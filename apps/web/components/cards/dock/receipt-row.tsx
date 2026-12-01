@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AMOUNT,
   filledUsd,
   SOLANA_BRING_FIELD,
   type ActionCardWire,
@@ -232,9 +233,16 @@ function auto(card: ActionCardWire | AskCardWire): boolean {
 /**
  * A move as its receipt names it, which has the room a sheet's caption doesn't: a bet by its
  * whole market ("Sell Fed cut rates in December, Yes", where the sheet cuts it to "Sell Fed
- * cut…, Yes"), and a plan of one move by that move's own words ("Opened a long on BTC").
+ * cut…, Yes"), a plan of one move by that move's own words ("Opened a long on BTC"), and one that
+ * moved nothing with the money it asked for ("Buy Coinbase for $400"), as no amount ends its row.
+ * Cash carried between the owner's own places (a venue's cash brought home, a withdrawal) says
+ * the amount the owner allowed to move, as its sheet did, though its card's receipt names none
+ * because a fee takes a little on the way; what landed is in its details.
  */
-function named(card: ActionCardWire | ActionPlanCardWire | AskCardWire, model: SheetModel) {
+function named(
+  card: ActionCardWire | ActionPlanCardWire | AskCardWire,
+  model: SheetModel,
+): SheetModel & { readonly askedWhole?: string } {
   if (card.kind === "action_plan") {
     const only = card.legs.length === 1 ? card.legs[0] : undefined;
     if (!only) return model;
@@ -244,8 +252,21 @@ function named(card: ActionCardWire | ActionPlanCardWire | AskCardWire, model: S
       receipt: { ...model.receipt, title: only.card.receipt.title },
     };
   }
-  if (card.kind !== "action" || !card.card.pick) return model;
+  if (card.kind !== "action") return model;
   const { pick, title } = card.card;
+  const money = model.hero.money && BigInt(card.amount.baseUnits) > 0n;
+  const moved =
+    card.flow === "move" && money && model.receipt.amount === null
+      ? { receipt: { ...model.receipt, amount: model.hero.value } }
+      : {};
+  if (!pick)
+    return {
+      ...model,
+      ...moved,
+      ...(money && title.includes(AMOUNT)
+        ? { askedWhole: captionWith(title.replaceAll(AMOUNT, model.hero.value)) }
+        : {}),
+    };
   const market = `${marketName(pick.name)}${pick.tag ? `, ${pick.tag}` : ""}`;
   const verb = captionOf(title).split(" ")[0] ?? "";
   return {
@@ -253,6 +274,14 @@ function named(card: ActionCardWire | ActionPlanCardWire | AskCardWire, model: S
     asked: `${verb} ${market}`,
     receipt: { ...model.receipt, title: `${pick.verbs?.done ?? model.done} ${market}` },
   };
+}
+
+/** A face's title as a receipt says it with its money: the owner's own "your" left out, as a caption does. */
+function captionWith(title: string): string {
+  return title
+    .replace(/\byour\s+/giu, "")
+    .replace(/\s{2,}/gu, " ")
+    .trim();
 }
 
 /** A move's receipt: its marks, greyed once it ended without moving anything. */

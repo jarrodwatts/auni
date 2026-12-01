@@ -107,7 +107,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
       <>
         <section
           aria-label={title}
-          className="my-1 grid min-w-0 gap-x-6 gap-y-5 rounded-field bg-wash p-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+          className="my-1 grid min-w-0 gap-x-6 gap-y-4 rounded-field bg-wash p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-y-5"
         >
           {/* A phone centres it all, the address being the one thing here; wider, it reads as a
               receipt does, its code beside it. */}

@@ -1,12 +1,12 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { subscribeSecondTick } from "@/lib/tick-text";
+import { cn } from "@/lib/utils";
 import { useRemoteMachine } from "@/lib/where-auni-runs";
 
-import { BootShell, DoctorSteps, GateInfo, StandalonePage, Waiting } from "./gate-screen";
+import { BootShell, CopyPill, StandalonePage, Waiting, whereToRun } from "./gate-screen";
 
 /** How long a start may take before the page says where to look. */
 const SLOW_MS = 75_000;
@@ -43,37 +43,52 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
     return (
       <BootShell
         pose="thinking"
-        label={`Starting Auni${on}`}
+        label={`Waiting for Auni${on}`}
         status={
-          <>
-            <span>Starting Auni</span>
-            <WaitedFor since={since} />
-          </>
+          // The count hangs off the words' end, so they stay put as it grows; a usual start is
+          // over before it shows.
+          <span className="relative">
+            Waiting for Auni
+            <WaitedFor
+              since={since}
+              from={5}
+              className="absolute top-0 left-full ms-2 text-ink-2"
+            />
+          </span>
         }
       />
     );
   return (
-    <StandalonePage title="Slow to start">
-      <p className="-mt-2 flex items-center gap-2 text-caption text-ink-2 [&>svg]:size-3.5">
-        <Waiting />
-        <WaitedFor since={since} />
-      </p>
-      <DoctorSteps />
-      <GateInfo icon={<RefreshCw aria-hidden />}>Opens by itself</GateInfo>
+    <StandalonePage
+      mascot="thinking"
+      title="Slow to start"
+      description={<WaitedFor since={since} />}
+    >
+      <CopyPill value="auni doctor" hint={whereToRun(machine)} />
+      <Waiting>Opens by itself</Waiting>
     </StandalonePage>
   );
 }
 
 /** How long the page has waited, "12s" or "1m 5s", counting on the tab's shared second. */
-function WaitedFor({ since }: { readonly since: number }) {
+function WaitedFor({
+  since,
+  from = 1,
+  className,
+}: {
+  readonly since: number;
+  /** The second it first shows at. */
+  readonly from?: number;
+  readonly className?: string;
+}) {
   // From now, not `since`: a count drawn afresh (the slow page's) picks up where the wait is.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => subscribeSecondTick(() => setNow(Date.now())), []);
   const seconds = Math.floor((now - since) / 1_000);
-  if (seconds < 1) return null;
+  if (seconds < from) return null;
   const minutes = Math.floor(seconds / 60);
   return (
-    <span className="text-ink tabular-nums">
+    <span className={cn("tabular-nums", className)}>
       {minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`}
     </span>
   );

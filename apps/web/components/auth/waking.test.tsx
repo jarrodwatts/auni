@@ -32,7 +32,7 @@ describe("waiting for Auni", () => {
 
   it("counts a start's wait, and says where to look once it runs long", () => {
     act(() => root.render(<Waking step="starting" />));
-    expect(status()).toBe("Starting Auni");
+    expect(status()).toBe("Waiting for Auni");
     act(() => void vi.advanceTimersByTime(12_000));
     expect(host.textContent).toContain("12s");
     expect(host.textContent).not.toContain("auni doctor");

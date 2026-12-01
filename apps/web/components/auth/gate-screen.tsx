@@ -1,63 +1,93 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
-// standalone-page.tsx, components/auth/PairingRouteSurface.tsx and apps/web/index.html's boot
-// shell, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
-// THIRD_PARTY_NOTICES.md.
+// The boot shell's idea adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/
+// index.html's boot shell, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
+// THIRD_PARTY_NOTICES.md. The pages themselves are Auni's own (Halo).
 "use client";
 
-import { Laptop, LoaderCircle } from "lucide-react";
-import type { ReactNode } from "react";
+import { Check, Copy } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import { Auni, type AuniState } from "@/components/brand/auni";
-import { Wordmark } from "@/components/brand/wordmark";
-import { CopyLine } from "@/components/ui/copy-line";
+import { Button } from "@/components/ui/button";
+import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
-import { useRemoteMachine } from "@/lib/where-auni-runs";
 
 /**
- * A whole page before the app, T3 Code's standalone page: one frosted card in the middle of the
- * page colour, Auni's wordmark and the machine Auni runs on beside it,
- * then what's going on and the way on. A card taller than the window starts at its top.
+ * Every page before the app opens is one centred moment on the paper: Auni in the state of the
+ * moment, then what's going on, then the one way on. The group sits a little above the middle
+ * (four parts of room above it to five below, where the eye rests), and a page taller than the
+ * window scrolls from its top. Auni always stands in the same 96px box, so the boot shell's
+ * mascot and a gate's are one figure drawn at one size.
  */
-export function StandalonePage({
-  title,
-  description,
+function GateFrame({
   children,
+  ...main
 }: {
-  readonly title: string;
-  /** One short line under the title, when the title alone doesn't say enough. */
-  readonly description?: ReactNode;
-  readonly children?: ReactNode;
+  readonly children: ReactNode;
+  readonly role?: "status";
+  readonly "aria-label"?: string;
 }) {
-  const machine = useRemoteMachine();
   return (
     <main
       id="main-content"
-      className="flex min-h-dvh items-center-safe justify-center overflow-y-auto bg-paper px-4 py-10 [scrollbar-gutter:stable_both-edges] sm:px-6"
+      {...main}
+      className="flex min-h-dvh flex-col items-center bg-paper px-4 text-center text-ink sm:px-6"
     >
-      {/* On a plain page the frost blurs nothing, and the blur's layer would clip the shadow. */}
-      <section className="w-full max-w-xl rounded-sheet bg-sheet p-6 text-ink shadow-float">
-        <div className="flex items-center justify-between gap-3 text-ui text-ink-2">
-          <Wordmark size={20} />
-          {machine ? (
-            <span className="flex min-w-0 items-center gap-1.5">
-              <Laptop aria-hidden className="size-3.5 flex-none" />
-              <span className="truncate">{machine}</span>
-            </span>
-          ) : null}
-        </div>
-        <h1 className="mt-6 text-title leading-tight text-balance text-ink">{title}</h1>
-        {description ? <p className="mt-2 text-ui text-pretty text-ink-2">{description}</p> : null}
-        {children ? <div className="mt-6 flex flex-col gap-4">{children}</div> : null}
-      </section>
+      <div aria-hidden className="min-h-10 flex-[4]" />
+      {children}
+      <div aria-hidden className="min-h-10 flex-[5]" />
     </main>
   );
 }
 
+/** Auni's place on a gate: a 96px box, the mascot at 64 in its middle. */
+function MascotBox({ children }: { readonly children: ReactNode }) {
+  return <div className="grid size-24 flex-none place-items-center">{children}</div>;
+}
+
 /**
- * The first blink of a page while it asks who this browser is, or waits for Auni to answer: T3
- * Code's boot shell, the page colour with Auni's mascot where T3 puts its app icon. Nothing
- * shows for the first 150ms, so a quick open draws nothing. `status` sits under the mascot on a
- * line of its own, so the mascot never moves when it comes or changes.
+ * A whole page before the app: Auni (`mascot`, its state now), the title, at most one short
+ * line under it (`description`, only where it changes what the owner does), and the way on
+ * (`children`): a command to copy, an address, a button.
+ */
+export function StandalonePage({
+  title,
+  mascot = "idle",
+  description,
+  children,
+}: {
+  readonly title: ReactNode;
+  readonly mascot?: AuniState;
+  readonly description?: ReactNode;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <GateFrame>
+      <MascotBox>
+        <Auni size={64} state={mascot} follows />
+      </MascotBox>
+      <h1 className="max-w-md text-title text-balance">{title}</h1>
+      {description ? (
+        <p className="mt-0.5 max-w-sm text-ui text-pretty text-ink-2">{description}</p>
+      ) : null}
+      {children ? (
+        <div
+          className={cn(
+            "flex w-full max-w-md flex-col items-center gap-3",
+            description ? "mt-7" : "mt-5",
+          )}
+        >
+          {children}
+        </div>
+      ) : null}
+    </GateFrame>
+  );
+}
+
+/**
+ * The first blink of a page while it asks who this browser is, or waits for Auni to answer:
+ * Auni alone on the paper, where a gate's Auni stands. Nothing shows for the first 150ms, so a
+ * quick open draws nothing. `status` hangs under Auni on a line of its own, so Auni never moves
+ * when it comes or changes.
  */
 export function BootShell({
   pose,
@@ -73,19 +103,16 @@ export function BootShell({
   readonly statusLate?: boolean;
 }) {
   return (
-    <main
-      id="main-content"
-      role="status"
-      aria-label={label}
-      className="grid min-h-dvh place-items-center bg-paper"
-    >
-      <div className="relative grid size-24 place-items-center auni-appear-late">
-        <Auni size={64} state={pose} />
+    <GateFrame role="status" aria-label={label}>
+      <div className="relative auni-appear-late">
+        <MascotBox>
+          <Auni size={64} state={pose} />
+        </MascotBox>
         {status ? (
           <p
             aria-hidden
             className={cn(
-              "absolute top-[calc(100%+4px)] left-1/2 flex w-[min(360px,80vw)] -translate-x-1/2 justify-center gap-2 text-center text-ui text-ink",
+              "absolute top-full left-1/2 -mt-2 flex w-[min(360px,80vw)] -translate-x-1/2 justify-center gap-2 text-body text-ink",
               statusLate && "[animation:auni-fade-in_300ms_ease-out_1.2s_both]",
             )}
           >
@@ -93,131 +120,92 @@ export function BootShell({
           </p>
         ) : null}
       </div>
-    </main>
+    </GateFrame>
   );
-}
-
-/** Steps to take, numbered as T3 numbers them: a small circle with the step's number. */
-function Steps({ children }: { readonly children: ReactNode }) {
-  return <ol className="flex flex-col gap-4">{children}</ol>;
-}
-
-function Step({
-  n,
-  title,
-  children,
-}: {
-  readonly n: number;
-  readonly title: string;
-  readonly children?: ReactNode;
-}) {
-  return (
-    <li className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3">
-      <span
-        aria-hidden
-        className="grid size-6 place-items-center rounded-full border bg-wash text-caption font-medium text-ink-2 tabular-nums"
-      >
-        {n}
-      </span>
-      <div className="min-w-0">
-        <p className="text-ui leading-6 font-medium text-ink">{title}</p>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-/** A step's quiet second line. */
-function Detail({
-  children,
-  className,
-}: {
-  readonly children: ReactNode;
-  readonly className?: string;
-}) {
-  return <p className={cn("text-caption text-ink-2", className)}>{children}</p>;
 }
 
 /**
- * The page's own state at its foot, T3's info block: that it carries on by itself, read out as
- * it changes.
+ * A page that carries on by itself says so to a screen reader; to the eye, Auni breathing is
+ * the page waiting.
  */
-export function GateInfo({
-  icon,
-  children,
-}: {
-  readonly icon: ReactNode;
-  readonly children: ReactNode;
-}) {
+export function Waiting({ children = "Waiting" }: { readonly children?: string }) {
   return (
-    <p
-      role="status"
-      className="flex items-start gap-2 rounded-field border border-hairline/70 bg-paper/55 p-3 text-caption text-ink-2 [&>svg]:mt-px [&>svg]:size-3.5 [&>svg]:flex-none"
-    >
-      {icon}
-      <span className="min-w-0">{children}</span>
+    <p role="status" className="sr-only">
+      {children}
     </p>
   );
 }
 
-/** The spinner a waiting page wears in its info block and status lines. */
-export function Waiting() {
-  return <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" />;
+/** Where a command runs: this computer's terminal, or the machine Auni runs on (`machine`). */
+export function whereToRun(machine: string | null): string {
+  return machine ? `Run on ${machine}` : "Run in your terminal";
 }
 
 /**
- * The trip to the terminal: run `auni pair` where Auni runs, then open the link it prints in this
- * browser. Pairing links work once, within 15 minutes (core's `auth/owner.ts`).
+ * Something the owner takes elsewhere, exactly: a command they run in their own terminal, or an
+ * address to open on another device (`shown` drawn, `value` copied). One pill, the whole of it
+ * the copy: its words in Geist Mono and the copy's mark at its end, a tick once copied. It is
+ * the page's main action, an ink pill; `quiet` makes it the field colour, for a copy beside a
+ * main act of its own (a code to scan, a sheet's hold). Under it, one quiet line that never
+ * moves the page as it comes or changes: `hint` (where to run it), and once copied `then`, the
+ * next step, when the owner needs it. Auni never runs a command for the owner: a fresh pairing
+ * link is theirs to make.
  */
-export function PairSteps({
-  machine,
+export function CopyPill({
+  value,
+  shown,
+  quiet = false,
+  hint,
+  then,
   className,
 }: {
-  /** Where Auni runs, when a page has no header saying it; null when it's this computer. */
-  readonly machine?: string | null;
+  readonly value: string;
+  /** How it's drawn when that isn't `value` itself (an address without its https://). */
+  readonly shown?: ReactNode;
+  readonly quiet?: boolean;
+  readonly hint?: string;
+  readonly then?: string;
   readonly className?: string;
 }) {
+  const clipboard = useClipboardCopy();
+  const copied = clipboard.copiedValue === value;
+  // Copied once is enough: the next step stays once it came.
+  const [done, setDone] = useState(false);
+  if (copied && !done) setDone(true);
   return (
-    <div className={className}>
-      <Steps>
-        <Step n={1} title={machine ? `In your terminal on ${machine}` : "In your terminal"}>
-          <CopyLine value="auni pair" command className="mt-2" />
-        </Step>
-        <Step n={2} title="Open its link here">
-          <Detail>Once, within 15 min</Detail>
-        </Step>
-      </Steps>
+    <div className={cn("relative flex max-w-full flex-col items-center gap-2", className)}>
+      <Button
+        type="button"
+        variant={quiet ? "secondary" : "primary"}
+        onClick={() => clipboard.copy(value)}
+        aria-label={copied ? "Copied" : `Copy ${value}`}
+        className={cn(
+          "h-auto min-h-12 max-w-full gap-3 py-2.5 ps-5 pe-4 font-mono text-ui font-normal whitespace-normal sm:h-auto sm:min-h-11 sm:text-ui [&_svg]:opacity-70",
+          quiet && "bg-well",
+        )}
+      >
+        <span className="min-w-0 text-left wrap-break-word">{shown ?? value}</span>
+        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      </Button>
+      {clipboard.blocked ? (
+        <p role="alert" className="text-caption text-ink-2">
+          Copying was blocked: <code className="font-mono text-ink select-all">{value}</code>
+        </p>
+      ) : null}
+      {hint || then ? (
+        <p
+          role="status"
+          className="absolute top-full left-1/2 mt-3 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 text-ui text-pretty text-ink-2"
+        >
+          {done && then ? (
+            <span key="then" className="[animation:auni-fade-in_240ms_ease-out_both]">
+              {then}
+            </span>
+          ) : (
+            hint
+          )}
+        </p>
+      ) : null}
     </div>
-  );
-}
-
-/** Something only the terminal can show: `auni doctor` says what's wrong, `--fix` mends it. */
-export function DoctorSteps() {
-  return (
-    <Steps>
-      <Step n={1} title="In your terminal">
-        <CopyLine value="auni doctor" command className="mt-2" />
-        <Detail className="mt-1.5">
-          Then <span className="font-mono">--fix</span>
-        </Detail>
-      </Step>
-    </Steps>
-  );
-}
-
-/**
- * Always on, Auni opens only at its tailnet address (`at`, as core said it), to the owner's
- * Tailscale login, from another of their devices: never from the machine it runs on.
- */
-export function TailnetSteps({ at }: { readonly at: string | null }) {
-  return (
-    <Steps>
-      <Step n={1} title="Open it on another device">
-        {at ? <CopyLine value={at} className="mt-2" /> : null}
-      </Step>
-      <Step n={2} title="Signed in to your Tailscale">
-        <Detail>That login is you, so nothing to pair</Detail>
-      </Step>
-    </Steps>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { PairSteps } from "@/components/auth/gate-screen";
+import { CopyPill, whereToRun } from "@/components/auth/gate-screen";
 import { CoreApiError } from "@/lib/core";
 import { noteTerminalTrip } from "@/lib/terminal-trip";
 import { cn } from "@/lib/utils";
@@ -18,8 +18,11 @@ export function mustPairAgain(error: unknown): boolean {
 
 /**
  * The way on when a step takes proof the owner is there and this browser has none to give
- * (`mustPairAgain`). Pairing again takes the terminal where Auni runs, which is the proof. Nothing
- * was done, and what they were doing waits; `then` says what to do once back.
+ * (`mustPairAgain`). Pairing again takes the terminal where Auni runs, which is the proof: the
+ * command to copy, its link opened here. Nothing was done, and what they were doing waits; `then`
+ * says what to do once back. No surface of its own: it sits on a sheet's paper or in a wash group,
+ * and its command's pill is quiet, the field colour of either, so the sheet's own act stays the
+ * one ink thing.
  */
 export function PairAgain({
   then,
@@ -42,14 +45,14 @@ export function PairAgain({
     <div
       ref={note}
       role="alert"
-      className={cn("rounded-stage border px-3.5 py-3 text-left", className)}
+      className={cn("flex flex-col items-start gap-2.5 text-left", className)}
     >
-      <p className="text-ui font-medium text-ink">Confirm it&apos;s you</p>
-      <p className="mt-0.5 text-caption text-pretty text-ink-2">
-        This browser paired over 15 minutes ago. Pair it again.
+      <p className="text-ui font-medium text-ink">Pair again to confirm it&apos;s you</p>
+      <CopyPill value="auni pair" quiet className="items-start" />
+      <p className="text-caption text-pretty text-ink-2">
+        {machine ? `${whereToRun(machine)}. ` : ""}
+        {then}
       </p>
-      <PairSteps machine={machine} className="mt-3" />
-      <p className="mt-3 text-caption text-pretty text-ink-2">{then}</p>
     </div>
   );
 }

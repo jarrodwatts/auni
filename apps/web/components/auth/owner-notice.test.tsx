@@ -3,44 +3,54 @@ import { describe, expect, it } from "vitest";
 
 import { HandedOverNotice, OwnerNotice } from "./owner-notice";
 
-const text = (html: string) => html.replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ");
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/gu, " ")
+    .replace(/&#x27;/gu, "'")
+    .replace(/\s+/gu, " ");
 
 describe("the gate's pages", () => {
   it("pair a browser the same way whether it came with no link or a spent one", () => {
     for (const [status, title] of [
       ["unpaired", "Pair this browser"],
-      ["link-used", "Link used or expired"],
+      ["link-used", "Pairing link used or expired"],
     ] as const) {
-      const page = text(renderToStaticMarkup(<OwnerNotice refusal={{ status }} />));
+      const html = renderToStaticMarkup(<OwnerNotice refusal={{ status }} />);
+      const page = text(html);
       expect(page).toContain(title);
       expect(page).toContain("auni pair");
-      expect(page).toContain("Once, within 15 min");
-      // The page carries on by itself, and says so.
+      expect(html).toContain('aria-label="Copy auni pair"');
+      // Where to run it, before it's copied.
+      expect(page).toContain("Run in your terminal");
+      // The page carries on by itself, and says so to a screen reader.
       expect(page).toContain("Waiting");
     }
   });
 
   it("put money first when the database is out of reach", () => {
     const page = text(renderToStaticMarkup(<OwnerNotice refusal={{ status: "database" }} />));
-    expect(page).toContain("Database unreachable");
-    expect(page).toContain("No new moves. Stops at your apps still work.");
+    expect(page).toContain("Can't reach the database");
+    expect(page).toContain("Stop orders stay active");
     expect(page).toContain("auni doctor");
   });
 
   it("give the tailnet address to open, and nothing to pair", () => {
     const at = "https://evo-t1.tailnet-example.ts.net";
-    const page = text(
-      renderToStaticMarkup(<OwnerNotice refusal={{ status: "tailscale-only", at }} />),
-    );
-    expect(page).toContain(at);
-    expect(page).not.toContain("auni pair");
+    const html = renderToStaticMarkup(<OwnerNotice refusal={{ status: "tailscale-only", at }} />);
+    // Copied whole, or opened on a phone; drawn without its scheme, breaking only between parts.
+    expect(html).toContain(`aria-label="Copy ${at}"`);
+    expect(html).toContain(`href="${at}"`);
+    expect(text(html)).toContain("Open Auni");
+    expect(html).toContain(`aria-label="QR code to open evo-t1.tailnet-example.ts.net"`);
+    expect(text(html)).not.toContain("auni pair");
   });
 
   it("send a handed-over Auni's owner to the machine it runs on now", () => {
-    const page = text(
-      renderToStaticMarkup(<HandedOverNotice to="https://evo-t1.example" machine="evo-t1" />),
+    const html = renderToStaticMarkup(
+      <HandedOverNotice to="https://evo-t1.example" machine="evo-t1" />,
     );
-    expect(page).toContain("Auni moved to evo-t1");
-    expect(page).toContain("Open on evo-t1");
+    expect(text(html)).toContain("Auni moved to evo-t1");
+    expect(html).toContain('aria-label="Open Auni on evo-t1"');
+    expect(text(html)).toContain("Open Auni");
   });
 });

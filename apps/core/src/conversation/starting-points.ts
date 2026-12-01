@@ -17,7 +17,7 @@ import { markStartingPointsJobSaved, startingPointsKind } from "../jobs/kinds.ts
 import { defineJob } from "../jobs/queue.ts";
 import { publishStartingPoints } from "./stream.ts";
 
-// A new chat's starting points: four ways in (STARTING_POINTS), drawn from what Auni sees of the owner
+// A new chat's starting points: three ways in (STARTING_POINTS), drawn from what Auni sees of the owner
 // now (facts.ts), shown beside the empty chat's box, each one line of what's true and what to do
 // ("PUMP fell 16.7% today." "Why?") with a picture of what it's about. The brain's fast model
 // writes them in one call with no tools; with no brain ready, or any failure, they are written
@@ -80,7 +80,7 @@ async function writePoints(facts: readonly Fact[]): Promise<StartingPoint[]> {
 function startingPointsTurn(facts: readonly Fact[]) {
   return {
     systemPrompt: [
-      "You write starting points for Auni, a personal money agent that works for one owner: four short ways into a new chat with it, each drawn from the numbered facts below about the owner and the markets now.",
+      "You write starting points for Auni, a personal money agent that works for one owner: three short ways into a new chat with it, each drawn from the numbered facts below about the owner and the markets now.",
       "Each point shows as one short line in two parts, what's true and then what to do about it, and has:",
       `- statement: what's true, a plain sentence ending in a full stop, with the number it rests on ("PUMP fell 16.7% today.", "Your wallet is empty.", "A December cut at 64%.").`,
       `- action: what to do about it, as the owner would say it, at most ${ACTION_MAX} characters ("Why?", "Get started", "Still right?", "Put it to work").`,

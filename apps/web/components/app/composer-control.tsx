@@ -6,10 +6,12 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A chip in or under the reply box: words or a mark in quiet ink, no fill until pointed at or
- * open, 32px tall and 14/20 500 at every width (a phone's 16px made them shout over the words),
- * with a 44px hit area on touch. One that holds only an icon is a 32px disc. `on` is a flat white
- * segment in the wash, as a chosen segment is: a setting that isn't the default (Auto).
+ * A chip in or under the reply box: words or a mark in quiet ink, filled only while pointed at,
+ * 32px tall and 14/20 500 at every width (a phone's 16px made them shout over the words), with a
+ * 44px hit area on touch. One that holds only an icon is a 32px disc. Open, it only darkens to
+ * ink: the sheet it opened carries the emphasis, so the chip and the sheet never both stand out
+ * (a filled "Ask first" over a sheet offering Auto read as two settings at once). `on` is a flat
+ * white segment in the wash, as a chosen segment is: a setting that isn't the default (Auto).
  *
  *   [hand Ask first]                 [* Claude Opus] (^)    the box's foot
  */
@@ -19,7 +21,7 @@ function composerControlClass({ on = false }: { readonly on?: boolean } = {}): s
     on
       ? "bg-raised text-ink"
       : // Open is `aria-expanded`: a tooltip on the same chip writes its own `data-state`.
-        "text-ink-2 hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink",
+        "text-ink-2 hover:text-ink hover:not-aria-expanded:bg-hover aria-expanded:text-ink",
   );
 }
 

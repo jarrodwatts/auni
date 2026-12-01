@@ -70,14 +70,14 @@ async function holdToTurnOn(times = 2) {
   for (let press = 0; press < times; press += 1) await act(async () => pill.click());
 }
 
-/** Opens Spending and shows Auto's budget, as a press on the chip then on Auto does. */
+/** Opens Spending from Ask first, which shows Auto's budget straight away: there is nothing else. */
 async function openAuto(host: HTMLElement) {
   await act(async () =>
     host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
   );
-  await act(async () =>
-    document.querySelector<HTMLElement>('[role=radiogroup] [data-mode="within_limits"]')!.click(),
-  );
+  expect(
+    document.querySelector('[role=dialog][aria-label="Spending"] [role=radiogroup]'),
+  ).toBeNull();
 }
 
 // Spending's menu is a portal, but React hands its events up the tree it sits in: in a chat that
@@ -133,6 +133,37 @@ describe("Spending in a chat's box", () => {
     )!;
     await act(async () => words.click());
     expect(document.activeElement).not.toBe(host.querySelector("textarea"));
+  });
+
+  // On Auto already, the sheet shows the budget with nothing to grant; a new figure offers
+  // "Hold to update" at once, and the budget Auto has stays until that hold.
+  it("offers Hold to update once the figure moves, and keeps the budget until it is held", async () => {
+    const changed = vi.fn();
+    const host = await draw(
+      <AutonomyPicker
+        box="over"
+        actMode="within_limits"
+        budgetUsd="4000"
+        freeBudgetUsd="1300"
+        onChange={changed}
+      />,
+    );
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
+    );
+    expect(document.querySelector("[data-pill]")).toBeNull();
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[aria-label="Raise the budget"]')!.click(),
+    );
+    expect(document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!.value).toBe(
+      "5,000",
+    );
+    await act(async () => new Promise((done) => setTimeout(done, 600)));
+    const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
+    expect(pill.textContent).toBe("Hold to update");
+    expect(changed).not.toHaveBeenCalled();
+    for (let press = 0; press < 2; press += 1) await act(async () => pill.click());
+    expect(changed).toHaveBeenCalledWith({ actMode: "within_limits", budgetUsd: "5000" });
   });
 
   it("offers the budget Auto had when it is turned back on", async () => {
@@ -246,12 +277,7 @@ describe("a chat's box while its Spending is being saved", () => {
   it("says what core has once changes that overlapped all fail, before it sends", async () => {
     const { host, saves, sent } = await chatOnAuto();
     await askFirst(host);
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
-    );
-    await act(async () =>
-      document.querySelector<HTMLElement>('[role=radiogroup] [data-mode="within_limits"]')!.click(),
-    );
+    await openAuto(host);
     await holdToTurnOn();
     await answer(saves[0]!, false);
     await answer(saves[1]!, false);

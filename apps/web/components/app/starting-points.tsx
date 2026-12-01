@@ -16,18 +16,19 @@ const PICTURE = 20;
 const INSET = 12;
 /** From the picture to the words. */
 const GAP = 10;
-/** Where a row's words start, from the row's left edge. */
-export const WORDS_START = INSET + PICTURE + GAP;
+/** What a row takes beside its words: its picture, the gap after it, and its inset either side. */
+export const BESIDE_WORDS = INSET + PICTURE + GAP + INSET;
 /**
  * The rows' widths of words while they're written: as many rows as come (STARTING_POINTS), so
  * nothing on the page moves when they arrive.
  */
 const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
-// Each point is a pill of one line: its picture, then what's true (in ink) and what to do
-// (quieter). Where a claim about the markets was read is one hover away.
+// Each point is a pill of one line, centred on the hero's axis: its picture, then its words in
+// one voice, read as one short prompt (what's true, then what to do about it). Where a claim
+// about the markets was read is one hover away.
 const ROW =
-  "flex min-h-11 w-full items-center gap-2.5 rounded-full px-3 text-left text-ui sm:min-h-9";
+  "mx-auto flex min-h-11 w-fit max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-9";
 
 /** A way in that isn't a point but a step of its own (first run's Bring your wallet). */
 export interface StepWayIn {
@@ -38,10 +39,11 @@ export interface StepWayIn {
 
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
- * wearing a picture of what it's about. The rows stand left-aligned in a block centred under the
- * box, so the page keeps the hero's one axis while their pictures still line up. Picking one puts
- * its words in the box (pickStartingPoint). A `step` takes the last point's place, as many rows
- * either way, its chevron saying it opens a page rather than filling the box.
+ * wearing a picture of what it's about. Each row is centred under the box, on the axis the
+ * mascot, the question and the box stand on: a block of left-aligned rows centred as a whole
+ * had a left edge that lined up with nothing above it. Picking one puts its words in the box
+ * (pickStartingPoint). A `step` takes the last point's place, as many rows either way, its
+ * chevron saying it opens a page rather than filling the box.
  */
 export function StartingPoints({ step }: { readonly step?: StepWayIn }) {
   const { points, observedAt, waiting } = useStartingPoints();
@@ -62,11 +64,7 @@ export function StartingPoints({ step }: { readonly step?: StepWayIn }) {
 
   if (waiting)
     return (
-      <div
-        aria-busy
-        aria-label="Finding places to start"
-        className="mx-auto flex w-fit max-w-full flex-col gap-0.5"
-      >
+      <div aria-busy aria-label="Finding places to start" className="flex flex-col gap-0.5">
         {WAITING_WIDTHS.slice(0, shown).map((width) => (
           <div key={width} className={ROW}>
             <span className="flex h-5 flex-none items-center">
@@ -83,7 +81,7 @@ export function StartingPoints({ step }: { readonly step?: StepWayIn }) {
 
   return (
     <TooltipProvider>
-      <ul aria-label="Starting points" className="mx-auto flex w-fit max-w-full flex-col gap-0.5">
+      <ul aria-label="Starting points" className="flex flex-col gap-0.5">
         {points.slice(0, shown).map((point) => {
           const source = seenOn(point.sources, observedAt);
           const row = (
@@ -96,8 +94,8 @@ export function StartingPoints({ step }: { readonly step?: StepWayIn }) {
               {/* Should a line still run long, what's true shortens; what to do never does. Core
                 measures each line at 15px on a 360 wide phone (PHONE_TEXT_PX); it is 14 here. */}
               <span className="flex min-w-0 items-baseline gap-[0.25em]">
-                <span className="min-w-0 truncate text-ink">{point.statement}</span>
-                <span className="flex-none whitespace-nowrap text-ink-2">{point.action}</span>
+                <span className="min-w-0 truncate">{point.statement}</span>
+                <span className="flex-none whitespace-nowrap">{point.action}</span>
               </span>
             </button>
           );
@@ -145,8 +143,9 @@ export function StartingPointsReady() {
 
 /**
  * What a point is about: its picture in a circle, as the portfolio shows a logo. One about Auni
- * itself (its first steps), or a picture that won't load, is a compass on a wash disc,
- * never a second Auni under the one over the question (a 16px Auni read as a blue dot).
+ * itself (its first steps), or a picture that won't load, is a compass drawn as the logos are, a
+ * solid ink disc with its mark knocked out: never a second Auni under the one over the question
+ * (a 16px Auni read as a blue dot), and never a grey glyph beside full-colour logos.
  */
 function PointImage({ image }: { readonly image: string | null }) {
   const way = <WayDisc icon={Compass} />;
@@ -181,10 +180,10 @@ export function seenOn(sources: readonly FactSource[], observedAt: string | null
   return `${from} at ${at}`;
 }
 
-/** A way in to Auni itself, as a picture: its glyph on a disc the size of a logo. */
+/** A way in to Auni itself, as a picture: its glyph knocked out of an ink disc, a logo's size. */
 function WayDisc({ icon: Icon }: { readonly icon: LucideIcon }) {
   return (
-    <span className="grid size-5 place-items-center rounded-full bg-wash text-ink-2">
+    <span className="grid size-5 place-items-center rounded-full bg-ink text-paper">
       <Icon className="size-3" strokeWidth={2.25} />
     </span>
   );

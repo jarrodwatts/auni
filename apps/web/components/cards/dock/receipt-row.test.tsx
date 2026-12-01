@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LiveLeg } from "@/lib/data/proposals";
 
 import { buzz } from "./feedback";
-import { BUY, FUNDED, PLAN } from "./fixtures.test-data";
+import { BUY, CLOSE, FUNDED, PLAN, SELL, STAKE, STOPS } from "./fixtures.test-data";
 import { MoveReceipt } from "./receipt-row";
 
 const retry = vi.hoisted(() => ({
@@ -463,20 +463,49 @@ describe("a receipt for a move that failed", () => {
   // The old row read "Buy Nvidia  Not sent" with a red cross and nothing at its end, so how much
   // never showed; and why only once opened (the council, 2026-12-02). Then "Not sent" over "Buy
   // Nvidia, venue refused it": its first line alone didn't say which move (council round 2).
-  it("ends in what was asked, faint, and says in one line what didn't happen, why under it", () => {
+  // Then the $250 asked, greyed where money that moved stands, still read as money that moved
+  // (council round 3): the owner's own words above it say what was asked.
+  it("says in one line what didn't happen, why under it, and ends in no figure", () => {
     showFailed("rule");
     // What didn't happen leads, so it can't pass for a buy that went.
     expect(said()).toBe("Didn't buy Nvidia Not accepted");
-    expect(amount()).toBe("$250");
-    expect(host.querySelector('[data-part="amount"]')?.className).toContain("text-ink-2");
+    expect(amount()).toBeNull();
   });
 });
+
+/** A lone move's receipt, read from core as `status`. */
+function showAction(card: typeof BUY, over: Record<string, unknown> = {}) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(["action", card.actionReference], {
+    id: card.actionReference,
+    status: "done",
+    phase: null,
+    error: null,
+    failureKind: null,
+    retryable: false,
+    attempts: 1,
+    run: {},
+    txs: [],
+    ...over,
+  });
+  act(() =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <MoveReceipt card={card} />
+      </QueryClientProvider>,
+    ),
+  );
+}
+
+const receipt = () => host.querySelector("[data-receipt]")?.textContent ?? "";
 
 // Cash brought home from a venue names no amount in its card's receipt, as a fee takes a little
 // on the way; its row ended in nothing, and the owner had to look back at what they asked for.
 describe("a receipt for cash carried between the owner's own places", () => {
   it("says the amount the owner allowed to move, as its sheet did", () => {
-    const home = {
+    showAction({
       ...BUY,
       flow: "move" as const,
       card: {
@@ -484,74 +513,82 @@ describe("a receipt for cash carried between the owner's own places", () => {
         title: "Bring cash back from Hyperliquid",
         receipt: { title: "Back in your wallet", detail: null, amount: null },
       },
-    };
-    const client = new QueryClient({
-      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
     });
-    client.setQueryData(["action", BUY.actionReference], {
-      id: BUY.actionReference,
-      status: "done",
-      phase: null,
-      error: null,
-      failureKind: null,
-      retryable: false,
-      attempts: 1,
-      run: {},
-      txs: [],
-    });
-    act(() =>
-      root.render(
-        <QueryClientProvider client={client}>
-          <MoveReceipt card={home} />
-        </QueryClientProvider>,
-      ),
-    );
-    expect(host.querySelector("[data-receipt]")?.textContent).toContain(
-      "Back in your wallet$250",
-    );
+    expect(receipt()).toContain("Back in your wallet$250");
     expect(amount()).toBe("$250");
   });
 });
 
-// "Set ETH take-profit at $3,050" was the one receipt of six with nothing at its end, so the
-// column of figures broke there (council round 2).
+// "Set ETH take-profit at $3,050" ended in nothing, and the column of figures broke there
+// (council round 2); then its price stood in the column, faint, and read as $3,050 moved beside
+// "Opened 2x ETH short $400" (council round 3).
 describe("a receipt for a move that moves no money", () => {
-  it("ends in its one figure, faint, as a figure that moved nothing", () => {
-    const stop = {
-      ...BUY,
-      amount: { ...BUY.amount, baseUnits: "0" },
+  it("says its price in its words, and ends in no figure", () => {
+    showAction({
+      ...STOPS,
       card: {
-        ...BUY.card,
-        title: "Set a take-profit on your ETH short",
-        figures: [
-          { label: "Take-profit", value: "$3,050.00" },
-          { label: "Price now", value: "$3,431.20" },
-        ],
-        receipt: { title: "Set ETH take-profit", detail: null, amount: null },
+        ...STOPS.card,
+        receipt: { title: "Set ETH take-profit at $3,050", detail: null, amount: null },
       },
-    };
-    const client = new QueryClient({
-      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
     });
-    client.setQueryData(["action", BUY.actionReference], {
-      id: BUY.actionReference,
-      status: "done",
-      phase: null,
-      error: null,
-      failureKind: null,
-      retryable: false,
-      attempts: 1,
-      run: {},
-      txs: [],
-    });
-    act(() =>
-      root.render(
-        <QueryClientProvider client={client}>
-          <MoveReceipt card={stop} />
-        </QueryClientProvider>,
-      ),
-    );
-    expect(host.querySelector("[data-receipt]")?.textContent).toContain("Set ETH take-profit$3,050");
-    expect(host.querySelector('[data-part="amount"]')?.className).toContain("text-ink-2");
+    expect(receipt()).toContain("Set ETH take-profit at $3,050");
+    expect(amount()).toBeNull();
+  });
+});
+
+// "Closed 50% of BTC long $529.40" beside "Stop-loss closed ETH short -$76.51" could be read as
+// the gain it made (council round 3).
+describe("a receipt for a position closed", () => {
+  it("says its money came back, so it never reads as the gain", () => {
+    showAction({ ...CLOSE, card: { ...CLOSE.card, receipt: { ...CLOSE.card.receipt } } });
+    expect(amount()).toBe("$573.34");
+    expect(receipt()).toContain("$573.34back");
+  });
+
+  it("says nothing more of money a sale brought back, whose verb says it", () => {
+    showAction(SELL);
+    expect(receipt()).not.toContain("back");
+  });
+});
+
+// "Staked 40 MON with Kintsu $15.38" put an unlabelled worth where what moved stands, though
+// the owner asked for 40 MON (council round 3).
+describe("a receipt for a coin moved as itself", () => {
+  it("ends in the coin it moved, its words no longer saying it, its worth one tap away", () => {
+    showAction(STAKE);
+    expect(row().textContent).toBe("Staked with Kintsu");
+    expect(amount()).toBe("60 MON");
+    act(() => row().click());
+    expect(receipt()).toContain("Worth $24.30 at the time");
+  });
+
+  it("keeps dollars where it moved dollars", () => {
+    showAction(BUY);
+    expect(row().textContent).toBe("Bought Nvidia");
+    expect(amount()).toBe("$250");
+  });
+});
+
+// "Sell Fed cut rates in December" read as one phrase, "Sell Fed" its verb (council round 3).
+describe("a receipt for a bet", () => {
+  it("names its market whole and set apart, so its verb reads as the verb", () => {
+    showAction(SELL);
+    expect(receipt()).toBe("Sold \u201cFed cut rates in December\u201d$191.68");
+  });
+});
+
+// "Not confirmed", Dismiss and Check again shared one ~300px line on a phone, and the amount
+// stood over the two buttons on a desk (council round 3).
+describe("a receipt for a move nobody can confirm", () => {
+  it("says where it stands under its words, its two ways on a row of their own, no figure", () => {
+    showAction(SELL, { status: "running", phase: "needs_owner" });
+    expect(said()).toBe("Sell \u201cFed cut rates in December\u201d Not confirmed");
+    expect(amount()).toBeNull();
+    const check = host.querySelector("[data-check-status]")!;
+    expect(check.textContent).toBe("Check again");
+    // Its own row: not the status line's, and a phone's full 44px.
+    expect(check.parentElement?.parentElement?.className).toContain("row-start-3");
+    expect(check.className).toContain("h-11");
+    expect(check.previousElementSibling?.textContent).toBe("Dismiss");
   });
 });

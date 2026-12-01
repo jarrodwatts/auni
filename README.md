@@ -41,7 +41,7 @@
     <td width="33%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screens/2-allowed-dark.webp">
-        <img src="docs/screens/2-allowed-light.webp" alt="The same chat after the owner held Hold to buy and let go: the card is now a receipt in the chat, Bought Nvidia and Tesla $2,700, opened to Bought Nvidia $1,800 and Bought Tesla $900, each ticked.">
+        <img src="docs/screens/2-allowed-light.webp" alt="The same chat after the owner held Hold to buy and let go: the card has folded into a receipt under Auni's words, Bought Nvidia and Tesla, $2,700.">
       </picture>
       <p><b>2. Hold to allow.</b><br>Each move is a card with the exact amounts. Hold until it fills, let go, and it lands as a receipt.</p>
     </td>

@@ -49,45 +49,6 @@
   }
 }
 
-/* A mark that waits for money to land on it: Auni's light, a soft cobalt halo with no edge,
-   breathes round it, slowly, until the money comes (the hold's bloom, at rest). With reduced
-   motion it glows still. */
-.listening {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  border-radius: 999px;
-}
-
-.listening::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  box-shadow: 0 0 10px 3px var(--color-auni);
-  opacity: 0.32;
-  animation: money-card-listening 2.4s var(--motion-glide) infinite alternate;
-  pointer-events: none;
-}
-
-@keyframes money-card-listening {
-  from {
-    opacity: 0.12;
-    transform: scale(0.94);
-  }
-  to {
-    opacity: 0.4;
-    transform: scale(1.08);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .listening::before {
-    animation: none;
-  }
-}
-
 /* A turn that holds nothing but an offer drawn in a receipt above it (app-wishes.ts) takes no
    room of its own: no gap left under the receipt before the box. Nothing else means no words,
    control or receipt but the hover row's copy and time. */

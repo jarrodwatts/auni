@@ -208,16 +208,18 @@ export function stopsFace(stops: StopsWords): CardFace {
   const removes = each.filter(({ price }) => price === null).map(({ name }) => name);
   const capital = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
   const position = `your ${coin} ${stops.side}`;
-  // Its receipt names the position as every receipt does ("ETH short" by its coin): "Set ETH
-  // take-profit". The price it set is the receipt's figure, as it was the sheet's, so it isn't
-  // said twice.
+  // Its receipt names the position as every receipt does ("ETH short" by its coin), and a stop
+  // set by its price, in its words: "Set ETH take-profit at $3,050". A price is no money moved,
+  // so it never stands in the receipt's column, where it would read as $3,050 spent. Whole
+  // dollars read without their cents, as a figure in a line.
+  const priced = each.map(({ name, price }) => `${name} at ${price?.replace(/\.00$/u, "")}`);
   const [verb, doing, what, done] =
     removes.length === 0
       ? [
           "Set",
           "Setting",
           `a ${sets.join(" and ")} on ${position}`,
-          `Set ${coin} ${listed(sets)}`,
+          `Set ${coin} ${listed(priced)}`,
         ]
       : sets.length === 0
         ? [

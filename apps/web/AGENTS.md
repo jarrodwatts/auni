@@ -63,9 +63,9 @@ network on purpose, as a later `-H` wins.
   the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
   as quiet words under it; once sent the pill goes back to ink with its tick). Allowing is a hold
   (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
-  move money. Once answered it folds into its receipt, a wash stub: logos, past tense, amount,
-  and a second line only when it didn't simply go; one not made says so first ("Didn't buy
-  Coinbase", why under it) (`receipt-row.tsx`, `settle.ts`); its Try
+  move money. Once answered it folds into its receipt, a wash stub: logos, past tense, money
+  moved (never a price or a sum asked), a second line only when it didn't simply go; one not
+  made says so first ("Didn't buy Coinbase", why under it) (`receipt-row.tsx`, `settle.ts`); its Try
   again is the same hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
   `dock-board.tsx` keeps a card in exactly one of the two.
   Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for docks too,

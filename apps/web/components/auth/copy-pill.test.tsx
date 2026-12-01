@@ -46,4 +46,18 @@ describe("a command to take to the terminal", () => {
     await act(async () => host.querySelector("button")!.click());
     expect(line()).toBe("Then open the link here");
   });
+
+  it("says a link in words, and that it's copied once it is", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const at = "https://evo-t1.tailnet-example.ts.net";
+    act(() => root.render(<CopyPill value={at} label="Copy link" />));
+    const button = host.querySelector("button")!;
+    expect(button.textContent).toBe("Copy link");
+    expect(button.getAttribute("aria-label")).toBe(`Copy link: ${at}`);
+
+    await act(async () => button.click());
+    expect(writeText).toHaveBeenCalledWith(at);
+    expect(button.textContent).toBe("Copied");
+  });
 });

@@ -28,11 +28,13 @@ describe("waiting for Auni", () => {
     act(() => root.render(<Waking />));
     expect(status()).toBe("Opening Auni");
     expect(host.querySelector("h1")).toBeNull();
+    // Auni alone: the words are for a screen reader only.
+    expect(host.textContent).toBe("");
   });
 
   it("counts a start's wait, and says where to look once it runs long", () => {
     act(() => root.render(<Waking step="starting" />));
-    expect(status()).toBe("Auni is still starting");
+    expect(status()).toBe("Starting Auni");
     act(() => void vi.advanceTimersByTime(12_000));
     expect(host.textContent).toContain("12s");
     expect(host.textContent).not.toContain("auni doctor");

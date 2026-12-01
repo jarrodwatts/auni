@@ -13,8 +13,8 @@ const SLOW_MS = 75_000;
 
 /**
  * Auni isn't answering yet: either the page is asking who this browser is (`opening`, usually a
- * blink, so the mascot shows only once the wait is real and its words a second after that), or
- * no Auni answers yet (`starting`, Auni thinking), read again every few seconds until it does,
+ * blink, so Auni shows only once the wait is real, and alone), or no Auni answers yet
+ * (`starting`, Auni at work, and the words), read again every few seconds until it does,
  * when the page carries on by itself. Starting says how long it has waited, so it never looks
  * frozen; a start that takes longer than a first one should becomes a page that says where to see
  * why.
@@ -31,29 +31,22 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
     return () => clearTimeout(late);
   }, [step]);
 
-  if (step === "opening")
-    return (
-      <BootShell
-        pose="idle"
-        label={`Opening Auni${on}`}
-        status={<span>Opening Auni</span>}
-        statusLate
-      />
-    );
+  // Opening is Auni alone: the owner just opened it, so words would tell them nothing.
+  if (step === "opening") return <BootShell pose="idle" label={`Opening Auni${on}`} />;
   if (!slow)
     return (
       <BootShell
-        pose="thinking"
-        label={`Auni is still starting${on}`}
+        pose="working"
+        label={`Starting Auni${on}`}
         status={
           // The count hangs off the words' end, so they stay put as it grows; a usual start is
           // over before it shows.
           <span className="relative">
-            Auni is still starting
+            Starting Auni
             <WaitedFor
               since={since}
               from={5}
-              className="absolute top-0 left-full ms-2 text-ink-2"
+              className="absolute top-0 left-full ms-2 text-ink-3"
             />
           </span>
         }

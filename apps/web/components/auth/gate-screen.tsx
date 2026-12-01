@@ -103,34 +103,25 @@ export function GateWayOn({
 
 /**
  * The first blink of a page while it asks who this browser is, or waits for Auni to answer:
- * Auni alone at its spot on the paper, `status` where a gate's title stands. Nothing shows for
- * the first 150ms, so a quick open draws nothing.
+ * Auni alone at its spot on the paper, and `status`, when there's something to say, where a
+ * gate's title stands. Nothing shows for the first 150ms, so a quick open draws nothing.
  */
 export function BootShell({
   pose,
   label,
   status,
-  statusLate = false,
 }: {
   readonly pose: AuniState;
   /** What a screen reader hears for the whole page. */
   readonly label: string;
   readonly status?: ReactNode;
-  /** The status waits a second more, for a wait that usually ends before then. */
-  readonly statusLate?: boolean;
 }) {
   return (
     <GateFrame role="status" aria-label={label}>
       <div className="flex flex-col items-center auni-appear-late">
         <Auni size={96} state={pose} />
         {status ? (
-          <p
-            aria-hidden
-            className={cn(
-              "mt-0.5 flex justify-center text-body text-ink",
-              statusLate && "[animation:auni-fade-in_300ms_ease-out_1.2s_both]",
-            )}
-          >
+          <p aria-hidden className="mt-0.5 flex justify-center text-body text-ink-2">
             {status}
           </p>
         ) : null}
@@ -160,28 +151,32 @@ export function whereToRun(machine: string | null): string | undefined {
 }
 
 /**
- * Something the owner takes elsewhere, exactly: a command they run in their own terminal, or an
- * address to open on another device (`shown` drawn, `value` copied). One button, the whole of it
- * the copy: its words in Geist Mono, then the copy's mark, a tick once copied. As the page's main
- * action (`main`) the words sit in a wash pill and the mark in an ink circle at its end, Halo's
- * send; `quiet` is the wash pill alone, for a copy beside a main act of its own (a sheet's hold);
- * `bare` is the words and mark on the paper, for an address under the code that carries it.
- * Under it, one quiet line that never moves the page as it comes or changes: `hint` (where to
- * run it), and once copied `then`, the next step, when the owner needs it. Auni never runs a
- * command for the owner: a fresh pairing link is theirs to make.
+ * Something the owner takes elsewhere, as one button, the whole of it the copy: a command for
+ * the terminal where Auni runs (`value` itself), or a link, said in words (`label`). What leads
+ * says where it goes: a command's `$`, the prompt of the terminal it's typed at, or the `mark`
+ * of the service a link goes through. Then what: the command in Geist Mono with the copy's mark
+ * after it, or the link's words; a tick once copied. As the page's main action (`main`) it is
+ * Halo's ink pill, whose dark face with its prompt is a terminal's line; `quiet` is a wash pill,
+ * for a copy beside a sheet's own main act (its hold). Under it, one quiet line that never moves
+ * the page as it comes or changes: `hint` (where to run it), and once copied `then`, the next
+ * step, when the owner needs it. Auni never runs a command for the owner: a fresh pairing link
+ * is theirs to make.
  */
 export function CopyPill({
   value,
-  shown,
+  label,
+  mark,
   look = "main",
   hint,
   then,
   className,
 }: {
   readonly value: string;
-  /** How it's drawn when that isn't `value` itself (an address without its https://). */
-  readonly shown?: ReactNode;
-  readonly look?: "main" | "quiet" | "bare";
+  /** A link's words ("Copy link"), drawn instead of `value`, which is then a link. */
+  readonly label?: string;
+  /** What leads a link's words: the mark of the service it goes through. */
+  readonly mark?: ReactNode;
+  readonly look?: "main" | "quiet";
   readonly hint?: string;
   readonly then?: string;
   readonly className?: string;
@@ -191,28 +186,41 @@ export function CopyPill({
   // Copied once is enough: the next step stays once it came.
   const [done, setDone] = useState(false);
   if (copied && !done) setDone(true);
-  const mark = copied ? <Check aria-hidden /> : <Copy aria-hidden />;
+  const main = look === "main";
+  // A tick in the words' own colour; the copy's mark at rest is quieter than them.
+  const tick = <Check aria-hidden />;
   return (
     <div className={cn("relative flex max-w-full flex-col items-center gap-2", className)}>
       <button
         type="button"
         onClick={() => clipboard.copy(value)}
-        aria-label={copied ? "Copied" : `Copy ${value}`}
+        aria-label={copied ? "Copied" : label ? `${label}: ${value}` : `Copy ${value}`}
         className={cn(
-          buttonVariants({ variant: look === "bare" ? "ghost" : "secondary" }),
-          "h-auto max-w-full gap-3 font-mono text-ui font-normal whitespace-normal sm:h-auto sm:text-ui",
-          look === "main" && "min-h-12 py-1.5 ps-5 pe-1.5 sm:min-h-11",
-          look === "quiet" && "min-h-12 bg-well py-2.5 ps-5 pe-4 sm:min-h-11 [&_svg]:opacity-70",
-          look === "bare" && "min-h-11 px-3 py-1.5 text-ink-2 hover:text-ink sm:min-h-9",
+          buttonVariants({ variant: main ? "primary" : "secondary" }),
+          "h-auto min-h-12 max-w-full whitespace-normal sm:h-auto sm:min-h-11",
+          !main && "bg-well",
+          label ? "min-w-36 gap-2 px-6 sm:px-5" : "gap-3 py-2.5 ps-5 pe-4",
         )}
       >
-        <span className="min-w-0 text-left wrap-break-word">{shown ?? value}</span>
-        {look === "main" ? (
-          <span className="grid size-9 flex-none place-items-center rounded-full bg-ink text-paper sm:size-8">
-            {mark}
-          </span>
+        {label ? (
+          <>
+            {copied ? tick : mark}
+            {copied ? "Copied" : label}
+          </>
         ) : (
-          mark
+          <>
+            <span className="min-w-0 text-left font-mono text-ui font-normal wrap-break-word">
+              <span aria-hidden className={main ? "text-paper/45" : "text-ink-3"}>
+                {"$ "}
+              </span>
+              {value}
+            </span>
+            {copied ? (
+              tick
+            ) : (
+              <Copy aria-hidden className={main ? "text-paper/60" : "text-ink-3"} />
+            )}
+          </>
         )}
       </button>
       {clipboard.blocked ? (

@@ -38,15 +38,14 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
     // copied, the page says where its link goes.
     case "unpaired":
     case "link-used": {
-      // After a spent link, the new one is the one to open. Core can't say which it was: a
-      // refused code tells nothing of whether it was ever made.
+      // After a spent link, the new one is the one to open. Used once or past its 15 minutes, a
+      // link has expired either way; core can't say which (a refused code tells nothing of
+      // whether it was ever made), and the cure is the same.
       const link = refusal.status === "unpaired" ? "link" : "new link";
       return (
         <StandalonePage
-          mascot={refusal.status === "unpaired" ? "idle" : "oops"}
-          title={
-            refusal.status === "unpaired" ? "Pair this browser" : "Pairing link used or expired"
-          }
+          mascot={refusal.status === "unpaired" ? "needs-you" : "oops"}
+          title={refusal.status === "unpaired" ? "Pair this browser" : "This link has expired"}
         >
           <CopyPill
             value="auni pair"
@@ -61,14 +60,7 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
       return refusal.at ? (
         <Tailnet at={refusal.at} />
       ) : (
-        <StandalonePage
-          mascot="needs-you"
-          title={
-            <>
-              Only through <Tailscale />
-            </>
-          }
-        />
+        <StandalonePage mascot="needs-you" title={THROUGH_TAILSCALE} />
       );
     case "database":
       // Money first: nothing new moves, and what already waits at an app (a stop) still can
@@ -76,8 +68,8 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
       return (
         <StandalonePage
           mascot="oops"
-          title="Can't reach the database"
-          description="Moves paused. Stops stay active."
+          title="Can’t reach the database"
+          description="Moves paused. Stop orders still active."
         >
           <CopyPill value="auni doctor" hint={where} />
           <Waiting />
@@ -86,60 +78,35 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
   }
 }
 
-/** Tailscale's name with its mark before it, kept on one line. */
-function Tailscale() {
-  return (
-    <span className="whitespace-nowrap">
-      <TailscaleMark className="me-[0.3em] align-[-0.08em]" />
-      Tailscale
-    </span>
-  );
-}
+const THROUGH_TAILSCALE = "Open Auni through Tailscale";
 
 /**
  * Always on, Auni opens only at its tailnet address (`at`, as core said it), to the owner's
- * Tailscale login, from another of their devices: never from the machine it runs on. So on a
- * wider screen (most likely that machine) a code to scan with a phone, Auni in its middle since
- * it opens Auni, and under it the address to copy (opening it here would only be refused again).
- * A phone, which can't scan itself, gets Auni asking and Open, which works once Tailscale is on
- * there.
+ * Tailscale login, from another of their devices: never from the machine it runs on, which core
+ * turns away even at that address. So a wider screen (most likely that machine) shows the way
+ * to another device: a code to scan with a phone, Auni in its middle since it opens Auni, and the
+ * link to copy for a laptop. A phone, which can't scan itself, gets Auni asking and Open. The one
+ * act leads with Tailscale's mark: it is how Auni opens.
  */
 function Tailnet({ at }: { readonly at: string }) {
   const shown = at.replace(/^https:\/\//u, "").replace(/\/$/u, "");
-  // Wraps, when it must, only before a dot.
-  const parts = shown.split(".").map((part, index) => (
-    <span key={index}>
-      {index > 0 ? (
-        <>
-          <wbr />.
-        </>
-      ) : null}
-      {part}
-    </span>
-  ));
+  const tailscale = <TailscaleMark className="size-4.5 sm:size-4" />;
   return (
     <GateFrame centredFromSm>
       <Auni size={96} state="needs-you" className="sm:hidden" />
-      <GateTitle>
-        <span className="sm:hidden">
-          Connect to your <Tailscale />
-        </span>
-        <span className="hidden sm:inline">
-          Scan with a phone on <Tailscale />
-        </span>
-      </GateTitle>
+      <QrCodeCanvas
+        value={at}
+        label={`QR code to open ${shown}`}
+        size={168}
+        mark={<Auni size={40} />}
+        className="mb-5 hidden sm:inline-flex"
+      />
+      <GateTitle>{THROUGH_TAILSCALE}</GateTitle>
       <GateWayOn>
-        <div className="hidden flex-col items-center gap-2 sm:flex">
-          <QrCodeCanvas
-            value={at}
-            label={`QR code to open ${shown}`}
-            size={168}
-            mark={<Auni size={40} />}
-          />
-          <CopyPill value={at} shown={parts} look="bare" />
-        </div>
+        <CopyPill value={at} label="Copy link" mark={tailscale} className="hidden sm:flex" />
         <Button asChild className="h-12 min-w-36 sm:hidden">
           <a href={at} aria-label={`Open Auni at ${shown}`}>
+            {tailscale}
             Open Auni
           </a>
         </Button>
@@ -149,9 +116,9 @@ function Tailnet({ at }: { readonly at: string }) {
 }
 
 /**
- * What this computer's Auni shows once it was handed over: where it runs now, and the way there,
- * the button naming it. Nothing here was removed, and nothing here runs (Auni asleep says so);
- * `auni uninstall` takes the local copy away.
+ * What this computer's Auni shows once it was handed over: where it runs now, and the way there
+ * (the title names the machine, so the button needn't). Nothing here was removed, and nothing
+ * here runs (Auni asleep says so); `auni uninstall` takes the local copy away.
  */
 export function HandedOverNotice({
   to,
@@ -166,9 +133,9 @@ export function HandedOverNotice({
         <Button
           aria-label={`Open Auni on ${machine}`}
           onClick={() => window.location.assign(to)}
-          className="h-auto min-h-12 max-w-full min-w-36 py-2.5 whitespace-normal wrap-anywhere sm:h-auto sm:min-h-11"
+          className="h-12 min-w-36 sm:h-11"
         >
-          Open on {machine}
+          Open Auni
         </Button>
       ) : null}
     </StandalonePage>

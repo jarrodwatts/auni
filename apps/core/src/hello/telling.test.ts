@@ -110,7 +110,7 @@ describe("each frame", () => {
         { label: "your page", state: "working" },
         { label: "brain", state: "waiting" },
       ],
-      auni: { x, lift, face: "open", look: 0, squash },
+      auni: { x, lift, pose: "idle", look: 0, squash },
       bubble: { text: "Setting out your page", shown: 21 },
       notes: [],
       tick: 0,

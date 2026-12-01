@@ -59,10 +59,12 @@ const CARD_CLASS_NAME =
 
 /**
  * The details in their place for `mode`, once the owner opens them. Inline they are Halo's
- * floating sheet as tall as what they hold, under the header at the chat's right, and the chat,
- * centred in what is left, steps aside for them; as a popover the same sheet hangs under the
- * toggle at the window's corner and closes on a click outside or Escape; on a phone they are a
- * sheet from the bottom, with a handle to drag it down by.
+ * floating sheet down the chat's whole right side, from under the header to the box's foot, a
+ * column as the sidebar is on the left: what the take is at its top, how the chat runs at its
+ * foot, by the box (the pane's own `mt-auto`), and the chat, centred in what is left, steps aside
+ * for it. As a popover the same sheet hangs under the toggle at the window's corner, as tall as
+ * what it holds, and closes on a click outside or Escape; on a phone it is a sheet from the
+ * bottom, with a handle to drag it down by.
  */
 export function DetailsCard({
   mode,
@@ -78,7 +80,11 @@ export function DetailsCard({
   readonly title: string;
   readonly children: ReactNode;
 }) {
-  const body = <div className="auni-scrollbar-none min-h-0 overflow-y-auto">{children}</div>;
+  const body = (
+    <div className="auni-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {children}
+    </div>
+  );
   if (mode === "sheet")
     return (
       <AuniSheet open={open} onOpenChange={onOpenChange} side="bottom" title={title}>
@@ -127,7 +133,8 @@ export function DetailsCard({
   return (
     <aside
       aria-label={title}
-      className={cn(CARD_CLASS_NAME, "absolute top-[52px] right-3 z-10 max-h-[calc(100%-64px)]")}
+      // Its foot on the box's: the chat's frame keeps 20px under the box at this width.
+      className={cn(CARD_CLASS_NAME, "absolute top-[52px] right-3 bottom-5 z-10")}
     >
       {body}
     </aside>

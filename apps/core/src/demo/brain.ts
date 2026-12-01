@@ -68,7 +68,9 @@ function beforeIn(turn: BrainTurn): string[] {
 
 /**
  * Plays the scene for what the stage heard, and says whether it played to its end: where a
- * tool refused, the brain says what Auni answered instead of the scene's own words.
+ * tool refused, the brain says the refusal in its own voice ("That card is already waiting."),
+ * as an agent would, instead of the scene's own words. It never speaks of Auni in the third
+ * person: the answer is Auni's.
  */
 async function* scene(stage: Stage): AsyncGenerator<BrainEvent, boolean> {
   try {
@@ -76,9 +78,7 @@ async function* scene(stage: Stage): AsyncGenerator<BrainEvent, boolean> {
     return true;
   } catch (error) {
     if (!(error instanceof Refused)) throw error;
-    yield* stage.say(
-      `Auni wouldn't make that card here, so there is nothing to tap. It said: ${error.message}`,
-    );
+    yield* stage.say(error.message);
     return false;
   }
 }

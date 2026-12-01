@@ -78,7 +78,10 @@ export function TurnBody({
   turn,
 }: {
   readonly text: string;
-  /** Before its words: what the answer read, drawn (an answer about money opens with it). */
+  /**
+   * Before its words, first in their column beside Auni: what the answer read, drawn (an answer
+   * about money opens with it).
+   */
   readonly lead?: ReactNode;
   readonly turn: TurnFacts;
   /** The answer's own actions (copy, ask again, its time), shown while pointed at. */
@@ -117,20 +120,19 @@ export function TurnBody({
   // Under a second is no time an owner would read; it says only how the turn ended.
   const ms = turn.workedMs !== undefined && turn.workedMs >= 1_000 ? turn.workedMs : null;
   const said = turnLineWords({ live, ms, stopped, failed });
-  // Auni in the margin, saying where the answer is. A report with nothing to say (money in, a
-  // card alone) has none: its card speaks for itself. An answer that ended short on a notice has
-  // Auni there, at a loss beside what happened (ThreadFailureNotice), not here as well.
+  // Auni in the margin, at the answer's top, saying where the answer is: at a loss for one that
+  // failed or ended short on a notice, whose line under the words then wears no mark of its own
+  // (ThreadFailureNotice). A report with nothing to say (money in, a card alone) has none: its
+  // card speaks for itself.
   const mark: AuniState | null = live
     ? running
       ? "working"
       : "thinking"
-    : ending
-      ? null
-      : failed
-        ? "oops"
-        : text.length > 0 || worked || stopped
-          ? "idle"
-          : null;
+    : failed || ending
+      ? "oops"
+      : text.length > 0 || worked || stopped
+        ? "idle"
+        : null;
 
   const marks = trailMarks(activities);
   // A turn that only thought went nowhere to show: its toggle is a bare glyph, so at rest it
@@ -159,15 +161,14 @@ export function TurnBody({
     </div>
   ) : null;
 
-  // What the answer read leads it above the margin's row, so Auni stands by its words and never
-  // beside an amount.
-  const body = (
+  return (
     <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3" data-slot="turn-body">
       <div aria-hidden className="flex h-6 items-center">
         {mark ? <Auni size={20} state={mark} /> : null}
       </div>
       <div className="relative flex min-w-0 flex-col gap-2">
         {live ? <span className="sr-only">{said}</span> : null}
+        {lead ? <div className="pb-2">{lead}</div> : null}
         {segments.map((segment, index) => (
           <SegmentView
             key={index}
@@ -201,13 +202,6 @@ export function TurnBody({
           </div>
         ) : null}
       </div>
-    </div>
-  );
-  if (!lead) return body;
-  return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="ps-8">{lead}</div>
-      {body}
     </div>
   );
 }

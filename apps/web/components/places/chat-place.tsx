@@ -2,7 +2,7 @@
 
 import type { ThreadId } from "@auni/shared";
 import { ArchiveRestore, ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useThreads } from "@/components/app/use-threads";
 import { NotFoundView } from "@/components/feedback/not-found-view";
@@ -10,12 +10,13 @@ import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Thread } from "@/lib/data/views";
+import { cn } from "@/lib/utils";
 
 import { ChatMenu, useTidyChat } from "./chat-menu";
 import { DETAILS_ROOM, DetailsCard, useDetailsMode } from "./details-card";
 import { PlaceConversation } from "./place-conversation";
+import { HoldsMarks } from "./pane-holdings";
 import { PlaceHeader } from "./place-header";
-import { RowMarks } from "./place-marks";
 import { useStoredFlag } from "./stored-state";
 import { useTitleEchoed } from "./title-echo";
 import { ThreadInspectorPane } from "./thread-inspector-pane";
@@ -65,7 +66,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
     <section ref={canvas} className="relative flex h-full min-h-0 min-w-0 flex-col">
       {thread ? <title>{`${thread.title} | auni`}</title> : null}
       <PlaceHeader
-        icon={take && !echoed ? <RowMarks holds={take.holds} size={16} /> : null}
+        icon={take && !echoed ? <HoldsMarks holds={take.holds} /> : null}
         title={
           !thread ? (
             <Skeleton className="h-4 w-40" />
@@ -95,19 +96,38 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
 }
 
 /**
- * The chat's name in the header: pointed at it shows a chevron, and it opens the chat's menu. A
- * phone, where nothing points, keeps no room for the chevron, so the name has all of it.
+ * The chat's name in the header, a title in Halo's 16/600 on one line: pointed at it shows a
+ * chevron, and it opens the chat's menu. A phone, where nothing points, keeps no room for the
+ * chevron, so the name has all of it; a name longer than the bar fades out over its last 20px,
+ * as a long name does in the sidebar, never a second line or a cut word with dots.
  */
 function TitleMenu({ thread }: { readonly thread: Thread }) {
+  const name = useRef<HTMLSpanElement>(null);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const el = name.current;
+    if (!el) return undefined;
+    const measure = () => setLong(el.scrollWidth > el.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [thread.title]);
   return (
     <ChatMenu
       thread={thread}
       trigger={
         <button
           type="button"
-          className="group/title relative isolate flex min-w-0 animate-in items-center gap-1.5 font-medium duration-200 fade-in-0 motion-reduce:animate-none before:absolute before:-inset-x-1.5 before:-inset-y-1 before:-z-10 before:rounded-inner hover:before:bg-hover focus-ring"
+          className="group/title relative isolate flex min-w-0 animate-in items-center gap-1.5 duration-200 fade-in-0 motion-reduce:animate-none before:absolute before:-inset-x-1.5 before:-inset-y-1 before:-z-10 before:rounded-inner hover:before:bg-hover focus-ring"
         >
-          <span className="truncate text-start max-md:line-clamp-2 max-md:leading-5 max-md:whitespace-normal">
+          <span
+            ref={name}
+            className={cn(
+              "min-w-0 overflow-hidden text-start whitespace-nowrap",
+              long && "auni-fade-end",
+            )}
+          >
             {thread.title}
           </span>
           <ChevronDown

@@ -383,7 +383,11 @@ export function MoveSheet(props: MoveSheetProps) {
             the top edge, which rises (`bg`), and the round foot, which stays. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 [clip-path:inset(-100vh_-64px_66px_-64px)]"
+          className={cn(
+            "pointer-events-none absolute inset-0 transition-opacity duration-150 [clip-path:inset(-100vh_-64px_66px_-64px)]",
+            // Folded, the line is the whole of it: a pill of its own (below).
+            compact && "opacity-0",
+          )}
         >
           <div
             data-part="bg"
@@ -394,7 +398,10 @@ export function MoveSheet(props: MoveSheetProps) {
             the same as the top piece's and no seam shows. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]"
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float transition-opacity duration-150 [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]",
+            compact && "opacity-0",
+          )}
         />
         <div data-part="top" className="relative z-[2]">
           <button
@@ -677,7 +684,8 @@ export function MoveSheet(props: MoveSheetProps) {
         </button>
       </section>
 
-      {/* Phone, scrolled far up: one line, which opens the sheet again. */}
+      {/* Phone, scrolled far up: one line, a whole pill 8px over the box (the dock leaves it
+          that room), which opens the sheet again. */}
       <button
         type="button"
         data-part="compact"
@@ -685,7 +693,7 @@ export function MoveSheet(props: MoveSheetProps) {
         aria-hidden={!compact}
         onClick={props.onExpand}
         className={cn(
-          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 px-4 text-left text-body font-medium text-ink transition-opacity duration-150",
+          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 rounded-full bg-sheet px-4 text-left text-body font-medium text-ink shadow-float transition-opacity duration-150 focus-ring",
           compact ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >

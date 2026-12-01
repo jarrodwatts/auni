@@ -17,10 +17,10 @@ const MOST_MARKS = 4;
 
 /**
  * What a turn that ran its course did, under its words, in Halo: no "Worked for 41s" line, but
- * the marks of the services it went to, side by side and bare as glyphs are, how many steps that
- * was, and a caret. A tap opens the steps under it; opened, it keeps its place and its words, and
- * the marks move onto the rows. A turn that only thought says so. A screen reader hears how long
- * it worked.
+ * the marks of the services it went to, side by side, every one a disc, how many steps that was,
+ * and a caret. A tap opens the steps under it; opened, it is the same control, marks and all,
+ * only its caret turned. A turn that only thought says so. A screen reader hears how long it
+ * worked.
  *
  *   Chips are the surest part of the buildout...
  *   [P] [W] 2 steps v
@@ -40,7 +40,7 @@ export function WorkToggle({
   /** Its name, for a screen reader: "Worked for 41s". */
   readonly said: string;
 }) {
-  const shown = open ? [] : marks.slice(0, MOST_MARKS);
+  const shown = marks.slice(0, MOST_MARKS);
   return (
     <TooltipProvider>
       <Tooltip>

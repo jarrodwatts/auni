@@ -1,7 +1,7 @@
 "use client";
 
 import { APP_LISTINGS } from "@auni/shared";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronUp } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
@@ -17,11 +17,22 @@ import { PlainSheet, type DockedSheet } from "./sheet-motion";
 
 /**
  * Auni asking for a secret, docked above the composer as every ask is (direction.md 5, "Asks
- * use the same sheet"): the app's mark and Auni's ask as its caption, then the private field the
- * secret is typed into, Decline beside its one button. Auni's sentence on why, and where to get
- * a key, are one tap away under the caption. What is typed goes only to core's `/private/:id`
- * (see PrivateInput), which saves it and settles the ask; the sheet then sinks, and the thread
- * keeps its row.
+ * use the same sheet"), the composer's width as a money sheet is. A key is a small form, so it
+ * reads down one left edge: its head is the app's logo and Auni's ask, with where to get a key
+ * at its end, then the private field, its one button the field's width, Decline as quiet words
+ * under it. Folded to one line (a phone scrolled far up, or while Auni answers something newer)
+ * it is that same head alone, a whole pill 8px over the box: the logo and the words never move.
+ * Auni's sentence on why is its reply's; a screen reader hears it with the sheet. What is typed
+ * goes only to core's `/private/:id` (see PrivateInput), which saves it and settles the ask; the
+ * sheet then sinks, and the thread keeps its row.
+ *
+ *   .--------------------------------------------------.
+ *   | (E) Paste your Elfa key           Get a key  ↗   |
+ *   | [                                         (eye)] |
+ *   | (                    Save                      ) |
+ *   |                     Decline                      |
+ *   '--------------------------------------------------'
+ *   ( (E) Paste your Elfa key                        ^ )   <- folded
  */
 export function SecretSheet({
   card,
@@ -59,7 +70,6 @@ export function SecretSheet({
     latest.current = { onMotion, onResize };
   });
   const loaded = usePrivateField(card.field);
-  const [open, setOpen] = useState(false);
   const [declining, setDeclining] = useState(false);
   // Back in front after a decline core couldn't be told of, it waits again: Decline is ready.
   const [wasFront, setWasFront] = useState(front);
@@ -67,7 +77,7 @@ export function SecretSheet({
     setWasFront(front);
     if (front) setDeclining(false);
   }
-  const detailsId = useId();
+  const whyId = useId();
 
   useLayoutEffect(() => {
     if (!root.current || !top.current) return undefined;
@@ -104,13 +114,14 @@ export function SecretSheet({
   const wallet = ready && loaded.field.confirms;
 
   return (
-    // As wide as what it holds (a field and its button, about 456px) and no wider, centred over
-    // the box: a key is a small form, not a money moment, so it leaves no empty shoulders.
-    <div className="relative sm:mx-auto sm:max-w-[520px]">
+    // The composer's width, as a money sheet is: the sheet and the box it stands on share both
+    // edges.
+    <div className="relative">
       <section
         ref={root}
         role="group"
         aria-label={model.aria}
+        aria-describedby={model.context ? whyId : undefined}
         aria-hidden={!front || compact || undefined}
         inert={!front || compact}
         data-sheet={model.id}
@@ -123,59 +134,44 @@ export function SecretSheet({
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           event.preventDefault();
-          // The innermost thing first: open details shut, and only then does Escape decline.
-          if (open) setOpen(false);
-          else decline();
+          decline();
         }}
       >
         {/* Whole, every corner round, 8px clear of the composer: the section runs on 18px under
             the box's top edge, where the dock is clipped, so the surface stops 26px up. */}
         <div
           aria-hidden
-          className="absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float"
+          className={cn(
+            "absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float transition-opacity duration-150",
+            // Folded, the line is the whole of it: a pill of its own (below).
+            compact && "opacity-0",
+          )}
         />
         <div ref={top} className="relative">
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={detailsId}
-            onClick={() => setOpen(!open)}
-            className="group/face mx-auto flex h-6 max-w-full items-center justify-center gap-2 rounded-stage text-heading text-ink focus-ring"
-          >
-            {/* Whose key it is shows once, at the field's start. */}
-            <span className="min-w-0 truncate">{model.caption}</span>
-            <ChevronDown
-              aria-hidden
-              strokeWidth={2.25}
-              className={cn(
-                "size-3.5 flex-none text-ink-3 transition-transform duration-150 group-hover/face:text-ink",
-                open && "rotate-180",
-              )}
-            />
-          </button>
-          <div
-            id={detailsId}
-            hidden={!open}
-            className="mt-2 w-full text-caption text-pretty text-ink-2"
-          >
-            {model.context ? <p>{model.context}</p> : null}
+          <div className="flex h-7 min-w-0 items-center gap-2.5 text-start text-heading text-ink">
+            <SheetHead model={model} />
             {link ? (
               <a
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1 inline-flex items-center gap-1 font-medium text-auni hover:underline focus-ring"
+                className="auni-touch-target relative flex flex-none items-center gap-1 rounded-full text-ui font-medium text-auni hover:underline focus-ring"
               >
                 {getKey(card.app ?? (loaded.kind === "ready" ? loaded.field.app : undefined))}
                 <ArrowUpRight aria-hidden className="size-3.5" strokeWidth={2.4} />
               </a>
             ) : null}
           </div>
+          {model.context ? (
+            <p id={whyId} className="sr-only">
+              {model.context}
+            </p>
+          ) : null}
           <div className="mt-4 w-full text-left">
             {loaded.kind === "ready" ? (
               <PrivateInput
                 named
-                inField
+                headed
                 field={loaded.field}
                 words={{
                   check: "Check key",
@@ -208,30 +204,38 @@ export function SecretSheet({
         </div>
       </section>
 
-      {/* One line, which opens the sheet again: on a phone scrolled far up, or while Auni answers
-          something the owner said since it was made. */}
+      {/* Folded: its head alone, the logo and words where the open sheet has them, as a whole
+          pill 8px over the box (the dock leaves it that room), which opens the sheet again. */}
       <button
         type="button"
         tabIndex={compact ? 0 : -1}
         aria-hidden={!compact}
         onClick={onExpand}
         className={cn(
-          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 px-4 text-left text-body font-medium text-ink transition-opacity duration-150",
+          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 rounded-full bg-sheet ps-5 pe-4 text-start text-heading text-ink shadow-float transition-opacity duration-150 focus-ring sm:ps-8 sm:pe-6",
           compact ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
-        {/* Whose key, by its logo alone, as its field shows it. */}
-        {model.marks[0]?.kind === "app" ? (
-          <AppMark id={model.marks[0].app} size={22} bare />
-        ) : (
-          <Marks marks={model.marks} size={22} on="sheet" />
-        )}
-        <span className="min-w-0 flex-1 truncate">{model.caption}</span>
-        <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
+        <SheetHead model={model} />
+        <ChevronUp aria-hidden className="size-4 flex-none text-ink-3" />
       </button>
 
       <WaitingLine model={model} shown={edge} onBringForward={onBringForward} />
     </div>
+  );
+}
+
+/** Whose key and what Auni asks, the same open and folded: the app's logo, then its caption. */
+function SheetHead({ model }: { readonly model: SheetModel }) {
+  return (
+    <>
+      {model.marks[0]?.kind === "app" ? (
+        <AppMark id={model.marks[0].app} size={24} bare />
+      ) : (
+        <Marks marks={model.marks} size={24} on="sheet" />
+      )}
+      <span className="min-w-0 flex-1 truncate">{model.caption}</span>
+    </>
   );
 }
 

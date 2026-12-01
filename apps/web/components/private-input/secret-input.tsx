@@ -16,11 +16,10 @@ import { cn } from "@/lib/utils";
  * Halo's secret field: a wash field, 56px on a phone and 48 at sm, radius 16, with the service's
  * logo at its start (`mark`), and at its end a tick once what's pasted has the service's shape
  * (`format`, checked here and nowhere else, or `checked` by whoever read it) and the eye that
- * shows it, 44px to tap. No paragraph under it: where it goes is one tap away, on `SecretNote`
- * under it or, given `lock`, on a lock inside it.
+ * shows it, 44px to tap. No paragraph under it: where it goes is one tap away on `SecretNote`.
  *
  *   +-------------------------------------------+
- *   | (logo)  ••••••••••••••••••       🔒 ✓  👁  |
+ *   | (logo)  ••••••••••••••••••          ✓  👁  |
  *   +-------------------------------------------+
  */
 export function SecretInput({
@@ -35,7 +34,6 @@ export function SecretInput({
   mark,
   format,
   checked = false,
-  lock,
   inputRef,
   className,
 }: {
@@ -55,8 +53,6 @@ export function SecretInput({
   readonly format?: RegExp;
   /** Whoever holds it read what's typed and it's right (core checked a wallet's keys): a tick. */
   readonly checked?: boolean;
-  /** Where what's typed goes, in core's words: a lock inside the field says it on a tap. */
-  readonly lock?: string;
   /** For whoever puts the cursor in it. */
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string;
@@ -116,7 +112,6 @@ export function SecretInput({
             inline && "focus-ring-inset",
           )}
         />
-        {lock ? <FieldLock says={lock} /> : null}
         {matches ? (
           <span className="grid size-5 flex-none place-items-center rounded-full bg-ink text-paper">
             <Check aria-hidden className="size-3" strokeWidth={3} />
@@ -141,31 +136,13 @@ export function SecretInput({
   );
 }
 
-/** Where a secret goes, when core hasn't said it in words of its own. */
-export const STAYS = "Saved only on this computer. Your AI never sees it.";
-
-/** The lock inside a secret's field: "Stays on this computer", with core's words one tap away. */
-function FieldLock({ says }: { readonly says: string }) {
-  return (
-    <Tip tip={says}>
-      <span
-        tabIndex={0}
-        aria-label="Stays on this computer"
-        className="auni-touch-target relative grid size-6 flex-none place-items-center rounded-full text-ink-3 transition-colors hover:text-ink focus-ring"
-      >
-        <LockKeyhole aria-hidden className="size-4" />
-      </span>
-    </Tip>
-  );
-}
-
 /**
  * Where what is typed goes, once, under a secret's field: a lock and "Stays on this computer",
  * with core's own words for it one tap away.
  */
 export function SecretNote({ says }: { readonly says?: string }) {
   return (
-    <Tip tip={says ?? STAYS}>
+    <Tip tip={says ?? "Saved only on this computer. Your AI never sees it."}>
       <span
         tabIndex={0}
         className="mx-auto flex w-fit items-center gap-1.5 rounded-full text-caption text-ink-2 focus-ring"

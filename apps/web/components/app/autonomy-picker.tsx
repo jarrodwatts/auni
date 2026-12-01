@@ -1,7 +1,7 @@
 "use client";
 
 import type { ThreadActMode } from "@auni/shared";
-import { Hand, Info, Minus, Plus, Zap } from "lucide-react";
+import { ChevronRight, Hand, Info, Minus, Plus, Zap } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 
@@ -15,6 +15,7 @@ import {
 } from "@/components/app/composer-popover";
 import { HoldPill } from "@/components/cards/dock/hold-pill";
 import { Tip } from "@/components/page/page";
+import { DETAIL_ROW, RowMark } from "@/components/places/pane-sections";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -125,6 +126,8 @@ export function AutonomyPicker({
   box,
   side = "bottom",
   shortcut = false,
+  budgetShown = true,
+  row = false,
 }: {
   readonly actMode: ThreadActMode;
   readonly budgetUsd: string;
@@ -143,6 +146,14 @@ export function AutonomyPicker({
   readonly side?: "top" | "bottom";
   /** Opens with Ctrl+Shift+A (Cmd on a Mac): the box's own chip, not a second copy elsewhere. */
   readonly shortcut?: boolean;
+  /**
+   * The chip names Auto's budget ("Auto $500"): where the hold that grants it is, so the owner
+   * sees what it granted. A chat's own chip says "Auto" alone: the owner's words, its details'
+   * meter and the sheet say the budget, and a figure said once is enough.
+   */
+  readonly budgetShown?: boolean;
+  /** In a chat's details: a row of theirs (its mark in their column, its word, a chevron). */
+  readonly row?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const auto = actMode === "within_limits";
@@ -174,7 +185,7 @@ export function AutonomyPicker({
   }
 
   const budget = budgetFrom(typed);
-  const label = spendingLabel({ actMode, budgetUsd });
+  const label = budgetShown || !auto ? spendingLabel({ actMode, budgetUsd }) : "Auto";
   // Auto already on at this very budget: there is nothing to hold for.
   const unchanged = auto && budget !== null && Number(budget) === Number(budgetUsd);
 
@@ -203,17 +214,35 @@ export function AutonomyPicker({
     >
       {box ? <BoxAnchor chip={chip} /> : null}
       <Popover.Trigger asChild ref={chip}>
-        <ComposerControl
-          disabled={disabled}
-          on={Boolean(box) && auto}
-          data-testid="autonomy-picker"
-          data-mode={auto ? "auto" : "ask"}
-          aria-haspopup="dialog"
-          aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
-        >
-          {auto ? <Zap aria-hidden className="text-current" /> : <Hand aria-hidden />}
-          <span className="truncate">{label}</span>
-        </ComposerControl>
+        {row ? (
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="autonomy-picker"
+            data-mode={auto ? "auto" : "ask"}
+            aria-haspopup="dialog"
+            aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
+            className={cn(DETAIL_ROW, "font-medium hover:bg-hover focus-ring-inset")}
+          >
+            <RowMark>
+              <SpendingIcon auto={auto} />
+            </RowMark>
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
+          </button>
+        ) : (
+          <ComposerControl
+            disabled={disabled}
+            on={Boolean(box) && auto}
+            data-testid="autonomy-picker"
+            data-mode={auto ? "auto" : "ask"}
+            aria-haspopup="dialog"
+            aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
+          >
+            {auto ? <Zap aria-hidden className="text-current" /> : <Hand aria-hidden />}
+            <span className="truncate">{label}</span>
+          </ComposerControl>
+        )}
       </Popover.Trigger>
       <ComposerPopoverContent
         ref={setSheet}

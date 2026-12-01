@@ -16,8 +16,11 @@ export interface DockThread {
   readonly content: HTMLElement | null;
 }
 
-/** The one line a sheet folds to on a phone, when the owner reads far back. */
-const COMPACT_PX = 52;
+/**
+ * The room a sheet folded to its one line takes: the line, a 52px pill, and 8px clear of the
+ * composer, as a whole sheet stands, so the box never covers its foot.
+ */
+const COMPACT_PX = 60;
 /** How far below the composer's edge a sheet sinks to be gone. */
 const SINK_PX = 40;
 

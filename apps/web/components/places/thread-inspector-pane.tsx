@@ -24,15 +24,17 @@ export function autoLabel(state: ThreadState | undefined): string {
 /**
  * A chat's details: what its take is worth, as its one figure in Halo money (each holding a row
  * under it when there are several); what Auto has left, as a meter; what it watches; Auni's
- * notes; its moves, by their logos; and at its foot, as the box's chips are, what it may spend
- * (on Ask first: Auto is on the box's own chip) and which AI answers here.
+ * notes; its moves. At its foot, by the box, how the chat runs, as rows of the same column: what
+ * it may spend (on Ask first: Auto is the box's own chip), then, quieter, which AI answers here.
  *
  *   (B) BTC 3x long
  *   $573.34              <- 44/300, cents half size
- *   -4.6%
+ *   -4.6%                <- 14/20, 60% ink, tight under it
  *   (/) Bitcoin falls below $90,000   >
- *   (B)(E) 6 moves                    v
- *   [hand Ask first v]     [Claude Opus v]
+ *   (h) 6 moves                       v
+ *
+ *   (hand) Ask first                  >
+ *   (b) AI                     Opus   v   <- quiet
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
   const { threads } = useThreads();
@@ -46,7 +48,7 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
   const holdings = state.data?.holdings ?? [];
   const auto = thread.actMode === "within_limits";
   return (
-    <div className="flex flex-col p-3">
+    <div className="flex flex-1 flex-col p-3">
       {holdings.length > 0 ? (
         <section aria-label="Holdings" className="flex flex-col pb-3">
           <PaneWorth holdings={holdings} />
@@ -58,12 +60,12 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         <PaneWatches threadId={thread.id} />
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
+      </section>
+      {/* How the chat runs, at the foot, by the box: rows of the same column. */}
+      <section aria-label="How this chat runs" className="mt-auto flex flex-col pt-3">
+        {auto || thread.archived ? null : <ChatSpending threadId={thread.id} side="top" />}
         <ChatModel threadId={thread.id} />
       </section>
-      {/* Its chips' ends on the rows' chevrons, their marks on the rows' marks. */}
-      <div className="flex min-h-11 items-center gap-1 ps-1 pe-0.5 pt-1">
-        {auto || thread.archived ? null : <ChatSpending threadId={thread.id} side="bottom" />}
-      </div>
     </div>
   );
 }

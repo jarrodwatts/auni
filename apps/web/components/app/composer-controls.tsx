@@ -51,9 +51,10 @@ export function ChatComposer({
 }
 
 /**
- * What a chat may spend on its own (Ask first, or Auto and its budget), as a chip with its mark
- * and its word: on the box (`side` unset), its sheet the box's width; in the chat's details, its
- * sheet opening to `side`. It saves to the chat at once.
+ * What a chat may spend on its own (Ask first, or Auto), its mark and its word: on the box (`side`
+ * unset) a chip, its sheet the box's width; in the chat's details a row of theirs, its sheet
+ * opening to `side`. Its word never repeats the budget: the owner's words, the details' meter and
+ * the sheet say it. It saves to the chat at once.
  */
 export function ChatSpending({
   threadId,
@@ -77,6 +78,8 @@ export function ChatSpending({
       budgetUsd={thread.budgetUsd}
       freeBudgetUsd={state.data?.freeBudgetUsd ?? null}
       threadTitle={thread.title}
+      budgetShown={false}
+      row={side !== undefined}
       disabled={disabled}
       onChange={(next) =>
         void changeThread(threadId, next).catch(() =>
@@ -105,7 +108,7 @@ export function ChatModel({ threadId }: { readonly threadId: ThreadId }) {
   const name = useModelName(thread?.modelSelection);
   if (!name) return null;
   return (
-    <FoldRow mark={<Brain />} label="AI" end={name}>
+    <FoldRow mark={<Brain />} label="AI" end={name} quiet>
       {/* The choices' words under the row's own ("AI"), their tick under its chevron. */}
       <div className="ps-[42px] pe-1 pb-2">
         <ModelChoices

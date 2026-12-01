@@ -1,7 +1,7 @@
 "use client";
 
 import { APP_LISTINGS } from "@auni/shared";
-import { ChartPie, MessageSquare } from "lucide-react";
+import { ChartPie } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AssetLogo, LogoImage, NoMark } from "@/components/brand/marks";
@@ -13,7 +13,6 @@ import type { Thread } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
 import { Hint } from "./sidebar-rows";
-import type { TakeValue } from "./use-takes";
 import type { ChatPlace } from "./use-places";
 import { waitingFace } from "./waiting-face";
 
@@ -72,39 +71,6 @@ function MarkSquare({
         {draw(1, each)}
       </span>
     </span>
-  );
-}
-
-/**
- * What a chat holds, as its header's mark: one holding's logo, or the two largest sharing its
- * square. A chat that holds nothing shows a plain speech glyph. `size` is the square's side.
- */
-export function RowMarks({
-  holds,
-  size = 18,
-  className,
-}: {
-  readonly holds: TakeValue["holds"];
-  readonly size?: number;
-  readonly className?: string;
-}) {
-  if (holds.length === 0)
-    return (
-      <span
-        aria-hidden
-        className={cn("flex flex-none items-center justify-center text-ink-3", className)}
-        style={{ width: size, height: size }}
-      >
-        <MessageSquare style={{ width: size - 4, height: size - 4 }} />
-      </span>
-    );
-  return (
-    <MarkSquare
-      count={Math.min(2, holds.length)}
-      size={size}
-      className={className}
-      draw={(at, each) => <AssetLogo holding={holds[at]!} size={each} />}
-    />
   );
 }
 

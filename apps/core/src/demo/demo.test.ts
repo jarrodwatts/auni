@@ -232,11 +232,11 @@ describe("auni demo", () => {
     });
     await says(unheard, /Dismissed\. Your Fed position is as it was/u);
 
-    // A scene whose tool refuses (closing a sliver is below Hyperliquid's minimum) says what
-    // Auni answered, rather than speak of a card that isn't there.
+    // A scene whose tool refuses (closing a sliver is below Hyperliquid's minimum) says the
+    // refusal in its own voice, rather than speak of a card that isn't there.
     const again = await type("Take a sliver of my bitcoin long");
     expect(await cards(again)).toEqual([]);
-    expect(await words(again)).toMatch(/wouldn't make that card/u);
+    expect(await words(again)).toMatch(/takes no order worth less than \$10/u);
   }, 180_000);
 
   it("takes off the table the cards a new one stands in for, and takes back one Auni no longer stands behind", async () => {

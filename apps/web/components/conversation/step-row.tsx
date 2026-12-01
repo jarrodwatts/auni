@@ -3,12 +3,14 @@
 // See THIRD_PARTY_NOTICES.md.
 "use client";
 
+import { APP_LISTINGS, knownAsset } from "@auni/shared";
 import { Wrench } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { LogoImage, NoMark } from "@/components/brand/marks";
 import { TOOL_ICONS, toolAppId } from "@/components/conversation/generic-activity-copy";
 import { SiteMarks } from "@/components/conversation/site-marks";
-import { hasMark, IntegrationMark } from "@/components/integrations/integration-mark";
+import { TradeGlyph } from "@/components/integrations/integration-mark";
 import type { Status } from "@/components/motion/status-mark";
 import { observeVisibleAnimation } from "@/lib/visible-animation";
 import { cn } from "@/lib/utils";
@@ -105,15 +107,17 @@ export function StepRow({
       ) : null}
     </span>
   );
-  if (!disclosure) return <WorkLogRow icon={step.icon} label={label} wrap={wrap} />;
+  // What it found about a coin wears that coin's logo, not the mark of the app it asked: "SOL
+  // $184.87" by Solana's logo, never by the price app's, which would read as SOL's own.
+  const subject = wrap && step.found && !failed ? foundCoin(step.found) : null;
+  const icon = subject ? (
+    <LogoImage src={subject.logoUrl} size={16} fallback={step.icon} />
+  ) : (
+    step.icon
+  );
+  if (!disclosure) return <WorkLogRow icon={icon} label={label} wrap={wrap} />;
   return (
-    <WorkLogDisclosure
-      icon={step.icon}
-      label={label}
-      open={open}
-      onOpenChange={setOpen}
-      wrap={wrap}
-    >
+    <WorkLogDisclosure icon={icon} label={label} open={open} onOpenChange={setOpen} wrap={wrap}>
       <WorkLogDetails>
         {cut ? (
           <p className="text-ink">
@@ -128,9 +132,21 @@ export function StepRow({
   );
 }
 
+/** A found's words and its figure: "SOL" and "$184.87"; a found with no figure is all words. */
+function splitFound(found: string): readonly [words: string | null, figure: string] {
+  const [, words, figure] = /^(.*?\S)\s+([-+]?\$\S.*)$/u.exec(found) ?? [null, null, found];
+  return [words ?? null, figure ?? found];
+}
+
+/** The coin a found is about, when its words are one Auni knows by name ("SOL", "Bitcoin"). */
+function foundCoin(found: string) {
+  const [words] = splitFound(found);
+  return words ? knownAsset(words) : null;
+}
+
 /** What a step found: its words quiet, its figure in ink, on one line where it fits. */
 function Found({ found }: { readonly found: string }) {
-  const [, words, figure] = /^(.*?\S)\s+([-+]?\$\S.*)$/u.exec(found) ?? [null, null, found];
+  const [words, figure] = splitFound(found);
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
       {words ? <span>{words}</span> : null}
@@ -140,12 +156,26 @@ function Found({ found }: { readonly found: string }) {
 }
 
 /**
- * A tool's own mark: its app's logo bare when it belongs to one, else its glyph, both at 16px, so
- * marks side by side read as one set.
+ * A tool's own mark, every one a 16px disc so marks side by side read as one set: its app's logo
+ * in the round plate a holding's sits on (a glyph app's glyph on the wash), else, for a part of
+ * Auni itself, its glyph on the wash, as a list draws Auni's own parts.
  */
 export function ToolStepIcon({ toolName }: { readonly toolName: string }) {
   const appId = toolAppId(toolName);
-  if (appId && hasMark(appId)) return <IntegrationMark integration={appId} size={16} bare />;
+  const app = appId ? APP_LISTINGS.find(({ id }) => id === appId) : undefined;
+  if (app?.logo)
+    return app.glyph ? (
+      <TradeGlyph src={app.logo} size={16} />
+    ) : (
+      <LogoImage src={app.logo} size={16} fallback={<NoMark name={app.name} size={16} />} />
+    );
   const Icon = TOOL_ICONS[toolName] ?? Wrench;
-  return <Icon aria-hidden className="size-4 stroke-2 text-ink-3" />;
+  return (
+    <span
+      aria-hidden
+      className="flex size-4 flex-none items-center justify-center rounded-full bg-wash text-ink-2 ring-1 ring-mark-line ring-inset"
+    >
+      <Icon className="size-2.5" strokeWidth={2.5} />
+    </span>
+  );
 }

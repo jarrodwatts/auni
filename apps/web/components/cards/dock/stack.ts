@@ -1,22 +1,23 @@
 /**
  * Several cards waiting in one chat (direction.md 3): one sheet, the newest in front, since it
- * answers the chat's last words. Each waiting behind it shows as a 20px edge in the wash that
- * says what it is at a glance (its marks and its money), each 4% smaller, two at most, and every
- * one is whole behind the front, so whatever reveals it shows its words.
+ * answers the chat's last words. Each waiting behind it shows only as its line, a small pill over
+ * the front that says what it is (its marks, its verb and its money) and brings it forward on a
+ * tap; two at most. No card shows behind another, scaled or peeking: every one is whole and
+ * unseen behind the front, so whatever brings it forward shows its words.
  *
- *     ┌────────── (T) $90 ──────────┐   ← third: 40px above the front's top, 92%
- *    ┌─────────── (N) $250 ──────────┐  ← second: 20px above, 96%
- *   ┌──────────────────────────────────┐ ← the front: at rest, whole size
- *   │      Buy Coinbase and Nvidia     │
- *   │               $500               │
+ *                ( (T) Buy Tesla $90 ^ )         <- third: its line, 88px above the front's top
+ *                ( (N) Buy Nvidia $250 ^ )       <- second: 44px above
+ *   ┌──────────────────────────────────────────┐ <- the front, at rest
+ *   │         Buy Coinbase and Nvidia v        │
+ *   │                   $500                   │
  */
 
 /** How many waiting cards show behind the front. */
 const BEHIND_SHOWN = 2;
-/** How much of each shows above the one in front of it, in px. */
-export const EDGE_PX = 20;
-/** How much smaller each is than the one in front of it. */
-export const STEP_SCALE = 0.04;
+/** A waiting card's line, in px: 36px tall. */
+const LINE_PX = 36;
+/** How much room each waiting card's line takes above the one in front of it: its line, and 8px. */
+export const EDGE_PX = LINE_PX + 8;
 
 /**
  * The stack's order, front first: the cards the owner brought forward (`brought`, the latest
@@ -43,26 +44,21 @@ export function bringForward(brought: readonly string[], id: string): string[] {
 export interface Place {
   /** Lift, in px: negative raises it above where it would rest. */
   readonly y: number;
-  readonly scale: number;
-  /** Shown at all: the front and two behind it. */
+  /** Shown at all: the front and two lines over it. */
   readonly shown: boolean;
 }
 
 /**
  * Where the card in `slot` sits, given its own resting height and the front's visible height,
- * both from the composer's top edge up: the front at 0, each behind it raised so its top edge
- * shows EDGE_PX above the one in front, scaled from its top centre.
+ * both from the composer's top edge up: the front at 0, each behind it raised so its top, where
+ * its line is, stands EDGE_PX above the line (or the front) before it.
  */
 export function placeOf(slot: number, ownHeight: number, frontHeight: number): Place {
-  if (slot === 0) return { y: 0, scale: 1, shown: true };
-  return {
-    y: ownHeight - frontHeight - EDGE_PX * slot,
-    scale: 1 - STEP_SCALE * slot,
-    shown: slot <= BEHIND_SHOWN,
-  };
+  if (slot === 0) return { y: 0, shown: true };
+  return { y: ownHeight - frontHeight - EDGE_PX * slot, shown: slot <= BEHIND_SHOWN };
 }
 
-/** How much room the dock takes above the composer: the front, and an edge for each behind it. */
+/** How much room the dock takes above the composer: the front, and a line for each behind it. */
 export function dockHeight(frontHeight: number, waitingBehind: number): number {
   return frontHeight + EDGE_PX * Math.min(BEHIND_SHOWN, waitingBehind);
 }

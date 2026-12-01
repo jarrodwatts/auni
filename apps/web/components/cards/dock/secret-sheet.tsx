@@ -9,7 +9,7 @@ import { PrivateInput } from "@/components/private-input/private-input";
 import { usePrivateField } from "@/components/private-input/use-private-field";
 import { cn } from "@/lib/utils";
 
-import { Marks } from "./move-sheet";
+import { Marks, WaitingLine } from "./move-sheet";
 import type { SecretAsk, SheetModel } from "./sheet-model";
 import { PlainSheet, type DockedSheet } from "./sheet-motion";
 
@@ -111,7 +111,11 @@ export function SecretSheet({
         inert={!front || compact}
         data-sheet={model.id}
         data-secret=""
-        className="relative origin-top px-5 pt-6 pb-[46px] text-center sm:px-8"
+        className={cn(
+          "relative origin-top px-5 pt-6 pb-[46px] text-center transition-opacity duration-200 sm:px-8",
+          // Waiting behind the front, it shows only as its line (WaitingLine).
+          edge && "opacity-0",
+        )}
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           event.preventDefault();
@@ -124,11 +128,7 @@ export function SecretSheet({
             the box's top edge, where the dock is clipped, so the surface stops 26px up. */}
         <div
           aria-hidden
-          className={cn(
-            "absolute inset-x-0 top-0 bottom-[26px] rounded-sheet shadow-float transition-colors duration-200",
-            // Waiting behind the front, its edge is the wash: another card.
-            edge ? "bg-wash" : "bg-sheet",
-          )}
+          className="absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float"
         />
         <div ref={top} className="relative">
           <button
@@ -219,15 +219,7 @@ export function SecretSheet({
         <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
-      {/* Behind the front: its edge to see, a button to bring it forward. */}
-      {edge ? (
-        <button
-          type="button"
-          aria-label={`Bring forward: ${model.aria}`}
-          onClick={onBringForward}
-          className="auni-touch-target absolute inset-x-0 -top-2.5 z-[4] h-4 rounded-t-sheet focus-ring-inset"
-        />
-      ) : null}
+      <WaitingLine model={model} shown={edge} onBringForward={onBringForward} />
     </>
   );
 }

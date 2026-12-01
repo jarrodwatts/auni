@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bringForward, dockHeight, EDGE_PX, placeOf, stackOrder, STEP_SCALE } from "./stack";
+import { bringForward, dockHeight, EDGE_PX, placeOf, stackOrder } from "./stack";
 
 describe("several cards in one chat", () => {
   it("puts the newest in front, as the chat's last words are about it, and older ones behind", () => {
@@ -21,25 +21,19 @@ describe("several cards in one chat", () => {
     expect(stackOrder(forward, ["b", "c"])).toEqual(["c", "b"]);
   });
 
-  it("shows two behind the front, each a 20px edge and 4% smaller, and the rest not at all", () => {
-    expect(placeOf(0, 300, 300)).toEqual({ y: 0, scale: 1, shown: true });
-    // A taller card behind still shows only its top edge above the front's.
-    expect(placeOf(1, 340, 300)).toEqual({
-      y: 340 - 300 - EDGE_PX,
-      scale: 1 - STEP_SCALE,
-      shown: true,
-    });
-    expect(placeOf(2, 300, 300)).toEqual({
-      y: -2 * EDGE_PX,
-      scale: 1 - 2 * STEP_SCALE,
-      shown: true,
-    });
+  // Behind the front, a card showed as a 20px sliver 4% smaller, which read as a toast stack, or
+  // as nothing (council r2): each now shows as its own line over the front, full size.
+  it("shows two behind the front, each as its line over the one before, and the rest not at all", () => {
+    expect(placeOf(0, 300, 300)).toEqual({ y: 0, shown: true });
+    // A taller card behind still shows only its line above the front's top.
+    expect(placeOf(1, 340, 300)).toEqual({ y: 340 - 300 - EDGE_PX, shown: true });
+    expect(placeOf(2, 300, 300)).toEqual({ y: -2 * EDGE_PX, shown: true });
     expect(placeOf(3, 300, 300).shown).toBe(false);
   });
 
   it("takes the front's height and an edge for each shown behind it", () => {
     expect(dockHeight(300, 0)).toBe(300);
-    expect(dockHeight(300, 1)).toBe(320);
-    expect(dockHeight(300, 5)).toBe(340);
+    expect(dockHeight(300, 1)).toBe(300 + EDGE_PX);
+    expect(dockHeight(300, 5)).toBe(300 + 2 * EDGE_PX);
   });
 });

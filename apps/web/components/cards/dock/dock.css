@@ -10,10 +10,14 @@
   animation: auni-dock-spin 800ms linear infinite;
 }
 
-/* While the owner holds a sheet's pill, the pill is the one thing alive: Decline, and the box the
-   sheet stands on, step back to 40% until the press lets go. */
-[data-sheet]:has([data-part="hold"][data-pressed]) [data-part="decline"],
-[data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] {
+/* While the owner holds a sheet's pill, the pill is the one thing alive: Decline, and what is in
+   the box the sheet stands on, step back until the press lets go. The box's own surface stays
+   solid, so the sheet's foot, tucked under it, never shows through. */
+[data-sheet]:has([data-part="hold"][data-pressed]) [data-part="decline"] {
   opacity: 0.4;
+  transition: opacity 160ms ease-out;
+}
+[data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] > * {
+  opacity: 0.3;
   transition: opacity 160ms ease-out;
 }

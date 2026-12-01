@@ -38,8 +38,11 @@ function wordsAtRest(model: SheetModel): { readonly rest: number; readonly warni
     rest:
       count(model.caption) +
       1 +
-      (legs > 0 ? legs : count(model.sub)) +
-      count(model.gain && `${model.gain.value} ${model.gain.label}`) +
+      (legs > 0
+        ? legs
+        : model.scene.length > 0
+          ? model.scene.reduce((sum, part) => sum + count(part.text), 0)
+          : count(model.sub)) +
       4 /* Decline, Hold to buy */,
     warning: count(model.warning?.text),
   };
@@ -77,7 +80,8 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     const sheet = sheetOf(SELL);
     expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
     expect(sheet.caption).toBe("Sell 310 Yes shares");
-    expect(sheet.sub).toBe("Fed cut rates in December");
+    // The market as it asks, which reads as the bet's name, never as what happened (council r2).
+    expect(sheet.sub).toBe("Will the Fed cut rates in December?");
     expect(sheet.verb).toBe("sell");
     // The sub line names the market, so the details don't again.
     expect(sheet.details.some((row) => row.label === "Market")).toBe(false);
@@ -101,36 +105,49 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     );
   });
 
-  // A close read "0.01627 BTC, 3x" under its money, the least useful fact on a close (council r1):
-  // it says the outcome, where the cash lands and what it made, as the Halo board draws it.
-  it("says a close as its outcome: where the money lands, and what it made", () => {
+  // A close read "0.01627 BTC, 3x" under its money, the least useful fact on a close (council r1),
+  // then two lines of words, "back to your Hyperliquid cash" and "+$73.47 gain" (council r2): it
+  // shows its outcome, the mark of where the cash lands and what it made.
+  it("shows a close as its outcome: where the money lands, and what it made", () => {
     const sheet = sheetOf(CLOSE);
     expect(sheet.caption).toBe("Close 3x BTC long");
     expect(sheet.hero).toEqual({ value: "$573.34", qualifier: "about", money: true });
-    expect(sheet.sub).toBe("back to your exchange cash");
-    expect(sheet.gain).toEqual({ value: "+$73.47", label: "gain" });
-    // Its coin wears the venue its cash lands in.
-    expect(sheet.badge).toEqual({ kind: "integration", integration: "auni" });
+    expect(sheet.scene).toEqual([
+      { mark: { kind: "integration", integration: "auni" }, text: "+$73.47", strong: true },
+    ]);
+    // Said whole to a screen reader.
+    expect(sheet.aria).toBe(
+      "Close 3x BTC long, about $573.34, back to your exchange cash, +$73.47 gain",
+    );
     expect([sheet.verb, sheet.done]).toEqual(["close", "Closed"]);
     // Opened: short rows, the money said nowhere again, and no position's worth beside it.
     expect(sheet.details.map((row) => `${row.label}: ${row.value}`)).toEqual([
       "Size: 0.01627 BTC",
       "Worst price: $95,720",
-      "Stop-loss, take-profit: Cancelled",
+      "Stop-loss, take-profit: Cancel on close",
     ]);
     expect(sheet.context).toBeNull();
   });
 
   // The stake read "Stake 60 MON with Kintsu", "$24.30", "60 sMON in simulation": no mark, 60
-  // three times, and an engine's word on its face (council r1).
+  // three times, and an engine's word on its face (council r1); then a tick before "60 sMON",
+  // which read as done on a move not yet made (council r2).
   it("draws a stake no app covers as what goes where, checked by running it", () => {
     const sheet = sheetOf(STAKE);
-    expect(sheet.marks).toEqual([
-      { kind: "image", src: "/brand/tokens/mon.png", fallback: { kind: "initials", name: "MON" } },
-      { kind: "initials", name: "Kintsu" },
-    ]);
+    const mon = {
+      kind: "image",
+      src: "/brand/tokens/mon.png",
+      fallback: { kind: "initials", name: "MON" },
+    } as const;
+    const kintsu = { kind: "initials", name: "Kintsu" } as const;
+    expect(sheet.marks).toEqual([mon, kintsu]);
     expect(sheet.caption).toBe("Stake with Kintsu");
-    expect(sheet.sub).toBe("60 sMON");
+    expect(sheet.scene).toEqual([
+      { mark: mon, text: "60 MON" },
+      { mark: kintsu, text: "60 sMON" },
+    ]);
+    // The scene draws both marks, so the caption wears neither.
+    expect(sheet.captionMarks).toEqual([]);
     expect(sheet.seen).toBe(true);
     // Nothing vouches for it but its simulation: still flagged, for a screen reader too.
     expect(sheet.warning).toEqual({ icon: "shield", text: "Observed in simulation" });
@@ -254,6 +271,9 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
       ["Nvidia", "$1,800"],
       ["Tesla", "$900"],
     ]);
+    // Each pick's mark shows once, beside its money in the split, not again by the caption.
+    expect(sheet.captionMarks).toEqual([]);
+    expect(sheet.marks).toHaveLength(2);
     expect(sheet.receipt).toEqual({ title: "Bought Nvidia and Tesla", amount: "$2,700" });
     expect(sheet.details.map((row) => row.label)).toEqual(["Nvidia", "Tesla", "Price impact"]);
   });

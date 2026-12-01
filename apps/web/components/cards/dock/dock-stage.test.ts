@@ -147,7 +147,7 @@ describe("a card that comes back", () => {
 });
 
 describe("the stack under reduced motion", () => {
-  // A card brought forward jumped from 0.96 and 6px to its place in one frame (2026-12-01 e2e).
+  // A card brought forward jumped to its place in one frame (2026-12-01 e2e).
   it("fades a card that moves out and back in its new place, rather than jumping", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce") }));
     try {

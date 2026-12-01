@@ -1,13 +1,14 @@
 /*
- * Add money (the Portal): the network, then the code, then the address close under it. When money lands the bar and the code fade, Auni grows out of the code's middle as
- * a coin of what arrived flies in from its network's mark, Auni cheers, and the amount takes the
- * address's place, so the sheet closes round Auni and the amount, one small receipt. The states
- * are set on the root as data attributes: data-qr (the code shows), data-arriving (a coin is on
- * its way), data-counting and data-landed. Where motion is reduced, everything still shows, by
+ * Add money (the Portal): the network, then the code, then the address under it. When money
+ * lands the bar and the code fade, a coin of what arrived flies in from its network's mark to a
+ * quiet disc where the code was, an ink tick draws in it, and the amount takes the address's
+ * place, so the sheet closes round the tick and the amount, one small receipt. The states are
+ * set on the root as data attributes: data-qr (the code shows), data-arriving (a coin is on its
+ * way), data-counting and data-landed. Where motion is reduced, everything still shows, by
  * fading alone.
  */
 .auni-portal {
-  --auni-portal-hero: 48px;
+  --auni-portal-hero: 44px;
   --auni-portal-qr: 208px;
 
   /* Lets the folds close from their own height; where it isn't known, they close at once. */
@@ -20,7 +21,7 @@
   }
 }
 
-/* As tall as the code while it shows; as tall as Auni once the money is in. */
+/* As tall as the code while it shows; as tall as the tick once the money is in. */
 .auni-portal-stage {
   position: relative;
   isolation: isolate;
@@ -36,7 +37,7 @@
   height: var(--auni-portal-hero);
 }
 
-/* The code's tile, centred where Auni stands: the wash, a stage's corner, no ring. */
+/* The code's tile, centred where the tick will be: the wash, a stage's corner, no ring. */
 .auni-portal-qr {
   position: absolute;
   inset: 0;
@@ -56,13 +57,16 @@
   pointer-events: none;
 }
 
-/* The code, 18px in from its tile's edge, opening from Auni outwards as it's drawn. */
+/*
+ * The code, its quiet zone and all: the canvas is the whole tile, its light clear, so the code
+ * sits four of its own squares in from the tile's edge. It opens from the middle as it's drawn.
+ */
 .auni-portal-code {
   position: absolute;
-  inset: 18px;
+  inset: 0;
   /* The library sizes its canvas inline, at the size it draws; this is the size it shows. */
-  width: calc(100% - 36px) !important;
-  height: calc(100% - 36px) !important;
+  width: 100% !important;
+  height: 100% !important;
   clip-path: circle(0% at 50% 50%);
   opacity: 0;
   transition:
@@ -82,10 +86,14 @@
   height: var(--auni-portal-hero);
 }
 
-/* Where Auni stands: out of sight behind the code while one shows, up and whole once money lands. */
+/* The tick's disc: out of sight behind the code while one shows, whole once money lands. */
 .auni-portal-pos {
   position: absolute;
   inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-wash);
   transition:
     transform 750ms var(--motion-settle),
     opacity 300ms ease;
@@ -100,7 +108,37 @@
   transition-delay: 600ms;
 }
 
-/* The coin, in Auni, where its flight ends; its trail is copies of it, each fainter. */
+/* The tick, drawn in one stroke once the money is in: once the coin is home, if one flies. */
+.auni-portal-tick {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.auni-portal-tick path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.auni-portal[data-landed] .auni-portal-tick path {
+  animation: auni-portal-tick 420ms 300ms var(--motion-settle) both;
+}
+
+.auni-portal[data-arriving] .auni-portal-tick path {
+  animation-delay: 1000ms;
+}
+
+@keyframes auni-portal-tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The coin, in the disc, where its flight ends; its trail is copies of it, each fainter. */
 .auni-portal-coin {
   position: absolute;
   z-index: 4;
@@ -138,54 +176,10 @@
   filter: opacity(0.16) blur(1.5px);
 }
 
-/* Auni's light, bursting out of it once the money is in. */
-.auni-portal-burst {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.auni-portal-burst i {
-  --turn: calc(var(--i) * 30deg + 8deg);
-
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 6px;
-  height: 6px;
-  margin: -3px;
-  border-radius: 999px;
-  background: var(--color-auni);
-  opacity: 0;
-}
-
-.auni-portal[data-landed] .auni-portal-burst i {
-  animation: auni-portal-burst 900ms 200ms var(--motion-drift) both;
-}
-
-.auni-portal[data-arriving] .auni-portal-burst i {
-  animation-delay: 1000ms;
-}
-
-@keyframes auni-portal-burst {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--turn)) translateY(-28px) scale(0.4);
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--turn)) translateY(calc(var(--reach) * -1)) scale(1);
-  }
-}
-
 /*
  * What asks for the money (the network above the code, the address under it) folds away once it
- * lands, so the sheet closes round Auni and the amount. With a coin on its way, only once it has
- * left its network's mark and is in Auni.
+ * lands, so the sheet closes round the tick and the amount. With a coin on its way, only once it
+ * has left its network's mark and is home.
  */
 .auni-portal-fold {
   display: grid;
@@ -213,14 +207,23 @@
   transition-delay: 1000ms;
 }
 
-/* With the bar gone, Auni sits a little lower in the sheet, and the amount right under it. */
+/*
+ * With the bar gone, the tick sits as far from the sheet's top as the pills do from its foot,
+ * and the amount right under it.
+ */
 .auni-portal-body,
 .auni-portal-swap {
   transition: padding-top 450ms var(--motion-settle);
 }
 
 .auni-portal[data-landed] .auni-portal-body {
-  padding-top: 32px;
+  padding-top: 20px;
+}
+
+@media (min-width: 640px) {
+  .auni-portal[data-landed] .auni-portal-body {
+    padding-top: 24px;
+  }
 }
 
 .auni-portal[data-landed] .auni-portal-swap {
@@ -269,10 +272,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auni-portal[data-landed] .auni-portal-burst i {
+  .auni-portal[data-landed] .auni-portal-tick path {
     animation: none;
+    stroke-dashoffset: 0;
   }
-  /* Nothing grows or slides: the code fades, and Auni and the amount are simply there. */
+  /* Nothing grows or slides: the code fades, and the tick and the amount are simply there. */
   .auni-portal-qr,
   .auni-portal-pos,
   .auni-portal-stage,

@@ -3,9 +3,8 @@
 import "./portal.css";
 
 import { QrCode } from "lucide-react";
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
-import { Auni, type AuniState } from "@/components/brand/auni";
 import { shortAddress } from "@/components/ui/address";
 import { LogoImage } from "@/components/brand/marks";
 import type { DepositNetwork } from "@/lib/data/portfolio";
@@ -15,8 +14,8 @@ import { cn } from "@/lib/utils";
 import { networkNames, networksInBrief, type DepositAddress } from "./deposit-addresses";
 import { NetworkMark } from "./network-mark";
 
-// What Add money and the chat's deposit card share: the code Auni comes up out of when money
-// lands, and the addresses as rows. Each sits inside an `.auni-portal`, whose data attributes set
+// What Add money and the chat's deposit card share: the code that ticks when money lands, and
+// the addresses as rows. Each sits inside an `.auni-portal`, whose data attributes set
 // its states (portal.css).
 
 /** A nod, as money for a card lands short: the card's coin hops and squashes from its foot. */
@@ -27,20 +26,17 @@ export const NOD: Keyframe[] = [
   { transform: "none" },
 ];
 
-/** How long a landed network's coin takes to fly into Auni, before Auni cheers. */
+/** How long a landed network's coin takes to fly in, before the tick draws. */
 export const ARRIVE_MS = 1_000;
-/** The amount starts counting once Auni has cheered, and settles as Auni does. */
+/** The amount starts counting as the tick draws. */
 export const COUNT_DELAY_MS = 380;
 export const COUNT_UP_MS = 900;
 
-/** Where Auni moves, played on the element unless motion is reduced. */
+/** A small move, played on the element unless motion is reduced. */
 export function play(element: HTMLElement | null, keyframes: Keyframe[], durationMs: number) {
   if (!element || window.matchMedia(REDUCED_MOTION).matches) return;
   element.animate(keyframes, { duration: durationMs, easing: "ease-in-out" });
 }
-
-/** The bits that burst out of Auni once the money is in, each its own way. */
-const BURST = Array.from({ length: 12 }, (_, index) => index);
 
 /** The coins Auni has art for, by the symbol that arrived. */
 const COINS: Readonly<Record<string, string>> = {
@@ -59,43 +55,41 @@ export function coinArt(symbol: string): string | null {
 
 /** The coin, and the fading copies of it that trail behind, drawing its path. */
 const COIN_TRAIL = [0, 1, 2, 3] as const;
-/** The coin leaves its network's mark at once, and is in Auni as the flight ends. */
+/** The coin leaves its network's mark at once, and is home as the flight ends. */
 const COIN_DELAY_MS = 140;
 const COIN_FLIGHT_MS = 840;
 
 /**
- * Where Auni comes up when money lands: behind whatever is given (`children`: Add money's code),
- * out of sight until then. Money landing, the code fades and Auni grows out of its middle, and a
- * coin of what arrived (`coin`, its symbol: USDC's own, or its network's mark for a coin Auni has
- * no art for) flies out of its network's mark on the sheet, along an arc its trail draws, into
- * Auni, which cheers (`state`). Auni never sits on the code itself: that's money's sheet.
+ * What takes the code's place when money lands: behind whatever is given (`children`: Add
+ * money's code), out of sight until then. Money landing, the code fades, and a coin of what
+ * arrived (`coin`, its symbol: USDC's own, or its network's mark for a coin Auni has no art for)
+ * flies out of its network's mark on the sheet, along an arc its trail draws, into a quiet wash
+ * disc, where an ink tick draws: in, and done. Auni stays off it: a money sheet is the owner's
+ * money, not a moment for the mascot.
  */
 export function PortalHero({
   children,
   className,
   coin: arrived = null,
-  hero,
   arriving = null,
-  state = "idle",
 }: {
   readonly children?: ReactNode;
   readonly className?: string;
   /** The symbol of what arrived, while it does. */
   readonly coin?: string | null;
-  /** Where Auni stands in the scene. */
-  readonly hero: RefObject<HTMLDivElement | null>;
   /** The network money just landed on, whose mark the coin flies out of. */
   readonly arriving?: Pick<DepositNetwork, "key" | "logo"> | null;
-  readonly state?: AuniState;
 }) {
   const coin = useRef<HTMLSpanElement>(null);
   useCoinFlight(coin, arriving?.key ?? null);
   return (
     <div className={cn("auni-portal-stage", className)}>
       {children}
-      <div ref={hero} className="auni-portal-hero">
+      <div className="auni-portal-hero">
         <span aria-hidden className="auni-portal-pos">
-          <Auni size={48} state={state} className="size-full" />
+          <svg viewBox="0 0 24 24" className="auni-portal-tick">
+            <path d="M5.5 12.5l4.25 4.25L18.5 7.75" pathLength={1} />
+          </svg>
         </span>
         {arriving ? (
           <span ref={coin} aria-hidden className="auni-portal-coin">
@@ -111,23 +105,16 @@ export function PortalHero({
             ))}
           </span>
         ) : null}
-        <span aria-hidden className="auni-portal-burst">
-          {BURST.map((index) => (
-            <i
-              key={index}
-              style={{ "--i": index, "--reach": `${44 + (index % 3) * 14}px` } as CSSProperties}
-            />
-          ))}
-        </span>
       </div>
     </div>
   );
 }
 
 /**
- * Flies the coin out of its network's mark on the sheet (the network's pill, which names the
- * card's coin when a card asked), along an arc, into Auni, where it sits: each copy behind it a beat later and
- * fainter, so the path shows. Where motion is reduced it doesn't fly; the money simply lands.
+ * Flies the coin out of its network's mark on the sheet (the network's pill, or the coin under a
+ * card's amount), along an arc, into the disc where the tick draws: each copy behind it a beat
+ * later and fainter, so the path shows. Where motion is reduced it doesn't fly; the money simply
+ * lands.
  */
 function useCoinFlight(coin: RefObject<HTMLSpanElement | null>, arriving: string | null) {
   useLayoutEffect(() => {
@@ -141,7 +128,7 @@ function useCoinFlight(coin: RefObject<HTMLSpanElement | null>, arriving: string
     const end = element.getBoundingClientRect();
     const dx = start.left + start.width / 2 - (end.left + end.width / 2);
     const dy = start.top + start.height / 2 - (end.top + end.height / 2);
-    // A quadratic curve that rises off the mark first, then sweeps over into Auni.
+    // A quadratic curve that rises off the mark first, then sweeps over into the disc.
     const bend = { x: dx * 1.1, y: Math.min(dy, 0) * 0.6 - 90 };
     const at = (t: number) => ({
       x: (1 - t) ** 2 * dx + 2 * (1 - t) * t * bend.x,

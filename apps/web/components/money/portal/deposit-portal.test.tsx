@@ -66,8 +66,10 @@ it("holds money for a card to the card's network, with other money a separate wa
   expect(sheet).toContain('data-networks="base"');
   expect(words).toContain("Getting ready to watch for your transfer on Base");
   expect(sheet).not.toContain('role="radiogroup"');
-  // Another network is a pick from that coin's own pill, where the choice sits by what it changes.
-  expect(sheet).toContain('aria-label="Network to send on: Base"');
+  // The card needs Base, so "USDC on Base" is the amount's caption, never a choice (Halo council,
+  // 2026-12-02): other money comes in by Add money itself, not from this sheet.
+  expect(sheet).not.toContain("Network to send on");
+  expect(sheet).not.toContain('aria-haspopup="menu"');
 });
 
 afterEach(() => vi.useRealTimers());

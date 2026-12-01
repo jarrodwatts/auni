@@ -918,7 +918,8 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
             await ${PAUSE(4_000)};
             return true;
           })()`,
-          shows: `document.querySelector('[role="dialog"] [data-places]')`,
+          // With an address in, the places are behind its (x): the field holds one control.
+          shows: `document.querySelector('[role="dialog"] [data-address]')`,
         },
       ],
       ["wallet-keys", wallet, { does: KEYS, shows: onTop("Anyone with this can take") }],

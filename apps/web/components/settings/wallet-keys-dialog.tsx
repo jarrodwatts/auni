@@ -18,21 +18,22 @@ type KeyKind = keyof WalletKeys;
 /** How long a key shows once revealed before it's hidden again, and a copy of it stays copied. */
 const SHOWN_FOR_MS = 60_000;
 
-/** What showing a key means, one tap away at its title, and read aloud. */
-const TIP =
-  "A copy leaves your clipboard after 60 seconds while Auni is open. Auni will never ask for your key, and a move made with it has no card to tap and no undo.";
+/** What a screen reader hears of the sheet, in place of lines under its title. */
+const ABOUT =
+  "Save it where only you can reach. It hides again after 60 seconds, and a copy leaves your clipboard 60 seconds later while Auni is open. Auni will never ask for your key, and a move made with it has no card to tap and no undo.";
 
 /**
  * Hands over the wallet's keys, so the money is the owner's whatever happens to Auni, in one
- * sheet and one reveal:
+ * sheet and one reveal. The warning comes before the secret; the key reads as one string, in
+ * two lines of eight groups (four lines of four where a phone is too narrow for that):
  *
- *   (42)             Your key (i)            (x)     the minute it shows, once it does
- *    +------------------------------------------+
- *    |      8ae2    9511    764d    eab2        |     hidden, each character a small block
- *    |      ....                                |     in its place: ▪▪▪▪  ▪▪▪▪  ▪▪▪▪  ▪▪▪▪
- *    +------------------------------------------+
+ *                   Private key (42)             (x)     the minute it shows, once it does
  *          Anyone with this can take your money.
- *    [                  Show                    ]     then Copy, while it shows
+ *    +----------------------------------------------+
+ *    |  8ae2 9511 764d eab2 3e7c 0f01 3e5c eac5     |     hidden, each character a small block
+ *    |  b7d8 b937 df20 f1ef 8990 83d7 5d4a 8a08     |     in its place: ▪▪▪▪ ▪▪▪▪ ▪▪▪▪ ...
+ *    +----------------------------------------------+
+ *    [                    Show                      ]     then Copy, while it shows
  *
  * Core shows a key only to a request that proves the owner is there, so someone at a browser
  * paired long ago, say an unlocked laptop, can't read it off this button alone: Show asks for it
@@ -48,7 +49,7 @@ export function WalletKeysDialog({
   readonly onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <MoneySheet held open={open} onOpenChange={onOpenChange}>
+    <MoneySheet held stacked open={open} onOpenChange={onOpenChange}>
       <ShowKeys />
     </MoneySheet>
   );
@@ -83,10 +84,9 @@ function ShowKeys() {
   return (
     <>
       <MoneySheetBar
-        title={plural ? "Your keys" : "Your key"}
-        tip={{ label: "About your key", words: TIP }}
-        description="Save it where only you can reach. It hides again after 60 seconds."
-        start={
+        title={plural ? "Private keys" : "Private key"}
+        description={ABOUT}
+        aside={
           reveal.shown ? (
             <Countdown
               left={reveal.left}
@@ -96,12 +96,12 @@ function ShowKeys() {
           ) : null
         }
       />
-      <MoneySheetBody className="items-center gap-4 pt-4 sm:pt-5">
-        {plural ? <KeyPills reveal={reveal} /> : null}
-        <KeyStage value={reveal.key.value} shown={reveal.shown} />
+      <MoneySheetBody className="items-center gap-4 pt-1 sm:pt-2">
         <p className="text-center text-body text-ink-2 sm:text-ui">
           Anyone with this can take your money.
         </p>
+        {plural ? <KeyPills reveal={reveal} /> : null}
+        <KeyStage value={reveal.key.value} shown={reveal.shown} />
         {pairAgain ? <PairAgain className="w-full" then="Then tap Show again." /> : null}
         {error ? (
           <p role="alert" className="text-center text-body text-danger sm:text-ui">
@@ -204,14 +204,13 @@ function KeyPills({ reveal }: { readonly reveal: KeyReveal }) {
 }
 
 /**
- * The key in view on its wash stage, in groups of four, four to a row, the way a key is copied
- * out by hand; hidden, each character a small block in its own place, so nothing of it can be
- * read or selected and nothing moves as it shows.
+ * The key in view on its wash stage, in groups of four; hidden, each character a small block in
+ * its own place, so nothing of it can be read or selected and nothing moves as it shows.
  */
 function KeyStage({ value, shown }: { readonly value: string; readonly shown: boolean }) {
   return (
     <div
-      className="w-full rounded-stage bg-wash px-4 py-6 sm:px-5"
+      className="@container w-full rounded-stage bg-wash px-3 py-5 sm:px-5"
       data-key-shown={shown ? "" : undefined}
     >
       <KeyGroups value={value} shown={shown} />
@@ -244,7 +243,9 @@ function KeyAction({
           size="lg"
           variant={variant}
           className="w-full"
-          aria-label={copied ? "Copied" : `Copy the ${key.label} key`}
+          aria-label={
+            copied ? "Copied. It leaves your clipboard in a minute." : `Copy the ${key.label} key`
+          }
           onClick={() => {
             clipboard.copy(key.value);
             clearClipboardLater();
@@ -297,8 +298,8 @@ function clearClipboardLater() {
 /**
  * The keys, for a step that has already asked for them (first run's backup): one at a time (two
  * pills pick between them when there are two), hidden until Show, which shows it for a minute
- * that a ring counts down at the stage's corner, then Copy. Its own action is a wash pill by
- * default, so the step's own main action can follow it.
+ * that a ring beside Copy counts down. Its own action is a wash pill by default, so the step's
+ * own main action can follow it.
  */
 export function WalletKeyList({
   keys,
@@ -314,31 +315,33 @@ export function WalletKeyList({
   return (
     <div className={cn("flex w-full flex-col gap-4", className)}>
       {reveal.list.length > 1 ? <KeyPills reveal={reveal} /> : null}
-      <div className="relative">
-        <KeyStage value={reveal.key.value} shown={reveal.shown} />
+      <KeyStage value={reveal.key.value} shown={reveal.shown} />
+      <div className="flex items-start gap-3">
+        <KeyAction reveal={reveal} variant={copy} />
         {reveal.shown ? (
           <Countdown
             left={reveal.left}
             label={`Hide the ${reveal.key.label} key`}
             onHide={reveal.hide}
-            className="absolute top-2 right-2"
+            className="mt-3"
           />
         ) : null}
       </div>
-      <KeyAction reveal={reveal} variant={copy} />
     </div>
   );
 }
 
-/** How many characters a key shows in each group, and how many groups to a row. */
+/** How many characters a key shows in each group. */
 const GROUP = 4;
 
 /**
- * A key's characters in groups of four, four to a row, in Geist Mono at 14px; hidden, each group
- * is four small blocks, one in each character's place, so it reads as the key's characters kept
- * back (never a bar, which reads as a page still loading), and the key itself isn't on the page
- * at all. A `0x` before it is left off: wallets take a key with or without it, and Copy copies it
- * as it is.
+ * A key's characters in groups of four, in Geist Mono at 14px, read across as one string: eight
+ * groups to a line (an EVM key's 64 characters are two lines of 32), with less room between
+ * groups than between lines. Where the stage is too narrow for eight (a phone under about 380px),
+ * four to a line, the groups no further apart than the lines. Hidden, each group is four small
+ * blocks, one in each character's place, so it reads as the key's characters kept back (never a
+ * bar, which reads as a page still loading), and the key itself isn't on the page at all. A `0x`
+ * before it is left off: wallets take a key with or without it, and Copy copies it as it is.
  */
 function KeyGroups({ value, shown }: { readonly value: string; readonly shown: boolean }) {
   const bare = value.startsWith("0x") ? value.slice(2) : value;
@@ -346,7 +349,8 @@ function KeyGroups({ value, shown }: { readonly value: string; readonly shown: b
   return (
     <p
       className={cn(
-        "mx-auto grid w-fit grid-cols-4 gap-x-8 gap-y-3 font-mono text-ui text-ink",
+        // Eight to a line need 32ch and seven gaps of 0.6ch: 304px at 14px.
+        "mx-auto grid w-fit grid-cols-4 gap-x-[1ch] gap-y-2 font-mono text-ui text-ink @min-[19rem]:grid-cols-8 @min-[19rem]:gap-x-[0.6ch] @min-[22rem]:gap-x-[1ch]",
         shown ? "select-text" : "select-none",
       )}
     >
@@ -382,8 +386,10 @@ function HiddenGroup() {
 }
 
 /**
- * The minute a key shows, as an ink arc that runs down over a faint wash track (the time gone),
- * with the seconds left in it, as the board draws it ("42"); a tap on it hides the key now.
+ * The minute a key shows, as a quiet arc that runs down over a faint track (the time gone), with
+ * the seconds left in it in secondary ink, as the board draws it ("42"): a timer beside the title,
+ * lighter than any button, whose digits keep their place as they tick. A tap on it hides the key
+ * now.
  */
 function Countdown({
   left,
@@ -396,7 +402,7 @@ function Countdown({
   readonly onHide: () => void;
   readonly className?: string;
 }) {
-  const r = 14;
+  const r = 12.75;
   const around = 2 * Math.PI * r;
   return (
     <button
@@ -404,25 +410,25 @@ function Countdown({
       aria-label={label}
       onClick={onHide}
       className={cn(
-        "auni-touch-target relative grid size-9 place-items-center rounded-full focus-ring sm:size-8",
+        "auni-touch-target relative grid size-7 flex-none place-items-center rounded-full focus-ring",
         className,
       )}
     >
-      <svg aria-hidden viewBox="0 0 32 32" className="absolute inset-0 size-full -rotate-90">
-        <circle cx="16" cy="16" r={r} fill="none" strokeWidth="2" className="stroke-ink/12" />
+      <svg aria-hidden viewBox="0 0 28 28" className="absolute inset-0 size-full -rotate-90">
+        <circle cx="14" cy="14" r={r} fill="none" strokeWidth="1.5" className="stroke-ink/10" />
         <circle
-          cx="16"
-          cy="16"
+          cx="14"
+          cy="14"
           r={r}
           fill="none"
-          strokeWidth="2"
+          strokeWidth="1.5"
           strokeLinecap="round"
           strokeDasharray={around}
           strokeDashoffset={around * (1 - left / (SHOWN_FOR_MS / 1_000))}
-          className="stroke-ink transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none"
+          className="stroke-ink-2 transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none"
         />
       </svg>
-      <span aria-hidden className="text-caption font-medium text-ink tabular-nums">
+      <span aria-hidden className="text-caption font-medium text-ink-2 tabular-nums">
         {left}
       </span>
     </button>

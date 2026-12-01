@@ -85,15 +85,18 @@ const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }
  *
  *                     Withdraw              (x)
  *                       $120|                      the amount, typed where it shows
- *               (usdc) $8,889 available   [Max]    or, past what one withdrawal sends, [Use $5,270]
+ *               (usdc) $8,889 available   [Max]    past what one withdrawal sends, the amount
+ *                                                  goes faint: (usdc) Limit per withdrawal
+ *                                                  [Use $5,270]
  *      [ (exch) Your exchange              v ]     a place it went before: one row, a menu
  *      [        0x8ba1...BA72                ]     of the others and New address
  *      [                 Review              ]
  *
- * A new address is one field: pasted, it shows whole in groups of four, under the network it's
- * on (Solana's own by its shape; an EVM address asks which, as the field's label), with the
- * places money went before one tap away at its end. Review then shows the whole route, and the
- * hold that sends it. Wherever it's opened (Money, Settings, search), it's this sheet.
+ * A new address is one field: pasted, it shows whole in groups of four, with the network it's on
+ * just above it as its label (Solana's own by its shape; an EVM address asks which), and an (x)
+ * to clear it; empty, the places money went before are one tap away at its end. Review then
+ * shows the whole route, and the hold that sends it. Wherever it's opened (Money, Settings,
+ * search), it's this sheet.
  */
 export function WithdrawDialog({
   open,
@@ -224,7 +227,7 @@ export function WithdrawDialog({
                 <AmountField amount={amount} over={cashLine?.over ?? false} onChange={setAmount} />
                 <p
                   aria-live="polite"
-                  className="flex min-h-9 items-center justify-center gap-3 text-body text-ink-2 sm:min-h-8 sm:text-ui"
+                  className="flex min-h-9 items-center justify-center gap-4 text-body text-ink-2 sm:min-h-8 sm:text-ui"
                 >
                   {cashLine ? (
                     <CashLine
@@ -287,13 +290,8 @@ export function WithdrawDialog({
             </MoneySheetBody>
 
             <DialogFooter>
-              {/* Not ready yet, it's the sheet's one grey, the field's wash, its word faint. */}
-              <Button
-                size="lg"
-                disabled={busy || !ready}
-                type="submit"
-                className="disabled:bg-wash disabled:text-ink-3 disabled:opacity-100"
-              >
+              {/* Not ready yet, it's the ink pill it will be, faint (Button's own disabled). */}
+              <Button size="lg" disabled={busy || !ready} type="submit">
                 {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
                 Review
               </Button>
@@ -330,9 +328,10 @@ const SHAKE: Keyframe[] = [
 
 /**
  * The amount, typed where it shows: 64px and light, its `$` set as a digit, as wide as what's
- * typed, with an ink caret. Empty, its faint 0 carries a caret of its own ("$0|"), so it reads as
- * a place to type before it's focused. Grouped as it's typed ("6,000"); it shakes once as it goes
- * `over` what one withdrawal sends.
+ * typed, with an ink caret. Empty, its 0 (secondary ink) carries a caret of its own ("$0|"), so it
+ * reads as a place to type before it's focused. Grouped as it's typed ("6,000"); past what one
+ * withdrawal sends (`over`) it shakes once and stays faint while it is, an amount that won't go
+ * (no red: nothing failed), and the line under it says the limit and puts it in.
  */
 function AmountField({
   amount,
@@ -354,7 +353,7 @@ function AmountField({
       className="flex max-w-full cursor-text items-baseline justify-center text-money-hero"
     >
       <span className="sr-only">Amount in dollars</span>
-      <span aria-hidden className={amount ? "text-ink" : "text-ink-3"}>
+      <span aria-hidden className={over ? "text-ink-3" : amount ? "text-ink" : "text-ink-2"}>
         $
       </span>
       <input
@@ -364,8 +363,10 @@ function AmountField({
         placeholder="0"
         value={amount}
         onChange={(event) => onChange(groupDollars(event.target.value))}
+        aria-invalid={over || undefined}
         className={cn(
-          "min-w-[0.6em] bg-transparent text-ink outline-none [field-sizing:content] placeholder:text-ink-3",
+          "min-w-[0.6em] bg-transparent outline-none [field-sizing:content] placeholder:text-ink-2",
+          over ? "text-ink-3" : "text-ink",
           amount ? "caret-ink" : "caret-transparent",
         )}
       />
@@ -375,10 +376,14 @@ function AmountField({
 }
 
 /**
- * What can go, under the amount: USDC's mark, the dollars in the wallet, and Max. Past what one
- * withdrawal sends (one network's cash, moved over if it must), it is one pill, "Use $5,270",
- * which puts that in: the limit said once, as what fixes it. How to send more (cashWords) is said
- * to a screen reader.
+ * What can go, under the amount, as one row whatever the amount: USDC's coin, the words, and a
+ * small pill that puts an amount in. Up to what one withdrawal sends (one network's cash, moved
+ * over if it must) it is "$8,889 available" and Max; past it, "Limit per withdrawal" and
+ * "Use $5,270", the limit shown once, as what fixes it. How to send more (cashWords) is said to a
+ * screen reader.
+ *
+ *   (usdc) $8,889 available    [Max]
+ *   (usdc) Limit per withdrawal [Use $5,270]
  */
 function CashLine({
   over,
@@ -396,50 +401,46 @@ function CashLine({
   readonly onMax: () => void;
 }) {
   const some = Number(max) > 0;
-  const said = <span className="sr-only">. {words}</span>;
-  if (over)
-    return (
-      <>
-        {some ? (
-          <Button
-            onClick={onMax}
-            size="sm"
-            type="button"
-            variant="secondary"
-            className="tabular-nums"
-          >
-            Use {formatUsd(max)}
-          </Button>
-        ) : (
-          <span className="text-ink">Nothing to send on {networkName(network)}</span>
-        )}
-        {said}
-      </>
-    );
   return (
     <>
       <span className="flex items-center gap-2">
         <AssetLogo holding={{ logoUrl: USDC_LOGO }} size={16} />
-        <span className="tabular-nums">{formatUsd(walletUsd)} available</span>
-        {said}
+        <span className={cn("tabular-nums", over && "text-ink")}>
+          {!over
+            ? `${formatUsd(walletUsd)} available`
+            : some
+              ? "Limit per withdrawal"
+              : `Nothing to send on ${networkName(network)}`}
+        </span>
+        <span className="sr-only">. {words}</span>
       </span>
-      <Button disabled={!some} onClick={onMax} size="sm" type="button" variant="secondary">
-        Max
-      </Button>
+      {over && !some ? null : (
+        <Button
+          disabled={!some}
+          onClick={onMax}
+          size="sm"
+          type="button"
+          variant="secondary"
+          className="tabular-nums"
+        >
+          {over ? `Use ${formatUsd(max)}` : "Max"}
+        </Button>
+      )}
     </>
   );
 }
 
 /**
- * A new address, as one field on the sheet. Pasted, it shows whole in groups of four under the
- * network it's on, which labels it: Solana's by its shape, or for an EVM address the one picked
- * for it, a chip a tap away (the same address is on every EVM network, so only the owner knows
- * which their exchange takes). Typing again shows it raw; (x) clears it. `places`, the places
- * money went before, keeps the field's top end, empty or not. Everything starts 16px in.
+ * A new address, as one field on the sheet holding the address and one control. Empty, that is
+ * the places money went before (`places`, when there are any), one tap away at its end; with
+ * anything in it, the (x) that clears it. Pasted, it shows whole in groups of four, and the
+ * network it's on labels it from just above: Solana's by its shape, or for an EVM address the one
+ * picked for it (the same address is on every EVM network, so only the owner knows which their
+ * exchange takes). Typing again shows it raw. Everything starts 16px in.
  *
- *   [ Paste address                     (h) ]      [ [(M) Monad v]                     (h) ]
- *                                                  [ 0x2222 2222 2222 2222 2222        (x) ]
- *                                                  [   2222 2222 2222 2222 2222            ]
+ *                                                 (M) Monad v
+ *   [ Paste address                     (h) ]    [ 0x2222 2222 2222 2222 2222  (x)      ]
+ *                                                 [ 2222  2222  2222  2222  2222         ]
  */
 function AddressField({
   ref,
@@ -459,54 +460,52 @@ function AddressField({
   const [typing, setTyping] = useState(false);
   const fits = value.trim() !== "" && addressFits(network, value);
   const grouped = fits && !typing;
-  const input = (
-    <input
-      ref={ref}
-      name="address"
-      autoCapitalize="off"
-      autoComplete="off"
-      autoCorrect="off"
-      spellCheck={false}
-      placeholder="Paste address"
-      value={value}
-      onFocus={() => setTyping(true)}
-      onBlur={() => setTyping(false)}
-      onChange={(event) => onChange(event.target.value)}
-      className={cn(
-        "h-8 min-w-0 flex-1 bg-transparent font-mono text-ui text-ink outline-none placeholder:font-sans placeholder:text-body placeholder:text-ink-2 sm:placeholder:text-ui",
-        grouped && "sr-only",
-      )}
-    />
-  );
   return (
-    // Ringed while its address is typed in, not while the network or the places are picked.
-    <div className="flex flex-col gap-1.5 rounded-field bg-well py-2.5 ps-4 pe-3 outline-2 outline-offset-0 outline-auni outline-none has-[input:focus-visible]:outline-solid">
+    <div className="flex flex-col gap-1.5">
       {fits ? (
-        <div className="flex items-center gap-2">
+        <div className="flex ps-2.5">
           {network === "solana" ? (
-            <NetworkName network={{ key: "solana", name: "Solana", logo: NETWORKS.solana.logo }} />
+            <NetworkName
+              network={{ key: "solana", name: "Solana", logo: NETWORKS.solana.logo }}
+              className="ps-1.5"
+            />
           ) : (
             <NetworkSelect
-              look="chip"
+              look="label"
               label="Network it's on"
               networks={EVM_CHIPS}
               value={network}
               onChange={(key) => onNetwork(key as WithdrawNetwork)}
             />
           )}
-          <span className="flex-1" />
-          {places}
         </div>
       ) : null}
-      <div className="flex min-h-8 items-center gap-2">
-        <label className="flex min-w-0 flex-1 cursor-text items-center">
+      {/* Ringed while its address is typed in, not while the places are picked. */}
+      <div className="flex min-h-13 items-center gap-2 rounded-field bg-well py-2.5 ps-4 pe-3 outline-2 outline-offset-0 outline-auni outline-none has-[input:focus-visible]:outline-solid">
+        <label className={cn("flex min-w-0 cursor-text items-center", !grouped && "flex-1")}>
           <span className="sr-only">Address on {networkName(network)}</span>
           {grouped ? (
-            <span aria-hidden className="min-w-0 flex-1 py-0.5">
+            <span aria-hidden className="min-w-0 py-0.5">
               <AddressBlock address={value.trim()} align="start" />
             </span>
           ) : null}
-          {input}
+          <input
+            ref={ref}
+            name="address"
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Paste address"
+            value={value}
+            onFocus={() => setTyping(true)}
+            onBlur={() => setTyping(false)}
+            onChange={(event) => onChange(event.target.value)}
+            className={cn(
+              "h-8 min-w-0 flex-1 bg-transparent font-mono text-ui text-ink outline-none placeholder:font-sans placeholder:text-body placeholder:text-ink-2 sm:placeholder:text-ui",
+              grouped && "sr-only",
+            )}
+          />
         </label>
         {value ? (
           <Button
@@ -514,7 +513,7 @@ function AddressField({
             variant="ghost"
             size="icon-xs"
             aria-label="Clear the address"
-            className="-me-1 text-ink-3"
+            className={cn("text-ink-3", grouped ? "ms-1" : "-me-1")}
             onClick={() => {
               onChange("");
               ref.current?.focus();
@@ -522,8 +521,9 @@ function AddressField({
           >
             <X aria-hidden />
           </Button>
-        ) : null}
-        {fits ? null : places}
+        ) : (
+          places
+        )}
       </div>
     </div>
   );

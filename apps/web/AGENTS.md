@@ -58,8 +58,8 @@ network on purpose, as a later `-H` wins.
 - Reading and writing core's data: `lib/data/` (one file per area: threads, actions, portfolio...).
 - Cards: `components/cards/`. A money move, a plan or an ask that waits on the owner is never in
   the thread: it docks above the composer (`components/cards/dock/`, the design's money moment).
-  `money-dock.tsx` holds the waiting cards (one sheet, the newest in front, the rest as lines over it) and
-  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, 8px clear of the box, drawn only from
+  `money-dock.tsx` holds the waiting cards (the newest in front, the rest as edges over it) and
+  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, 520px wide at most, drawn only from
   the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
   as quiet words under it; once sent the pill goes back to ink with its tick). Allowing is a hold
   (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
@@ -89,10 +89,10 @@ network on purpose, as a later `-H` wins.
   (`title-echo.ts`). A chat (`chat-place.tsx`) has details (`details-card.tsx`, a float card at
   its right, `thread-inspector-pane.tsx`): its worth, Auto, watches, notes, moves, AI.
   Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`).
-- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card at
-  every width, `controls` along its foot, then Send (an ink circle), `below` it first run's chips,
-  and a `dock` slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
-  (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's box
+- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,
+  `controls` along its foot, then Send (an ink circle), `below` it first run's chips, and a `dock`
+  slot on its top edge, behind it, where a chat's money sheet rises from (`resetKey` starts the
+  box afresh, never the dock: a sheet mid-move carries on). A chat's box
   is a one-line `pill` (`composer-controls.tsx`): the words, Auto's chip while on
   (`autonomy-picker.tsx`; Auto is granted only by the hold), Send; only words and Send while a
   card is docked, one line while Auni answers. The AI is picked in the chat's details

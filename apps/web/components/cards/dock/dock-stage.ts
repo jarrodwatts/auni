@@ -213,7 +213,8 @@ export class DockStage {
       return;
     }
     const rise = this.rise;
-    rise.set(height + 26);
+    // From where its foot rests, 30px over the box's top edge, to just under it.
+    rise.set(height + 30);
     requestAnimationFrame((time) => {
       this.relayout(height, undefined, time);
       if (reducedMotion()) {

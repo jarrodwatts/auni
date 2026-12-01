@@ -155,6 +155,7 @@ describe("a Hyperliquid close's face", () => {
     worst: "$97,416",
     pnlUsd: 41.204,
     orderWaits: false,
+    stops: { stopLoss: true, takeProfit: true },
   };
 
   it("says what it closes, what that has made, and the worst price it sells at", () => {
@@ -168,8 +169,8 @@ describe("a Hyperliquid close's face", () => {
       figures: [
         { label: "Size", value: "0.01627 BTC", role: "pays" },
         { label: "Gain", value: "+$41.20", tone: "gain" },
-        { label: "Worst price", value: "$97,416" },
-        { label: "Stop-loss, take-profit", value: "Cancel on close" },
+        { label: "Worst fill price", value: "$97,416" },
+        { label: "Stop-loss, take-profit", value: "Both cancel on close" },
       ],
       finePrint: null,
       receipt: {
@@ -188,7 +189,7 @@ describe("a Hyperliquid close's face", () => {
       figures: [
         { label: "Size", value: "0.01627 BTC", role: "pays" },
         { label: "Loss", value: "-$4.63", tone: "loss" },
-        { label: "Worst price", value: "$97,416" },
+        { label: "Worst fill price", value: "$97,416" },
       ],
       finePrint: null,
       receipt: { title: "Closed 50% of BTC short" },
@@ -200,9 +201,16 @@ describe("a Hyperliquid close's face", () => {
     // One that has made nothing either way says neither.
     expect(closeFace({ ...close, pnlUsd: 0.001 }).figures.map(({ label }) => label)).toEqual([
       "Size",
-      "Worst price",
+      "Worst fill price",
       "Stop-loss, take-profit",
     ]);
+    // Closed whole, it names the stops it takes off with it, and none it doesn't have.
+    const after = (stops: { stopLoss: boolean; takeProfit: boolean }) =>
+      closeFace({ ...close, stops }).figures.slice(3);
+    expect(after({ stopLoss: true, takeProfit: false })).toEqual([
+      { label: "Stop-loss", value: "Cancels on close" },
+    ]);
+    expect(after({ stopLoss: false, takeProfit: false })).toEqual([]);
     expect(cardFaceSchema.parse(face)).toEqual(face);
   });
 });

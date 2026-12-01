@@ -11,7 +11,7 @@ import { PrivateInput } from "@/components/private-input/private-input";
 import { usePrivateField } from "@/components/private-input/use-private-field";
 import { cn } from "@/lib/utils";
 
-import { Marks, WaitingLine } from "./move-sheet";
+import { Marks, SHEET_COLUMN_CLASS, WaitingLine } from "./move-sheet";
 import type { SecretAsk, SheetModel } from "./sheet-model";
 import { PlainSheet, type DockedSheet } from "./sheet-motion";
 
@@ -40,7 +40,8 @@ export function SecretSheet({
   readonly card: SecretAsk;
   readonly model: SheetModel;
   readonly front: boolean;
-  readonly edge: boolean;
+  /** How far behind the front it waits: 0 in front, else its edge shows (MoveSheetProps.edge). */
+  readonly edge: number;
   readonly compact?: boolean;
   /** A chat app's link opened the chat for this card: the cursor goes in its field. */
   readonly linked: boolean;
@@ -105,8 +106,8 @@ export function SecretSheet({
 
   return (
     // As wide as what it holds (a field and its button, about 456px) and no wider, centred over
-    // the box: a key is a small form, not a money moment, so it leaves no empty shoulders.
-    <div className="relative sm:mx-auto sm:max-w-[520px]">
+    // the box, as every docked sheet is: no empty shoulders.
+    <div className={SHEET_COLUMN_CLASS}>
       <section
         ref={root}
         role="group"
@@ -115,11 +116,9 @@ export function SecretSheet({
         inert={!front || compact}
         data-sheet={model.id}
         data-secret=""
-        className={cn(
-          "relative origin-top px-5 pt-6 pb-[46px] text-center transition-opacity duration-200 sm:px-8",
-          // Waiting behind the front, it shows only as its line (WaitingLine).
-          edge && "opacity-0",
-        )}
+        // Waiting behind the front, it shows only as its edge and the line on it (WaitingLine).
+        data-edge={edge > 0 ? edge : undefined}
+        className="relative origin-top px-5 pt-6 pb-[50px] text-center sm:px-8"
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           event.preventDefault();
@@ -128,13 +127,14 @@ export function SecretSheet({
           else decline();
         }}
       >
-        {/* Whole, every corner round, 8px clear of the composer: the section runs on 18px under
-            the box's top edge, where the dock is clipped, so the surface stops 26px up. */}
+        {/* Whole, every corner round, 12px clear of the composer: the section runs on 18px
+            under the box's top edge, where the dock is clipped, so the surface stops 30px up. */}
         <div
           aria-hidden
-          className="absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float"
+          data-part="surface"
+          className="absolute inset-x-0 top-0 bottom-[30px] rounded-sheet bg-sheet shadow-float"
         />
-        <div ref={top} className="relative">
+        <div ref={top} className="relative transition-opacity duration-200">
           <button
             type="button"
             aria-expanded={open}
@@ -230,7 +230,7 @@ export function SecretSheet({
         <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
-      <WaitingLine model={model} shown={edge} onBringForward={onBringForward} />
+      <WaitingLine model={model} edge={edge} onBringForward={onBringForward} />
     </div>
   );
 }

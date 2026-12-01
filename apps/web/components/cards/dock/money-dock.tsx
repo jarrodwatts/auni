@@ -590,7 +590,7 @@ export function MoneyDock({
                   card={card}
                   model={model}
                   front={front}
-                  edge={index > 0 && !out}
+                  edge={out ? 0 : index}
                   compact={front && shrunk}
                   linked={linkedId === id}
                   onMotion={(motion) => stage.motion(id, motion)}
@@ -608,7 +608,7 @@ export function MoneyDock({
                 model={model}
                 standing={standing}
                 front={front}
-                edge={index > 0 && !out}
+                edge={out ? 0 : index}
                 compact={front && shrunk}
                 instead={
                   unreviewed.has(id)

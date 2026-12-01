@@ -36,7 +36,7 @@ const docked = (front = true, onDecline = () => undefined) => {
       card={SECRET}
       model={sheetOf(SECRET)}
       front={front}
-      edge={false}
+      edge={0}
       linked={false}
       onMotion={() => undefined}
       onDecline={onDecline}

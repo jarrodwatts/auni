@@ -69,13 +69,15 @@ interface SheetLeg {
 }
 
 /**
- * One piece of the line under a sheet's figure, drawn: a mark and what's beside it ("(HL)
- * +$73.47"). `strong` sets it in ink, as a gain or loss is.
+ * One piece of the line under a sheet's figure, drawn: a mark and what's beside it ("(MON) 60
+ * MON"), or a gain or a loss alone, `strong` in ink with its word after it ("+$73.47 gain").
  */
 interface ScenePart {
-  readonly mark: SheetMark;
+  readonly mark?: SheetMark;
   readonly text: string;
   readonly strong?: boolean;
+  /** Quiet words after it: "gain". */
+  readonly tail?: string;
 }
 
 export interface SheetModel {
@@ -93,6 +95,11 @@ export interface SheetModel {
   readonly captionMarks: readonly SheetMark[];
   /** The verb and the thing: "Buy Nvidia". */
   readonly caption: string;
+  /**
+   * Which thing, under the caption, when the caption alone can't say: a bet's market as it asks,
+   * "Will the Fed cut rates in December?", the name the shares in "Sell 310 Yes shares" belong to.
+   */
+  readonly name: string | null;
   /** The one big thing: the money at stake, or for a move with none, its one figure. */
   readonly hero: {
     readonly value: string;
@@ -104,10 +111,10 @@ export interface SheetModel {
   /** The other side, in its own unit ("about 1.43 NVDA"), or where money coming back lands. */
   readonly sub: string | null;
   /**
-   * The line under the figure as a tiny scene, drawn in place of the sub line's words: money
-   * coming back, by the mark of the venue it lands in and what it made ("(HL) +$73.47"), or a
-   * coin going into an app for what comes back ("(MON) 60 MON -> (K) 60 sMON"). Each piece after
-   * the first follows an arrow. Empty for none.
+   * The line under the figure as a tiny scene, drawn in place of the sub line's words: what money
+   * coming back has made or lost, alone in ink ("+$73.47 gain"; where it lands is in the
+   * details), or a coin going into an app for what comes back ("(MON) 60 MON -> (K) 60 sMON").
+   * Each piece after the first follows an arrow. Empty for none.
    */
   readonly scene: readonly ScenePart[];
   /**
@@ -558,45 +565,28 @@ function landsIn(card: ActionCardWire): string | null {
   return where ? `back to ${where}` : null;
 }
 
-/** Whether a mark is its venue's own: the venue then needs no mark of its own beside it. */
-function venuesOwn(mark: MoneyCardMark): boolean {
-  return (
-    mark.kind === "integration" || (mark.kind === "image" && mark.fallback.kind === "integration")
-  );
-}
-
 /**
- * The line under a single move's figure, drawn rather than said (see SheetModel.scene): money
- * coming back as the mark of the venue it lands in, then what it made or lost ("(HL) +$73.47"),
- * or with nothing made, the cash it lands as; a coin into an app as the coin's mark and what goes
- * in, then the app's and what comes back ("(MON) 60 MON -> (K) 60 sMON"). Empty for any other.
+ * The line under a single move's figure, drawn rather than said (see SheetModel.scene): what
+ * money coming back has made or lost, alone ("+$73.47 gain"), never beside the mark of where it
+ * lands, which read as the gain being what lands there; a coin into an app as the coin's mark and
+ * what goes in, then the app's and what comes back ("(MON) 60 MON -> (K) 60 sMON"). Empty for any
+ * other, and for money coming back with nothing made, whose line says where it lands in words.
  */
 function sceneOf({
-  card,
   mark,
   coin,
   lands,
   gain,
   gets,
 }: {
-  readonly card: ActionCardWire;
   readonly mark: MoneyCardMark;
   readonly coin: { readonly mark: MoneyCardMark; readonly said: string } | null;
   readonly lands: string | null;
-  readonly gain: { readonly value: string } | null;
+  readonly gain: { readonly value: string; readonly label: string } | null;
   /** What comes back, as the sub line says it. */
   readonly gets: string | null;
 }): ScenePart[] {
-  if (lands) {
-    const venue: MoneyCardMark = venuesOwn(mark)
-      ? mark
-      : { kind: "integration", integration: card.venue };
-    return [
-      gain
-        ? { mark: venue, text: gain.value, strong: true }
-        : { mark: venue, text: lands.replace(/^back to your\s+/u, "") },
-    ];
-  }
+  if (lands) return gain ? [{ text: gain.value, strong: true, tail: gain.label }] : [];
   if (coin && gets)
     return [
       { mark: coin.mark, text: shortQuantity(coin.said) },
@@ -658,14 +648,23 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   const lands = send || pick ? null : landsIn(card);
   const side =
     money && !send && !pick && !lands ? sideOf(face.figures, amount, card.flow, plain) : null;
-  let sub =
-    send?.sub ??
-    (pick && bet
-      ? cutTo(pick.name, MARKET_WORDS)
-      : (lands ?? (money ? subOf(face.figures, amount, card.flow, plain) : (lone?.label ?? null))));
-  // What it has made or lost so far, under the sub line.
+  // A bet goes by its market's question, under its caption: which bet its shares are of.
+  const name = pick && bet ? cutTo(pick.name, MARKET_WORDS) : null;
+  // What it has made or lost so far: under the figure of money coming back, in place of where it
+  // lands, which its details say.
   const toned = face.figures.find((figure) => figure.tone);
   const gain = toned ? { value: toned.value, label: toned.label.toLowerCase() } : null;
+  let sub =
+    send?.sub ??
+    (name
+      ? null
+      : lands
+        ? gain
+          ? null
+          : lands
+        : money
+          ? subOf(face.figures, amount, card.flow, plain)
+          : (lone?.label ?? null));
   // What its receipt row is titled while it settles: the bet whole, as its row has room for.
   const asked = pick
     ? betCaption(
@@ -686,12 +685,17 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   });
   const takesProof = card.takesProof === true || withdrawal?.newAddress === true;
   const said: SaidAtRest = {
-    words: [caption, sub, gain?.value].filter(Boolean).join(" "),
+    words: [caption, name, sub, gain?.value].filter(Boolean).join(" "),
     pays: sells || side?.role === "pays",
     gets: Boolean(lands) || side?.role === "gets",
     gain: gain !== null,
   };
   const details = detailsOf(card, amount, takesProof, said);
+  // Where money coming back lands, when its gain stands in that line at rest.
+  if (lands && !sub) {
+    const where = lands.replace(/^back to /u, "");
+    details.unshift({ label: "To", value: where.charAt(0).toUpperCase() + where.slice(1) });
+  }
   if (withdrawal && network) {
     // The network sits at rest: money sent on the wrong one is lost.
     sub = `USDC on ${network}`;
@@ -716,8 +720,8 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     );
   const venue = appListing(card.venue)?.name;
   if (venue && !named(venue)) details.push({ label: "Via", value: venue });
-  // A bet's whole question leads its details, unless its sub line already asks it.
-  if (pick && sub !== pick.name)
+  // A bet's whole question leads its details, unless its name line already asks it.
+  if (pick && name !== pick.name)
     details.unshift({ label: "Market", value: pick.name, prose: true });
   const to = once([...sentTo(card.lines), ...(withdrawal ? [withdrawal.address] : [])]);
   const mark = cardMark(card);
@@ -725,7 +729,6 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   // What a simulation saw is the sub line, when that is a side of the exchange.
   const seen = Boolean(face.checks) && side !== null && sub !== null;
   const scene = sceneOf({
-    card,
     mark,
     coin,
     lands,
@@ -739,6 +742,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     marks,
     captionMarks: marks.filter((each) => !scene.some((part) => part.mark === each)),
     caption,
+    name,
     hero,
     sub,
     scene,
@@ -760,8 +764,9 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     asked,
     aria: [
       caption,
+      name,
       hero.qualifier ? `${hero.qualifier} ${hero.value}` : hero.value,
-      sub,
+      sub ?? lands,
       gain ? `${gain.value} ${gain.label}` : null,
       ...to.map((address) => `to ${address}`),
       warning?.text,
@@ -888,6 +893,7 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
     // Its split draws each pick's mark beside its money, so the caption wears none.
     captionMarks: [],
     caption,
+    name: null,
     hero: { value: total, qualifier, money: true },
     sub: null,
     scene: [],
@@ -953,6 +959,7 @@ function askSheet(card: AskCardWire): SheetModel {
     marks: [mark],
     captionMarks: [mark],
     caption,
+    name: null,
     hero,
     sub: budget ? "to spend unasked" : null,
     scene: [],
@@ -991,6 +998,7 @@ function secretSheet(card: AskCardWire): SheetModel {
     marks: card.app ? [{ kind: "app", app: card.app, name: app ?? card.app }] : [],
     captionMarks: [],
     caption,
+    name: null,
     hero: { value: name.charAt(0).toUpperCase() + name.slice(1), qualifier: null, money: false },
     sub: null,
     scene: [],

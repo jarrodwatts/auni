@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 import { ChatRow } from "./chat-row";
 import { PlaceLink } from "./open-place";
-import { hasMarks, markCount } from "./place-marks";
+import { slotFor } from "./place-marks";
 import { matchScore } from "./search-match";
 import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection } from "./sidebar-rows";
 import { type ChatPlace, usePlaceRoute, usePlaces } from "./use-places";
@@ -53,9 +53,8 @@ export function PlaceList({
   const isOpen = ({ thread }: Pick<ChatPlace, "thread">) =>
     route.kind === "chat" && route.id === thread.id;
   const rows = (list: readonly ChatPlace[]) => {
-    // The sidebar is one list: every title after a mark lines up. A phone's group is a stage of
-    // its own, whose titles line up with each other.
-    const slot = page ? list.some((place) => markCount(place) > 1) : list.some(hasMarks);
+    // A group's marks start on one edge and its titles on another.
+    const slot = slotFor(list);
     return list.map((place) => (
       <ChatRow
         key={place.thread.id}
@@ -96,9 +95,9 @@ export function PlaceList({
       .toSorted((a, b) => b.score - a.score)
       .map(({ place }) => place);
     return found.length > 0 ? (
-      <Stage page={page} label="Chats found">
+      <ul aria-label="Chats found" className={cn("flex flex-col", !page && "gap-px")}>
         {rows(found)}
-      </Stage>
+      </ul>
     ) : (
       <p className="px-4 py-10 text-center text-body text-ink-2 md:text-ui">No chats found</p>
     );
@@ -113,7 +112,7 @@ export function PlaceList({
   const hiddenChats = others.length - shownChats.length;
 
   return (
-    <div className={cn("flex min-h-full flex-col", page ? "gap-6 pt-2" : "gap-6")}>
+    <div className={cn("flex min-h-full flex-col gap-6", page && "pt-2")}>
       {nothing ? (
         <p className="px-4 py-10 text-center text-body text-ink-2 md:text-ui">No chats yet</p>
       ) : null}
@@ -169,14 +168,7 @@ export function PlaceList({
                     aria-current={isOpen({ thread }) ? "page" : undefined}
                     className={page ? PAGE_QUIET_ROW : SIDE_ROW_CLASS_NAME}
                   >
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1",
-                        "line-clamp-2",
-                      )}
-                    >
-                      {thread.title}
-                    </span>
+                    <span className={cn("min-w-0 flex-1", "line-clamp-2")}>{thread.title}</span>
                   </PlaceLink>
                 </li>
               ))
@@ -187,13 +179,13 @@ export function PlaceList({
   );
 }
 
-/** A quiet row of a phone's stage: an archived chat, or "3 more". */
+/** A quiet row of a phone's list: an archived chat, or "3 more". */
 const PAGE_QUIET_ROW =
-  "flex min-h-14 w-full items-center px-4 py-2.5 text-left text-body text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset";
+  "flex min-h-12 w-full items-center rounded-field px-2 py-2.5 text-left text-body text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset";
 
 /**
- * A group of the list: in the sidebar its label over its lines, on a phone its label 16px in over
- * a wash stage of rows. A group folded shut shows its label alone.
+ * A group of the list: its label over its rows, on the sidebar's wash or a phone's paper. A group
+ * folded shut shows its label alone.
  */
 function Section({
   page,
@@ -217,49 +209,9 @@ function Section({
       {...(onToggle ? { open: open ?? true, onToggle } : {})}
     />
   );
-  if (!page)
-    return (
-      <ul aria-label={label} className={cn("flex flex-col gap-px", className)}>
-        {header}
-        {children}
-      </ul>
-    );
   return (
-    <section aria-label={label} className={cn("flex flex-col gap-2", className)}>
-      <ul>{header}</ul>
-      {hasChildren(children) ? (
-        <Stage page label={label}>
-          {children}
-        </Stage>
-      ) : null}
-    </section>
-  );
-}
-
-function hasChildren(children: ReactNode): boolean {
-  return (Array.isArray(children) ? children.flat() : [children]).some(Boolean);
-}
-
-/** A phone's wash stage of rows, held together by the wash alone; the sidebar's plain list. */
-function Stage({
-  page,
-  label,
-  children,
-}: {
-  readonly page: boolean;
-  readonly label: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <ul
-      aria-label={label}
-      className={cn(
-        "flex flex-col",
-        page
-          ? "overflow-hidden rounded-stage wash-surface py-1"
-          : "gap-px",
-      )}
-    >
+    <ul aria-label={label} className={cn("flex flex-col", !page && "gap-px", className)}>
+      {header}
       {children}
     </ul>
   );

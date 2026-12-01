@@ -39,13 +39,12 @@ const TAB_BAR_ROOM = "calc(62px + 24px + env(safe-area-inset-bottom))";
 /**
  * The shell. On a wide screen the sidebar sits at the left and hides fully off the page (Mod+B,
  * or the two-line glyph beside its wordmark), leaving that glyph alone in the page's corner to
- * bring it back; the place fills the rest. On a phone, one place at a time over the floating tab
- * bar, and a chat pushed over it.
+ * bring it back; the place fills the rest. On a phone, one place at a time above the floating tab
+ * bar, which floats on plain paper (nothing scrolls under it), and a chat pushed over it.
  *
  * The shell sets three variables for what's inside: `--sidebar-width`, `--header-start` (where a
  * header's words start on a wide screen, clear of the toggle) and `--tab-bar-room` (what the tab
- * bar covers at a phone's foot). A place whose list scrolls under the bar marks itself
- * `data-under-tabs` and pads its own end by that room; any other place is kept clear of it.
+ * bar covers at a phone's foot, which the page keeps clear).
  */
 export function PlaceWorkspace({ children }: { readonly children: ReactNode }) {
   useLiveThreadRows();
@@ -179,14 +178,14 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
                   !open && "md:inline-grid",
                 )}
               >
-                <SidebarGlyph />
+                <SidebarGlyph shown={false} />
               </button>
             </Hint>
           </>
         ) : null}
         <main
           id={firstRun ? undefined : "main-content"}
-          className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper [anchor-name:--auni-main] max-md:[&:not(:has([data-under-tabs]))]:pb-(--tab-bar-room)"
+          className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper [anchor-name:--auni-main] max-md:pb-(--tab-bar-room)"
         >
           {children}
         </main>

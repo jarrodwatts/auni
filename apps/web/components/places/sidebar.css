@@ -12,25 +12,6 @@
   mask-image: var(--auni-list-fade);
 }
 
-/* A phone's list under the floating tab bar: room to scroll its last row clear of the bar, and
-   its rows dissolving where the bar floats, so nothing half-shows beside it. Black in a mask
-   only says where the list shows. */
-@media (width < 48rem) {
-  .auni-under-tabs {
-    padding-bottom: calc(var(--tab-bar-room) + 16px);
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      #000 calc(100% - var(--tab-bar-room)),
-      transparent calc(100% - var(--tab-bar-room) + 12px)
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      #000 calc(100% - var(--tab-bar-room)),
-      transparent calc(100% - var(--tab-bar-room) + 12px)
-    );
-  }
-}
-
 /* A line too long for its row fades out over its last 20px instead of ending in an ellipsis. */
 .auni-fade-end {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);

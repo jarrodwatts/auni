@@ -16,12 +16,14 @@ import type { SheetModel } from "./sheet-model";
  * Where a docked card stands, read from core, and what it leaves in the thread once it has
  * answered (direction.md 2 and 3). Pure, so the fold's every ending is tested:
  *
- *   waiting ──hold──▶ sending ──▶ landed ─────────▶ row: ✓ logo "Bought Nvidia"      $1,500
- *      │                 ├─────▶ later (landing) ─▶ row: ◌ logo "Buy Nvidia" Arriving  $1,500
- *      │                 ├─────▶ unsure ─────────▶ row: ◷ logo "Buy Nvidia" Not confirmed [Check again]
- *      │                 └─────▶ failed ──Close──▶ row:   logo "Buy Nvidia" Not sent
- *      │                   unsure ──owner closes──▶ row:   logo "Buy Nvidia" Closed, not confirmed
- *      └──Decline──────────────────────────────────▶ row:   logo "Buy Nvidia" Declined
+ *   waiting ──hold──▶ sending ──▶ landed ─────────▶ (N) Bought Nvidia                $1,500
+ *      │                 ├─────▶ later (landing) ─▶ (N) Buy Nvidia / Arriving        $1,500
+ *      │                 ├─────▶ unsure ─────────▶ (N) Buy Nvidia / Not confirmed  [Check again]
+ *      │                 └─────▶ failed ──Close──▶ (N) Buy Nvidia / Not sent, and why
+ *      │                   unsure ──owner closes──▶ (N) Buy Nvidia / Closed, not confirmed
+ *      └──Decline──────────────────────────────────▶ (N) Buy Nvidia / Declined
+ *
+ * Done is said by its verb alone; anything else says where it stands on a second line.
  */
 
 /** One move as core reads it now: an action, or a plan leg. */
@@ -189,12 +191,18 @@ export function planStanding(
   return { kind: "sending" };
 }
 
-/** A receipt row in the thread: an icon, what it is, where it stands, and its amount. */
+/**
+ * A receipt in the thread: what it is, its amount, and, unless it simply went, where it stands.
+ * No icon leads it: "Bought" says it went, and anything else says so in words.
+ */
 export interface RowSpec {
-  readonly icon: "check" | "ring" | "clock" | "cross" | "none";
   readonly title: string;
-  /** Where it stands, said quietly beside it: "Arriving", "Declined". Null once it's done. */
+  /** Where it stands, said under its title: "Arriving", "Not sent". Null once it's done. */
   readonly status: string | null;
+  /** How its status reads: still going (Auni at work beside it), didn't go (red), or quiet. */
+  readonly tone: "working" | "failed" | "quiet";
+  /** Why it didn't go, after its status, in one short line. */
+  readonly reason: string | null;
   readonly amount: string | null;
   /** Quiet: it ended without moving anything. */
   readonly muted: boolean;
@@ -209,42 +217,49 @@ export interface RowSpec {
  * ran within Auto's budget without asking, which never shows a sheet.
  */
 export function rowOf(model: SheetModel, standing: Standing, auto = false): RowSpec {
-  const base = { amount: model.receipt.amount, muted: false, auto, action: null } as const;
+  const base = {
+    amount: model.receipt.amount,
+    muted: false,
+    auto,
+    action: null,
+    tone: "quiet",
+    reason: null,
+  } as const;
+  const asked = { ...base, title: model.asked };
   switch (standing.kind) {
     case "landed":
-      return { ...base, icon: "check", title: model.receipt.title, status: null };
+      return { ...base, title: model.receipt.title, status: null };
     case "sending":
-      return { ...base, icon: "ring", title: model.asked, status: model.doing };
+      return { ...asked, status: model.doing, tone: "working" };
     case "later":
-      return { ...base, icon: "ring", title: model.asked, status: "Arriving" };
+      return { ...asked, status: "Arriving", tone: "working" };
     case "unsure":
       return standing.held
-        ? { ...base, icon: "clock", title: model.asked, status: "Not confirmed", action: "check" }
-        : { ...base, icon: "clock", title: model.asked, status: "Checking" };
+        ? { ...asked, status: "Not confirmed", action: "check" }
+        : { ...asked, status: "Checking", tone: "working" };
     case "failed": {
       // Part of it may have gone out: nobody can say it wasn't sent, so it isn't said.
-      if (standing.maybe)
-        return {
-          ...base,
-          icon: "clock",
-          title: model.asked,
-          status: "Not confirmed",
-          amount: null,
-        };
+      if (standing.maybe) return { ...asked, status: "Not confirmed", amount: null };
       // A plan that partly went: what landed, its money, and what didn't go.
       const landed = model.legs.filter((leg) => standing.landed?.includes(leg.key));
       if (landed.length > 0)
         return {
           ...base,
-          icon: "check",
           title:
             model.verb === "allow"
               ? model.asked
               : `${model.done} ${listed(landed.map((leg) => leg.name))}`,
           status: standing.reason,
+          tone: "failed",
           amount: moneyOf(landed),
         };
-      return { ...base, icon: "cross", title: model.asked, status: "Not sent", amount: null };
+      return {
+        ...asked,
+        status: "Not sent",
+        tone: "failed",
+        reason: standing.reason,
+        amount: null,
+      };
     }
     case "closed": {
       // A plan whose other legs landed says those, their money, and which it can't confirm.
@@ -252,7 +267,6 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
       if (landed.length > 0)
         return {
           ...base,
-          icon: "check",
           title:
             model.verb === "allow"
               ? model.asked
@@ -260,20 +274,11 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
           status: `${listed(standing.names ?? [])} not confirmed`,
           amount: moneyOf(landed),
         };
-      return {
-        ...base,
-        icon: "none",
-        title: model.asked,
-        status: NOT_CONFIRMED,
-        amount: null,
-        muted: true,
-      };
+      return { ...asked, status: NOT_CONFIRMED, amount: null, muted: true };
     }
     case "gone":
       return {
-        ...base,
-        icon: "none",
-        title: model.asked,
+        ...asked,
         status:
           standing.how === "declined"
             ? "Declined"
@@ -285,7 +290,7 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
       };
     case "waiting":
       // Only ever drawn where no dock holds it: it still waits on the owner.
-      return { ...base, icon: "none", title: model.asked, status: "Needs you", amount: null };
+      return { ...asked, status: "Needs you", amount: null };
   }
 }
 

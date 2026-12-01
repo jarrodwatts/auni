@@ -90,13 +90,17 @@ describe("what only reports is a quiet row", () => {
   });
 });
 
-// No card in the thread peeks over its edge any more: Auni is the one speaking above it.
-it("draws no mascot on any card", () => {
+// No card in the thread peeks over its edge any more: Auni is the one speaking above it. On a
+// card it shows only as its 16px working mark beside words that say it's at work ("Waiting",
+// "Arriving"), never by a money figure and never as a reaction to one (Halo's mascot rules).
+it("draws Auni on a card only as its working mark", () => {
   const files = readdirSync(import.meta.dirname, { recursive: true, encoding: "utf8" }).filter(
     (name) => /\.tsx?$/u.test(name) && !name.includes(".test."),
   );
-  for (const name of files)
-    expect(readFileSync(join(import.meta.dirname, name), "utf8"), name).not.toMatch(
-      /brand\/(?:mascot|edge-mascot)/u,
-    );
+  for (const name of files) {
+    const source = readFileSync(join(import.meta.dirname, name), "utf8");
+    expect(source, name).not.toMatch(/brand\/(?:mascot|edge-mascot)/u);
+    for (const use of source.match(/<Auni\b[^>]*>/gu) ?? [])
+      expect(use, name).toBe('<Auni state="working" size={16} />');
+  }
 });

@@ -2,17 +2,18 @@
 
 import type { CardWire } from "@auni/shared";
 import { Blocks, Bug, Lightbulb } from "lucide-react";
+import { useId, useState } from "react";
 
 import { FeedbackBody } from "@/components/feedback/feedback-body";
-
-import { QuietRow } from "./dock/receipt-row";
+import { Button } from "@/components/ui/button";
 
 const ICON = { app: Blocks, bug: Bug, idea: Lightbulb } as const;
 
 /**
  * Auni offering to pass something on to its maintainers: an app the owner wished for, a bug, an
- * idea. It waits on no one, so it is a quiet row in the thread; what would be posted, and the
- * way to post it, open under it (see FeedbackBody, which posts nothing itself).
+ * idea. It waits on no one and moves nothing, so it isn't a receipt: it is an offer, one quiet
+ * pill under the answer ("Ask for a Kintsu app"). What would be posted, and the way to post it,
+ * open under it (see FeedbackBody, which posts nothing itself).
  */
 export function FeedbackCard({
   card,
@@ -21,21 +22,27 @@ export function FeedbackCard({
 }) {
   const { feedback } = card;
   const Icon = ICON[feedback.kind];
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
   return (
-    <QuietRow
-      icon="none"
-      mark={
-        <span className="flex size-[18px] flex-none items-center justify-center rounded-full bg-wash text-ink">
-          <Icon aria-hidden className="size-3" strokeWidth={2.25} />
-        </span>
-      }
-      title={feedback.heading}
-      more={
-        <div className="flex flex-col gap-3">
-          <p className="text-caption text-pretty text-ink-2">{feedback.why}</p>
+    <div className="my-1 flex min-w-0 flex-col items-start gap-2">
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        onClick={() => setOpen(!open)}
+        className="max-w-full"
+      >
+        <Icon aria-hidden className="size-4" strokeWidth={2} />
+        <span className="truncate">{feedback.heading}</span>
+      </Button>
+      {open ? (
+        <div id={bodyId} className="w-full rounded-field bg-wash p-4">
+          <p className="mb-3 text-ui text-pretty text-ink-2">{feedback.why}</p>
           <FeedbackBody feedback={feedback} />
         </div>
-      }
-    />
+      ) : null}
+    </div>
   );
 }

@@ -17,7 +17,6 @@ export function VenueEventCard({ card }: { readonly card: VenueEventCardWire }) 
   return (
     <div data-outside={card.outside} data-testid="venue-event">
       <QuietRow
-        icon={card.outside ? "alert" : "check"}
         mark={<EventMark logoUrl={card.logoUrl} />}
         title={card.title}
         amount={
@@ -28,7 +27,7 @@ export function VenueEventCard({ card }: { readonly card: VenueEventCardWire }) 
             </span>
           ) : null
         }
-        more={<p className="text-caption text-pretty text-ink-2">{card.detail}</p>}
+        more={<p className="text-ui text-pretty text-ink-2">{card.detail}</p>}
       />
     </div>
   );

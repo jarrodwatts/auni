@@ -28,9 +28,10 @@ import { overall, shownRows, spotlit, type MoveRow } from "./move-rows";
 import { PickHoverCard, PickInline, type Anchor } from "./pick-detail";
 import { restLabel } from "./pick-money";
 
-const MARK = 36;
+/** A move's logo, a size under its receipt's own, which it sits inside. */
+const MARK = 24;
 /** Each row's hover wash reaches 14px past its content; the list gives that back at its edges. */
-const ROW = "-mx-3.5 rounded-stage px-3.5 py-2";
+const ROW = "-mx-3 rounded-field px-3 py-2";
 const MORE = "more";
 
 /** What a card's steps that didn't go through say and offer, and what a tap on one does. */
@@ -149,11 +150,11 @@ export function MoveList({
               onClick={() => setAll(true)}
               className={cn(
                 ROW,
-                "group relative flex w-[calc(100%+28px)] items-center gap-3 text-left outline-none hover:bg-ink/[0.03] focus-visible:ring-2 focus-visible:ring-auni/50",
+                "group relative flex w-[calc(100%+24px)] items-center gap-3 text-left hover:bg-hover focus-ring-inset",
               )}
             >
               <span
-                className="flex flex-none items-center justify-center rounded-full bg-ink/[0.05] text-ink-2"
+                className="flex flex-none items-center justify-center rounded-full bg-raised text-ink-2"
                 style={{ width: MARK, height: MARK }}
               >
                 <MoreHorizontal aria-hidden className="size-4" />
@@ -161,7 +162,7 @@ export function MoveList({
               <span className="min-w-0 flex-1 text-ui font-medium text-ink-2 transition-colors group-hover:text-ink">
                 {rest.length} more
               </span>
-              <span className="flex-none text-ui font-semibold text-ink-2 tabular-nums">
+              <span className="flex-none text-ui font-medium text-ink-2 tabular-nums">
                 {restLabel(rest.flatMap((row) => (row.pick ? [row.pick] : [])))}
               </span>
               {begun ? <StatusMark status={overall(rest)} /> : null}
@@ -248,7 +249,7 @@ function Row({
       className={cn(
         ROW,
         "relative flex flex-wrap items-center gap-x-3 transition-[opacity,background-color] duration-400 ease-settle",
-        pick && "hover:bg-ink/[0.03]",
+        pick && "hover:bg-hover",
         quiet && "opacity-50",
       )}
     >
@@ -276,7 +277,7 @@ function Row({
               onPeek(rowRef.current, true);
           }}
           onBlur={onUnpeek}
-          className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-stage focus-visible:after:ring-2 focus-visible:after:ring-auni/50"
+          className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-field focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-auni"
         >
           {words}
         </button>
@@ -285,7 +286,7 @@ function Row({
       )}
       {/* Centered on the whole row, so the amount reads as the row's value, not the name's. */}
       {row.meta ? (
-        <span className="flex-none self-center text-ui leading-5 font-semibold tracking-[-0.01em] text-ink tabular-nums">
+        <span className="flex-none self-center text-ui leading-5 font-medium text-ink tabular-nums">
           <TextSwap text={row.meta} />
         </span>
       ) : row.status === "now" ? (
@@ -296,7 +297,7 @@ function Row({
         <div
           className={cn(
             "relative mt-1.5 flex basis-full flex-wrap items-center gap-x-3 gap-y-2",
-            row.logo && "pl-12",
+            row.logo && "pl-9",
           )}
         >
           {/* A held step hasn't failed, so it says where it stands calmly. */}
@@ -353,10 +354,13 @@ export function FailedActions({
   actions,
   onAct,
   busy,
+  lead = true,
 }: {
   readonly actions: readonly FailedAction[];
   readonly onAct: (action: FailedAction) => void;
   readonly busy: FailedAction | null;
+  /** The first is the main thing to do, in ink; false where the main thing is already beside it. */
+  readonly lead?: boolean;
 }) {
   if (actions.length === 0) return null;
   return (
@@ -388,8 +392,10 @@ export function FailedActions({
             data-check-status={action === "check" ? "" : undefined}
             className={cn(
               onlyWhileNewest(action) && styles.whileNewest,
-              buttonVariants({ size: "sm", variant: index === 0 ? "primary" : "secondary" }),
-              "font-semibold disabled:opacity-60",
+              buttonVariants({ size: "sm", variant: lead && index === 0 ? "primary" : "secondary" }),
+              // Inside a receipt's wash, the other way is lifted out of it rather than lost in it.
+              !(lead && index === 0) && "bg-raised",
+              "disabled:opacity-60",
             )}
           >
             <TextSwap
@@ -464,7 +470,7 @@ function Spotlight({
     <span
       ref={spot}
       aria-hidden
-      className="pointer-events-none absolute top-0 left-0 -z-10 rounded-stage bg-wash opacity-0"
+      className="pointer-events-none absolute top-0 left-0 -z-10 rounded-field bg-raised opacity-0"
     />
   );
 }

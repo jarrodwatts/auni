@@ -19,12 +19,11 @@ export function ArrivalCard({ card }: { readonly card: ArrivalCardWire }) {
   return (
     <div data-direction={card.direction} data-testid="arrival">
       <QuietRow
-        icon={out ? "alert" : "check"}
         mark={<EventMark coin={card.moved[0]?.symbol ?? null} network={card.network} />}
         title={card.title}
         act={out ? { label: "Wallet", onClick: () => openSettings("wallet") } : null}
         more={
-          <div className="flex flex-col gap-1 text-caption text-pretty text-ink-2">
+          <div className="flex flex-col gap-1 text-ui text-pretty text-ink-2">
             <p className="tabular-nums">{movedLine(card)}</p>
             {out ? (
               <p>

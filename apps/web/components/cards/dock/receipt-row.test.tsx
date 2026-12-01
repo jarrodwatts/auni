@@ -77,6 +77,12 @@ function show(legs: readonly LiveLeg[]) {
 }
 
 const row = () => host.querySelector<HTMLButtonElement>("[data-receipt] button")!;
+/** What the receipt's own button says, as a screen reader hears it: its name, then where it stands. */
+const said = () => {
+  const described = row().getAttribute("aria-describedby");
+  const status = described ? document.getElementById(described)?.textContent : "";
+  return `${row().textContent} ${status ?? ""}`;
+};
 const amount = () => host.querySelector('[data-part="amount"]')?.textContent ?? null;
 
 beforeEach(() => {
@@ -104,7 +110,7 @@ describe("a plan with a leg held for the owner", () => {
         error: "The venue never answered.",
       }),
     ]);
-    expect(row().textContent).toContain("Not confirmed");
+    expect(said()).toContain("Not confirmed");
     act(() => row().click());
     expect(host.querySelector("[data-check-status]")?.textContent).toBe("Check status");
   });
@@ -140,7 +146,7 @@ describe("a plan whose funding move is held for the owner", () => {
         </QueryClientProvider>,
       ),
     );
-    expect(row().textContent).toContain("Not confirmed");
+    expect(said()).toContain("Not confirmed");
     act(() => row().click());
     const bridge = host.querySelector('[data-row="move-1"]')!;
     expect(bridge.textContent).toContain("Check status");
@@ -196,9 +202,9 @@ describe("a move the owner closed while it was held", () => {
         </QueryClientProvider>,
       ),
     );
-    expect(row().textContent).toContain("Buy Nvidia");
-    expect(row().textContent).toContain("Closed, not confirmed");
-    expect(row().textContent).not.toContain("Bought");
+    expect(said()).toContain("Buy Nvidia");
+    expect(said()).toContain("Closed, not confirmed");
+    expect(said()).not.toContain("Bought");
     expect(amount()).toBeNull();
     act(() => row().click());
     expect(host.textContent).toContain("Auni kept no record of what came back");
@@ -209,8 +215,8 @@ describe("a move the owner closed while it was held", () => {
       leg("leg-1", { filledUsd: "1800" }),
       leg("leg-2", { closed: true, error: "You dismissed this card." }),
     ]);
-    expect(row().textContent).toContain("Bought Nvidia");
-    expect(row().textContent).toContain("Tesla not confirmed");
+    expect(said()).toContain("Bought Nvidia");
+    expect(said()).toContain("Tesla not confirmed");
     expect(amount()).toBe("$1,800");
     act(() => row().click());
     const tesla = host.querySelector('[data-row="leg-2"]')!;

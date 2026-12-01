@@ -28,6 +28,8 @@ export interface TurnStep {
   readonly detail?: string | null;
   /** What it found, in a few words beside it: "$9,839.15 in cash". */
   readonly found?: string | null;
+  /** What else it found, behind its own tap: "$3,474.30 for waiting cards". */
+  readonly more?: string | null;
   /** The sites it read, in what it opens to. */
   readonly sites?: readonly string[];
 }
@@ -35,8 +37,8 @@ export interface TurnStep {
 /**
  * A step on one line: its service's 16px mark, what it did in quiet words, and what it found in
  * ink beside it. While it runs, a shine crosses its words. One that failed says so in red words,
- * under the same mark. A step whose words are cut short, or that read some sites, opens on a tap
- * to show them whole.
+ * under the same mark. A step whose words are cut short, that read some sites, or that found more
+ * than its one figure, opens on a tap to show them whole.
  */
 export function StepRow({
   plain = false,
@@ -53,8 +55,8 @@ export function StepRow({
   const found = useRef<HTMLSpanElement>(null);
   const [cut, setCut] = useState(false);
   const [open, setOpen] = useState(false);
-  const { detail, sites = [], status, title } = step;
-  const opens = !plain && (sites.length > 0 || cut);
+  const { detail, more, sites = [], status, title } = step;
+  const opens = !plain && (sites.length > 0 || cut || Boolean(more));
   // Drawn as a row that opens, its words are spans drawn afresh: those are the ones to watch.
   const disclosure = opens || open;
 
@@ -79,9 +81,7 @@ export function StepRow({
   const label = wrap ? (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
       <span className={cn(failed && "font-medium text-danger")}>{said}</span>
-      {step.found ? (
-        <span className="font-medium text-ink tabular-nums">{step.found}</span>
-      ) : null}
+      {step.found ? <span className="font-medium text-ink tabular-nums">{step.found}</span> : null}
     </span>
   ) : (
     <span className="flex min-w-0 items-baseline gap-1.5">
@@ -119,6 +119,7 @@ export function StepRow({
           </p>
         ) : null}
         {cut && step.found ? <p className="text-ink tabular-nums">{step.found}</p> : null}
+        {more ? <p className="text-ink tabular-nums">{more}</p> : null}
         <SiteMarks sites={sites} />
       </WorkLogDetails>
     </WorkLogDisclosure>

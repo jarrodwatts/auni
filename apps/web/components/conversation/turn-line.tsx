@@ -18,7 +18,9 @@ const MOST_MARKS = 4;
 /**
  * What a turn that ran its course did, under its words, in Halo: no "Worked for 41s" line, but
  * the marks of the services it went to, side by side, and a chevron. A tap opens the work under
- * it. A turn that only thought shows a thought's mark. A screen reader hears how long it worked.
+ * it, where the marks become its rows: opened, the toggle is the chevron alone, which folds it
+ * again. A turn that only thought shows a thought's mark. A screen reader hears how long it
+ * worked.
  *
  *   Chips are the surest part of the buildout...
  *   [P] [W] v
@@ -48,7 +50,7 @@ export function WorkToggle({
             onClick={() => onOpenChange(!open)}
             type="button"
           >
-            <span aria-hidden className="flex items-center gap-1">
+            <span aria-hidden className={cn("flex items-center gap-1", open && "hidden")}>
               {shown.length > 0 ? (
                 shown.map(({ key, icon }) => (
                   <span key={key} className="flex size-4 items-center justify-center">

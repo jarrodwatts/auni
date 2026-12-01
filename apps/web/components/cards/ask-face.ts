@@ -3,6 +3,9 @@ const DONE_TITLES: readonly (readonly [RegExp, string])[] = [
   [/^Save a routine: /u, "Saved routine: "],
   [/^Replace your routine: /u, "Replaced your routine: "],
   [/^Turn (.+) on$/u, "Turned $1 on"],
+  // Auto granted, as its control names it, the budget whole: "Auto, up to $4,000".
+  [/^Let this (?:take|thread) trade on its own up to (.+)$/u, "Auto, up to $1"],
+  [/^Let (.+?) trade on its own up to (.+)$/u, "$1 on Auto, up to $2"],
   [/^Let this (?:take|thread) /u, "This take can now "],
   [/^Let (.+?) trade /u, "$1 can now trade "],
 ];

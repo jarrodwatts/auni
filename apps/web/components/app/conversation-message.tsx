@@ -26,14 +26,11 @@ import {
   toolStepStatus,
 } from "@/components/conversation/generic-activity-copy";
 import { ToolStepIcon } from "@/components/conversation/step-row";
-import {
-  CARD_CLASS_NAME,
-  TurnBody,
-  type TurnActivity,
-} from "@/components/conversation/turn-body";
+import { CARD_CLASS_NAME, TurnBody, type TurnActivity } from "@/components/conversation/turn-body";
 import { Button } from "@/components/ui/button";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent } from "@/components/ui/message";
+import { Money } from "@/components/ui/money";
 import {
   messageCards,
   messageText,
@@ -46,7 +43,8 @@ import { WatchingLine } from "@/components/watching/watching-line";
 import { messageTranscript } from "@/lib/message-transcript";
 import { stepSites } from "@/lib/sources";
 import { toolActivityTitle } from "@/lib/tool-copy";
-import { toolResult } from "@/lib/tool-results";
+import { formatUsd } from "@/lib/money";
+import { portfolioReading, toolResult, type PortfolioReading } from "@/lib/tool-results";
 import { cn } from "@/lib/utils";
 
 /** A failure the message is where of: the words that may not have arrived, the turn that stopped. */
@@ -136,6 +134,11 @@ export function ConversationMessage({
   ];
   const lastCardId = placedCards.at(-1)?.id;
   const { createdAt, failed, fires, stopped, workedMs } = message.metadata ?? {};
+  // A watch set to run a routine this turn saved is that routine's: its row says it once.
+  const routine = placedCards.some((card) => card.kind === "ask" && card.ask === "save_routine");
+  const watches = routine ? [] : transcript.watches;
+  // An answer whose only look was at the owner's money opens with what it read: the number.
+  const reading = live || text.length === 0 ? null : onlyReading(timeline);
 
   const activities = timeline.map(({ cards, key, madeCards, offset, part }): TurnActivity => {
     const placed =
@@ -155,6 +158,7 @@ export function ConversationMessage({
     const appId = toolAppId(toolName);
     const status = toolStepStatus(part.state, live);
     const done = part.state === "output-available";
+    const read = done ? portfolioReading(toolName, part.output) : null;
     return {
       key,
       offset,
@@ -167,6 +171,7 @@ export function ConversationMessage({
         title: toolActivityTitle(toolName, part.state),
         detail: status === "failed" ? null : toolInputDetail(toolName, part.input),
         found: done ? toolResult(toolName, part.output) : null,
+        more: read?.waitingUsd ? `${formatUsd(read.waitingUsd)} for waiting cards` : null,
         sites: done ? stepSites(toolName, part.input, part.output) : [],
       },
     };
@@ -180,6 +185,7 @@ export function ConversationMessage({
           <h3 className="sr-only">Auni</h3>
           <TurnBody
             activities={activities}
+            lead={reading ? <Reading reading={reading} /> : null}
             text={text}
             turn={{
               live,
@@ -218,8 +224,8 @@ export function ConversationMessage({
                       />
                     </div>
                   ) : null}
-                  {threadId && transcript.watches.length > 0 ? (
-                    <WatchingLine threadId={threadId} automationIds={transcript.watches} />
+                  {threadId && watches.length > 0 ? (
+                    <WatchingLine threadId={threadId} automationIds={watches} />
                   ) : null}
                 </>
               )
@@ -228,6 +234,37 @@ export function ConversationMessage({
         </MessageContent>
       </Message>
     </>
+  );
+}
+
+/**
+ * What a turn read of the owner's money, when that was all it looked at: every step it took read
+ * the portfolio, and none put up a card. Null for a turn that looked anywhere else, or nowhere.
+ */
+function onlyReading(
+  timeline: ReturnType<typeof messageTranscript>["activities"],
+): PortfolioReading | null {
+  let last: PortfolioReading | null = null;
+  for (const { madeCards, part } of timeline) {
+    if (part.type === "data-reasoning") continue;
+    if (madeCards || part.state !== "output-available") return null;
+    const read = portfolioReading(getToolName(part), part.output);
+    if (!read) return null;
+    last = read;
+  }
+  return last;
+}
+
+/**
+ * What an answer about the owner's money read, as its first line: the whole of it in Halo money
+ * (44/300, the cents half size), as Money says it. The words under it say what it means.
+ */
+function Reading({ reading }: { readonly reading: PortfolioReading }) {
+  return (
+    <p className="pb-1" data-slot="reading">
+      <span className="sr-only">Your money: </span>
+      <Money value={formatUsd(reading.totalUsd)} className="text-money" />
+    </p>
   );
 }
 

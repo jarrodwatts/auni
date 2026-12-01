@@ -8,6 +8,7 @@ import { requestComposerFocus } from "@/components/app/composer";
 import { COMPOSER_DOCK_CLASS_NAME } from "@/components/app/composer-shell";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
 import { TRANSCRIPT_COLUMN_CLASS_NAME } from "@/components/app/conversation-history-preview";
+import { ArrivalMoment, loneArrival } from "@/components/app/arrival-moment";
 import { ConversationMessage, type MessageFailure } from "@/components/app/conversation-message";
 import { DayRule, dayLabel } from "@/components/app/day-rule";
 import { EmptyThread } from "@/components/app/empty-thread";
@@ -138,6 +139,8 @@ export function ThreadPane({
         ? pendingAnswer(null, thread?.runningSince)
         : null;
   const turns = answerToCome ? [...visibleMessages, answerToCome] : visibleMessages;
+  // Money in, when it is all the chat holds, is the chat's one moment, centred in it.
+  const lone = historyReady && !answerToCome ? loneArrival(turns) : null;
   // An answer and the stand-in drawn before it share a key, so the first words land in
   // the same component: its clock, folds and steps carry straight on.
   const keys = turnKeys(turns);
@@ -277,7 +280,8 @@ export function ThreadPane({
                 <EmptyThread />
               ) : null}
 
-              {turns.map((message, index) => {
+              {lone ? <ArrivalMoment card={lone} day={dayLabel(turns[0]!, undefined)} /> : null}
+              {(lone ? [] : turns).map((message, index) => {
                 const standIn = message === answerToCome;
                 // Money arriving, say, is no answer: a turn starting meanwhile is told by its own.
                 const live =
@@ -371,6 +375,8 @@ export function ThreadPane({
           <div className={COMPOSER_DOCK_CLASS_NAME}>
             <ChatComposer
               threadId={threadId}
+              // A card docked on the box is the thing to decide: the box is only words and Send.
+              quiet={moneyDocked}
               // The box starts afresh with the returned or edited words under the cursor; the
               // money sheet docked on it carries on.
               resetKey={editing?.userMessageId ?? returnedDraft?.key ?? threadId}
@@ -410,13 +416,7 @@ export function ThreadPane({
                 setEditing(null);
                 await submitMessage(content, crypto.randomUUID(), editingMessageId);
               }}
-              placeholder={
-                openQuestion
-                  ? "Or say something else"
-                  : moneyDocked
-                    ? "Ask about this move"
-                    : placeholder
-              }
+              placeholder={openQuestion ? "Or say something else" : placeholder}
               sendDisabled={!historyReady}
             />
           </div>

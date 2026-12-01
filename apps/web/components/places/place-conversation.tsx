@@ -24,7 +24,7 @@ export function PlaceConversation({
         </div>
       </div>
       <div className={COMPOSER_DOCK_CLASS_NAME}>
-        <ComposerStandin placeholder={placeholder} />
+        <ComposerStandin pill placeholder={placeholder} />
       </div>
     </div>
   );

@@ -12,6 +12,11 @@
  *   | (hand) [* Claude Opus]                      (^)  |   foot: px-3 pb-3, controls, Send
  *   '--------------------------------------------------'
  *     [evo-t1]  [Bring a wallet]                          under it, first run's chip row
+ *
+ * A chat's box is one line at rest, a pill: the words, then its one control and Send at the end
+ * of the same row. It grows with the words, its control and Send staying at its foot.
+ *
+ *   ( Ask Auni                                (hand) (^) )   py-2 ps-5 pe-2
  */
 
 /** The column the box stands in: as wide as the conversation (46rem), centred. */
@@ -29,6 +34,13 @@ export const COMPOSER_BODY_CLASS_NAME = "relative px-5 pt-4 pb-1";
  */
 export const COMPOSER_INPUT_CLASS_NAME =
   "-m-1 block max-h-52 min-h-[calc(2lh+8px)] w-[calc(100%+8px)] resize-none bg-transparent p-1 text-body text-ink outline-none placeholder:text-ink-2";
+
+/** A chat's one-line box: its words, then its control and Send, along one row at its foot. */
+export const COMPOSER_PILL_ROW_CLASS_NAME = "relative flex items-end gap-1 py-2 ps-5 pe-2";
+
+/** A chat's words: one line at rest (40px with their 8px above and below), growing to 208px. */
+export const COMPOSER_PILL_INPUT_CLASS_NAME =
+  "block max-h-52 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-body text-ink outline-none placeholder:text-ink-2";
 
 /** The row under the words: the controls from its start, then Send at its end. */
 export const COMPOSER_FOOT_CLASS_NAME = "flex items-center gap-2 px-3 pb-3";
@@ -50,7 +62,27 @@ export const COMPOSER_DOCK_TUCK_PX = 18;
  * A still copy of the box while a route or thread resolves, the same frame, words and controls'
  * height as the live one, so nothing moves when the live box takes its place.
  */
-export function ComposerStandin({ placeholder = "" }: { readonly placeholder?: string }) {
+export function ComposerStandin({
+  placeholder = "",
+  pill = false,
+}: {
+  readonly placeholder?: string;
+  /** A chat's one-line box. */
+  readonly pill?: boolean;
+}) {
+  if (pill)
+    return (
+      <div aria-hidden className={COMPOSER_COLUMN_CLASS_NAME}>
+        <div className={`${COMPOSER_BOX_CLASS_NAME} ${COMPOSER_PILL_ROW_CLASS_NAME}`}>
+          <span className={`${COMPOSER_PILL_INPUT_CLASS_NAME} truncate whitespace-pre text-ink-2`}>
+            {placeholder}
+          </span>
+          <span className="flex h-10 flex-none items-center">
+            <span className="size-10 rounded-full bg-ink/7 sm:size-9" />
+          </span>
+        </div>
+      </div>
+    );
   return (
     <div aria-hidden className={COMPOSER_COLUMN_CLASS_NAME}>
       <div className={COMPOSER_BOX_CLASS_NAME}>

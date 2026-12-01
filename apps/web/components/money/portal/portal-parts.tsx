@@ -15,14 +15,14 @@ import { cn } from "@/lib/utils";
 import { networkNames, networksInBrief, type DepositAddress } from "./deposit-addresses";
 import { NetworkMark } from "./network-mark";
 
-// What Add money and the chat's deposit card share: Auni in the middle of the code it waits
-// behind, and the addresses as rows. Each sits inside an `.auni-portal`, whose data attributes
-// set its states (portal.css).
+// What Add money and the chat's deposit card share: the code Auni comes up out of when money
+// lands, and the addresses as rows. Each sits inside an `.auni-portal`, whose data attributes set
+// its states (portal.css).
 
-/** Auni nods when an address is copied, squashing from its feet. */
+/** A nod, when an address is copied: the code's mark hops and squashes from its foot. */
 export const NOD: Keyframe[] = [
   { transform: "none" },
-  { offset: 0.3, transform: "translateY(-9px) scale(0.97, 1.04)" },
+  { offset: 0.3, transform: "translateY(-6px) scale(0.97, 1.04)" },
   { offset: 0.6, transform: "scale(1.04, 0.96)" },
   { transform: "none" },
 ];
@@ -64,14 +64,13 @@ const COIN_DELAY_MS = 140;
 const COIN_FLIGHT_MS = 840;
 
 /**
- * Auni, in the middle of whatever is given (`children`: Add money's code), small enough to sit
- * in it. Money landing, the code fades and Auni grows out of its middle, and a coin of what
- * arrived (`coin`, its symbol: USDC's own, or its network's mark for a coin Auni has no art for)
- * flies out of its network's mark on the sheet, along an arc its trail draws, into Auni, which
- * cheers (`state`). `body` is what a nod moves.
+ * Where Auni comes up when money lands: behind whatever is given (`children`: Add money's code),
+ * out of sight until then. Money landing, the code fades and Auni grows out of its middle, and a
+ * coin of what arrived (`coin`, its symbol: USDC's own, or its network's mark for a coin Auni has
+ * no art for) flies out of its network's mark on the sheet, along an arc its trail draws, into
+ * Auni, which cheers (`state`). Auni never sits on the code itself: that's money's sheet.
  */
 export function PortalHero({
-  body,
   children,
   className,
   coin: arrived = null,
@@ -79,7 +78,6 @@ export function PortalHero({
   arriving = null,
   state = "idle",
 }: {
-  readonly body: RefObject<HTMLSpanElement | null>;
   readonly children?: ReactNode;
   readonly className?: string;
   /** The symbol of what arrived, while it does. */
@@ -97,9 +95,7 @@ export function PortalHero({
       {children}
       <div ref={hero} className="auni-portal-hero">
         <span aria-hidden className="auni-portal-pos">
-          <span ref={body} className="auni-portal-squash">
-            <Auni size={96} state={state} className="size-full" />
-          </span>
+          <Auni size={64} state={state} className="size-full" />
         </span>
         {arriving ? (
           <span ref={coin} aria-hidden className="auni-portal-coin">
@@ -107,8 +103,8 @@ export function PortalHero({
               <span key={step} className="auni-portal-coin-step" data-step={step}>
                 <LogoImage
                   src={arrived ? coinArt(arrived) : null}
-                  size={48 - step * 8}
-                  fallback={<NetworkMark network={arriving} size={48 - step * 8} />}
+                  size={40 - step * 7}
+                  fallback={<NetworkMark network={arriving} size={40 - step * 7} />}
                   className="rounded-full"
                 />
               </span>
@@ -119,7 +115,7 @@ export function PortalHero({
           {BURST.map((index) => (
             <i
               key={index}
-              style={{ "--i": index, "--reach": `${56 + (index % 3) * 18}px` } as CSSProperties}
+              style={{ "--i": index, "--reach": `${44 + (index % 3) * 14}px` } as CSSProperties}
             />
           ))}
         </span>

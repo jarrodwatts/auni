@@ -1,7 +1,7 @@
 "use client";
 
 import { NETWORKS, type ActionStatus } from "@auni/shared";
-import { CircleAlert, Clock, WalletMinimal } from "lucide-react";
+import { CircleAlert, WalletMinimal } from "lucide-react";
 import { useState } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
@@ -41,16 +41,14 @@ function refusal(error: unknown): string {
  * The confirm step every withdrawal passes, as a scene and one card, then the hold:
  *
  *                     $120
- *     (wallet)  ----------------->  (exchange, Monad on its corner)
- *     Your wallet                   Your exchange
+ *     (wallet) ------(usdc on monad)-----> (exchange)     what goes, on what, to whom
+ *     Your wallet                     Your exchange
  *    +------------------------------------------+
  *    |       0x8ba1 f109 551b D432 8030         |   where it goes, whole, to check
- *    |       1264 5Ac1 36dd d64D BA72           |
+ *    |         1264 5Ac1 36dd d64D BA72         |
  *    |  ------------------------------------    |
- *    |  (usdc) Your exchange takes USDC on      |   the question the other side must
- *    |         Monad? If not, it's lost.        |   answer yes to (or a lookalike's warning)
- *    +------------------------------------------+
- *              (clock) In seconds
+ *    |   Your exchange must take USDC on Monad. |   the one thing the other side must do
+ *    +------------------------------------------+   (or a lookalike's warning)
  *    [            Hold to withdraw             ]
  *
  * Sending is the hold every money card takes (HoldPill): a press that fills for 500ms, then a
@@ -97,24 +95,21 @@ export function WithdrawReview({
     }
   };
 
-  // When it lands, and what moving it costs: "In seconds", "About $19.93 in 2 minutes", "$0.07 fee".
-  const when = pinned.arrives
-    ? pinned.lands
-      ? `About ${pinned.lands}, ${pinned.arrives.toLowerCase()}`
-      : pinned.arrives
-    : null;
+  // What moving it costs, where it costs anything: "$0.07 fee", "$1 for SOL fees".
   const costs = [
     pinned.fee && `${pinned.fee} fee`,
     pinned.solForFees && `${pinned.solForFees} for SOL fees`,
   ]
     .filter(Boolean)
     .join(", ");
+  // The place, by whose it is; one never named is new, or just an address.
+  const place = whose ? sentenceCase(whose) : review.newAddress ? "New address" : "This address";
 
   return (
     <>
-      <MoneySheetBody className="gap-5 pt-6">
-        {/* The amount, then the route as a scene: from the owner's wallet to where it lands. */}
-        <div className="flex flex-col items-center gap-4">
+      <MoneySheetBody className="gap-5 pt-5">
+        {/* The amount, then the route under it: the coin on its network, from the wallet to the place. */}
+        <div className="flex flex-col items-center gap-3">
           <Money value={formatUsd(action.amountUsd)} className="text-money" />
           <div className="grid w-full grid-cols-[6rem_minmax(0,1fr)_6rem] items-start">
             <span className="flex flex-col items-center gap-2 text-caption whitespace-nowrap text-ink-2">
@@ -123,64 +118,51 @@ export function WithdrawReview({
               </IconTile>
               Your wallet
             </span>
-            <span aria-hidden className="flex h-11 items-center text-ink-3">
-              <span className="h-px flex-1 bg-current" />
-              <svg viewBox="0 0 8 10" className="-ms-px h-2.5 w-2 fill-current">
-                <path d="M0 0 8 5 0 10Z" />
-              </svg>
+            <span className="flex h-11 items-center gap-2 text-ink-3">
+              <span aria-hidden className="h-px flex-1 bg-current" />
+              <CoinOnNetwork
+                coin={USDC_LOGO}
+                network={{ key: review.network, logo: NETWORKS[review.network].logo }}
+                size={24}
+              />
+              <span aria-hidden className="flex flex-1 items-center">
+                <span className="h-px flex-1 bg-current" />
+                <svg viewBox="0 0 8 10" className="-ms-px h-2.5 w-2 fill-current">
+                  <path d="M0 0 8 5 0 10Z" />
+                </svg>
+              </span>
+              <span className="sr-only">USDC on {network}</span>
             </span>
             <span className="flex flex-col items-center gap-2 text-caption whitespace-nowrap text-ink-2">
-              <PlaceMark destination={review.destination} network={review.network} size={44} />
-              {sentenceCase(whose ?? "this address")}
+              <PlaceMark destination={review.destination} size={44} />
+              {place}
             </span>
           </div>
         </div>
 
-        <div className="flex flex-col rounded-stage bg-wash">
-          <div className="flex flex-col items-center gap-1.5 px-5 pt-4 pb-4">
-            {review.newAddress ? (
-              <span className="text-caption font-medium text-ink-2">New address</span>
-            ) : null}
-            <AddressBlock address={review.address} />
-          </div>
-          <div className="mx-5 h-px bg-hairline" />
+        <div className="flex flex-col items-center gap-3 rounded-stage bg-wash px-5 py-4 text-center">
+          {review.newAddress && whose ? (
+            <span className="-mb-1 text-caption font-medium text-ink-2">New address</span>
+          ) : null}
+          <AddressBlock address={review.address} />
+          {review.lookalike || network ? <span className="h-px w-full bg-hairline" /> : null}
           {review.lookalike ? (
-            <p
-              role="alert"
-              className="flex items-start gap-3 px-5 py-3.5 text-body text-danger sm:text-ui"
-            >
-              <CircleAlert aria-hidden className="mt-0.5 size-4.5 flex-none sm:size-4" />
-              <span>
-                This looks like {shortAddress(review.lookalike)}, an address you sent to before, but
-                the middle is different. Check every character.
-              </span>
+            <p role="alert" className="text-body text-pretty text-danger sm:text-ui">
+              <CircleAlert aria-hidden className="me-1.5 inline size-4 align-[-3px]" />
+              This looks like {shortAddress(review.lookalike)}, an address you sent to before, but
+              the middle is different. Check every character.
             </p>
           ) : network ? (
-            // Money sent on a network the other side doesn't take is lost: asked as a send's
-            // sheet in the chat asks it, in words at rest beside the hold that sends it.
-            <p className="flex items-center gap-3 px-5 py-3.5 text-body text-ink sm:text-ui">
-              <CoinOnNetwork
-                coin={USDC_LOGO}
-                network={{ key: review.network, logo: NETWORKS[review.network].logo }}
-                size={28}
-              />
-              <span className="text-pretty">
-                {networkQuestion(review.destination, "USDC", network)}
-              </span>
+            // Money sent on a network the other side doesn't take is lost: asked in words at
+            // rest beside the hold that sends it, short, since the scene shows the coin.
+            <p className="text-ui text-ink">
+              {networkQuestion(review.destination, "USDC", network)}
             </p>
           ) : null}
         </div>
 
-        {when || costs ? (
-          <p className="-mt-1 flex items-center justify-center gap-4 text-body text-ink-2 sm:text-ui">
-            {when ? (
-              <span className="flex items-center gap-1.5">
-                <Clock aria-hidden className="size-4 sm:size-3.5" />
-                {when}
-              </span>
-            ) : null}
-            {costs ? <span className="tabular-nums">{costs}</span> : null}
-          </p>
+        {costs ? (
+          <p className="-mt-1 text-center text-body text-ink-2 tabular-nums sm:text-ui">{costs}</p>
         ) : null}
 
         {pairAgain ? <PairAgain then="Then hold to withdraw again. Nothing was sent." /> : null}

@@ -1,168 +1,119 @@
 "use client";
 
 import type { NetworkKey } from "@auni/shared";
-import { Check } from "lucide-react";
-import type { ReactNode } from "react";
+import { Check, ChevronDown } from "lucide-react";
 
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 import { NetworkMark } from "./portal/network-mark";
 
-/** A network as the picker shows it: its mark and its name. */
+/** A network as the select shows it: its mark and its name, and what it takes, if that's said. */
 export interface PickedNetwork {
   readonly key: NetworkKey;
   readonly name: string;
   readonly logo: string;
+  /** What to send on it, beside its name in the list: "USDC, USDT, MON". */
+  readonly takes?: string;
 }
 
 /**
- * A row of choices as Halo draws one: a wash track the width of its sheet, the chosen segment
- * raised out of it. `quiet` for one sitting on a wash stage already, whose track is the stage.
+ * Which network money goes over, as one control: the picked network's mark and its name, which
+ * opens the list of every network (the ones offered most first, then the rest under a line).
+ * It's the one choice where a wrong pick costs money, so the pick is always named, and it stays
+ * where it is whichever is picked.
+ *
+ *   pill   Add money's, centred over the code:       ( (M) Monad v )
+ *   chip   inside an address field, where it labels the address as one on that network
  */
-export function Segments({
-  label,
-  quiet = false,
-  className,
-  children,
-}: {
-  /** What is being chosen, for a screen reader: "Network to send on". */
-  readonly label: string;
-  readonly quiet?: boolean;
-  readonly className?: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className={cn(
-        "flex w-full items-center gap-0.5 rounded-full p-1",
-        !quiet && "bg-wash",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-}
-
-/** One segment's look: the chosen one raised, the rest quiet until pointed at. */
-export function segmentClass(on: boolean): string {
-  return cn(
-    "auni-touch-target inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-full text-body font-medium whitespace-nowrap transition-[background-color,color,box-shadow,flex-grow] duration-200 ease-settle focus-ring-inset sm:h-8 sm:min-w-8 sm:text-ui",
-    on ? "bg-raised text-ink shadow-knob" : "text-ink-2 hover:bg-hover hover:text-ink",
-  );
-}
-
-/**
- * Which network money goes over, as one row of the networks' own marks: the chosen one raised
- * with its name, the rest marks alone (named to a screen reader, and on a pointer's rest). It's
- * the one step where a wrong pick costs money, so the choice is always in view, and always one
- * row: `more` (networks offered less often) wait behind the row's last segment, a menu, and the
- * one picked from it takes that place, named.
- */
-export function NetworkPicker({
+export function NetworkSelect({
   label,
   networks,
   more = [],
   value,
   onChange,
-  quiet = false,
+  look = "pill",
   className,
 }: {
-  /** What the group is for, for a screen reader: "Network to send on". */
+  /** What the choice is for, for a screen reader: "Network to send on". */
   readonly label: string;
   readonly networks: readonly PickedNetwork[];
+  /** Networks offered less often, under a line. */
   readonly more?: readonly PickedNetwork[];
   readonly value: NetworkKey;
   readonly onChange: (key: NetworkKey) => void;
-  readonly quiet?: boolean;
+  readonly look?: "pill" | "chip";
   readonly className?: string;
 }) {
-  const fromMore = more.find(({ key }) => key === value) ?? null;
-  return (
-    <Segments label={label} quiet={quiet} className={className}>
-      {networks.map((network) => (
-        <NetworkSegment
-          key={network.key}
-          network={network}
-          on={network.key === value}
-          onPick={() => onChange(network.key)}
-        />
-      ))}
-      {more.length > 0 ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={fromMore ? `${fromMore.name}, or another network` : "More networks"}
-            role={fromMore ? "radio" : undefined}
-            aria-checked={fromMore ? true : undefined}
-            data-networks={fromMore?.key}
-            className={cn(
-              segmentClass(fromMore !== null),
-              fromMore ? "flex-[1_0_auto] ps-1 pe-3" : "flex-1",
-            )}
-          >
-            {fromMore ? (
-              <>
-                <span data-slot="network-stack" className="flex">
-                  <NetworkMark network={fromMore} size={24} />
-                </span>
-                {shortName(fromMore.name)}
-              </>
-            ) : (
-              <span className="text-caption font-medium tabular-nums">+{more.length}</span>
-            )}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48">
-            {more.map((network) => (
-              <DropdownMenuItem key={network.key} onSelect={() => onChange(network.key)}>
-                <NetworkMark network={network} size={20} />
-                <span className="flex-1">{network.name}</span>
-                {network.key === value ? <Check aria-hidden className="text-ink" /> : null}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+  const picked = [...networks, ...more].find(({ key }) => key === value) ?? networks[0];
+  if (!picked) return null;
+  const item = (network: PickedNetwork) => (
+    <DropdownMenuItem key={network.key} onSelect={() => onChange(network.key)}>
+      <NetworkMark network={network} size={20} />
+      <span className="flex-1">{network.name}</span>
+      {network.takes ? (
+        <span className="text-caption text-ink-2 sm:text-caption">{network.takes}</span>
       ) : null}
-    </Segments>
+      <Check
+        aria-hidden
+        className={cn("size-4 text-auni", network.key !== value && "invisible")}
+      />
+    </DropdownMenuItem>
+  );
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`${label}: ${picked.name}`}
+        data-networks={picked.key}
+        className={cn(
+          "auni-touch-target inline-flex max-w-full items-center rounded-full font-medium whitespace-nowrap text-ink transition-colors duration-150 ease-standard focus-ring",
+          look === "pill"
+            ? "h-10 gap-2 bg-wash ps-1.5 pe-3 text-body hover:bg-ink/8 data-[state=open]:bg-ink/8 sm:h-9 sm:ps-1 sm:text-ui"
+            : "-ms-1 h-8 gap-1.5 ps-1 pe-2 text-body hover:bg-hover data-[state=open]:bg-hover sm:h-7 sm:text-ui",
+          className,
+        )}
+      >
+        <span data-slot="network-stack" className="flex">
+          <NetworkMark network={picked} size={look === "pill" ? 28 : 20} />
+        </span>
+        {picked.name}
+        <ChevronDown aria-hidden className="size-4 text-ink-3" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="center" className="min-w-60">
+        {networks.map(item)}
+        {more.length > 0 ? <DropdownMenuSeparator /> : null}
+        {more.map(item)}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-function NetworkSegment({
+/** A network as it stands alone where nothing else could be picked: its mark and its name. */
+export function NetworkName({
   network,
-  on,
-  onPick,
+  className,
 }: {
   readonly network: PickedNetwork;
-  readonly on: boolean;
-  readonly onPick: () => void;
+  readonly className?: string;
 }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={on}
-      aria-label={network.name}
-      title={on ? undefined : network.name}
+    <span
       data-networks={network.key}
-      onClick={onPick}
-      className={cn(segmentClass(on), on ? "flex-[1_0_auto] ps-1 pe-3" : "flex-1")}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 text-body font-medium text-ink sm:h-7 sm:text-ui",
+        className,
+      )}
     >
       <span data-slot="network-stack" className="flex">
-        <NetworkMark network={network} size={on ? 24 : 20} />
+        <NetworkMark network={network} size={20} />
       </span>
-      {on ? <span aria-hidden>{network.name}</span> : null}
-    </button>
+      {network.name}
+    </span>
   );
-}
-
-/** A network's name short enough for one segment: "Robinhood Chain" is "Robinhood". */
-function shortName(name: string): string {
-  return name.replace(/ Chain$/u, "");
 }

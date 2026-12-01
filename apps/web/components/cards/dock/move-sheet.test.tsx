@@ -315,9 +315,9 @@ describe("what the sheet shows", () => {
   it("asks at rest whether the other side takes the money on that network", () => {
     show({ model: sheetOf(SEND, NEW_ADDRESS) });
     const top = host.querySelector('[data-part="top"]')!;
-    expect(top.textContent).toContain("Your exchange takes USDC on Base? If not, it's lost.");
+    expect(top.textContent).toContain("Your exchange must take USDC on Base.");
     expect(host.querySelector("section")?.getAttribute("aria-label")).toContain(
-      "Your exchange takes USDC on Base?",
+      "Your exchange must take USDC on Base.",
     );
   });
 

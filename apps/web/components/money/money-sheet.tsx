@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Info } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Address } from "@/components/ui/address";
+import { Tip } from "@/components/page/page";
+import { addressGroups } from "@/components/ui/address";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,25 +66,26 @@ export function MoneySheet({
 /**
  * A money sheet's bar: its title centred, 16px, with the round close at its end and, at its
  * start, a way back or whatever the step keeps there (the keys' countdown). `description` is said
- * to a screen reader only: the sheet shows, it doesn't explain. `quiet` keeps the title for a
- * screen reader alone, where the sheet's own hero says it (money that landed).
+ * to a screen reader only: the sheet shows, it doesn't explain; `tip` is an (i) beside the title,
+ * for the one thing worth knowing a tap away.
  */
 export function MoneySheetBar({
   title,
   description,
+  tip,
   start,
   onBack,
-  quiet = false,
   className,
 }: {
   /** None where the sheet's hero carries its own (`DialogTitle`), as a question does. */
   readonly title?: ReactNode;
   readonly description?: ReactNode;
+  /** An (i) just after the title, and what it says. */
+  readonly tip?: { readonly label: string; readonly words: string };
   /** What sits at the bar's start, opposite the close. */
   readonly start?: ReactNode;
   /** A step back, as a chevron at the bar's start. */
   readonly onBack?: () => void;
-  readonly quiet?: boolean;
   readonly className?: string;
 }) {
   return (
@@ -112,14 +114,20 @@ export function MoneySheetBar({
       {title === undefined ? (
         <span />
       ) : (
-        <DialogTitle
-          className={cn(
-            "text-center text-heading text-balance text-ink transition-opacity duration-300",
-            quiet && "opacity-0",
-          )}
-        >
-          {title}
-        </DialogTitle>
+        <span className="flex min-w-0 items-center justify-center gap-1.5">
+          <DialogTitle className="text-center text-heading text-balance text-ink">{title}</DialogTitle>
+          {tip ? (
+            <Tip tip={tip.words}>
+              <button
+                type="button"
+                aria-label={tip.label}
+                className="auni-touch-target grid size-6 flex-none place-items-center rounded-full text-ink-3 transition-colors duration-150 hover:text-ink focus-ring"
+              >
+                <Info aria-hidden className="size-4 sm:size-3.5" />
+              </button>
+            </Tip>
+          ) : null}
+        </span>
       )}
       <span className="flex justify-end">
         <DialogClose asChild>
@@ -149,29 +157,46 @@ export function MoneySheetBody({
 }
 
 /**
- * An address whole, drawn as every address money goes to is (`Address`): every character in
- * groups of four, wrapping only between them into even lines, so none of it is ever hidden or
- * broken mid-group. Centred, as a sheet's hero is; on the wash with `staged`, where it is the one
- * thing to check before money goes.
+ * An address whole, as a sheet's hero shows one: every character in groups of four, as every
+ * address money goes to is (`addressGroups`), in two even lines whose groups stand in columns,
+ * centred as a block. An EVM address's `0x` hangs faint before the first line, so both lines are
+ * the same groups of four and the block sits true:
+ *
+ *        0x3dFf BD72 50bf F2cD 4F57
+ *          8a31 5cfA 55e8 31c0 cFF3
+ *
+ * The groups are spaced, not split by spaces, so a copy of it is the address itself.
  */
 export function AddressBlock({
   address,
-  staged = false,
   className,
 }: {
   readonly address: string;
-  readonly staged?: boolean;
   readonly className?: string;
 }) {
+  const groups = addressGroups(address);
+  const half = Math.ceil(groups.length / 2);
   return (
     <p
-      className={cn(
-        "mx-auto w-full max-w-[17rem] text-center [&_[data-address]]:text-center",
-        staged && "max-w-none rounded-stage bg-wash px-6 py-4",
-        className,
-      )}
+      data-address=""
+      className={cn("mx-auto w-fit font-mono text-ui text-ink select-all", className)}
     >
-      <Address value={address} className="justify-center" />
+      {[groups.slice(0, half), groups.slice(half)].map((line, row) => (
+        <span key={row} className="block whitespace-nowrap">
+          {line.map((group, index) => (
+            <span key={index} data-group="" className="inline-block pe-[0.6ch] last:pe-0">
+              {row === 0 && index === 0 && group.startsWith("0x") ? (
+                <>
+                  <span className="-ms-[2ch] text-ink-3">0x</span>
+                  {group.slice(2)}
+                </>
+              ) : (
+                group
+              )}
+            </span>
+          ))}
+        </span>
+      ))}
     </p>
   );
 }

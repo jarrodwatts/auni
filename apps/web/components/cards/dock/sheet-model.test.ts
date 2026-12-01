@@ -135,16 +135,16 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   it("asks at rest, as Withdraw does, whether the other side takes it on that network", () => {
     expect(sheetOf(SEND, NEW_ADDRESS).warning).toEqual({
       icon: "network",
-      text: "Your exchange takes USDC on Base? If not, it's lost.",
+      text: "Your exchange must take USDC on Base.",
     });
     expect(sheetOf(SEND, { ...NEW_ADDRESS, destination: "wallet" }).warning?.text).toBe(
-      "That wallet holds USDC on Base? If not, it's lost.",
+      "That wallet must take USDC on Base.",
     );
     // A send to an address nothing names: whatever is there.
     const send = sheetOf({ ...LOSS, card: { ...LOSS.card, warning: null } });
     expect(send.warning).toEqual({
       icon: "network",
-      text: "That address takes USDC on Monad? If not, it's lost.",
+      text: "That address must take USDC on Monad.",
     });
     // An address planted to look like one used before, or money lost for good, says that instead.
     expect(sheetOf(SEND, { ...NEW_ADDRESS, lookalike: "0x7a3F00009c2E" }).warning?.icon).toBe(

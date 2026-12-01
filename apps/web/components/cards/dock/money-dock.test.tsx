@@ -142,7 +142,7 @@ describe("a withdrawal waiting in the dock", () => {
     await answer(SEND);
     await reviewed({});
     await until(() => host.querySelector(`[data-sheet="${SEND.id}"]`) !== null);
-    expect(host.textContent).toContain("Your exchange takes USDC on Base?");
+    expect(host.textContent).toContain("Your exchange must take USDC on Base.");
     // Read again, as a focus or a live update does, it now looks like an address used before.
     await act(async () => {
       void client.invalidateQueries({ queryKey: ["withdrawal", SEND.actionReference] });

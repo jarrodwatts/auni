@@ -13,13 +13,13 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { NetworkMark } from "@/components/money/portal/network-mark";
-import type { StepWayIn } from "@/components/app/starting-points";
 import { useMe, useRefreshMe } from "@/components/personalization/use-me";
 import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
 import { Address } from "@/components/ui/address";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, focusDialogTitle } from "@/components/ui/dialog";
 import { acceptPrivate, checkPrivate } from "@/lib/data/private";
+import { cn } from "@/lib/utils";
 import { useSetup } from "@/lib/data/setup";
 import { Tip } from "@/components/page/page";
 
@@ -34,19 +34,29 @@ const EVM_MARKS: readonly NetworkKey[] = ["monad", "base", "ethereum"];
 
 /**
  * First run's wallet, while core offers to take one the owner already has (before the first
- * take, with no wallet yet): the last of the take's ways in, a step of its own (`step`, its
- * chevron saying so), and that step (`page`). Without it the take makes them one, which needs no
- * saying.
+ * take, with no wallet yet): a way in to that step (`way`), and the step (`page`). The way in is
+ * not a take, so it is not drawn as a starting point: one quiet line of its own, apart from them.
+ * Without it the take makes them one, which needs no saying.
  *
  *   (B) BTC fell 1.7% today. Why?
- *   (w) Bring your wallet >
+ *
+ *         (w) Bring your wallet
  */
-export function useBringWallet(): { readonly step?: StepWayIn; readonly page: ReactNode } {
+export function useBringWallet(): { readonly way?: ReactNode; readonly page: ReactNode } {
   const wallet = useSetup().data?.wallet;
   const [open, setOpen] = useState(false);
   if (!wallet?.bring || wallet.addresses) return { page: null };
   return {
-    step: { label: "Bring your wallet", icon: Wallet, onSelect: () => setOpen(true) },
+    way: (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mx-auto flex min-h-11 w-fit items-center gap-2 rounded-full px-3 text-ui text-ink-2 transition-colors duration-150 ease-standard hover:bg-wash hover:text-ink focus-ring sm:min-h-10"
+      >
+        <Wallet aria-hidden className="size-4 flex-none" />
+        Bring your wallet
+      </button>
+    ),
     page: <BringWallet field={wallet.bring} open={open} onOpenChange={setOpen} />,
   };
 }
@@ -54,20 +64,20 @@ export function useBringWallet(): { readonly step?: StepWayIn; readonly page: Re
 /**
  * For an owner who already has a wallet: its keys, into the wallet's private field, as a
  * first-run step of its own, the whole page, with a way back. Pasting is all there is to do, so
- * the field offers Paste itself, and the way on is there from the start, faint until a key is
- * read. What keys it takes is shown once one is read, not said before: a tick in the field, and
- * under it the networks' marks and the whole address it signs for. Where the key goes is the lock
+ * the field offers Paste itself, and the way on is there from the start: a quiet wash pill until
+ * a key is read, then the ink one. What keys it takes is shown once one is read, not said before:
+ * under the field the networks' marks and the whole address it signs for, which is the field's
+ * tick (a tick in the field too crowded its end beside the eye). Where the key goes is the lock
  * line under the field (Halo's board), core's words one hover away. Auni winces at a key core
  * won't take.
  *
  *   <
  *                  (o)
  *           Bring your wallet
- *   [ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬   ✓  (eye) ]    Paste, in the eye's place, while it's empty
+ *   [ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬    (eye) ]    Paste, in the eye's place, while it's empty
  *       (lock) Stays on this computer
- *   [ (M)(B)(E)                     (i) ]    a wash card; core's notes behind the (i)
- *   [ 0x8Ae2 41C9 07fD 3b6e 95A0        ]
- *   [ c1d7 2f84 e63B 0059 8A08          ]
+ *   [ (M)(B)(E)  0x8Ae2 41C9 07fD 3b6e 95A0  (i) ]    a wash card; core's notes behind the (i)
+ *   [            c1d7 2f84 e63B 0059 8A08        ]
  *   (          Use this wallet           )    on a phone, at the foot of the screen
  *              + Add a Solana key              while the key has no Solana one
  */
@@ -171,9 +181,12 @@ function BringKeys({
       }
       action={
         <div className="flex flex-col items-center gap-1">
+          {/* Not ready, it is the wash pill with faint words, so the field leads; the ink pill
+              faint was a grey slab, the loudest thing on the page while it did nothing. */}
           <Button
             size="lg"
-            className="w-full"
+            variant={checked ? "primary" : "secondary"}
+            className={cn("w-full", !checked && "disabled:text-ink-3 disabled:opacity-100")}
             disabled={!checked || bringing}
             aria-busy={bringing}
             onClick={() => void bring()}
@@ -196,9 +209,8 @@ function BringKeys({
           label="Your private key"
           labelHidden
           value={keys}
-          placeholder="Paste your private key"
+          placeholder="Private key"
           disabled={bringing}
-          checked={checked !== null}
           onChange={(value) => {
             setKeys(value);
             setError(null);
@@ -211,7 +223,7 @@ function BringKeys({
             label="Your Solana key"
             labelHidden
             value={solana}
-            placeholder="Paste your Solana private key"
+            placeholder="Solana private key"
             disabled={bringing}
             onChange={(value) => {
               setSolana(value);
@@ -234,16 +246,15 @@ function BringKeys({
 }
 
 /**
- * The wallet a read key is: for each network it signs on, its marks, and the address it signs
- * for there, whole, in groups of four, as money is about to go to it. What core says is worth
- * knowing before bringing it is behind the (i) by the marks. One quiet wash card: what the
- * owner checks.
+ * The wallet a read key is: for each network it signs on, its marks and, beside them, the
+ * address it signs for there, whole, in groups of four, as money is about to go to it. What core
+ * says is worth knowing before bringing it is behind the (i) at the end. One quiet wash card:
+ * what the owner checks.
  *
- *   +--------------------------------------+
- *   | (M)(B)(E)                        (i) |
- *   | 0x8Ae2 41C9 07fD 3b6e 95A0           |
- *   | c1d7 2f84 e63B 0059 8A08             |
- *   +--------------------------------------+
+ *   +----------------------------------------------+
+ *   | (M)(B)(E)  0x8Ae2 41C9 07fD 3b6e 95A0    (i) |
+ *   |            c1d7 2f84 e63B 0059 8A08          |
+ *   +----------------------------------------------+
  */
 function WalletRead({
   preview,
@@ -274,12 +285,10 @@ function WalletRead({
     <div aria-live="polite" className="flex flex-col gap-3 rounded-field bg-wash ps-4 pe-3 py-3.5">
       <span className="sr-only">Signs for</span>
       {lines.map(({ networks, address }, index) => (
-        <div key={address} className="flex flex-col gap-2">
-          <span className="flex min-h-6 items-center justify-between gap-2">
-            <NetworkMarks keys={networks} size={20} />
-            {index === 0 ? tip : null}
-          </span>
-          <Address value={address} />
+        <div key={address} className="flex items-start gap-3">
+          <NetworkMarks keys={networks} size={20} />
+          <Address value={address} className="flex-1" />
+          {index === 0 && tip ? <span className="-my-0.5 flex-none">{tip}</span> : null}
         </div>
       ))}
     </div>
@@ -324,7 +333,7 @@ function NetworkMarks({
   readonly size: number;
 }) {
   return (
-    <span aria-hidden className="flex flex-none items-center gap-1">
+    <span aria-hidden className="flex h-5 flex-none items-center gap-1">
       {keys.map((key) => (
         <NetworkMark key={key} network={NETWORKS[key]} size={size} />
       ))}

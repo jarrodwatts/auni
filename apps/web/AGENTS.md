@@ -21,10 +21,11 @@ network on purpose, as a later `-H` wins.
   states: not paired, link used, Tailscale only, starting, no database, moved), each read again
   by itself until the app can open: T3's boot shell or standalone page (`gate-screen.tsx`).
 - First run is the owner's first take (`components/first-run/first-take.tsx`, at `/app/new`):
-  the question, a one-line box (the words and Send), the starting points, the last of them
-  Bring your wallet while core offers it. Only an AI that can't think stops it
-  (`pick-your-ai.tsx`). Every screen is one stage (`stage.tsx`): centred on a computer, the way
-  on at a phone's foot. The take's chat finishes it (core's
+  the question, a one-line box (the words and Send), the starting points as one centred block,
+  and Bring your wallet apart from them while core offers it. Only an AI that can't think stops
+  it (`pick-your-ai.tsx`; one AI's screen is its sign-in). Each step is a stage (`stage.tsx`):
+  centred on a computer, the way on at a phone's foot; the take's (`TakeStage`) keeps Auni, the
+  question and the box still, as `TakeHero` does. The take's chat finishes it (core's
   `POST /places/chat`, which makes the wallet, else the first move; `finish.ts` mirrors it); one
   the owner already has comes in before that (`bring-wallet.tsx`). Chat fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
 - Settings (`components/settings/`): one Halo sheet (`settings-dialog.tsx`), its nav and search a
@@ -39,7 +40,7 @@ network on purpose, as a later `-H` wins.
 - A new take (`/app/new`): `components/app/conversation-welcome.tsx`, the hero (`TakeHero`: the
   box's top 5rem above the middle, Auni and the question over it, nothing moving it), the chat's
   own box with Spending in it (sent with the first message as `actMode` and `budgetUsd`), and the
-  starting points core wrote (`starting-points.tsx`, each row centred, stepping aside while a
+  starting points core wrote (`starting-points.tsx`, one block of rows, stepping aside while a
   sheet the box opened is up).
 - A chat's timeline is T3 Code's (`components/conversation/`): each answer opens on one line
   (`turn-line.tsx`, Auni at 20px and the time, no rule), "12s" counting while it runs (from core's start: the answer's

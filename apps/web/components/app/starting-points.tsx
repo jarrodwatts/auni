@@ -1,7 +1,7 @@
 "use client";
 
 import { appListing, STARTING_POINTS, type FactSource } from "@auni/shared";
-import { ChevronRight, Compass, type LucideIcon } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useEffect } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
@@ -24,48 +24,29 @@ export const BESIDE_WORDS = INSET + PICTURE + GAP + INSET;
  */
 const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
-// Each point is a pill of one line, centred on the hero's axis: its picture, then its words in
-// one voice, read as one short prompt (what's true, then what to do about it). Where a claim
-// about the markets was read is one hover away.
+// Each point is a pill of one line, its picture then its words in one voice, read as one short
+// prompt (what's true, then what to do about it). The rows are a list, so one left-aligned
+// block, pictures in one column and words in the next; where the block stands is the page's
+// (centred as a whole under first run's box). Where a claim about the markets was read is one
+// hover away.
+const LIST = "flex flex-col items-start gap-1";
 const ROW =
-  "mx-auto flex min-h-11 w-fit max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-9";
-
-/** A way in that isn't a point but a step of its own (first run's Bring your wallet). */
-export interface StepWayIn {
-  readonly label: string;
-  readonly icon: LucideIcon;
-  readonly onSelect: () => void;
-}
+  "flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-10";
 
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
- * wearing a picture of what it's about. Each row is centred under the box, on the axis the
- * mascot, the question and the box stand on: a block of left-aligned rows centred as a whole
- * had a left edge that lined up with nothing above it. Picking one puts its words in the box
- * (pickStartingPoint). A `step` takes the last point's place, as many rows either way, its
- * chevron saying it opens a page rather than filling the box.
+ * wearing a picture of what it's about, `count` of them (all core gives, STARTING_POINTS, unless
+ * a page keeps a row for a way in of its own). Rows each centred on their own put their pictures
+ * at three places (2026-12-02 council), so they are one block. Picking one puts its words in the
+ * box (pickStartingPoint).
  */
-export function StartingPoints({ step }: { readonly step?: StepWayIn }) {
+export function StartingPoints({ count = STARTING_POINTS }: { readonly count?: number }) {
   const { points, observedAt, waiting } = useStartingPoints();
-  const shown = step ? STARTING_POINTS - 1 : STARTING_POINTS;
-  const stepRow = step ? (
-    <button
-      type="button"
-      onClick={step.onSelect}
-      className={`${ROW} transition-colors duration-150 ease-standard hover:bg-wash focus-ring-inset`}
-    >
-      <span aria-hidden className="flex h-5 flex-none items-center">
-        <WayDisc icon={step.icon} />
-      </span>
-      <span className="min-w-0 truncate text-ink">{step.label}</span>
-      <ChevronRight aria-hidden className="-ms-1 size-4 flex-none text-ink-3" />
-    </button>
-  ) : null;
 
   if (waiting)
     return (
-      <div aria-busy aria-label="Finding places to start" className="flex flex-col gap-0.5">
-        {WAITING_WIDTHS.slice(0, shown).map((width) => (
+      <div aria-busy aria-label="Finding places to start" className={LIST}>
+        {WAITING_WIDTHS.slice(0, count).map((width) => (
           <div key={width} className={ROW}>
             <span className="flex h-5 flex-none items-center">
               <Skeleton className="size-5 rounded-full" />
@@ -75,14 +56,13 @@ export function StartingPoints({ step }: { readonly step?: StepWayIn }) {
             </span>
           </div>
         ))}
-        {stepRow}
       </div>
     );
 
   return (
     <TooltipProvider>
-      <ul aria-label="Starting points" className="flex flex-col gap-0.5">
-        {points.slice(0, shown).map((point) => {
+      <ul aria-label="Starting points" className={LIST}>
+        {points.slice(0, count).map((point) => {
           const source = seenOn(point.sources, observedAt);
           const row = (
             <button
@@ -100,7 +80,7 @@ export function StartingPoints({ step }: { readonly step?: StepWayIn }) {
             </button>
           );
           return (
-            <li key={`${point.statement} ${point.action}`}>
+            <li key={`${point.statement} ${point.action}`} className="max-w-full">
               {source ? (
                 <Tooltip>
                   <TooltipTrigger asChild>{row}</TooltipTrigger>
@@ -114,7 +94,6 @@ export function StartingPoints({ step }: { readonly step?: StepWayIn }) {
             </li>
           );
         })}
-        {stepRow ? <li>{stepRow}</li> : null}
       </ul>
     </TooltipProvider>
   );
@@ -143,12 +122,17 @@ export function StartingPointsReady() {
 
 /**
  * What a point is about: its picture in a circle, as the portfolio shows a logo. One about Auni
- * itself (its first steps), or a picture that won't load, is a compass drawn as the logos are, a
- * solid ink disc with its mark knocked out: never a second Auni under the one over the question
- * (a 16px Auni read as a blue dot), and never a grey glyph beside full-colour logos.
+ * itself (its first steps), or a picture that won't load, is a compass drawn as a neutral logo
+ * is, an ink glyph on a wash disc ringed as the logos are: never a second Auni under the one
+ * over the question (a 16px Auni read as a blue dot), never a grey glyph beside full-colour
+ * logos, and never a solid ink disc, which outweighed them (2026-12-02 council).
  */
 function PointImage({ image }: { readonly image: string | null }) {
-  const way = <WayDisc icon={Compass} />;
+  const way = (
+    <span className="grid size-5 place-items-center rounded-full bg-wash text-ink ring-1 ring-mark-line ring-inset">
+      <Compass className="size-3" strokeWidth={2} />
+    </span>
+  );
   return (
     <span aria-hidden className="flex h-5 flex-none items-center">
       {image ? <LogoImage src={image} size={PICTURE} fallback={way} /> : way}
@@ -178,13 +162,4 @@ export function seenOn(sources: readonly FactSource[], observedAt: string | null
   if (!observedAt) return from!;
   const at = new Date(observedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return `${from} at ${at}`;
-}
-
-/** A way in to Auni itself, as a picture: its glyph knocked out of an ink disc, a logo's size. */
-function WayDisc({ icon: Icon }: { readonly icon: LucideIcon }) {
-  return (
-    <span className="grid size-5 place-items-center rounded-full bg-ink text-paper">
-      <Icon className="size-3" strokeWidth={2.25} />
-    </span>
-  );
 }

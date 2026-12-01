@@ -1,5 +1,6 @@
 "use client";
 
+import { STARTING_POINTS } from "@auni/shared";
 import { useCallback, useRef } from "react";
 
 import { ASK_FIRST } from "@/components/app/autonomy-picker";
@@ -13,7 +14,7 @@ import { useBrains } from "@/lib/data/brains";
 import { useBringWallet } from "./bring-wallet";
 import { nothingThinks } from "./first-run";
 import { PickYourAi } from "./pick-your-ai";
-import { FirstRunStage } from "./stage";
+import { TakeStage } from "./stage";
 import { whereAuniRuns } from "./where";
 
 /**
@@ -38,21 +39,24 @@ export function FirstTake() {
 const FIRST_TAKE_PLACEHOLDER = "I think…";
 
 /**
- * The first take's question and box, on first run's stage: the box is one line, the words and
- * Send (nothing can be spent before there's money, and the AI that answers is the owner's
- * default, picked in any chat later), growing as they write. On a computer the starting points
- * follow it; on a phone the box sits at the thumb, where the chat's will be, with the points over
- * it. While the owner may bring a wallet they have, that is the last of them.
+ * The first take's question and box, on the take's own stage, where a new take's are: the box is
+ * one line, the words and Send (nothing can be spent before there's money, and the AI that
+ * answers is the owner's default, picked in any chat later), growing as they write. The starting
+ * points are a list: one block, its pictures in one column, centred as a whole under the box (over
+ * it on a phone). While the owner may bring a wallet they have, that way in is not a take, so it
+ * stands apart from them, quieter, last; and two points leave it the third's place.
  *
  * A start that fails gives the words back to the box. Then Auni winces and asks for them again,
- * and nothing else is offered: the words over Send are the one way on. (A screen reader hears why,
- * in core's words.)
+ * and nothing else is offered: the words over Send are the one way on. Auni, the question and the
+ * box stay where they were. (A screen reader hears why, in core's words.)
  *
  *                     (o)                                    (><)
  *              What's your take?                        Send it again?
  *   ( I think…                           (^) )   ( Gold keeps climbing                (^) )
- *        (B) BTC fell 1.7% today. Why?
- *        (w) Bring your wallet >
+ *          (B) BTC fell 1.7% today. Why?
+ *          (P) A December cut at 66%. Test it
+ *
+ *                (w) Bring your wallet
  */
 function Question() {
   const auni = useRef<AuniHandle>(null);
@@ -64,41 +68,38 @@ function Question() {
 
   return (
     <>
-      <FirstRunStage
-        wide
-        question
+      <TakeStage
         auni={auni}
         mascot={error ? "oops" : "idle"}
-        title={error ? "Send it again?" : "What's your take?"}
-        action={
-          <div className="flex flex-col gap-4" data-slot="welcome-composer">
-            {/* The box first for the keyboard and a screen reader; on a phone the points stand
-              over it, as they do over a chat's box. */}
-            <div className="order-2 sm:order-1">
-              <Composer
-                oneLine
-                busy={busy}
-                draftKey="new"
-                autoFocus
-                label="Your take"
-                onCaretActivity={trackCaret}
-                onSubmit={(message) => start(message, undefined, { spending: ASK_FIRST })}
-                placeholder={FIRST_TAKE_PLACEHOLDER}
-                sendLabel={error ? "Send again" : "Start this take"}
-              />
-              {error ? (
-                <p role="alert" className="sr-only">
-                  {error}
-                </p>
-              ) : null}
-            </div>
-            {error ? null : (
-              <div className="order-1 sm:order-2">
-                <StartingPoints step={bring.step} />
-              </div>
-            )}
+        question={error ? "Send it again?" : "What's your take?"}
+        box={
+          <div data-slot="welcome-composer">
+            <Composer
+              oneLine
+              busy={busy}
+              draftKey="new"
+              autoFocus
+              label="Your take"
+              onCaretActivity={trackCaret}
+              onSubmit={(message) => start(message, undefined, { spending: ASK_FIRST })}
+              placeholder={FIRST_TAKE_PLACEHOLDER}
+              sendLabel={error ? "Send again" : "Start this take"}
+            />
+            {error ? (
+              <p role="alert" className="sr-only">
+                {error}
+              </p>
+            ) : null}
           </div>
         }
+        points={
+          error ? null : (
+            <div className="mx-auto w-fit max-w-full">
+              <StartingPoints count={bring.way ? STARTING_POINTS - 1 : STARTING_POINTS} />
+            </div>
+          )
+        }
+        aside={error ? null : bring.way}
       />
       {bring.page}
     </>

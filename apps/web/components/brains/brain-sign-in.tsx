@@ -1,7 +1,7 @@
 "use client";
 
 import type { SignInView } from "@auni/shared";
-import { ArrowUpRight, Check, LockKeyhole } from "lucide-react";
+import { ArrowUpRight, Check, Copy, LockKeyhole } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Tip } from "@/components/page/page";
@@ -20,7 +20,7 @@ import { signInPage } from "./sign-in-page";
  * says where its page is, its place holds still. First run draws the same parts on its own
  * stage, the page's button at a phone's foot.
  *
- *     [ AUNI-DEMO               (Copy) ]     the code, copied by a tap, for a page opened elsewhere
+ *     [          AUNI-DEMO          ⧉ ]     the code, copied by a tap, for a page opened elsewhere
  *     (    Open sign-in page  ->      )     the main action, which copies the code on its way
  */
 export function BrainSignIn({
@@ -71,15 +71,18 @@ export function OpeningSignIn() {
 }
 
 /**
- * The page to sign in on, as the one ink pill: named for what it opens, the AI's mark at its
- * start where there's no row beside it to say whose (`mark`). It opens in a new tab.
+ * The page to sign in on, as the one ink pill: named for where it goes, the AI itself ("Open
+ * Codex", with its mark) where there's no row beside it to say whose (`name`, `mark`), else "Open
+ * sign-in page". It opens in a new tab, as its arrow says.
  */
 export function OpenSignInPage({
   url,
+  name,
   mark,
   onOpen,
 }: {
   readonly url: string;
+  readonly name?: string;
   readonly mark?: ReactNode;
   readonly onOpen?: () => void;
 }) {
@@ -92,18 +95,19 @@ export function OpenSignInPage({
       className={buttonVariants({ size: "lg", className: "w-full" })}
     >
       {mark}
-      Open sign-in page
+      {name ? `Open ${name}` : "Open sign-in page"}
       <ArrowUpRight aria-hidden />
     </a>
   );
 }
 
 /**
- * Codex's device code, as a field holding it with its one action at its end, as a secret's field
- * holds Paste: a tap anywhere on it copies the code, and its Copy says Copied once it has. Large
- * enough to read across a room, at the system's 20/28.
+ * Codex's device code, as a field that is itself the copy: the code in its middle, on the
+ * page's one axis, and a tap anywhere on it copies it. A quiet copy glyph at its end says so, and
+ * turns into a tick once it has (the page's pill copies it too, on its way). Large enough to read
+ * across a room: Geist Mono at the system's 20/28, at the mono's own spacing.
  *
- *   [ AUNI-DEMO               (Copy) ]
+ *   [            AUNI-DEMO          ⧉ ]
  */
 export function SignInCode({
   code,
@@ -118,18 +122,21 @@ export function SignInCode({
     <button
       type="button"
       onClick={onCopy}
-      className="flex h-14 w-full items-center gap-3 rounded-field bg-well ps-5 pe-3 text-left transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
+      className="relative flex h-14 w-full items-center justify-center rounded-field bg-well px-12 transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
     >
-      <span className="sr-only">Code to enter: </span>
-      <code className="min-w-0 flex-1 truncate font-mono text-title font-medium text-ink">
+      <span className="sr-only">Copy the code </span>
+      <code className="min-w-0 truncate font-mono text-title font-medium tracking-normal text-ink">
         {code}
       </code>
-      <span
-        aria-live="polite"
-        className="flex h-8 flex-none items-center gap-1 rounded-full bg-paper px-3.5 text-ui font-medium text-ink"
-      >
-        {copied ? <Check aria-hidden className="size-4" /> : null}
-        {copied ? "Copied" : "Copy"}
+      <span className="absolute inset-y-0 end-4 flex items-center">
+        {copied ? (
+          <Check aria-hidden className="size-4.5 text-ink" />
+        ) : (
+          <Copy aria-hidden className="size-4 text-ink-3" />
+        )}
+      </span>
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Copied" : ""}
       </span>
     </button>
   );

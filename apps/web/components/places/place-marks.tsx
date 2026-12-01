@@ -3,10 +3,9 @@
 import { ChartPie, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { AssetLogo, Change } from "@/components/brand/marks";
+import { AssetLogo } from "@/components/brand/marks";
 import { SheetMarkFace } from "@/components/cards/dock/move-sheet";
 import { splitCents } from "@/components/ui/money";
-import { changePercent, formatUsdcBalance } from "@/lib/money";
 import type { Thread } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
@@ -199,28 +198,6 @@ export function WaitingFigure({
         <span className="sr-only">{face.says}</span>
       </span>
     </Hint>
-  );
-}
-
-/**
- * A take's worth and its day, side by side: "$2,932.30 +1.5%". The change is ink-2 words with
- * their sign, says "today" to a screen reader and on hover, and is absent when a holding's day
- * isn't known.
- */
-export function TakeFigures({
-  take,
-  className,
-}: {
-  readonly take: Pick<TakeValue, "value" | "change">;
-  readonly className?: string;
-}) {
-  return (
-    <span className={cn("flex flex-none items-baseline gap-1.5 tabular-nums", className)}>
-      <span className="font-medium text-ink">{formatUsdcBalance(take.value)}</span>
-      {take.change === null ? null : (
-        <Change pct={changePercent(take.change, take.value)} period="today" />
-      )}
-    </span>
   );
 }
 

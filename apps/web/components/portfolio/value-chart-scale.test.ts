@@ -1,67 +1,30 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  axisTimes,
-  chartTicks,
-  clockTime,
-  nearestWithin,
-  stampAt,
-  tickLabel,
-} from "./value-chart-scale";
+import { clockTime, nearestWithin, smoothPath, stampAt, valueBounds } from "./value-chart-scale";
 
-describe("chartTicks", () => {
-  it("draws a week of a $19k account against $50 steps, from under the low to over the high", () => {
-    const { lo, hi, step, ticks } = chartTicks(19_061.32, 19_178.9);
-    expect(step).toBe(50);
-    expect([lo, hi]).toEqual([19_050, 19_200]);
-    expect(ticks).toEqual([19_050, 19_100, 19_150, 19_200]);
+describe("valueBounds", () => {
+  it("fills the height with the line, a little air above and below it", () => {
+    const { lo, hi } = valueBounds(19_061.32, 19_178.9);
+    expect(lo).toBeLessThan(19_061.32);
+    expect(hi).toBeGreaterThan(19_178.9);
+    // The air is a small share of the span, so the line's shape fills the chart.
+    expect((19_178.9 - 19_061.32) / (hi - lo)).toBeGreaterThan(0.8);
   });
 
   it("never stretches a sliver of change into drama: a flat line rests mid-chart", () => {
-    const { lo, hi, ticks } = chartTicks(5_000, 5_000.4);
+    const { lo, hi } = valueBounds(5_000, 5_000.4);
     // At least 0.5% of the value, around its middle.
     expect(hi - lo).toBeGreaterThanOrEqual(25);
-    expect(lo).toBeLessThan(5_000);
-    expect(hi).toBeGreaterThan(5_000.4);
-    expect(ticks.length).toBeLessThanOrEqual(5);
+    expect((lo + hi) / 2).toBeCloseTo(5_000.2);
   });
 
-  // A flat $1.001 got a scale with no height (1 to 1), and its line sat at the chart's foot.
+  // A flat $1.001 got a scale with no height, and its line sat at the chart's foot.
   it("gives a small flat balance a scale with height, the line inside it", () => {
-    for (const value of [1.001, 0.3, 1, 12.345]) {
-      const { lo, hi, step } = chartTicks(value, value);
-      expect(hi - lo, String(value)).toBeGreaterThanOrEqual(step);
+    for (const value of [1.001, 0.3, 1, 12.345, 0]) {
+      const { lo, hi } = valueBounds(value, value);
       expect(lo, String(value)).toBeLessThan(value);
       expect(hi, String(value)).toBeGreaterThan(value);
     }
-  });
-
-  it("counts small steps in cents, so a step of 0.1 doesn't drift", () => {
-    const { ticks, step } = chartTicks(4.81, 5.13);
-    expect(step).toBe(0.1);
-    expect(ticks).toEqual([4.8, 4.9, 5, 5.1, 5.2]);
-  });
-});
-
-// Today's chart said "12am" at its left edge when the day's first reading was at noon, and put
-// the middle reading's time at the middle, however unevenly the readings fell.
-describe("axisTimes", () => {
-  it("names the axis by its own start, middle and end", () => {
-    const noon = new Date(2026, 11, 1, 12).getTime();
-    const hour = 3_600_000;
-    expect(axisTimes([noon, noon + hour, noon + 1.5 * hour, noon + 4 * hour])).toEqual([
-      noon,
-      noon + 2 * hour,
-      noon + 4 * hour,
-    ]);
-  });
-});
-
-describe("tickLabel", () => {
-  it("says thousands as k once the steps are, dollars before, cents under a dollar", () => {
-    expect(tickLabel(19_150, 50)).toBe("$19,150");
-    expect(tickLabel(19_200, 1_000)).toBe("$19.2k");
-    expect(tickLabel(4.9, 0.1)).toBe("$4.90");
   });
 });
 
@@ -97,5 +60,46 @@ describe("nearestWithin", () => {
 
   it("snaps to none out of reach", () => {
     expect(nearestWithin(beads, 1_200, 50)).toBeNull();
+  });
+});
+
+describe("smoothPath", () => {
+  /** Every figure a path's commands name, as [x, y] pairs. */
+  const pairs = (path: string) =>
+    [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/gu)].map(([, x, y]) => [Number(x), Number(y)]);
+
+  it("passes through every reading", () => {
+    const points = [
+      [0, 10],
+      [10, 30],
+      [20, 20],
+      [30, 25],
+    ] as const;
+    const path = smoothPath(points);
+    expect(path.startsWith("M0.0 10.0")).toBe(true);
+    for (const [x, y] of points) expect(path).toContain(`${x.toFixed(1)} ${y.toFixed(1)}`);
+  });
+
+  // A smoothed line that swings past a reading draws a peak the money never reached.
+  it("never draws past the readings either side of a segment", () => {
+    const points = [
+      [0, 0],
+      [1, 100],
+      [2, 100],
+      [3, 0],
+    ] as const;
+    for (const [, y] of pairs(smoothPath(points))) {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it("joins two readings straight", () => {
+    expect(
+      smoothPath([
+        [0, 1],
+        [5, 2],
+      ]),
+    ).toBe("M0.0 1.0L5.0 2.0");
   });
 });

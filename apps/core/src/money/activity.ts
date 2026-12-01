@@ -915,7 +915,8 @@ async function doesOf(
         ? { ...pick("Withdrew", "Sent to your address", "out"), name: dollars(row.amountUsd) }
         : {
             ...pick("Saved", "Put into savings"),
-            name: dollars(row.amountUsd),
+            // Its amount stands beside it wherever it's listed, so its name doesn't say it again.
+            name: "",
             // Savings wear the mark of the app that keeps them.
             logo: row.venue
               ? { src: appListing(row.venue)?.logo ?? null, name: venueName(row) }

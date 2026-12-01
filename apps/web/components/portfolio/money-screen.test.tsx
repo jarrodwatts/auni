@@ -58,10 +58,12 @@ vi.mock("@/components/places/open-place", () => ({
 }));
 vi.mock("@/components/app/use-start-conversation", () => ({ useStartNew: () => undefined }));
 vi.mock("@/components/app/app-dialogs", () => ({ useAppDialogs: () => ({ addMoneyHref: "/" }) }));
-vi.mock("./money-overview", () => ({ MoneyOverview: () => <p>Your money</p> }));
-vi.mock("./money-header", () => ({ MoneyHeaderActions: () => null }));
+vi.mock("./money-overview", () => ({
+  MoneyOverview: () => <p>Your money</p>,
+  MoneyActions: () => null,
+}));
 vi.mock("@/components/withdraw/withdraw-dialog", () => ({ WithdrawDialog: () => null }));
-vi.mock("./holding-groups", () => ({ CashGroup: () => null, OtherHoldings: () => null }));
+vi.mock("./holding-groups", () => ({ CashRow: () => null, OtherRow: () => null }));
 vi.mock("./recent", () => ({
   Recent: ({ activity }: { activity: { data: { items: ActivityItemWire[] } } }) => (
     <ul>

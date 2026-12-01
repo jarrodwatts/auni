@@ -74,3 +74,12 @@ export function takeTimeline(items: readonly ActivityItemWire[]): {
     earlier: Math.max(0, items.length - TIMELINE_MOVES),
   };
 }
+
+/**
+ * Whether words say the same dollars as `usd`: "30 USDC" and "$30" for a $30 buy, "4,000 USDC" in
+ * savings worth $4,000. A view says a figure once.
+ */
+export function sameFigure(text: string, usd: number): boolean {
+  const figure = /\d[\d,]*(?:\.\d+)?/u.exec(text)?.[0];
+  return figure !== undefined && Math.abs(Number(figure.replaceAll(",", "")) - usd) < 0.005;
+}

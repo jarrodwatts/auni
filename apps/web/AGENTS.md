@@ -89,12 +89,14 @@ network on purpose, as a later `-H` wins.
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
   controls (`composer-controls.tsx`): Spending (`autonomy-picker.tsx`, also in its inspector)
   and the AI picker (`model-picker.tsx`, T3's: rail, search, stars, Effort).
-- Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
-  `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
-  `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.
-- Money (`/app`, `components/portfolio/money-screen.tsx`), as T3's Usage page: the period,
-  Withdraw and Add money in the header (`money-header.tsx`), the total and the value chart
-  (`value-chart.tsx`), takes that fold open, cash, other holdings, Recent; a receipt is a sheet
+- Pages (Apps, Settings) speak Halo's page language, `components/page/page.tsx`: `PageScroll`,
+  `SettingsSection`, `Group`, `SettingRow`, `DefLine`, and `Tip`, an explanation one hover or tap
+  away (and read aloud) in place of a line of words.
+- Money (`/app`, `components/portfolio/money-screen.tsx`): one centred column under a bar that
+  only names it. The total, its change, Withdraw and Add money, the value's bare line
+  (`value-chart.tsx`) and its periods (`money-overview.tsx`); one list on the paper of where the
+  money is, each take, Cash and Other a row that opens in place into a wash card
+  (`money-rows.tsx`); Recent, its label the filter; a receipt is a centred sheet
   (`components/activity/activity-receipt.tsx`).
 - Apps (`/app/apps`): `components/apps/`, on core's `GET /apps` (`lib/data/apps.ts`): the list
   (`apps-screen.tsx`) and each app's sheet (`app-sheet.tsx`): what is held there, its keys

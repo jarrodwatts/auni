@@ -572,7 +572,7 @@ describe("GET /activity", () => {
     });
     const [saved] = activityWireSchema.parse((await activity()).body).items;
     expect(saved).toMatchObject({
-      title: "Saved $4,000",
+      title: "Saved",
       category: "trade",
       logo: { src: expect.stringContaining("aave"), name: "Aave" },
     });

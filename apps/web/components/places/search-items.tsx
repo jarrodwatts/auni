@@ -2,14 +2,14 @@
 
 import { APP_LISTINGS, type ThreadId } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { MessageCircle } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useDeferredValue, useMemo, type MouseEvent, type ReactNode } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { AssetLogo } from "@/components/brand/marks";
 import { useMoney } from "@/components/money/money-provider";
-import { paneOf, searchSettings } from "@/components/settings/settings-search";
+import { searchSettings } from "@/components/settings/settings-search";
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { appHref, chatHref } from "@/lib/app-links";
 import { searchThreads } from "@/lib/data/threads";
@@ -118,11 +118,8 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
       const { thread, take } = place;
       return {
         key: thread.id,
-        mark: hasMarks(place) ? (
-          <PlaceMarks place={place} size={20} slot />
-        ) : (
-          <MessageCircle aria-hidden />
-        ),
+        // A chat that holds nothing and asks nothing has no mark, as in Chats.
+        mark: hasMarks(place) ? <PlaceMarks place={place} size={20} /> : null,
         title: highlight(thread.title, needle),
         // What it waits on, or what it's worth; a recent chat is only its name.
         end: !needle ? undefined : place.waiting ? (
@@ -195,11 +192,13 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
               (result) =>
                 result.source === "message" && matchScore(needle, [result.snippet ?? null]) >= 2,
             )
-            .filter((result, at, all) => all.findIndex((r) => r.thread.id === result.thread.id) === at)
+            .filter(
+              (result, at, all) => all.findIndex((r) => r.thread.id === result.thread.id) === at,
+            )
             .slice(0, 3)
             .map((result): SearchItem => ({
               key: `said:${result.thread.id}`,
-              mark: <MessageCircle aria-hidden />,
+              mark: null,
               title: result.thread.title,
               sub: highlight(aroundMatch(result.snippet ?? "", needle), needle),
               href: chatHref(result.thread.id),
@@ -241,15 +240,13 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         items: searchSettings(needle)
           .filter(({ title, words }) => matchScore(needle, [title, ...words]) >= 2)
           .slice(0, 3)
-          .map((setting): SearchItem => {
-            const Icon = paneOf(setting.section).icon;
-            return {
-              key: `setting:${setting.target}`,
-              mark: <Icon aria-hidden />,
-              title: highlight(setting.title, needle),
-              run: () => openSettings(setting.section),
-            };
-          }),
+          // Each wears the sidebar's Settings glyph: what it is, not which pane it's in.
+          .map((setting): SearchItem => ({
+            key: `setting:${setting.target}`,
+            mark: <Settings2 aria-hidden strokeWidth={1.75} />,
+            title: highlight(setting.title, needle),
+            run: () => openSettings(setting.section),
+          })),
       },
       {
         label: "Holdings",

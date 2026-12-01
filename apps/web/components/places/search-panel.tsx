@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useStartConversation } from "@/components/app/use-start-conversation";
@@ -9,23 +9,21 @@ import { cn } from "@/lib/utils";
 import { PlaceLink } from "./open-place";
 import { type SearchItem, useSearchGroups } from "./search-items";
 import { useSearch } from "./search-palette";
-import { Hint } from "./sidebar-rows";
 
 /**
- * Search, as Auni's own bar: a sheet that rises from the foot of the page, its field at the
- * bottom where the composer sits, and what answers above it. Nothing typed, the chats opened
- * last; typed, what needs the owner, takes, chats, actions, apps, settings and holdings, best
- * first, each one line (and words said, when nothing else answers). The field's send asks Auni
- * instead, as the composer's does (ink while it is what Enter does), so a search never
- * dead-ends. Arrows move, Enter opens
- * (or asks, when nothing answers), Mod+Enter asks from anywhere, Escape closes.
+ * Search, as Auni's own bar: its field first on a wide screen and at the foot on a phone (at the
+ * thumb), and what answers beside it. Nothing typed, the chats opened last, the first picked;
+ * typed, what needs the owner, takes, chats, actions, apps, settings and holdings under quiet
+ * labels, best first, each one line (and words said, when nothing else answers), the best picked.
+ * Once there are words, the field ends in "Ask Auni", an ink pill of its own, so a search never
+ * dead-ends. Arrows move, Enter opens what's picked (or asks, when nothing answers), Mod+Enter
+ * asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
   const [query, setQuery] = useState("");
-  // Nothing typed, nothing is picked until the arrows or the pointer pick it: the field is the
-  // one thing waiting. Typed, the best match is, as Enter opens it.
-  const [active, setActive] = useState(-1);
+  // The first row is picked, typed or not: what Enter opens is always in sight.
+  const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const { withdraw } = useSearch();
   const { start } = useStartConversation();
@@ -43,7 +41,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   // Each new query starts on its best match.
   const type = (next: string) => {
     setQuery(next);
-    setActive(next.trim() ? 0 : -1);
+    setActive(0);
   };
 
   useEffect(() => {
@@ -79,49 +77,8 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
 
   const open = count > 0 || needle.length > 0;
   return (
-    <div className="flex min-h-0 flex-col">
-      <div
-        ref={listRef}
-        id={`${id}-list`}
-        role="listbox"
-        aria-label="Results"
-        className={cn(
-          "auni-list-fade auni-scrollbar-none min-h-0 scroll-py-2 overflow-y-auto overscroll-contain px-2 pt-2 pb-1",
-          !open && "hidden",
-        )}
-      >
-        {needle && count === 0 ? (
-          <p className="px-3 py-3 text-body text-ink-2 sm:text-ui">Nothing here. Ask Auni.</p>
-        ) : null}
-        {groups.map((group, groupAt) => (
-          <div
-            key={group.label}
-            role="group"
-            aria-label={group.label}
-            className="flex flex-col [&+&]:mt-2"
-          >
-            <p aria-hidden className="px-3 pt-1 pb-1 text-caption font-medium text-ink-2">
-              {group.label}
-            </p>
-            {group.items.map((item, itemAt) => {
-              const at = (starts[groupAt] ?? 0) + itemAt;
-              return (
-                <Option
-                  key={item.key}
-                  id={optionId(at)}
-                  item={item}
-                  active={at === current}
-                  onPoint={() => setActive(at)}
-                  onDone={onDone}
-                />
-              );
-            })}
-          </div>
-        ))}
-      </div>
-
-      {/* The field, at the sheet's foot where the composer sits, a wash pill as the composer is;
-          its send asks Auni. */}
+    <div className="flex min-h-0 flex-col max-md:flex-col-reverse">
+      {/* The field: a wash pill, as the composer is; once there are words it ends in Ask Auni. */}
       <div className="flex-none p-2">
         <label className="flex h-12 cursor-text items-center gap-3 rounded-full bg-wash pr-1.5 pl-3">
           <span aria-hidden className={MARK_CLASS_NAME}>
@@ -144,23 +101,60 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             placeholder="Search or ask Auni"
             className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2"
           />
-          <Hint label="Ask Auni" side="top">
+          {needle ? (
             <button
               type="button"
-              aria-label="Ask Auni"
               aria-keyshortcuts="Meta+Enter Control+Enter"
-              disabled={!needle}
               onClick={ask}
-              className={cn(
-                "grid size-9 flex-none place-items-center rounded-full transition-[opacity,background-color,color] duration-150 ease-standard focus-ring disabled:opacity-0",
-                // Ink only while it is what Enter does: when nothing else answers.
-                count === 0 ? "bg-ink text-paper" : "bg-raised text-ink-2 hover:text-ink",
-              )}
+              className="flex h-9 flex-none items-center rounded-full bg-ink px-4 text-ui font-medium whitespace-nowrap text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-[0.97] motion-reduce:active:scale-100"
             >
-              <ArrowUp aria-hidden className="size-4" strokeWidth={2.25} />
+              Ask Auni
             </button>
-          </Hint>
+          ) : null}
         </label>
+      </div>
+
+      <div
+        ref={listRef}
+        id={`${id}-list`}
+        role="listbox"
+        aria-label="Results"
+        className={cn(
+          "auni-list-fade auni-scrollbar-none min-h-0 scroll-py-2 overflow-y-auto overscroll-contain px-2 pt-2 pb-1 md:pt-1 md:pb-2",
+          !open && "hidden",
+        )}
+      >
+        {needle && count === 0 ? (
+          <p className="px-3 py-3 text-body text-ink-2 sm:text-ui">Nothing here. Ask Auni.</p>
+        ) : null}
+        {groups.map((group, groupAt) => (
+          <div
+            key={group.label}
+            role="group"
+            aria-label={group.label}
+            className="flex flex-col [&+&]:mt-4"
+          >
+            {/* Nothing typed, the one group is plain: its rows say what they are. */}
+            {needle ? (
+              <p aria-hidden className="px-3 pt-1 pb-1 text-caption font-medium text-ink-2">
+                {group.label}
+              </p>
+            ) : null}
+            {group.items.map((item, itemAt) => {
+              const at = (starts[groupAt] ?? 0) + itemAt;
+              return (
+                <Option
+                  key={item.key}
+                  id={optionId(at)}
+                  item={item}
+                  active={at === current}
+                  onPoint={() => setActive(at)}
+                  onDone={onDone}
+                />
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -170,9 +164,11 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
 const ROW_CLASS_NAME =
   "flex min-h-11 w-full items-center gap-3 rounded-field px-3 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-wash sm:min-h-10 sm:text-ui";
 
-/** A mark's slot, as wide as a pair of 20px logos, so every title lines up. */
-const MARK_CLASS_NAME =
-  "flex h-5 w-[34px] flex-none items-center justify-center text-ink-2 [&>svg]:size-[18px]";
+/**
+ * A mark's slot, as wide as a pair of 20px logos, every mark at its start, so every mark starts
+ * on one edge and every title on another. A chat with no mark leaves it empty, as Chats does.
+ */
+const MARK_CLASS_NAME = "flex h-5 w-[34px] flex-none items-center text-ink-2 [&>svg]:size-5";
 
 function Option({
   id,

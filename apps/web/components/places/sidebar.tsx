@@ -205,10 +205,7 @@ export function Sidebar({
           title="Money"
           end={
             portfolio && !onMoney ? (
-              <ListMoney
-                value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))}
-                className="font-medium"
-              />
+              <ListMoney value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))} />
             ) : null
           }
           className="font-medium text-ink"

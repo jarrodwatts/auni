@@ -275,7 +275,7 @@ function Takes({ network }: { readonly network: NetworkKey }) {
       {coins.map((one) => (
         <LogoImage
           key={one.name}
-          fallback={<NoMark label={one.name === "USDT" ? "Tether" : one.name} size={20} />}
+          fallback={<NoMark name={one.name === "USDT" ? "Tether" : one.name} size={20} />}
           size={20}
           src={one.logo}
         />

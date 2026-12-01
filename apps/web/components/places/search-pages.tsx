@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  ArrowDownToLine,
-  ArrowUpRight,
-  ChartPie,
-  LayoutGrid,
-  Plus,
-  Settings2,
-} from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, ChartPie, LayoutGrid, Plus, Settings2 } from "lucide-react";
 import { useMemo } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";

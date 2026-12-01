@@ -49,4 +49,3 @@ it("shows a waiting card's logo and its one figure, the sentence only for its to
 it("says a question with no card waits on the owner", () => {
   expect(page()).toContain("Asks you");
 });
-

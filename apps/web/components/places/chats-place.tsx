@@ -12,8 +12,8 @@ import { PlaceList } from "./place-list";
 /**
  * A phone's Chats tab: the sidebar's list as a page, its groups' rows on the paper, under a
  * search field that finds chats in place. What waits on the owner is the Needs you tab's, and a
- * new take is the round button beside the tab bar. The list ends above the bar, which floats on
- * plain paper. On a wide screen the sidebar holds the same.
+ * new take is the ink circle at the tab bar's end. The list runs under the floating bar, and its
+ * end pads clear of it. On a wide screen the sidebar holds the same.
  */
 export function ChatsPlace() {
   const [query, setQuery] = useState("");
@@ -54,7 +54,8 @@ export function ChatsPlace() {
         </div>
         <nav
           aria-label="Chats"
-          className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4"
+          data-under-tabs=""
+          className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4 max-md:pb-[calc(16px+var(--tab-bar-room))]"
         >
           <PlaceList page query={query} />
         </nav>

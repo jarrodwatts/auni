@@ -25,3 +25,17 @@ export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFac
   const secret = card.kind === "ask" && card.ask === "request_secret";
   return { marks, qualifier: hero.qualifier, figure: hero.value, says, money: hero.money, secret };
 }
+
+/** A sum as people write it: "$250", "$1,200.50". */
+const SUM = /\$\s?(\d[\d,]*(?:\.\d+)?)/gu;
+const cents = (digits: string) => Math.round(Number(digits.replaceAll(",", "")) * 100);
+
+/**
+ * Whether `title` already names the sum `figure` is: "Buy $250 of Nvidia" says "$250.00", so a
+ * row that shows both says one number twice.
+ */
+export function titleSays(title: string, figure: string): boolean {
+  const wanted = [...figure.matchAll(SUM)][0]?.[1];
+  if (wanted === undefined) return false;
+  return [...title.matchAll(SUM)].some(([, said]) => cents(said!) === cents(wanted));
+}

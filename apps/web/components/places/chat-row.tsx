@@ -13,13 +13,13 @@ import { rowStatus, type RowStatus } from "./attention";
 import { ChatMenu, heldBy, MAX_TITLE_CHARS, useTidyChat } from "./chat-menu";
 import { useLongPress } from "./long-press";
 import { PlaceLink } from "./open-place";
-import { ListMoney, type MarkSlot, PlaceMarks, WaitingFigure } from "./place-marks";
+import { ListMoney, PlaceMarks, WaitingFigure } from "./place-marks";
 import { Hint, SIDE_ROW_CLASS_NAME } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
 
 /**
  * One chat, as a line. In the sidebar (`side`): its marks (what waits in it, else what it holds)
- * in a pair's slot when the list wears marks, its title (a second line rather than an ellipsis
+ * in one mark's square when the list wears marks, its title (a second line rather than an ellipsis
  * when it must), and at its end only Auni at work. A pinned chat says so by leading its group.
  * On a phone's Chats (`page`): a row on the paper, and a take's worth at its end. A chat Auni
  * answered since the owner looked reads in ink, the rest in ink-2. Pointed at, a sidebar row
@@ -29,13 +29,13 @@ export function ChatRow({
   place,
   active,
   variant = "side",
-  slot = 0,
+  slot = false,
 }: {
   readonly place: ChatPlace;
   readonly active: boolean;
   readonly variant?: "side" | "page";
-  /** Its list's mark column, kept before the title, marked or not. */
-  readonly slot?: MarkSlot;
+  /** Whether its list keeps a mark's square before every title, marked or not. */
+  readonly slot?: boolean;
 }) {
   const { thread, take } = place;
   const [editing, setEditing] = useState(false);
@@ -105,7 +105,7 @@ export function ChatRow({
             lit && "text-ink",
           )}
         >
-          <PlaceMarks place={place} size={page ? 28 : 20} slot={slot} />
+          <PlaceMarks place={place} size={page ? 32 : 20} slot={slot} />
           <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
             {thread.title}
             {thread.pinned ? <span className="sr-only">, pinned</span> : null}

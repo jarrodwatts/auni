@@ -90,8 +90,15 @@ export function SearchProvider({ children }: { readonly children: ReactNode }) {
       {children}
       <DialogPrimitive.Root open={palette.open} onOpenChange={setOpen}>
         <DialogPrimitive.Portal>
-          {/* A lighter veil than a dialog's: the palette is a glance, not a stop. */}
-          <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "opacity-60")} />
+          {/* A lighter veil than a dialog's on a wide screen: the palette is a glance, not a
+              stop. A phone's sheet covers most of the page, so what shows above it steps back
+              fully, softened, rather than reading beside the sheet's edge. */}
+          <DialogPrimitive.Overlay
+            className={cn(
+              dialogOverlayClass,
+              "opacity-60 max-md:opacity-100 max-md:backdrop-blur-xs",
+            )}
+          />
           <DialogPrimitive.Content
             aria-describedby={undefined}
             className="auni-palette fixed bottom-[max(8px,env(safe-area-inset-bottom))] left-1/2 z-50 flex max-h-[min(560px,calc(100dvh-16px))] w-[calc(100vw-16px)] max-w-[560px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-drawer data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 md:top-[12dvh] md:bottom-auto md:max-h-[min(520px,76dvh)] md:data-[state=closed]:slide-out-to-top-2 md:data-[state=open]:slide-in-from-top-2 motion-reduce:animate-none"

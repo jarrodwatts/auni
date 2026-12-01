@@ -84,6 +84,20 @@ const SHORT_REASONS: Readonly<Record<FailureKind | "none", string>> = {
   none: "It didn't go through.",
 };
 
+/**
+ * What a move's own refusal said, when it reads as words: a simulation core ran first quotes the
+ * contract's revert reason ('A simulation showed it would fail ("the pool is paused"), so Auni
+ * didn't send it.'), and "The pool is paused." says more than any kind can. A code ("STF") or
+ * anything with punctuation in it ("Pausable: paused") isn't for the owner, nor is one too long
+ * for a phone's line.
+ */
+function refusalOf(error: string | null): string | null {
+  const quoted = error ? /\("([^"]+)"\)/u.exec(error)?.[1]?.trim() : undefined;
+  if (!quoted || !/^[A-Za-z][A-Za-z' ]{2,42}[A-Za-z]$/u.test(quoted) || !quoted.includes(" "))
+    return null;
+  return `${quoted.charAt(0).toUpperCase()}${quoted.slice(1)}.`;
+}
+
 /** What the sheet offers once a move didn't go: what the full failure would. */
 function offers(move: LiveMove): readonly FailedAction[] {
   return failedStep(failureOf(move, STAYED), null, true).actions;
@@ -110,7 +124,7 @@ export function standingOf(move: LiveMove): Standing {
     case "failed":
       return {
         kind: "failed",
-        reason: SHORT_REASONS[move.failureKind ?? "none"],
+        reason: refusalOf(move.error) ?? SHORT_REASONS[move.failureKind ?? "none"],
         retry: move.retryable && offers(move).includes("retry"),
         ...(move.failureKind === "sent" ? { maybe: true } : {}),
       };
@@ -199,7 +213,7 @@ export interface RowSpec {
   readonly title: string;
   /** Where it stands, said under its title: "Arriving", "Not sent". Null once it's done. */
   readonly status: string | null;
-  /** How its status reads: still going (Auni at work beside it), didn't go (red), or quiet. */
+  /** How its status reads: still going, didn't go (said in ink, its reason after), or quiet. */
   readonly tone: "working" | "failed" | "quiet";
   /** Why it didn't go, after its status, in one short line. */
   readonly reason: string | null;

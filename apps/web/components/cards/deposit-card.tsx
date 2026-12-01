@@ -23,12 +23,12 @@ import { Address } from "@/components/ui/address";
 import { cn } from "@/lib/utils";
 
 import { movedLine } from "./arrival-card";
-import { QuietRow, Working } from "./dock/receipt-row";
+import { QuietRow } from "./dock/receipt-row";
 import { EventMark } from "./event-mark";
 
 /**
  * Where to send money in, as wait_for_deposit shows it: a stub in the thread, the network's logo,
- * "Add money on Base" and Auni at work beside "Waiting", open while it waits on the owner's own
+ * "Add money on Base" and "Waiting" under it, open while it waits on the owner's own
  * address as they send to it: its code, the address whole in groups of four, and Copy. On several
  * networks, a row for each address. Once core lands it, the same stub is its receipt ("$750
  * arrived"), and Auni's reply under it says what's next. A day on, its wait is over (core tells
@@ -116,10 +116,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
               <span className="flex h-7 flex-none items-center">{mark}</span>
               {title}
             </p>
-            <p className="text-ui text-ink-2 sm:ps-10">
-              <Working />
-              Waiting
-            </p>
+            <p className="text-ui text-ink-2 sm:ps-10">Waiting</p>
           </div>
           <QrCodeCanvas
             className="justify-self-center bg-plate sm:col-start-2 sm:row-span-2 sm:row-start-1"
@@ -144,14 +141,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
       <QuietRow
         mark={mark}
         title={title}
-        status={
-          watching ? (
-            <>
-              <Working />
-              Waiting
-            </>
-          ) : null
-        }
+        status={watching ? "Waiting" : null}
         startOpen={watching}
         wide={!one}
         more={

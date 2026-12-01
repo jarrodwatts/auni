@@ -52,6 +52,21 @@ describe("where a move stands", () => {
     expect(price).toMatchObject({ reason: "The price moved past your limit.", retry: false });
   });
 
+  it("says a refusal's own words when they read as words, else its kind's", () => {
+    const refused = (error: string) =>
+      standingOf(move({ status: "failed", failureKind: "rule", error }));
+    expect(
+      refused('A simulation showed it would fail ("the pool is paused"), so Auni didn\'t send it.'),
+    ).toMatchObject({ reason: "The pool is paused." });
+    for (const code of ["STF", "Pausable: paused", "ERC20: transfer amount exceeds balance"])
+      expect(
+        refused(`A simulation showed it would fail ("${code}"), so Auni didn't send it.`),
+      ).toMatchObject({ reason: "The venue wouldn't take it as it was." });
+    expect(refused("The swap reverted.")).toMatchObject({
+      reason: "The venue wouldn't take it as it was.",
+    });
+  });
+
   it("keeps every short reason to one line on a phone (45 characters)", () => {
     for (const kind of [
       "funds",

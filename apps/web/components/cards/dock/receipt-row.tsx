@@ -13,8 +13,8 @@ import { useId, useState, type ReactNode } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
-import { Auni } from "@/components/brand/auni";
 import { Button } from "@/components/ui/button";
+import { splitCents } from "@/components/ui/money";
 import { actionKey, retryAction, RUNNING_POLL_MS, useLiveAction } from "@/lib/data/actions";
 import { getProposal } from "@/lib/data/proposals";
 import { cn } from "@/lib/utils";
@@ -272,8 +272,8 @@ function ReceiptRow({
       status={
         spec.status === null ? null : (
           <>
-            {spec.tone === "working" ? <Working /> : null}
-            <span className={cn(spec.tone === "failed" && "text-danger")}>
+            {/* What didn't go leads in ink, a step heavier than why: never red, never an icon. */}
+            <span className={cn(spec.tone === "failed" && "font-medium text-ink")}>
               {spec.status}
               {spec.reason ? "." : null}
             </span>
@@ -438,7 +438,7 @@ export function QuietRow({
                   landing && "invisible",
                 )}
               >
-                {amount}
+                {typeof amount === "string" ? <Amount value={amount} /> : amount}
               </span>
             </span>
           ) : null}
@@ -465,12 +465,20 @@ export function QuietRow({
   );
 }
 
-/** Auni at work, as a receipt says something is still going: its 16px mark, set in the line. */
-export function Working() {
+/**
+ * A receipt's money as Halo sets money, at a row's size: the dollars and the `$` as digits, the
+ * cents a step down and lighter ("$529" then ".40"), so the eye reads the dollars first, as on
+ * the sheet it folded from.
+ */
+export function Amount({ value }: { readonly value: string }) {
+  const [whole, cents] = splitCents(value);
   return (
-    <span className="me-1.5 inline-flex align-[-3px]">
-      <Auni state="working" size={16} />
-    </span>
+    <>
+      {whole}
+      {cents ? (
+        <span className="text-caption font-normal tracking-normal text-ink-2">{cents}</span>
+      ) : null}
+    </>
   );
 }
 

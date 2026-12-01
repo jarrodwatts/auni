@@ -11,9 +11,10 @@ const ICON = { app: Blocks, bug: Bug, idea: Lightbulb } as const;
 
 /**
  * Auni offering to pass something on to its maintainers: an app the owner wished for, a bug, an
- * idea. It waits on no one and moves nothing, so it isn't a receipt: it is an offer, one quiet
- * pill under the answer ("Ask for a Kintsu app"). What would be posted, and the way to post it,
- * open under it (see FeedbackBody, which posts nothing itself).
+ * idea. It waits on no one and moves nothing, so it isn't a receipt: it is an offer, quiet words
+ * under the answer with its glyph ("Ask for a Kintsu app"), a pill only when pointed at. What
+ * would be posted, and the way to post it, open under it (see FeedbackBody, which posts nothing
+ * itself).
  */
 export function FeedbackCard({
   card,
@@ -27,12 +28,12 @@ export function FeedbackCard({
   return (
     <div className="my-1 flex min-w-0 flex-col items-start gap-2">
       <Button
-        variant="secondary"
+        variant="ghost"
         size="sm"
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen(!open)}
-        className="max-w-full"
+        className="max-w-full text-ink-2 hover:text-ink data-[state=open]:text-ink aria-expanded:text-ink"
       >
         <Icon aria-hidden className="size-4" strokeWidth={2} />
         <span className="truncate">{feedback.heading}</span>

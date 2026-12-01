@@ -12,7 +12,6 @@ import { LockKeyhole, Plus, Wallet } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useState } from "react";
 
-import { ROW } from "@/components/app/starting-points";
 import { NetworkMark } from "@/components/money/portal/network-mark";
 import { useMe, useRefreshMe } from "@/components/personalization/use-me";
 import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
@@ -50,7 +49,7 @@ export function BringWalletPoint() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${ROW} mt-6 transition-colors duration-150 ease-standard hover:bg-ink/[0.09] focus-ring-inset`}
+        className={`flex min-h-11 w-full items-center gap-2.5 rounded-full px-3 text-left text-ui sm:min-h-9 mt-6 transition-colors duration-150 ease-standard hover:bg-ink/[0.09] focus-ring-inset`}
       >
         <span aria-hidden className="flex h-5 flex-none items-center">
           <span className="grid size-4 place-items-center rounded-full bg-wash text-ink-2">

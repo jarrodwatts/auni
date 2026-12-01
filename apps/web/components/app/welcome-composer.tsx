@@ -12,13 +12,14 @@ import { useStartConversation } from "@/components/app/use-start-conversation";
 import type { AuniLookTarget } from "@/components/brand/auni";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 
-/** A take as an owner would say one: what the box is for, said by example. */
-export const NEW_TAKE_PLACEHOLDER = "AI power demand keeps climbing";
+/** The start of a take, as the owner would say one: the question above it asks for the rest. */
+export const NEW_TAKE_PLACEHOLDER = "I think…";
 
 /**
  * A new take's box, the same box a chat has: the words, then what the take may spend on its own
  * and the AI that will answer them, before Send. Both go with the first message, which starts the
- * take's chat. (First run's box is its own: components/first-run/first-take.tsx.)
+ * take's chat. Their sheets open under the box, as the question stands over it. (First run's
+ * box is its own: components/first-run/first-take.tsx.)
  */
 export function WelcomeComposer({
   onCaretActivity,
@@ -61,6 +62,7 @@ export function WelcomeComposer({
           <>
             <AutonomyPicker
               shortcut
+              box="under"
               disabled={busy}
               actMode={spending.actMode}
               budgetUsd={spending.budgetUsd}
@@ -73,6 +75,7 @@ export function WelcomeComposer({
             />
             <ModelPicker
               shortcut
+              box="under"
               value={modelSelection}
               onChange={handleModelChange}
               disabled={busy}
@@ -84,7 +87,8 @@ export function WelcomeComposer({
         sendLabel="Start this take"
       />
       {error ? (
-        <p role="alert" className="px-3 pt-3 text-caption text-danger">
+        // On the hero's one axis: centred under the box.
+        <p role="alert" className="px-3 pt-3 text-center text-caption text-balance text-danger">
           {error}
         </p>
       ) : null}

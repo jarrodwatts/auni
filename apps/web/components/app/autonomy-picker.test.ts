@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { budgetFrom, formatBudget, spendingLabel } from "./autonomy-picker";
+import { budgetFrom, formatBudget, spendingLabel, stepBudget } from "./autonomy-picker";
 
 // Auto lets money move without asking, up to its budget: the budget turned on is exactly the one
 // the owner typed or picked, and anything that isn't a plain dollar amount turns nothing on.
@@ -32,5 +32,24 @@ describe("the Spending chip", () => {
     expect(spendingLabel({ actMode: "within_limits", budgetUsd: "4000" })).toBe("Auto");
     expect(formatBudget("12.5")).toBe("$12.50");
     expect(formatBudget("1300.00")).toBe("$1,300");
+  });
+});
+
+// − and + walk round amounts, each about twice the last, from wherever the figure stands: a typed
+// budget between two steps goes to the nearest step that way, and neither end goes past itself.
+describe("the budget's − and +", () => {
+  it("step to the next round amount either way", () => {
+    expect(stepBudget(500, 1)).toBe(1_000);
+    expect(stepBudget(500, -1)).toBe(250);
+    expect(stepBudget(4_000, 1)).toBe(5_000);
+    expect(stepBudget(4_000, -1)).toBe(2_500);
+    expect(stepBudget(12.5, 1)).toBe(25);
+    expect(stepBudget(12.5, -1)).toBe(10);
+  });
+
+  it("stop at either end", () => {
+    expect(stepBudget(10, -1)).toBeNull();
+    expect(stepBudget(1_000_000, 1)).toBeNull();
+    expect(budgetFrom(String(stepBudget(500_000, 1)))).toBe("1000000");
   });
 });

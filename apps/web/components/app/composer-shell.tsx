@@ -1,39 +1,37 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
-// ComposerSurface.tsx and ChatComposer.tsx, commit 50a1a636). MIT License, Copyright (c) 2026
-// T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 /**
- * The reply box's frame, as T3 Code draws its composer: a column as wide as the conversation,
- * and in it one quiet wash card with no edge and no focus ring: the caret is the cue. The words sit at the top, and one row of
- * controls under them ends in Send.
+ * The reply box's frame: a column as wide as the conversation, and in it one quiet wash card at a
+ * sheet's corner, with no edge and no focus ring: the caret is the cue. The words sit at the
+ * top; under them its controls start where the words do, and Send ends the row, set in by as
+ * much as the corner is round, so the disc sits in it concentrically.
  *
- *   +--------------------------------------------------+
- *   | Ask Auni                                         |   body: px-4 pt-3.5 (sm pt-4) pb-2
+ *   .--------------------------------------------------.
+ *   | I think...                                       |   body: px-5 pt-4 pb-1
  *   |                                                  |
- *   |                [Ask first] [* Opus High]   (^)  |   foot: px-2 pb-2, controls then Send
- *   +--------------------------------------------------+
+ *   | (hand) [* Claude Opus]                      (^)  |   foot: px-3 pb-3, controls, Send
+ *   '--------------------------------------------------'
  *     [evo-t1]  [Bring a wallet]                          under it, first run's chip row
  */
 
-/** The column the box stands in: as wide as the conversation (T3's 46rem), centred. */
+/** The column the box stands in: as wide as the conversation (46rem), centred. */
 export const COMPOSER_COLUMN_CLASS_NAME = "relative isolate mx-auto w-full max-w-[46rem]";
 
 /** The box itself: Halo's wash, at a sheet's corner, with no edge and no shadow. */
 export const COMPOSER_BOX_CLASS_NAME = "relative z-10 rounded-sheet bg-wash";
 
 /** Where the words go, above the controls. */
-export const COMPOSER_BODY_CLASS_NAME = "relative px-4 pt-3.5 pb-2 sm:pt-4";
+export const COMPOSER_BODY_CLASS_NAME = "relative px-5 pt-4 pb-1";
 
 /**
- * The words: 16px on a phone so iOS never zooms, the conversation's 14px at sm and up, two lines
- * tall at least (the box never starts as a sliver), and up to 208px before they scroll.
+ * The words: 16/24 at every width (and so iOS never zooms), two lines tall at least (the box
+ * never starts as a sliver), and up to 208px before they scroll.
  */
 export const COMPOSER_INPUT_CLASS_NAME =
   "-m-1 block max-h-52 min-h-[calc(2lh+8px)] w-[calc(100%+8px)] resize-none bg-transparent p-1 text-body text-ink outline-none placeholder:text-ink-2";
 
-/** The row under the words: the controls, flush right, then Send. */
-export const COMPOSER_FOOT_CLASS_NAME = "flex items-center gap-2 px-2 pb-2";
+/** The row under the words: the controls from its start, then Send at its end. */
+export const COMPOSER_FOOT_CLASS_NAME = "flex items-center gap-2 px-3 pb-3";
 
 /**
  * Where the box rests under a conversation: the phone's 12px gutter and room above the home bar;
@@ -62,7 +60,7 @@ export function ComposerStandin({ placeholder = "" }: { readonly placeholder?: s
           </span>
         </div>
         <div className={`${COMPOSER_FOOT_CLASS_NAME} justify-end`}>
-          <span className="size-9 flex-none rounded-full bg-ink/12 sm:size-8" />
+          <span className="size-10 flex-none rounded-full bg-ink/7 sm:size-9" />
         </div>
       </div>
     </div>

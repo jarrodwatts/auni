@@ -1,6 +1,3 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
-// ComposerSurface.tsx's ContextStrip and BranchToolbar.tsx, commit 50a1a636). MIT License,
-// Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { Laptop, Wallet } from "lucide-react";
@@ -15,9 +12,9 @@ import { useSetup } from "@/lib/data/setup";
 import { cn } from "@/lib/utils";
 
 /**
- * The row under first run's box, where T3 names the machine its first send runs on: where Auni
- * runs, and the wallet the take comes with, or one the owner brings first. Its chips are the
- * box's own, quiet until pointed at; no divider between them.
+ * The row under first run's box: where Auni runs, and the wallet the take comes with, or one the
+ * owner brings first. Its chips are the box's own, quiet until pointed at, standing where the
+ * box's own controls do; no divider between them.
  *
  *   [laptop evo-t1]  [wallet Bring a wallet]
  */
@@ -27,7 +24,7 @@ export function StartStrip() {
   return (
     <div
       data-slot="composer-strip"
-      className="flex w-full min-w-0 items-center gap-1 overflow-x-clip px-2 pt-2"
+      className="flex w-full min-w-0 items-center gap-1 overflow-x-clip px-3 pt-2"
     >
       {/* A long machine name gives way first: the wallet never leaves the row. */}
       <Tip says={`Auni runs on ${me.reach.machine}`}>
@@ -44,7 +41,7 @@ export function StartStrip() {
 /** A chip that only says something: the same words and place, nothing to press. */
 const STILL_CHIP = cn(
   composerControlClass(),
-  "cursor-default hover:bg-transparent hover:text-ink/80",
+  "cursor-default hover:bg-transparent hover:text-ink-2",
 );
 
 /**
@@ -84,7 +81,7 @@ function FirstWallet() {
   );
 }
 
-/** T3's tooltip on a chip: what it is, in a few words. */
+/** A chip's tooltip: what it is, in a few words. */
 function Tip({ says, children }: { readonly says: string; readonly children: ReactNode }) {
   return (
     <Tooltip>

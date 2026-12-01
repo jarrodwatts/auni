@@ -3,6 +3,8 @@
 // 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
+import "./composer.css";
+
 import { MAXIMUM_MESSAGE_CHARACTERS } from "@auni/shared";
 import { ListPlus, LoaderCircle } from "lucide-react";
 import {
@@ -20,6 +22,7 @@ import {
 
 import { useComposerCaret } from "@/components/app/composer-caret";
 import { useComposerDraft } from "@/components/app/composer-drafts";
+import { COMPOSER_BOX_SLOT } from "@/components/app/composer-popover";
 import {
   COMPOSER_BODY_CLASS_NAME,
   COMPOSER_BOX_CLASS_NAME,
@@ -153,7 +156,7 @@ interface ComposerProps {
   readonly label?: string;
   /** Inside the box above the words: a question waiting on the person. */
   readonly lead?: ReactNode;
-  /** The controls in the row under the words, flush right before Send: the AI, what it may spend. */
+  /** The controls in the row under the words, from its start: what it may spend, the AI. */
   readonly controls?: ReactNode;
   /** Under the box, at its width: a new take's chip row. */
   readonly below?: ReactNode;
@@ -300,6 +303,7 @@ function ComposerBox({
 
   return (
     <form
+      data-slot={COMPOSER_BOX_SLOT}
       className={COMPOSER_BOX_CLASS_NAME}
       onClick={(event) => {
         // A click in one of its menus (a portal on the page) reaches here through React's tree:
@@ -340,7 +344,7 @@ function ComposerBox({
         />
       </div>
       <div className={COMPOSER_FOOT_CLASS_NAME}>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-0.5">{controls}</div>
+        <div className="flex min-w-0 flex-1 items-center gap-0.5">{controls}</div>
         {showStop ? (
           <StopButton
             pending={stopPhase === "pending"}
@@ -367,7 +371,7 @@ function ComposerBox({
   );
 }
 
-/** T3's send arrow: a 14px stroke, round ends. */
+/** The send arrow: a 14px stroke, round ends. */
 function SendArrow() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
@@ -383,8 +387,8 @@ function SendArrow() {
 }
 
 /**
- * Send, as T3's disc: the strong action's blue with its highlight while there's something to send,
- * a quiet grey before; it grows a touch under the pointer.
+ * Send: Halo's ink disc while there's something to send, a quiet one in the box's own grey before
+ * (as the board draws it); it grows a touch under the pointer.
  */
 function PrimaryDisc({
   label,
@@ -420,8 +424,8 @@ function PrimaryDisc({
 }
 
 /**
- * Stop, the same disc in ink (never red: red is for money that failed), with T3's 12px rounded
- * square. Once pressed it waits for the turn to end, and can't be pressed again meanwhile.
+ * Stop, the same ink disc (never red: red is for money that failed), with a 12px rounded square.
+ * Once pressed it waits for the turn to end, and can't be pressed again meanwhile.
  */
 function StopButton({
   pending,
@@ -441,7 +445,7 @@ function StopButton({
             disabled={pending}
             onPointerDown={keepFocus}
             onClick={onStop}
-            className="auni-touch-target relative flex size-9 items-center justify-center rounded-full bg-ink text-paper transition-[opacity,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:bg-ink/88 disabled:opacity-64 sm:size-8"
+            className="auni-touch-target relative flex size-10 items-center justify-center rounded-full bg-ink text-paper transition-[opacity,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:bg-ink/88 disabled:opacity-64 sm:size-9"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden>
               <rect x="2" y="2" width="8" height="8" rx="1.5" />

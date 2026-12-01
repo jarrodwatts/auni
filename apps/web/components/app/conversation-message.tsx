@@ -11,6 +11,8 @@ import { CornerDownRight, Pencil, RefreshCw } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { ConversationCards } from "@/components/app/conversation-cards";
+import type { ThreadFailure } from "@/components/app/thread-failure";
+import { SentFailure, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import {
   CopyMessageAction,
   MessageActionsRow,
@@ -24,10 +26,11 @@ import {
   toolStepStatus,
 } from "@/components/conversation/generic-activity-copy";
 import { ToolStepIcon } from "@/components/conversation/step-row";
-import { TurnBody, type TurnActivity } from "@/components/conversation/turn-body";
+import { CARD_CLASS_NAME, TurnBody, type TurnActivity } from "@/components/conversation/turn-body";
 import { Button } from "@/components/ui/button";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent } from "@/components/ui/message";
+import { Money } from "@/components/ui/money";
 import {
   messageCards,
   messageText,
@@ -40,8 +43,15 @@ import { WatchingLine } from "@/components/watching/watching-line";
 import { messageTranscript } from "@/lib/message-transcript";
 import { stepSites } from "@/lib/sources";
 import { toolActivityTitle } from "@/lib/tool-copy";
-import { toolResult } from "@/lib/tool-results";
+import { formatUsd } from "@/lib/money";
+import { portfolioReading, toolResult, type PortfolioReading } from "@/lib/tool-results";
 import { cn } from "@/lib/utils";
+
+/** A failure the message is where of: the words that may not have arrived, the turn that stopped. */
+export interface MessageFailure {
+  readonly failure: ThreadFailure;
+  readonly onRetry: () => void;
+}
 
 interface ConversationMessageProps {
   /** On a user message: the question Auni asked just before it, which it answers. */
@@ -58,10 +68,13 @@ interface ConversationMessageProps {
   readonly onRegenerate?: () => void;
   /** Sends a follow-up the user chose from a card straight into the thread. */
   readonly onAskAgent?: AskAgentHandler;
+  /** What went wrong with it, told on it. */
+  readonly failure?: MessageFailure | null;
 }
 
 export function ConversationMessage({
   answering,
+  failure = null,
   isStreaming,
   message,
   onAskAgent,
@@ -76,8 +89,10 @@ export function ConversationMessage({
   if (message.role !== "assistant") {
     const createdAt = message.metadata?.createdAt;
     return (
-      // The owner's words, the only bubble in the chat, with their time and actions under it.
-      <Message align="end" className="flex-col items-end gap-1 pb-4 data-[align=end]:flex-col">
+      // The owner's words, the only bubble in the chat. Their time and actions hang under it while
+      // pointed at, in the room before the answer, so showing them moves nothing; words that may
+      // not have reached Auni say so there instead, as a phone says a message didn't send.
+      <Message align="end" className="flex-col items-end gap-1 pb-8 data-[align=end]:flex-col">
         {answering?.question ? (
           // What the words answer, quiet over them; picked or typed, an answer is a message.
           <p className="me-1 flex max-w-[80%] min-w-0 items-center gap-1 text-caption text-ink-2">
@@ -87,10 +102,12 @@ export function ConversationMessage({
             </span>
           </p>
         ) : null}
-        {text.length > 0 ? <OwnerWords text={text} /> : null}
+        {text.length > 0 ? <OwnerWords text={text} doubtful={failure !== null} /> : null}
         <ConversationCards cards={messageCards(message)} onAskAgent={onAskAgent} />
-        {createdAt || text.length > 0 ? (
-          <MessageActionsRow align="end" className="w-full max-w-[80%] gap-2 pe-1">
+        {failure ? (
+          <SentFailure failure={failure.failure} onRetry={failure.onRetry} />
+        ) : createdAt || text.length > 0 ? (
+          <MessageActionsRow align="end" className="absolute end-1 bottom-1.5 gap-2">
             {createdAt ? <MessageTimestamp createdAt={createdAt} /> : null}
             <span className="flex items-center gap-0.5">
               {onEditMessage ? (
@@ -117,7 +134,11 @@ export function ConversationMessage({
   ];
   const lastCardId = placedCards.at(-1)?.id;
   const { createdAt, failed, fires, stopped, workedMs } = message.metadata ?? {};
-  const began = createdAt ? Date.parse(createdAt) : Number.NaN;
+  // A watch set to run a routine this turn saved is that routine's: its row says it once.
+  const routine = placedCards.some((card) => card.kind === "ask" && card.ask === "save_routine");
+  const watches = routine ? [] : transcript.watches;
+  // An answer whose only look was at the owner's money opens with what it read: the number.
+  const reading = live || text.length === 0 ? null : onlyReading(timeline);
 
   const activities = timeline.map(({ cards, key, madeCards, offset, part }): TurnActivity => {
     const placed =
@@ -137,6 +158,7 @@ export function ConversationMessage({
     const appId = toolAppId(toolName);
     const status = toolStepStatus(part.state, live);
     const done = part.state === "output-available";
+    const read = done ? portfolioReading(toolName, part.output) : null;
     return {
       key,
       offset,
@@ -149,6 +171,7 @@ export function ConversationMessage({
         title: toolActivityTitle(toolName, part.state),
         detail: status === "failed" ? null : toolInputDetail(toolName, part.input),
         found: done ? toolResult(toolName, part.output) : null,
+        more: read?.waitingUsd ? `${formatUsd(read.waitingUsd)} for waiting cards` : null,
         sites: done ? stepSites(toolName, part.input, part.output) : [],
       },
     };
@@ -157,30 +180,34 @@ export function ConversationMessage({
   return (
     <>
       {fires ? <FiredRule fires={fires} createdAt={createdAt} /> : null}
-      <Message align="start" className="flex-col pb-4">
+      <Message align="start" className="flex-col pb-8">
         <MessageContent className="gap-0">
           <h3 className="sr-only">Auni</h3>
           <TurnBody
             activities={activities}
+            lead={reading ? <Reading reading={reading} /> : null}
             text={text}
             turn={{
               live,
-              startedAt: Number.isNaN(began) ? null : began,
               workedMs,
               stopped: stopped === true,
-              failed: failed === true,
-              createdAt,
+              failed: failed === true || failure !== null,
             }}
+            ending={
+              failure ? (
+                <ThreadFailureNotice failure={failure.failure} onRetry={failure.onRetry} />
+              ) : null
+            }
             meta={
               live ? null : (
-                <MessageActionsRow align="start" className="-ms-1 mt-1.5 gap-1">
+                <MessageActionsRow align="start" className="gap-0.5">
                   <CopyMessageAction text={text} />
                   {onRegenerate ? (
                     <MessageRowAction label="Ask again" onClick={onRegenerate}>
                       <RefreshCw aria-hidden />
                     </MessageRowAction>
                   ) : null}
-                  {createdAt ? <MessageTimestamp className="ms-1" createdAt={createdAt} /> : null}
+                  {createdAt ? <MessageTimestamp className="ms-1.5" createdAt={createdAt} /> : null}
                 </MessageActionsRow>
               )
             }
@@ -188,13 +215,17 @@ export function ConversationMessage({
               live ? null : (
                 <>
                   {/* What the answer asks of the owner lands under its words once they're in. */}
-                  <ConversationCards
-                    cards={transcript.trailingCards}
-                    onAskAgent={onAskAgent}
-                    retried={transcript.retried}
-                  />
-                  {threadId && transcript.watches.length > 0 ? (
-                    <WatchingLine threadId={threadId} automationIds={transcript.watches} />
+                  {transcript.trailingCards.length > 0 ? (
+                    <div className={cn(CARD_CLASS_NAME, "flex flex-col gap-2")}>
+                      <ConversationCards
+                        cards={transcript.trailingCards}
+                        onAskAgent={onAskAgent}
+                        retried={transcript.retried}
+                      />
+                    </div>
+                  ) : null}
+                  {threadId && watches.length > 0 ? (
+                    <WatchingLine threadId={threadId} automationIds={watches} />
                   ) : null}
                 </>
               )
@@ -206,14 +237,52 @@ export function ConversationMessage({
   );
 }
 
-/** How tall the owner's words grow before they fold, with the rest a tap away (T3's max-h-44). */
+/**
+ * What a turn read of the owner's money, when that was all it looked at: every step it took read
+ * the portfolio, and none put up a card. Null for a turn that looked anywhere else, or nowhere.
+ */
+function onlyReading(
+  timeline: ReturnType<typeof messageTranscript>["activities"],
+): PortfolioReading | null {
+  let last: PortfolioReading | null = null;
+  for (const { madeCards, part } of timeline) {
+    if (part.type === "data-reasoning") continue;
+    if (madeCards || part.state !== "output-available") return null;
+    const read = portfolioReading(getToolName(part), part.output);
+    if (!read) return null;
+    last = read;
+  }
+  return last;
+}
+
+/**
+ * What an answer about the owner's money read, as its first line: the whole of it in Halo money
+ * (44/300, the cents half size), as Money says it. The words under it say what it means.
+ */
+function Reading({ reading }: { readonly reading: PortfolioReading }) {
+  return (
+    <p className="pb-1" data-slot="reading">
+      <span className="sr-only">Your money: </span>
+      <Money value={formatUsd(reading.totalUsd)} className="text-money" />
+    </p>
+  );
+}
+
+/** How tall the owner's words grow before they fold, with the rest a tap away. */
 const FOLDS_PAST_PX = 176;
 
 /**
  * The owner's words in their bubble: 80% of the lane at most, their own line breaks kept. Words
  * taller than 176px fold to that, fading at the foot, with "Show full message" under them.
  */
-function OwnerWords({ text }: { readonly text: string }) {
+function OwnerWords({
+  text,
+  doubtful = false,
+}: {
+  readonly text: string;
+  /** It may not have reached Auni: the bubble fades, as a message not yet sent does. */
+  readonly doubtful?: boolean;
+}) {
   const words = useRef<HTMLParagraphElement>(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
@@ -231,7 +300,11 @@ function OwnerWords({ text }: { readonly text: string }) {
   const folded = long && !open;
   return (
     <>
-      <Bubble align="end" variant="muted">
+      <Bubble
+        align="end"
+        variant="muted"
+        className={cn("transition-opacity", doubtful && "opacity-60")}
+      >
         <BubbleContent className="text-ink">
           <p
             className={cn(

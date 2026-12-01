@@ -1,6 +1,3 @@
-// The rows' look adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/
-// components/CommandPaletteResults.tsx, its items), commit 50a1a636. MIT License, Copyright (c)
-// 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { appListing, STARTING_POINTS, type FactSource } from "@auni/shared";
@@ -14,38 +11,52 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useStartingPoints, useStartingPointsKept } from "@/lib/data/starting-points";
 
 /** A point's picture, whether a coin, a market's own, or a way in to Auni itself. */
-const PICTURE = 16;
-/** The row's own left inset: T3's palette row, under the chip row's first chip. */
-const INSET = 8;
+const PICTURE = 20;
+/** The row's own inset, inside its pill. */
+const INSET = 12;
 /** From the picture to the words. */
-const GAP = 8;
-/** Where a row's words start, from the row's left edge. */
-export const WORDS_START = INSET + PICTURE + GAP;
+const GAP = 10;
+/**
+ * Where the list stands in the box's column: so far in that each picture starts where the box's
+ * own words do (its 20px, composer-shell.tsx), the row's pill reaching out past it when pointed at.
+ */
+const LEAD = 20 - INSET;
+/**
+ * What a row takes beside its words in the box's column: the list's lead, its picture with the
+ * inset before it and the gap after it, and its inset at the end.
+ */
+export const BESIDE_WORDS = LEAD + INSET + PICTURE + GAP + INSET;
 /**
  * The rows' widths of words while they're written: as many rows as come (STARTING_POINTS), so
  * nothing on the page moves when they arrive.
  */
 const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
-// Each point is a row of T3's command palette: its picture, then one line of what's true (in
-// ink) and what to do (quieter). Where a claim about the markets was read is one hover away.
+// Each point is a pill of one line, its picture then its words in one voice, read as one short
+// prompt (what's true, then what to do about it). The rows are one left-aligned block on the box's
+// own words: pictures in one column, words in the next. Where a claim about the markets was read
+// is one hover away.
+const LIST = "flex flex-col items-start gap-0.5 ps-2";
 const ROW =
-  "flex min-h-8 w-full items-start gap-2 rounded-inner px-2 py-1.5 text-left text-ui sm:min-h-7";
+  "flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-9";
 
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
- * wearing a picture of what it's about. Picking one puts its words in the box (pickStartingPoint).
+ * wearing a picture of what it's about. They are a list, so they read from the left, as one
+ * block on the box's own words (LEAD): rows each centred on the hero's axis put their pictures
+ * at three different places (2026-12-02 council). Picking one puts its words in the box
+ * (pickStartingPoint).
  */
 export function StartingPoints() {
   const { points, observedAt, waiting } = useStartingPoints();
 
   if (waiting)
     return (
-      <div aria-busy aria-label="Finding places to start" className="flex flex-col gap-0.5">
+      <div aria-busy aria-label="Finding places to start" className={LIST}>
         {WAITING_WIDTHS.map((width) => (
           <div key={width} className={ROW}>
             <span className="flex h-5 flex-none items-center">
-              <Skeleton className="size-4 rounded-full" />
+              <Skeleton className="size-5 rounded-full" />
             </span>
             <span className="flex h-5 min-w-0 items-center">
               <Skeleton className="h-3 max-w-full" style={{ width }} />
@@ -57,26 +68,26 @@ export function StartingPoints() {
 
   return (
     <TooltipProvider>
-      <ul aria-label="Starting points" className="flex flex-col gap-0.5">
+      <ul aria-label="Starting points" className={LIST}>
         {points.map((point) => {
           const source = seenOn(point.sources, observedAt);
           const row = (
             <button
               type="button"
               onClick={() => pickStartingPoint(point)}
-              className={`${ROW} transition-colors duration-150 ease-standard hover:bg-ink/[0.09] focus-ring-inset`}
+              className={`${ROW} transition-colors duration-150 ease-standard hover:bg-wash focus-ring-inset`}
             >
               <PointImage image={point.image} />
               {/* Should a line still run long, what's true shortens; what to do never does. Core
                 measures each line at 15px on a 360 wide phone (PHONE_TEXT_PX); it is 14 here. */}
               <span className="flex min-w-0 items-baseline gap-[0.25em]">
-                <span className="min-w-0 truncate text-ink">{point.statement}</span>
-                <span className="flex-none whitespace-nowrap text-ink-2">{point.action}</span>
+                <span className="min-w-0 truncate">{point.statement}</span>
+                <span className="flex-none whitespace-nowrap">{point.action}</span>
               </span>
             </button>
           );
           return (
-            <li key={`${point.statement} ${point.action}`}>
+            <li key={`${point.statement} ${point.action}`} className="max-w-full">
               {source ? (
                 <Tooltip>
                   <TooltipTrigger asChild>{row}</TooltipTrigger>
@@ -118,13 +129,14 @@ export function StartingPointsReady() {
 
 /**
  * What a point is about: its picture in a circle, as the portfolio shows a logo. One about Auni
- * itself (its first steps), or a picture that won't load, is a compass on a wash disc,
- * never a second Auni under the one over the question (a 16px Auni read as a blue dot).
+ * itself (its first steps), or a picture that won't load, is a compass drawn as the logos are, a
+ * solid ink disc with its mark knocked out: never a second Auni under the one over the question
+ * (a 16px Auni read as a blue dot), and never a grey glyph beside full-colour logos.
  */
 function PointImage({ image }: { readonly image: string | null }) {
   const way = (
-    <span className="grid size-4 place-items-center rounded-full bg-wash text-ink-2">
-      <Compass className="size-2.5" strokeWidth={2.5} />
+    <span className="grid size-5 place-items-center rounded-full bg-ink text-paper">
+      <Compass className="size-3" strokeWidth={2.25} />
     </span>
   );
   return (

@@ -1,33 +1,25 @@
 import type { AppWire } from "@auni/shared";
-import { KeyRound } from "lucide-react";
 
-import { Tip } from "@/components/page/page";
 import { Badge } from "@/components/ui/badge";
 
-import { appStanding, keysNeeded } from "./app-standing";
+import { appStanding } from "./app-standing";
 
 /**
- * What an app waits on the owner for, just after its name: its keys as a quiet key and how many
- * (in ink, no pill: the row is the one thing to press), and anything else in a word.
+ * What an app waits on the owner for, in its tile's corner or after its name, as its words:
+ * "Needs a key". Never a glyph or a pill: a key on a disc read as a button inside a tile that is
+ * one, and a key alone as "has a key" as easily as "needs one" (2026-12-02, Halo council).
+ * Anything else about it (off, failing) is a quiet badge.
  *
- *   (logo) Its name  🔑 3
+ *   [logo]        Needs a key
  */
 export function AppBadge({ app }: { readonly app: AppWire }) {
   const { badge } = appStanding(app);
   if (!badge) return null;
-  const keys = app.on ? keysNeeded(app).length : 0;
-  if (keys > 0)
+  if (badge.tone === "waiting")
     return (
-      <Tip tip={badge.says}>
-        <span
-          role="img"
-          aria-label={badge.says}
-          className="inline-flex flex-none items-center gap-0.5 text-caption font-medium text-ink tabular-nums"
-        >
-          <KeyRound aria-hidden className="size-3.5" strokeWidth={2.25} />
-          {keys > 1 ? keys : null}
-        </span>
-      </Tip>
+      <span className="flex-none text-caption font-medium whitespace-nowrap text-ink-2">
+        {badge.says}
+      </span>
     );
   return <Badge tone={badge.tone}>{badge.says}</Badge>;
 }

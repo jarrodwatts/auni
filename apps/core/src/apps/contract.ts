@@ -178,9 +178,10 @@ export interface AppFact {
   /** Where the owner can see it for themselves, or null. */
   readonly link: string | null;
   /**
-   * A picture of what it's about (a coin's logo, a market's own image, as the service publishes
-   * it), on a host the web may draw (`servableImage`: core's, or one its about's `images` names);
-   * null for none. A starting point about the fact wears it.
+   * A picture of what it's about (a coin's logo, or for a market the service's own mark, since a
+   * market's own image is most often a face), on a host the web may draw (`servableImage`:
+   * core's, or one its about's `images` names); null for none. A starting point about the fact
+   * wears it, at 20px.
    */
   readonly image: string | null;
   /** Ways the owner might start a chat from it, best first, for when no brain writes them. */

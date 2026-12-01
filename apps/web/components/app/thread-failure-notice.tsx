@@ -1,65 +1,113 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
-// ThreadErrorBanner.tsx, components/ui/alert.tsx and components/chat/ComposerBanner.tsx, commit
-// 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { CircleAlert, CircleHelp, X } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { FAILURE_ACTIONS, type ThreadFailure } from "@/components/app/thread-failure";
+import { Auni } from "@/components/brand/auni";
+import { Tip } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
- * Where something admits it didn't work, as T3 Code's error alert: a red edge and icon, what
- * happened in red, what it means for the owner's money under it, and the one thing to do. Over a
- * chat it pins to the top as its error banner, and can be put away.
+ * What happened, in a few words; what it means for the owner's money is one hover or tap away
+ * on them (and read aloud after them), never a sentence under them.
+ */
+function Said({
+  failure,
+  className,
+}: {
+  readonly failure: ThreadFailure;
+  readonly className?: string;
+}) {
+  const words = (
+    <p className={cn("min-w-0", failure.money && "cursor-help", className)}>
+      {failure.message}
+      {failure.money ? <span className="sr-only">. {failure.money}</span> : null}
+    </p>
+  );
+  return failure.money ? <Tip tip={failure.money}>{words}</Tip> : words;
+}
+
+/**
+ * The one way on: Ask again, Send again, Reload. Where it is the page's only action it is the ink
+ * pill; in a chat, under a card that may be waiting on the owner, it is ink words in 500, quiet
+ * beside what happened, so the card keeps the one main action.
+ */
+function WayOn({
+  failure,
+  onRetry,
+  quiet = false,
+}: {
+  readonly failure: ThreadFailure;
+  readonly onRetry: () => void;
+  /** Words beside what happened, rather than the page's main action. */
+  readonly quiet?: boolean;
+}): ReactNode {
+  if (!failure.action) return null;
+  return (
+    <Button
+      className={cn("flex-none", quiet && "px-3 text-ink")}
+      onClick={onRetry}
+      size="sm"
+      type="button"
+      variant={quiet ? "ghost" : "primary"}
+    >
+      {FAILURE_ACTIONS[failure.action]}
+    </Button>
+  );
+}
+
+/**
+ * An answer that stopped, ended where it stopped by one quiet wash pill: Auni gone to `oops`,
+ * what happened, and the one thing to do, in words. No red: the words and Auni's face say it.
+ *
+ *   ...the words it got to.
+ *   ( (x) Stopped mid-answer   Ask again )
  */
 export function ThreadFailureNotice({
   failure,
-  onDismiss,
   onRetry,
 }: {
   readonly failure: ThreadFailure;
   readonly onRetry: () => void;
-  /** Puts it away; the failure it tells of stands. */
-  readonly onDismiss?: () => void;
 }) {
   return (
     <div
-      className="flex min-w-0 flex-wrap items-start gap-x-2.5 gap-y-2 rounded-stage border border-danger/32 bg-wash px-3.5 py-3 text-ui"
+      className="flex min-h-11 w-fit max-w-full min-w-0 items-center gap-1 rounded-full bg-wash py-1 ps-3 pe-1 text-ui"
+      data-slot="turn-stopped"
       role="alert"
     >
-      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
-      <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-0.5">
-        <p className="font-medium text-danger">{failure.message}</p>
-        {failure.money ? <p className="text-ink-2">{failure.money}</p> : null}
-      </div>
-      {failure.action || onDismiss ? (
-        <div className="-my-1 -me-1.5 ms-auto flex flex-none items-center gap-1">
-          {failure.action ? (
-            <Button onClick={onRetry} size="sm" type="button">
-              {FAILURE_ACTIONS[failure.action]}
-            </Button>
-          ) : null}
-          {onDismiss ? (
-            <Button
-              aria-label="Dismiss"
-              onClick={onDismiss}
-              size="icon-xs"
-              type="button"
-              variant="ghost"
-            >
-              <X aria-hidden />
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <Auni size={20} state="oops" className="me-1.5 flex-none" />
+      <Said failure={failure} className="text-ink-2" />
+      <WayOn failure={failure} onRetry={onRetry} quiet />
     </div>
   );
 }
 
 /**
- * Words the owner just sent that didn't, or may not have, reached Auni, said on the box they came
- * from in T3 Code's composer-banner style: a quiet icon, a few words, the one thing to do.
+ * Words the owner sent that may not have reached Auni, said under their own faded bubble, as a
+ * phone says a message didn't send: a few quiet words, and Send again in ink words beside them.
+ */
+export function SentFailure({
+  failure,
+  onRetry,
+}: {
+  readonly failure: ThreadFailure;
+  readonly onRetry: () => void;
+}) {
+  return (
+    <div
+      className="-me-3 flex min-h-8 min-w-0 items-center justify-end gap-0.5 text-caption text-ink-2"
+      role="alert"
+    >
+      <Said failure={failure} />
+      <WayOn failure={failure} onRetry={onRetry} quiet />
+    </div>
+  );
+}
+
+/**
+ * Words that never reached Auni and went back into the box, said on the box: one line.
  */
 export function BoxFailureNotice({
   failure,
@@ -70,23 +118,31 @@ export function BoxFailureNotice({
 }) {
   return (
     <div
-      className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-x-1 gap-y-2 py-1.5 ps-1 pe-1.5 text-caption sm:grid-cols-[1.75rem_minmax(0,1fr)_auto]"
+      className="flex min-h-8 min-w-0 items-center gap-2 ps-2 pe-1.5 text-caption text-ink-2"
       role="alert"
     >
-      <span aria-hidden className="flex h-4 items-center justify-center text-ink-2">
-        <CircleHelp className="size-3.5" />
-      </span>
-      <div className="flex min-w-0 flex-col">
-        <p className="font-medium text-ink">{failure.message}</p>
-        {failure.money ? <p className="text-ink-2">{failure.money}</p> : null}
-      </div>
-      {failure.action ? (
-        <div className="col-start-2 flex sm:col-start-auto">
-          <Button onClick={onRetry} size="xs" type="button" variant="secondary">
-            {FAILURE_ACTIONS[failure.action]}
-          </Button>
-        </div>
-      ) : null}
+      <Said failure={failure} className="flex-1 font-medium text-ink" />
+      <WayOn failure={failure} onRetry={onRetry} quiet />
+    </div>
+  );
+}
+
+/** A chat whose words couldn't be read: Auni at a loss in the middle of it, and Reload. */
+export function ChatLoadFailure({
+  failure,
+  onRetry,
+}: {
+  readonly failure: ThreadFailure;
+  readonly onRetry: () => void;
+}) {
+  return (
+    <div
+      className="flex min-h-[45vh] flex-col items-center justify-center gap-4 px-6 text-center"
+      role="alert"
+    >
+      <Auni size={48} state="oops" />
+      <Said failure={failure} className="text-title text-ink" />
+      <WayOn failure={failure} onRetry={onRetry} />
     </div>
   );
 }

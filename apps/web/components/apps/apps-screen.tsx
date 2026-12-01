@@ -1,13 +1,13 @@
 "use client";
 
 import type { AppWire } from "@auni/shared";
-import { ChevronRight } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
-import { Group, PageScroll, SettingsSection, Tips } from "@/components/page/page";
+import { PageScroll, Tips } from "@/components/page/page";
 import { PlaceHeader } from "@/components/places/place-header";
+import { StarAsk } from "@/components/star/star-prompt";
 import { Skeleton } from "@/components/ui/skeleton";
 import { APP_SHEET_PARAM, appHref, dialogClosedHref } from "@/lib/app-links";
 import { useApps } from "@/lib/data/apps";
@@ -28,10 +28,21 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
 }
 
 /**
- * Apps, as a T3 settings page in the workspace: the services the owner acts through, each a row
- * with what they hold there and the one thing in its way, and under them the services Auni uses
- * on its own, by the job each does. Their AI, their wallet and their chats live in Settings.
- * Any app opens its sheet, which the address keeps (`?app=<id>`), so a link can open one.
+ * Apps: the services the owner acts through, each a tile with its logo, its name and what they
+ * hold there, and what it waits for in its corner ("Needs a key"); under them, a quiet section
+ * of its own, folded, the services Auni uses on its own. Their AI, their wallet and their chats
+ * live in Settings. Any app opens its sheet, which the address keeps (`?app=<id>`), so a link can
+ * open one.
+ *
+ *   +--------------+ +--------------+ +--------------------------+
+ *   | [logo]       | | [logo]       | | [logo]       Needs a key |
+ *   | A venue      | | Another      | | A feed                   |
+ *   | $4,000       | | $1,523.49    | |                          |
+ *   +--------------+ +--------------+ +--------------------------+
+ *
+ *   Behind the scenes ⌄
+ *
+ *   Star Auni?  ((gh) Star)  x                     the one-time ask, when it's on
  */
 export function AppsScreen() {
   const apps = useApps();
@@ -82,26 +93,24 @@ export function AppsScreen() {
   return (
     <Tips>
       <section className="relative flex h-full min-h-0 min-w-0 flex-col">
-        <PlaceHeader root title="Apps" />
+        <PlaceHeader root title="Apps" className={ON_THE_GRID} />
         <PageScroll>
           {apps.isError && !apps.data ? (
             <ThreadFailureNotice failure={READ_FAILURE} onRetry={() => void apps.refetch()} />
           ) : !apps.data ? (
             <Loading />
           ) : (
-            <>
-              <SettingsSection
-                aria-labelledby="apps-yours"
-                title={<span id="apps-yours">Your apps</span>}
-              >
-                <Group>
-                  {yours.map((app) => (
-                    <AppRow key={app.id} app={app} onOpen={() => open(app.id)} />
-                  ))}
-                </Group>
-              </SettingsSection>
+            <div className="@container flex flex-col gap-6">
+              <ul aria-label="Your apps" className={TILES}>
+                {yours.map((app) => (
+                  <li key={app.id} className="flex min-w-0">
+                    <AppTile app={app} onOpen={() => open(app.id)} />
+                  </li>
+                ))}
+              </ul>
               <BehindTheScenes apps={all} onOpen={open} />
-            </>
+              <StarAsk />
+            </div>
           )}
         </PageScroll>
         {sheet ? (
@@ -109,7 +118,6 @@ export function AppsScreen() {
             key={sheet.id}
             app={sheet}
             apps={all}
-            onOpen={open}
             settingsFile={apps.data?.settingsFile ?? ""}
             whichBrain={apps.data?.whichBrain ?? null}
             open={openId === sheet.id}
@@ -122,10 +130,22 @@ export function AppsScreen() {
 }
 
 /**
- * One app the owner acts through: its logo and name, what waits on the owner just after the
- * name, what it's for under it, and what it holds at the end.
+ * The title on the tiles' left edge (2026-12-02, Halo council: the title started 20px in and
+ * the grid 64). The page's column is 56rem in the middle of the scroller, inside its padding and
+ * the 6px each side its scrollbar keeps; the header still clears the sidebar's toggle.
  */
-function AppRow({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () => void }) {
+const ON_THE_GRID =
+  "pl-[calc(1rem+6px)] md:pl-[max(var(--header-start,20px),calc(1.5rem+6px),calc((100%-56rem)/2))]";
+
+/** The tiles' grid, in a `@container`: two to a line on a phone, four where the page is wide. */
+const TILES = "grid grid-cols-2 gap-3 @lg:grid-cols-3 @2xl:grid-cols-4";
+
+/**
+ * One app the owner acts through, as a tile as tall as what it holds: its logo, and in the corner
+ * what it waits on the owner for; 16px under it its name and what they hold there. Off, its logo
+ * is faded.
+ */
+function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () => void }) {
   const { money } = appStanding(app);
   return (
     <button
@@ -134,49 +154,46 @@ function AppRow({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =>
       data-testid="app-row"
       data-app={app.id}
       onClick={onOpen}
-      className="flex min-h-[62px] w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+      className="flex w-full min-w-0 cursor-pointer flex-col gap-4 rounded-stage wash-surface p-4 text-left transition-[background-color,scale] duration-150 ease-standard focus-ring hover:bg-ink/6 active:scale-[0.98] motion-reduce:active:scale-100"
     >
-      <span className={cn("flex flex-none", !app.on && "opacity-55 grayscale")}>
-        <AppMark id={app.id} name={app.name} size={32} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-ui font-medium text-ink">{app.name}</span>
-          <AppBadge app={app} />
+      <span className="flex items-center justify-between gap-2">
+        <span className={cn("flex flex-none", !app.on && "opacity-55 grayscale")}>
+          <AppMark id={app.id} name={app.name} size={40} />
         </span>
-        <span className="truncate text-caption leading-[18px] text-ink-2">{app.does}</span>
+        <AppBadge app={app} />
       </span>
-      {money ? (
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-body font-medium text-ink sm:text-ui">
+          {app.name}
+          {app.does ? <span className="sr-only">. {app.does}</span> : null}
+        </span>
         <span
           className={cn(
-            "flex-none text-ui font-medium tabular-nums",
-            app.on ? "text-ink" : "text-ink-2",
+            "truncate text-ui font-medium tabular-nums",
+            money && app.on ? "text-ink" : "text-ink-2",
           )}
         >
-          {money}
+          {money ?? <span aria-hidden>&nbsp;</span>}
         </span>
-      ) : null}
-      <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
+      </span>
     </button>
   );
 }
 
 function Loading() {
   return (
-    <div className="auni-appear-late flex flex-col gap-2.5">
-      <Skeleton className="mx-4 h-5 w-28" />
-      <Group>
-        {[0, 1, 2].map((key) => (
-          <div key={key} className="flex items-center gap-3 px-4 py-3">
-            <Skeleton className="size-8 rounded-field" />
-            <span className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-1/4" />
-              <Skeleton className="h-3 w-1/6" />
+    <div className="auni-appear-late @container flex flex-col gap-3">
+      <div className={TILES}>
+        {[0, 1, 2, 3].map((key) => (
+          <div key={key} className="flex flex-col gap-4 rounded-stage bg-wash p-4">
+            <Skeleton className="size-10 rounded-field" />
+            <span className="flex h-10 flex-col justify-center gap-2">
+              <Skeleton className="h-3.5 w-1/2" />
+              <Skeleton className="h-3 w-1/3" />
             </span>
-            <Skeleton className="h-3.5 w-16" />
           </div>
         ))}
-      </Group>
+      </div>
     </div>
   );
 }

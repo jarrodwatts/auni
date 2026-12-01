@@ -1,30 +1,34 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/sidebar.tsx,
-// sidebar/SidebarChrome.tsx, sidebar/SidebarThreadHeader.tsx and threadSidebarWidth.ts, commit
-// 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import "./sidebar.css";
 
-import { LayoutGrid, Plus, Search, Settings, SquarePen, X } from "lucide-react";
-import { useRef, useState, type PointerEvent } from "react";
+import { LayoutGrid, Plus, Search, Settings2 } from "lucide-react";
+import { useRef, type PointerEvent, type Ref } from "react";
 
-import { AccountMenu } from "@/components/app/account-menu";
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useStartNew } from "@/components/app/use-start-conversation";
+import { Auni } from "@/components/brand/auni";
 import { Wordmark } from "@/components/brand/wordmark";
 import { useMoney } from "@/components/money/money-provider";
-import { APPS_HREF } from "@/lib/app-links";
+import { APPS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
 import { PlaceList } from "./place-list";
-import { PortfolioMark } from "./place-marks";
-import { Hint, ICON_BUTTON_CLASS_NAME, NavRow, shortcut } from "./sidebar-rows";
-import { usePlaceRoute } from "./use-places";
+import { ListMoney, PortfolioMark } from "./place-marks";
+import { useSearch } from "./search-palette";
+import {
+  Hint,
+  ICON_BUTTON_CLASS_NAME,
+  NavRow,
+  shortcut,
+  SIDE_ROW_CLASS_NAME,
+} from "./sidebar-rows";
+import { usePlaceRoute, usePlaces } from "./use-places";
 
-/** T3's widths: 256px unless dragged, never under 208px, always leaving the page 640px. */
-const SIDEBAR_WIDTH = { default: 256, min: 208, page: 640 } as const;
+/** 264px unless dragged, never under 208px, always leaving the page 640px. */
+const SIDEBAR_WIDTH = { default: 264, min: 208, page: 640 } as const;
 
 /** A drag that ends this far under the narrowest width hides the sidebar instead. */
 const HIDE_BELOW = SIDEBAR_WIDTH.min * 0.25;
@@ -45,19 +49,46 @@ export function sidebarWidthFor(stored: string | null, viewport: number): number
 }
 
 /**
- * A wide screen's way around, T3 Code's sidebar: Auni's lockup; search, which finds chats in
- * place, beside the pen for a new take; Money and its total; then every chat (PlaceList); and at
- * the foot Settings, Apps, Add money and the owner. Its edge drags to resize, double-clicks back
- * to its width, and dragged nearly shut hides it.
+ * The sidebar's glyph: a soft window whose narrow left pane is filled, the sidebar's hide, and
+ * its show while it is hidden.
+ */
+export function SidebarGlyph() {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" fill="none" className="size-5">
+      <rect
+        x="2.25"
+        y="3.75"
+        width="15.5"
+        height="12.5"
+        rx="3.25"
+        stroke="currentColor"
+        strokeWidth={1.5}
+      />
+      <path
+        d="M2.25 7a3.25 3.25 0 0 1 3.25-3.25H8v12.5H5.5A3.25 3.25 0 0 1 2.25 13Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/**
+ * A wide screen's way around, Halo's sidebar on the wash: the wordmark, with search (the
+ * palette, Mod+K) and the hide quietly at its end; New take and Needs you (Auni asking, and how
+ * many); then every chat (PlaceList); and at the foot Apps, Settings and Money with its total. Its edge drags to resize, double-clicks back to its width, and dragged nearly
+ * shut hides it.
  */
 export function Sidebar({
   open,
+  hideRef,
   onResize,
   onResized,
   onReset,
   onHide,
 }: {
   readonly open: boolean;
+  /** The hide button, which the shell hands focus to as the sidebar comes back. */
+  readonly hideRef?: Ref<HTMLButtonElement>;
   /** While a drag moves the edge: the width to show, not yet kept. */
   readonly onResize: (width: number) => void;
   /** The drag let go at this width: keep it. */
@@ -68,80 +99,100 @@ export function Sidebar({
   const startNew = useStartNew();
   const route = usePlaceRoute();
   const { portfolio } = useMoney();
-  const { openAddMoney, openSettings } = useAppDialogs();
+  const { openSettings } = useAppDialogs();
+  const { openSearch } = useSearch();
+  const { waitingCount } = usePlaces();
   const onMoney = route.kind === "portfolio" || route.kind === "activity";
-  const [query, setQuery] = useState("");
-  const listRef = useRef<HTMLElement>(null);
 
   return (
     <aside
       aria-label="Sidebar"
       inert={!open}
       className={cn(
-        "relative z-40 flex h-full w-(--sidebar-width) flex-none flex-col bg-wash text-ink",
+        "group/aside relative z-40 flex h-full w-(--sidebar-width) flex-none flex-col bg-wash text-ink [--mark-ring:var(--wash)]",
         !open && "ml-[calc(var(--sidebar-width)*-1)]",
       )}
     >
-      <div className="flex h-[52px] flex-none items-center pr-3">
+      <div className="flex h-[60px] flex-none items-center justify-between pr-2 pl-6">
         <PlaceLink
           href="/app/new"
           onClick={startNew}
           aria-label="New take"
-          className="ml-[52px] flex h-7 items-center rounded-inner focus-ring"
+          className="-mx-1 flex h-8 items-center rounded-inner px-1 focus-ring"
         >
           <Wordmark size={24} />
         </PlaceLink>
-      </div>
-
-      <div className="flex flex-none flex-col px-2 pb-1">
-        <div className="flex items-center gap-1 pt-2 pb-1">
-          <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-inner px-2 text-ui font-medium text-ink-2 hover:bg-hover hover:text-ink focus-within:bg-hover focus-within:ring-1 focus-within:ring-auni/70 focus-within:ring-inset">
-            <Search aria-hidden className="size-4 flex-none text-ink-3" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  setQuery("");
-                  event.currentTarget.blur();
-                } else if (event.key === "ArrowDown" || event.key === "Enter") {
-                  const first = listRef.current?.querySelector<HTMLElement>("a[href]");
-                  if (!query || !first) return;
-                  event.preventDefault();
-                  if (event.key === "Enter") first.click();
-                  else first.focus();
-                }
-              }}
-              aria-label="Search chats"
-              placeholder="Search"
-              autoComplete="off"
-              spellCheck={false}
-              className="min-w-0 flex-1 bg-transparent p-0 font-medium text-ink outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query ? (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
-                className="flex size-5 flex-none items-center justify-center rounded-inner text-ink-2 hover:bg-hover hover:text-ink"
-              >
-                <X aria-hidden className="size-3" />
-              </button>
-            ) : null}
-          </label>
-          <Hint label="New take" keys={shortcut({ mod: true, shift: true, key: "O" })}>
-            <PlaceLink
-              href="/app/new"
-              onClick={startNew}
-              aria-label="New take"
-              aria-keyshortcuts="Shift+Meta+O Shift+Control+O"
-              className={ICON_BUTTON_CLASS_NAME}
+        <div className="flex items-center gap-1">
+          <Hint label="Search" keys={shortcut({ mod: true, key: "K" })}>
+            <button
+              type="button"
+              aria-label="Search"
+              aria-keyshortcuts="Meta+K Control+K"
+              onClick={openSearch}
+              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink-2 [&_svg]:size-[18px]")}
             >
-              <SquarePen aria-hidden />
-            </PlaceLink>
+              <Search aria-hidden />
+            </button>
+          </Hint>
+          <Hint label="Hide sidebar" keys={shortcut({ mod: true, key: "B" })}>
+            <button
+              ref={hideRef}
+              type="button"
+              aria-label="Hide sidebar"
+              aria-expanded={open}
+              aria-keyshortcuts="Meta+B Control+B"
+              onClick={onHide}
+              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink [&_svg]:size-5")}
+            >
+              <SidebarGlyph />
+            </button>
           </Hint>
         </div>
+      </div>
+
+      <div className="flex flex-none flex-col gap-px px-3 pt-1">
+        <PlaceLink
+          href="/app/new"
+          onClick={startNew}
+          aria-keyshortcuts="Shift+Meta+O Shift+Control+O"
+          className={cn(SIDE_ROW_CLASS_NAME, "font-medium text-ink")}
+        >
+          <Plus aria-hidden className="size-4 flex-none" />
+          New take
+        </PlaceLink>
+        {/* Everything that waits, as one counted way to it; the page holds each. */}
+        {waitingCount > 0 ? (
+          <NavRow
+            href={NEEDS_YOU_HREF}
+            active={route.kind === "needs-you"}
+            icon={<Auni state="needs-you" size={16} />}
+            title="Needs you"
+            end={<span className="font-medium text-ink">{waitingCount}</span>}
+            className="auni-stagger-in text-ink"
+          />
+        ) : null}
+      </div>
+
+      <nav
+        aria-label="Chats"
+        className="auni-list-fade auni-scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 pt-6 pb-3 [overflow-anchor:none]"
+      >
+        <PlaceList />
+      </nav>
+
+      <div className="flex flex-none flex-col gap-px px-3 pt-1 pb-3">
+        <NavRow
+          href={APPS_HREF}
+          active={route.kind === "apps"}
+          icon={<LayoutGrid strokeWidth={1.75} />}
+          title="Apps"
+        />
+        <button type="button" onClick={() => openSettings()} className={SIDE_ROW_CLASS_NAME}>
+          <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">
+            <Settings2 aria-hidden strokeWidth={1.75} />
+          </span>
+          Settings
+        </button>
         {/* The total, except while Money itself shows it: one number once. */}
         <NavRow
           href="/app"
@@ -149,51 +200,15 @@ export function Sidebar({
           icon={<PortfolioMark size={16} />}
           title="Money"
           end={
-            portfolio && !onMoney ? formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits)) : null
+            portfolio && !onMoney ? (
+              <ListMoney
+                value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))}
+                className="font-medium"
+              />
+            ) : null
           }
+          className="font-medium text-ink"
         />
-      </div>
-
-      <nav
-        ref={listRef}
-        aria-label="Chats"
-        className="auni-list-fade auni-scrollbar-none min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-2 [overflow-anchor:none]"
-      >
-        <PlaceList query={query} />
-      </nav>
-
-      <div className="flex flex-none items-center gap-1 px-2 pt-1 pb-2">
-        <Hint label="Settings" side="top">
-          <button
-            type="button"
-            aria-label="Settings"
-            onClick={() => openSettings()}
-            className={cn(ICON_BUTTON_CLASS_NAME, "size-8")}
-          >
-            <Settings aria-hidden />
-          </button>
-        </Hint>
-        <Hint label="Apps" side="top">
-          <PlaceLink
-            href={APPS_HREF}
-            aria-label="Apps"
-            aria-current={route.kind === "apps" ? "page" : undefined}
-            className={cn(ICON_BUTTON_CLASS_NAME, "size-8")}
-          >
-            <LayoutGrid aria-hidden />
-          </PlaceLink>
-        </Hint>
-        <Hint label="Add money" side="top">
-          <button
-            type="button"
-            aria-label="Add money"
-            onClick={() => openAddMoney()}
-            className={cn(ICON_BUTTON_CLASS_NAME, "size-8")}
-          >
-            <Plus aria-hidden />
-          </button>
-        </Hint>
-        <AccountMenu className="ml-auto" />
       </div>
 
       <SidebarRail onResize={onResize} onResized={onResized} onReset={onReset} onHide={onHide} />
@@ -202,9 +217,10 @@ export function Sidebar({
 }
 
 /**
- * The sidebar's edge, T3's rail: a 16px strip over where its wash meets the page that shows a 2px line when pointed
- * at. Dragging resizes (each move straight onto the page, kept once let go), a double click
- * resets the width, and letting go nearly shut hides the sidebar, its width kept for next time.
+ * The sidebar's edge: a 16px strip over where its wash meets the page that shows a 2px line when
+ * pointed at. Dragging resizes (each move straight onto the page, kept once let go), a double
+ * click resets the width, and letting go nearly shut hides the sidebar, its width kept for next
+ * time.
  */
 function SidebarRail({
   onResize,

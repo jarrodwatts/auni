@@ -237,7 +237,34 @@ export function visibleThreadMessages(
       ? superseded.has(message.id)
       : superseded.has(message.metadata?.replyToMessageId ?? "") ||
         (Boolean(message.metadata?.quiet) && !message.metadata?.fires && showsNothing(message));
-  return messages.some(hidden) ? messages.filter((message) => !hidden(message)) : messages;
+  const shown = messages.some(hidden) ? messages.filter((message) => !hidden(message)) : messages;
+  return promptsFirst(shown);
+}
+
+/**
+ * The thread with every answer after the words it answers. Core keeps them in the order of the
+ * moments they were made; two made in one moment (a clock that stands still, as the demo's does)
+ * can come either way round, and an answer drawn over its own question reads as nonsense.
+ */
+function promptsFirst(messages: readonly AuniUiMessage[]): readonly AuniUiMessage[] {
+  const at = new Map(messages.map((message, index) => [message.id, index]));
+  const late = new Set<string>(
+    messages.flatMap((message, index) => {
+      const asked = message.role === "assistant" ? message.metadata?.replyToMessageId : undefined;
+      return asked && (at.get(asked) ?? -1) > index ? [asked] : [];
+    }),
+  );
+  if (late.size === 0) return messages;
+  const byId = new Map(messages.map((message) => [message.id, message]));
+  const placed = new Set<string>();
+  return messages.flatMap((message) => {
+    if (late.has(message.id)) return [];
+    const asked = message.role === "assistant" ? message.metadata?.replyToMessageId : undefined;
+    const prompt = asked && late.has(asked) && !placed.has(asked) ? byId.get(asked) : undefined;
+    if (!prompt) return [message];
+    placed.add(prompt.id);
+    return [prompt, message];
+  });
 }
 
 function showsNothing(message: AuniUiMessage): boolean {

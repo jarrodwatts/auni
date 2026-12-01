@@ -8,12 +8,15 @@ import {
   type AskCardWire,
 } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, Clock3, TriangleAlert, X, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
+import { useAppWishes } from "@/components/cards/app-wishes";
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
+import { FeedbackOffer } from "@/components/cards/feedback-card";
 import { Button } from "@/components/ui/button";
+import { splitCents } from "@/components/ui/money";
 import { actionKey, retryAction, RUNNING_POLL_MS, useLiveAction } from "@/lib/data/actions";
 import { getProposal } from "@/lib/data/proposals";
 import { cn } from "@/lib/utils";
@@ -25,18 +28,18 @@ import { failureOf, moveRows, planLeg, STAYED } from "../money/move-rows";
 import { withLive } from "../money/plan-legs";
 import { useFailed, useProposalFailed } from "../money/use-failed";
 import { useDockRow } from "./dock-board";
-import { Marks } from "./move-sheet";
+import { SheetMarkFace } from "./move-sheet";
 import { liveMove, planStanding, rowOf, standingOf, type RowSpec, type Standing } from "./settle";
-import { sheetOf, type SheetModel } from "./sheet-model";
+import { captionOf, marketName, sheetOf, type SheetMark, type SheetModel } from "./sheet-model";
 
 /**
- * A money card in the thread, once it has answered (direction.md 3): one row, its receipt.
- * While it waits on the owner it is the dock's, and the thread draws nothing for it; once
- * folded, it reads as T3 reads a finished step:
+ * A money card in the thread, once it has answered (direction.md 3): its receipt. While it waits
+ * on the owner it is the dock's, and the thread draws nothing for it; once folded, it is the
+ * sheet in miniature, a wash stub with its logos, its past tense and its amount:
  *
- *   ✓ (N) Bought Nvidia                        $1,500
- *   ◌ (N) Buy Nvidia   Arriving                $1,500
- *     (N) Buy Nvidia   Declined
+ *   (N) Bought Nvidia                     $1,500
+ *   (N) Buy Nvidia / Arriving             $1,500
+ *   (N) Declined / Buy Nvidia             $1,500   (faint: none of it moved)
  *
  * Its details are one tap away: what it filled, or why it didn't go and what can help.
  */
@@ -62,6 +65,8 @@ function ActionReceipt({
   const dock = useDockRow(card.id);
   const live = useLiveAction(card.actionReference);
   const { openSettings, openReport } = useAppDialogs();
+  // A move through an app Auni has none for holds the offer to ask for one (app-wishes.ts).
+  const wishes = useAppWishes(card.kind === "action" ? (card.card.logo?.name ?? null) : null);
   const action = live.data;
   // Core can't be asked now: it reads as its card said, so it isn't lost from the thread.
   const standing: Standing | null = action
@@ -78,7 +83,7 @@ function ActionReceipt({
       : null;
   // Once it fills, it says what it really moved rather than what the card priced.
   const shown = card.kind === "action" && action ? withFilled(card, filledUsd(action.run)) : card;
-  const model = sheetOf(shown);
+  const model = named(card, sheetOf(shown));
   const held = action?.status === "running" && action.phase === "needs_owner";
   // One the owner closed is over: what it can't confirm is said, with nothing more to do.
   const closed = standing?.kind === "closed";
@@ -114,34 +119,52 @@ function ActionReceipt({
     label: model.asked,
     reason: step?.reason ?? "",
   });
+  // Dismissing a held move asks once, in its own line: Keep checking, or Dismiss.
+  const confirming = spec.action === "check" && step?.actions.includes("keep") === true;
   return (
     <ReceiptRow
       id={card.id}
       rowRef={dock.ref}
       landing={dock.landing}
       model={model}
-      spec={spec}
+      spec={confirming ? { ...spec, status: "Stop checking on it?" } : spec}
       act={
-        spec.action === "check"
+        confirming
           ? {
-              label: "Check again",
-              busy: failed.busy === "check",
-              onClick: () => onAct("check"),
-              checks: true,
+              label: "Dismiss",
+              doing: "Dismissing",
+              busy: failed.busy === "close",
+              onClick: () => onAct("close"),
+              other: { label: "Keep checking", onClick: () => onAct("keep") },
             }
-          : backUp
-            ? { label: "Back up", onClick: () => openSettings("wallet") }
-            : null
+          : spec.action === "check"
+            ? {
+                label: "Check again",
+                doing: "Checking",
+                busy: failed.busy === "check",
+                onClick: () => onAct("check"),
+                checks: true,
+                other: { label: "Dismiss", onClick: () => onAct("close") },
+              }
+            : backUp
+              ? { label: "Back up", onClick: () => openSettings("wallet") }
+              : null
       }
       more={
         step ? (
           <div className="flex flex-col gap-2.5">
-            <p className="text-caption text-pretty text-ink-2">{failed.problem ?? step.reason}</p>
+            <p className="text-ui text-pretty text-ink-2">{failed.problem ?? step.reason}</p>
             <div className="flex flex-wrap items-center gap-2">
               <FailedActions
-                actions={step.actions.filter((action) => spec.action !== action)}
+                // A held move's Check again and Dismiss are on its row already.
+                actions={step.actions.filter(
+                  (action) =>
+                    spec.action !== action &&
+                    !(spec.action === "check" && (action === "close" || action === "keep")),
+                )}
                 busy={failed.busy}
                 onAct={onAct}
+                lead={spec.action === null}
               />
               {report ? (
                 <Button
@@ -154,10 +177,15 @@ function ActionReceipt({
               ) : null}
             </div>
           </div>
-        ) : detail ? (
-          <p className="text-caption text-ink-2">{detail}</p>
+        ) : detail || wishes.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            {detail ? <p className="text-ui text-pretty text-ink-2">{detail}</p> : null}
+            {wishes.map((wish) => (
+              <FeedbackOffer key={wish.id} card={wish} inside />
+            ))}
+          </div>
         ) : backUp ? (
-          <p className="text-caption text-ink-2">Your last backup doesn&apos;t have this key.</p>
+          <p className="text-ui text-ink-2">Your last backup doesn&apos;t have this key.</p>
         ) : null
       }
     />
@@ -183,7 +211,10 @@ function PlanReceipt({
         : false,
   });
   // Once a leg fills, it says what it really moved rather than what the card priced.
-  const model = sheetOf({ ...card, legs: card.legs.map((leg) => withLive(leg, live.data?.legs)) });
+  const model = named(
+    card,
+    sheetOf({ ...card, legs: card.legs.map((leg) => withLive(leg, live.data?.legs)) }),
+  );
   const legs = card.legs.map((leg) => withLive(planLeg(leg), live.data?.legs));
   const moves = card.moves.map((move) => withLive(move, live.data?.legs));
   const rows = moveRows(moves, legs);
@@ -224,32 +255,107 @@ function auto(card: ActionCardWire | AskCardWire): boolean {
   return card.kind === "action" && card.status !== "awaiting_permission";
 }
 
-/** A move's row: its marks, greyed once it ended without moving anything. */
+/**
+ * A move as its receipt names it, which has the room a sheet's caption doesn't: a bet by its
+ * whole market ("Sell Fed cut rates in December", where the sheet cuts it to "Sell Fed
+ * cut…, Yes"), and a plan of one move by that move's own words ("Opened 3x BTC long"). Cash
+ * carried between the owner's own places (a venue's cash brought home, a withdrawal) ends in the
+ * amount the owner allowed to move, as its sheet did, though its card's receipt names none
+ * because a fee takes a little on the way; what landed is in its details.
+ */
+function named(
+  card: ActionCardWire | ActionPlanCardWire | AskCardWire,
+  model: SheetModel,
+): SheetModel {
+  if (card.kind === "action_plan") {
+    const only = card.legs.length === 1 ? card.legs[0] : undefined;
+    if (!only) return model;
+    return {
+      ...model,
+      asked: captionOf(only.card.title),
+      receipt: { ...model.receipt, title: only.card.receipt.title },
+    };
+  }
+  if (card.kind !== "action") return model;
+  const { pick, title } = card.card;
+  if (!pick)
+    return card.flow === "move" && model.hero.money && model.receipt.amount === null
+      ? { ...model, receipt: { ...model.receipt, amount: model.hero.value } }
+      : model;
+  // The side it took ("Yes") is in its details and the take's holdings: at rest, the market alone
+  // keeps a receipt to one line on a phone.
+  const market = marketName(pick.name);
+  const verb = captionOf(title).split(" ")[0] ?? "";
+  return {
+    ...model,
+    asked: `${verb} ${market}`,
+    receipt: { ...model.receipt, title: `${pick.verbs?.done ?? model.done} ${market}` },
+  };
+}
+
+/** A move's receipt: its marks, greyed once it ended without moving anything. */
 function ReceiptRow({
   model,
   spec,
   ...row
-}: Omit<QuietRowProps, "mark" | "title" | "status" | "amount" | "icon" | "muted" | "auto"> & {
+}: Omit<
+  QuietRowProps,
+  "mark" | "title" | "status" | "amount" | "ended" | "faint" | "muted" | "auto"
+> & {
   readonly model: SheetModel;
   readonly spec: RowSpec;
 }) {
   return (
     <QuietRow
       {...row}
-      icon={spec.icon}
       mark={
-        <span className={cn("flex", spec.muted && "opacity-55 grayscale")}>
-          <Marks marks={model.marks} size={18} />
-        </span>
+        <ReceiptMarks
+          marks={model.marks}
+          muted={spec.muted}
+          size={spec.ended ? HISTORY_MARK : MARK}
+        />
       }
       title={spec.title}
-      status={spec.status}
+      status={
+        spec.status === null ? null : `${spec.status}${spec.reason ? `, ${spec.reason}` : ""}`
+      }
       amount={spec.amount}
+      ended={spec.ended}
+      faint={spec.faint}
       muted={spec.muted}
       auto={spec.auto}
     />
   );
 }
+
+/** What a move is about, as its sheet showed it: one logo, or a plan's overlapping. */
+function ReceiptMarks({
+  marks,
+  muted,
+  size,
+}: {
+  readonly marks: readonly SheetMark[];
+  readonly muted: boolean;
+  readonly size: number;
+}) {
+  return (
+    <span aria-hidden className={cn("flex flex-none", muted && "opacity-55 grayscale")}>
+      {marks.map((mark, index) => (
+        <span
+          key={index}
+          className={cn("flex rounded-full", index > 0 && "-ms-2.5 ring-2 ring-wash")}
+        >
+          <SheetMarkFace mark={mark} size={size} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** A receipt's mark: big enough to read a logo at a glance, small enough to sit beside words. */
+const MARK = 28;
+/** A line of history's mark (one the owner dismissed): a step down, as its words are. */
+const HISTORY_MARK = 20;
 
 interface QuietRowProps {
   /** The one thing to do from the row itself: a held move's Check again, Back up. */
@@ -257,19 +363,26 @@ interface QuietRowProps {
     readonly label: string;
     readonly busy?: boolean;
     readonly onClick: () => void;
+    /** What it says while it works: "Checking". */
+    readonly doing?: string;
     /** Checks a held move's status: a link to the move's status lands on it. */
     readonly checks?: boolean;
+    /** The other way, in words beside it: Dismiss. */
+    readonly other?: { readonly label: string; readonly onClick: () => void };
   } | null;
   readonly id?: string;
   /** Folding in: drawn unseen until the amount lands on it. */
   readonly landing?: boolean;
-  readonly icon: RowIcon;
   /** What it is about: a logo, or the glyph of what kind of thing it is. */
   readonly mark: ReactNode;
   readonly title: ReactNode;
-  /** Where it stands, said quietly beside it: "Arriving", "Declined". */
+  /** Where it stands, said under its title: "Arriving", "Declined". Nothing once it's done. */
   readonly status?: ReactNode;
   readonly amount?: ReactNode;
+  /** A word in the amount's place, where no amount is known: "Dismissed". */
+  readonly ended?: string | null;
+  /** Its amount is only what was asked, none of it moved: faint, the title still in ink. */
+  readonly faint?: boolean;
   /** Quiet: it ended without moving anything. */
   readonly muted?: boolean;
   /** Auto ran it within the take's budget. */
@@ -278,145 +391,196 @@ interface QuietRowProps {
   readonly more: ReactNode;
   /** Open from the first draw: what it holds is what the owner came for. */
   readonly startOpen?: boolean;
+  /** What opens spans the whole stub, its own edge on the logo's, rather than sitting under the words. */
+  readonly wide?: boolean;
   readonly rowRef?: (element: HTMLElement | null) => void;
 }
 
-/** What a row's icon says: done, still going, waiting on a check, didn't go, worth a look. */
-type RowIcon = RowSpec["icon"] | "alert";
-
 /**
- * One line in the thread for something that happened, as T3 reads a finished step: an icon,
- * its mark, what it is and where it stands, its amount, and its details one tap away. A move's
- * receipt is one; so is money that came in, a venue's own act, or Auni's offer to pass something
- * on.
+ * Something that happened, as a receipt in the thread: a small wash stub, the sheet it folded
+ * from in miniature. Its logo, what it is, its amount; under that, only when it didn't simply
+ * go, where it stands; and its details one tap away, anywhere on it. A move's receipt is one; so
+ * is money that came in, or a venue's own act.
  *
- *   ✓ (N) Bought Nvidia                        $1,500  ›
+ *   ╭──────────────────────────────────────────╮
+ *   │ (N)(T)  Bought Nvidia and Tesla   $2,700 │
+ *   ╰──────────────────────────────────────────╯
+ *   ╭──────────────────────────────────────────╮
+ *   │ (P)  Sell Fed cut rates in December  $24.73 │
+ *   │      Not confirmed    Dismiss [Check again] │
+ *   ╰──────────────────────────────────────────╯
  */
 export function QuietRow({
   act = null,
   id,
   landing = false,
-  icon,
   mark,
   title,
   status = null,
   amount = null,
+  ended = null,
+  faint = false,
   muted = false,
   auto = false,
   more,
   startOpen = false,
+  wide = false,
   rowRef,
 }: QuietRowProps) {
   const [open, setOpen] = useState(startOpen);
   const moreId = useId();
+  const statusId = useId();
   const opens = more !== null;
-  const words = (
+  const named = (
     <>
-      <RowIcon icon={icon} />
-      {mark}
-      <span className="min-w-0 truncate">{title}</span>
+      {title}
       {auto ? (
-        <span title="Auto" className="flex flex-none text-ink-2">
+        <span title="Auto" className="ms-1.5 inline-flex align-[-2px] text-ink-2">
           <Zap aria-hidden className="size-3.5" />
           <span className="sr-only">Auto</span>
         </span>
       ) : null}
-      {status ? <span className="flex-none whitespace-nowrap text-ink-2">{status}</span> : null}
-      <span className="ms-auto flex flex-none items-center gap-2.5">
-        {amount ? (
-          <span
-            data-part="amount"
-            className={cn("font-semibold tabular-nums", landing && "invisible")}
-          >
-            {amount}
-          </span>
-        ) : null}
-        {opens ? (
-          <ChevronRight
-            aria-hidden
-            className={cn(
-              "size-3.5 text-ink-2 transition-transform duration-150",
-              open && "rotate-90",
-            )}
-          />
-        ) : null}
-      </span>
     </>
   );
-  const line = cn(
-    "flex min-h-8 w-full min-w-0 items-center gap-2 rounded-field px-1 text-body text-ink",
-    muted && "text-ink-2",
+  // A line of history (it ended in a word, not an amount) is a step smaller, so it never
+  // competes with a live receipt after it.
+  const history = ended !== null && amount === null && status === null;
+  const words = cn(
+    "col-start-2 row-start-1 min-w-0 py-0.5 text-start text-pretty",
+    history ? "text-ui" : "text-body",
+    muted ? "text-ink-2" : "text-ink",
   );
   return (
     <div ref={rowRef} data-receipt={id} className={cn("my-1 min-w-0", landing && "opacity-0")}>
-      <div className="flex min-w-0 items-center gap-2">
-        {opens ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={moreId}
-            onClick={() => setOpen(!open)}
-            className={cn(line, "text-left hover:bg-hover focus-ring-inset")}
-          >
-            {words}
-          </button>
-        ) : (
-          <div className={line}>{words}</div>
+      <div
+        className={cn(
+          "rounded-field bg-wash transition-colors duration-150 ease-standard",
+          opens &&
+            "pointer-fine:has-[[data-toggle]:hover]:bg-ink/8 has-[[data-toggle]:focus-visible]:outline-2 has-[[data-toggle]:focus-visible]:outline-offset-1 has-[[data-toggle]:focus-visible]:outline-auni",
         )}
-        {act ? (
-          <Button
-            size="xs"
-            variant="secondary"
-            disabled={act.busy}
-            onClick={act.onClick}
-            data-check-status={act.checks ? "" : undefined}
-            className="flex-none"
+      >
+        <div
+          className={cn(
+            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 px-4",
+            history ? "py-2.5" : "py-3.5",
+          )}
+        >
+          <span
+            className={cn(
+              "col-start-1 row-start-1 flex items-center",
+              history ? "h-6" : "h-7",
+              status !== null && "row-span-2",
+            )}
           >
-            {act.busy && act.checks ? "Checking" : act.label}
-          </Button>
+            {mark}
+          </span>
+          {opens ? (
+            <button
+              type="button"
+              data-toggle=""
+              aria-expanded={open}
+              aria-controls={moreId}
+              aria-describedby={status !== null || ended ? statusId : undefined}
+              onClick={() => setOpen(!open)}
+              className={cn(
+                words,
+                "cursor-pointer outline-none after:absolute after:inset-0 after:rounded-field",
+              )}
+            >
+              {named}
+            </button>
+          ) : (
+            <span className={words}>{named}</span>
+          )}
+          {amount ? (
+            <span className="col-start-3 row-start-1 py-0.5 ps-1 text-body">
+              <span
+                data-part="amount"
+                className={cn(
+                  "inline-block font-medium tabular-nums",
+                  muted || faint ? "text-ink-2" : "text-ink",
+                  landing && "invisible",
+                )}
+              >
+                {typeof amount === "string" ? <Amount value={amount} /> : amount}
+              </span>
+            </span>
+          ) : ended ? (
+            <span
+              id={status === null ? statusId : undefined}
+              className="col-start-3 row-start-1 self-center ps-1 text-ui text-ink-2"
+            >
+              {ended}
+            </span>
+          ) : null}
+          {status !== null ? (
+            <div className="col-span-2 col-start-2 row-start-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <p id={statusId} className="min-w-0 text-ui text-pretty text-ink-2">
+                {status}
+              </p>
+              {act ? <RowAct act={act} /> : null}
+            </div>
+          ) : act ? (
+            <span className="col-start-3 row-start-1 flex items-center">
+              <RowAct act={act} />
+            </span>
+          ) : null}
+        </div>
+        {open && more ? (
+          <div id={moreId} className={cn("pe-4 pb-4", wide ? "ps-4" : history ? "ps-12" : "ps-14")}>
+            {more}
+          </div>
         ) : null}
       </div>
-      {open && more ? (
-        <div id={moreId} className="mt-1 mb-2 ps-7 pe-1">
-          {more}
-        </div>
-      ) : null}
     </div>
   );
 }
 
-function RowIcon({ icon }: { readonly icon: RowIcon }) {
-  if (icon === "none") return null;
-  if (icon === "alert")
-    return <TriangleAlert aria-hidden className="size-4 flex-none text-ink" strokeWidth={2.2} />;
-  if (icon === "check")
-    return <Check aria-hidden className="size-4 flex-none text-ink" strokeWidth={2.4} />;
-  if (icon === "cross")
-    return <X aria-hidden className="size-4 flex-none text-danger" strokeWidth={2.4} />;
-  if (icon === "clock") return <Clock3 aria-hidden className="size-4 flex-none text-ink-2" />;
+/**
+ * A receipt's money as Halo sets money, at a row's size: the dollars and the `$` as digits, the
+ * cents a step down and lighter ("$529" then ".40"), so the eye reads the dollars first, as on
+ * the sheet it folded from.
+ */
+export function Amount({ value }: { readonly value: string }) {
+  const [whole, cents] = splitCents(value);
   return (
-    <svg
-      aria-hidden
-      viewBox="0 0 18 18"
-      className="auni-dock-spin size-4 flex-none text-ink-2"
-      data-spinning=""
-    >
-      <circle
-        cx="9"
-        cy="9"
-        r="6.5"
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity=".25"
-        strokeWidth="2"
-      />
-      <path
-        d="M9 2.5a6.5 6.5 0 0 1 6.5 6.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
+    <>
+      {whole}
+      {cents ? (
+        <span className="text-caption font-normal tracking-normal text-ink-2">{cents}</span>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The one thing to do from a receipt itself, above the tap that opens it: an ink pill the height
+ * of every pill in a row, with the other way beside it in words.
+ */
+function RowAct({ act }: { readonly act: NonNullable<QuietRowProps["act"]> }) {
+  return (
+    // At the line's end, and at the next line's end when the line has no room for it (a phone).
+    <span className="relative z-10 ms-auto flex flex-none items-center gap-1">
+      {act.other ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={act.busy}
+          onClick={act.other.onClick}
+          className="text-ink-2 hover:text-ink"
+        >
+          {act.other.label}
+        </Button>
+      ) : null}
+      <Button
+        size="sm"
+        variant="primary"
+        disabled={act.busy}
+        onClick={act.onClick}
+        data-check-status={act.checks ? "" : undefined}
+      >
+        {act.busy ? (act.doing ?? act.label) : act.label}
+      </Button>
+    </span>
   );
 }

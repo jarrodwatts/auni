@@ -1,8 +1,7 @@
 // Parts adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
 // skeleton.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
 // THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
-import type { CSSProperties } from "react";
-
+import { Auni } from "@/components/brand/auni";
 import { cn } from "@/lib/utils";
 
 const SHAPE = {
@@ -32,64 +31,39 @@ function Skeleton({
   );
 }
 
-const bar = (width: string, height: number): CSSProperties => ({ width, height });
-
-/** The widths of a few rows' words, so a list of them never reads as one block. */
-const ROWS = [
-  ["44%", "62%", "48%"],
-  ["30%", "84%", "40%"],
-  ["36%", "70%", "58%"],
-  ["26%", "80%", "36%"],
-  ["40%", "66%", "52%"],
-] as const;
-
 /**
- * A list of places while it first loads, shaped like the sidebar's rows: a mark, a title and its
- * time, then two lines; a section's label above them. It shows only once the wait is real.
+ * The chats' list while it first loads. Beside a page (the sidebar) it holds nothing: the page
+ * beside it is the owner's, and the rows settle into the empty space when they land
+ * (PlaceList), moving nothing; a mark alone there read as a stray glyph. Where the list is the
+ * page itself (a phone's Chats, `data-under-tabs`), Auni thinks at 48 in its middle, once the
+ * wait is real. A screen reader hears it either way.
  */
-function PlaceRowsSkeleton({ rows = 5 }: { readonly rows?: number }) {
+function PlaceRowsSkeleton() {
   return (
     <div role="status" aria-label="Loading your chats" className="auni-appear-late">
-      <div className="flex h-8 items-center px-2.5">
-        <Skeleton style={bar("72px", 10)} />
-      </div>
-      {Array.from({ length: rows }, (_, index) => {
-        const [title, first, second] = ROWS[index % ROWS.length]!;
-        return (
-          <div key={index} className="flex min-h-[78px] flex-col gap-[9px] px-2.5 pt-[11px] pb-3">
-            <div className="flex items-center gap-1.5">
-              <Skeleton style={bar("16px", 16)} />
-              <Skeleton style={bar(title, 10)} />
-              <Skeleton className="ms-auto" style={bar("22px", 10)} />
-            </div>
-            <Skeleton style={bar(first, 12)} />
-            <Skeleton style={bar(second, 10)} />
-          </div>
-        );
-      })}
+      <span className="hidden min-h-[50vh] items-center justify-center [[data-under-tabs]_&]:flex">
+        <Auni state="thinking" size={48} />
+      </span>
     </div>
   );
 }
 
 /**
- * A chat while its messages first load, shaped like one: the day, the owner's bubble, Auni's
- * answer and a card under it. It shows only once the wait is real.
+ * A chat while its messages first load: Auni, thinking, at the optical middle of the space the
+ * chat will fill (45% of it above, as Empty does), however the chat's frame holds it. It shows
+ * only once the wait is real.
  */
 function TimelineSkeleton({ className }: { readonly className?: string }) {
   return (
     <div
       role="status"
       aria-label="Loading this chat"
-      className={cn("auni-appear-late flex flex-col gap-2.5 pt-2", className)}
+      className={cn(
+        "auni-appear-late flex h-full min-h-[60vh] flex-1 flex-col items-center before:flex-[9] before:content-[''] after:flex-[11] after:content-['']",
+        className,
+      )}
     >
-      <Skeleton className="self-center" style={bar("72px", 10)} />
-      <Skeleton shape="card" className="mb-3.5 h-12 w-[min(46%,22rem)] self-end rounded-stage" />
-      <Skeleton style={bar("104px", 12)} />
-      <span className="h-1.5" />
-      <Skeleton style={bar("100%", 12)} />
-      <Skeleton style={bar("91%", 12)} />
-      <Skeleton style={bar("54%", 12)} />
-      <Skeleton shape="card" className="mt-1.5 h-14 w-full" />
+      <Auni state="thinking" size={48} />
     </div>
   );
 }

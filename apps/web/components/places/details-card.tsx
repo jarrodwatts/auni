@@ -10,25 +10,27 @@ import { AuniSheet } from "@/components/ui/auni-sheet";
 import { cn } from "@/lib/utils";
 
 /**
- * Where the details card goes: floating in the chat's top right corner when the chat is wide
- * enough to keep its column 640px beside it, a popover from its toggle when not, and a sheet
- * from the bottom on a phone.
+ * Where the details go: a pane down the chat's right side when the chat is wide enough to keep
+ * its column 640px beside it, a popover from its toggle when not, and a sheet from the bottom on
+ * a phone.
  */
 export type DetailsMode = "inline" | "pop" | "sheet";
 
-/** The card's width, its inset from the chat's edge, and the room kept between it and the chat. */
-const CARD = 280;
+/**
+ * The pane's width and its inset from the window's edge; the chat's own 32px each side (its
+ * frame's padding) is the room between the two, and its column at least 640px.
+ */
+const CARD = 300;
 const INSET = 12;
-const CLEAR = 32;
-const GUTTER = 48;
+const GUTTER = 64;
 const COLUMN = 640;
 
-/** The room the chat's column gives up on its right while the card sits beside it. */
-export const DETAILS_ROOM = CARD + INSET + CLEAR;
+/** The room the chat gives up on its right while the pane is open beside it. */
+export const DETAILS_ROOM = CARD + INSET;
 
 export function detailsMode(canvasWidth: number, phone: boolean): DetailsMode {
   if (phone) return "sheet";
-  return canvasWidth - CARD - INSET - CLEAR - GUTTER >= COLUMN ? "inline" : "pop";
+  return canvasWidth - DETAILS_ROOM - GUTTER >= COLUMN ? "inline" : "pop";
 }
 
 /** The mode for the chat `canvas` holds, kept as it resizes; null before it is first measured. */
@@ -51,13 +53,16 @@ export function useDetailsMode(canvas: RefObject<HTMLElement | null>): DetailsMo
   return mode;
 }
 
-/** The card itself: T3's dropdown glass, rounded 16px, its sections scrolling inside it. */
-const CARD_CLASS_NAME = "flex w-[280px] flex-col overflow-hidden rounded-sheet bg-sheet text-ink";
+/** The card itself: Halo's floating sheet, its rows scrolling inside it. */
+const CARD_CLASS_NAME =
+  "flex w-[300px] flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float";
 
 /**
- * The details card in its place for `mode`. Inline it floats 12px below the header at the
- * chat's right; as a popover it hangs under the toggle at the window's corner and closes on a
- * click outside or Escape; on a phone it is a sheet from the bottom.
+ * The details in their place for `mode`, once the owner opens them. Inline they are a wash pane
+ * the chat's whole height, under the header at its right (as the sidebar is at its left), and
+ * the chat, centred in what is left, steps aside for it; as a popover they hang under the toggle
+ * at the window's corner and close on a click outside or Escape; on a phone they are a sheet
+ * from the bottom.
  */
 export function DetailsCard({
   mode,
@@ -77,7 +82,7 @@ export function DetailsCard({
   if (mode === "sheet")
     return (
       <AuniSheet open={open} onOpenChange={onOpenChange} side="bottom" title={title}>
-        <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2 pb-[env(safe-area-inset-bottom)]">
+        <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 pb-[env(safe-area-inset-bottom)]">
           {children}
         </div>
       </AuniSheet>
@@ -108,7 +113,7 @@ export function DetailsCard({
             }}
             className={cn(
               CARD_CLASS_NAME,
-              "z-[130] max-h-(--radix-popover-content-available-height) shadow-float outline-none",
+              "z-[130] max-h-(--radix-popover-content-available-height) outline-none",
             )}
           >
             {body}
@@ -120,7 +125,7 @@ export function DetailsCard({
   return (
     <aside
       aria-label={title}
-      className={cn(CARD_CLASS_NAME, "absolute top-16 right-3 z-10 max-h-[calc(100%-76px)]")}
+      className="absolute top-[52px] right-3 bottom-3 z-10 flex w-[300px] flex-col overflow-hidden rounded-sheet bg-wash text-ink"
     >
       {body}
     </aside>

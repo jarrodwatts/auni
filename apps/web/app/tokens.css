@@ -69,7 +69,9 @@
      a destructive pill with paper words on it, are AA in both looks. */
   --danger: light-dark(#d0251b, #ff6b61);
 
-  /* What a shadow is cast in, and what dims the page under a dialog or a sheet. */
+  /* What a shadow is cast in, and what dims the page under a dialog or a sheet; under a question
+     that must be answered first (a confirm), deeper, and softened out of focus, so the sheet is
+     all that stands out. */
   --shade: light-dark(#0e1014, #000000);
   --scrim: light-dark(rgb(14 16 20 / 18%), rgb(0 0 0 / 56%));
 
@@ -352,14 +354,18 @@
   }
 }
 
-/* A text field's focus: the same cobalt ring, hugging the field's edge, while it's typed in. On
-   the field itself, or on a box holding one (a field with an icon or a button in it). */
+/* A text field's focus, while it's typed in: a fine cobalt edge with a soft cobalt halo round
+   it, so a field with the cursor in it glows rather than wearing a box (2026-12-02, Halo
+   council: the 2px ring on a wash field read as a border). The edge is the ring's cobalt, 3:1 on
+   every surface. On the field itself, or on a box holding one (a field with an icon or a button
+   in it). */
 @utility focus-field {
-  outline: 2px none var(--auni);
+  outline: 1.5px none var(--auni);
   outline-offset: 0;
   &:focus-visible,
   &:has(:focus-visible) {
     outline-style: solid;
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--auni) 14%, transparent);
   }
 }
 

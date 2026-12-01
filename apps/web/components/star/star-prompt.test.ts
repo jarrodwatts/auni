@@ -1,11 +1,6 @@
-import type { ReactElement } from "react";
-import type { ExternalToast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { toast, core, page } = vi.hoisted(() => ({
-  toast: Object.assign(vi.fn<(title: unknown, data: ExternalToast) => void>(), {
-    dismiss: vi.fn(),
-  }),
+const { core, page } = vi.hoisted(() => ({
   core: {
     starred: false as boolean | null | "unreachable",
     asks: true,
@@ -21,7 +16,6 @@ const { toast, core, page } = vi.hoisted(() => ({
     session: new Map<string, string>(),
   },
 }));
-vi.mock("sonner", () => ({ toast }));
 vi.mock("@/lib/data/me", () => ({
   checkStar: async () => {
     if (core.starred === "unreachable") throw new Error("core is down");
@@ -32,7 +26,7 @@ vi.mock("@/lib/data/me", () => ({
   answerStarPrompt: async () => void (core.answers += 1),
 }));
 
-import { askForStarOnce } from "./star-prompt";
+import { askForStarOnce, dismissStar, openGitHub, star, starAsk } from "./star-prompt";
 
 const IDLE_MS = 30_000;
 
@@ -46,10 +40,14 @@ function reload() {
   });
 }
 
+/** Every time the ask came up. */
+let asked = 0;
+const stopCounting = starAsk.subscribe(() => {
+  if (starAsk.now() === "ask") asked += 1;
+});
+
 beforeEach(() => {
   vi.useFakeTimers();
-  toast.mockReset();
-  toast.dismiss.mockReset();
   Object.assign(core, { starred: false, asks: true, stars: true, answers: 0 });
   Object.assign(page, { focused: true, activeElement: null, fresh: true, opened: [] });
   page.session = new Map();
@@ -73,10 +71,16 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // Each test starts with no ask up, and none of its answers.
+  if (starAsk.now()) dismissStar();
+  await vi.advanceTimersByTimeAsync(0);
+  asked = 0;
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
+
+afterAll(stopCounting);
 
 /** Starts a fresh page load, asks, and leaves the page idle long enough to be asked. */
 async function idleAsk() {
@@ -86,58 +90,44 @@ async function idleAsk() {
   await asked;
 }
 
-/** What the toast shows now: its id's latest title and options, merged as Sonner merges them. */
-function shown() {
-  let now: ExternalToast & { title?: unknown } = {};
-  for (const [title, data] of toast.mock.calls) now = { ...now, ...data, title };
-  return now;
-}
-type Actions = ReactElement<{ onStar?: () => void; starring?: boolean; label?: string }>;
-const actions = () => shown().action as Actions;
-
 describe("the ask for a star", () => {
   it("asks only once the focused page has been idle", async () => {
-    const asked = askForStarOnce();
+    const asking = askForStarOnce();
     await vi.advanceTimersByTimeAsync(IDLE_MS - 1);
     page.events.dispatchEvent(new Event("keydown"));
     await vi.advanceTimersByTimeAsync(IDLE_MS - 1);
-    expect(toast).not.toHaveBeenCalled();
+    expect(starAsk.now()).toBeNull();
 
     page.focused = false;
     await vi.advanceTimersByTimeAsync(IDLE_MS);
-    expect(toast).not.toHaveBeenCalled();
+    expect(starAsk.now()).toBeNull();
 
     page.focused = true;
     page.activeElement = { matches: (selector) => selector === "iframe" };
     page.events.dispatchEvent(new Event("focus"));
     await vi.advanceTimersByTimeAsync(IDLE_MS);
-    expect(toast).not.toHaveBeenCalled();
+    expect(starAsk.now()).toBeNull();
 
     page.activeElement = null;
     page.events.dispatchEvent(new Event("pointerdown"));
     await vi.advanceTimersByTimeAsync(IDLE_MS);
-    await asked;
-    expect(shown()).toMatchObject({
-      id: "star-prompt",
-      title: "Enjoying Auni?",
-      description: "A star on GitHub helps other people find me.",
-      duration: Number.POSITIVE_INFINITY,
-    });
+    await asking;
+    expect(starAsk.now()).toBe("ask");
   });
 
   it("asks once a session, a reload of the tab included", async () => {
     await idleAsk();
     await idleAsk();
-    expect(toast).toHaveBeenCalledOnce();
+    expect(asked).toBe(1);
     page.session.clear();
     await idleAsk();
-    expect(toast).toHaveBeenCalledTimes(2);
+    expect(asked).toBe(2);
     // Same page load, even without storage: still never asks twice.
     page.session.clear();
     const sameLoad = askForStarOnce();
     await vi.advanceTimersByTimeAsync(IDLE_MS);
     await sameLoad;
-    expect(toast).toHaveBeenCalledTimes(2);
+    expect(asked).toBe(2);
   });
 
   it("never asks once their GitHub account starred Auni, or they answered elsewhere", async () => {
@@ -147,61 +137,60 @@ describe("the ask for a star", () => {
     core.starred = false;
     core.asks = false;
     await idleAsk();
-    expect(toast).not.toHaveBeenCalled();
+    expect(asked).toBe(0);
   });
 
   it("skips a session core can't be reached in, and still asks when gh couldn't say", async () => {
     core.starred = "unreachable";
     await idleAsk();
-    expect(toast).not.toHaveBeenCalled();
+    expect(asked).toBe(0);
     page.session.clear();
     core.starred = null;
     await idleAsk();
-    expect(toast).toHaveBeenCalledOnce();
+    expect(asked).toBe(1);
   });
 
-  it("takes every close as an answer", async () => {
+  it("takes Dismiss as an answer, and closes", async () => {
     await idleAsk();
-    shown().onDismiss?.({} as never);
+    dismissStar();
     await vi.advanceTimersByTimeAsync(0);
     expect(core.answers).toBe(1);
+    expect(starAsk.now()).toBeNull();
   });
 
-  it("stars in place, says Starring meanwhile, and thanks them in the same card", async () => {
+  it("stars in place, says Starring meanwhile, and thanks them in the same row", async () => {
     let starred: (value: boolean) => void = () => {};
     core.stars = new Promise((resolve) => (starred = resolve));
     await idleAsk();
-    actions().props.onStar?.();
-    expect(actions().props.starring).toBe(true);
+    const starring = star();
+    expect(starAsk.now()).toBe("starring");
     starred(true);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(shown()).toMatchObject({
-      id: "star-prompt",
-      description: "That helps more people find me.",
-      duration: 5_000,
-      action: undefined,
-    });
+    await starring;
+    expect(starAsk.now()).toBe("thanks");
     expect(page.opened).toEqual([]);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(starAsk.now()).toBeNull();
+    // Core kept the star as the answer: nothing more to send.
+    expect(core.answers).toBe(0);
   });
 
   it("opens GitHub when it can't star here, or offers to while the tap has gone stale", async () => {
     core.stars = false;
     await idleAsk();
-    actions().props.onStar?.();
-    await vi.advanceTimersByTimeAsync(0);
+    await star();
     expect(page.opened).toEqual(["https://github.com/jarrodwatts/auni"]);
-    expect(toast.dismiss).toHaveBeenCalledWith("star-prompt");
+    expect(starAsk.now()).toBeNull();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(core.answers).toBe(1);
 
     page.session.clear();
-    toast.mockReset();
     page.opened = [];
     page.fresh = false;
     await idleAsk();
-    actions().props.onStar?.();
-    await vi.advanceTimersByTimeAsync(0);
+    await star();
     expect(page.opened).toEqual([]);
-    expect(actions().props.label).toBe("Open GitHub");
-    actions().props.onStar?.();
+    expect(starAsk.now()).toBe("open");
+    openGitHub();
     expect(page.opened).toEqual(["https://github.com/jarrodwatts/auni"]);
   });
 });

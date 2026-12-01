@@ -213,8 +213,11 @@ async function take(
     await sleep(1_200);
     if (first) {
       const at = `${name} at ${size} width`;
-      if ((await page.evaluate<unknown>(first.does)) === false)
+      const opened = await page.evaluate<unknown>(first.does);
+      if (opened === false)
         throw new Error(`${at}: nothing on screen opens it (${first.does.trim().slice(0, 80)})`);
+      // An opener may say how it opened it.
+      if (typeof opened === "string") console.log(`${at}: ${opened}`);
       try {
         await page.until(first.shows, 5_000);
       } catch {
@@ -403,8 +406,8 @@ const LIVE_AS_TOLD = `(() => {
     document.head.append(Object.assign(document.createElement("style"), {
       textContent: \`.auni-shine {
         color: transparent;
-        background: linear-gradient(to right, transparent, var(--foreground), transparent) 2.5rem 0 / 4.5rem 100% no-repeat,
-          linear-gradient(var(--secondary-label), var(--secondary-label));
+        background: linear-gradient(to right, transparent, var(--ink), transparent) 2.5rem 0 / 4.5rem 100% no-repeat,
+          linear-gradient(var(--ink-2), var(--ink-2));
         -webkit-background-clip: text;
         background-clip: text;
       }\`,
@@ -412,15 +415,45 @@ const LIVE_AS_TOLD = `(() => {
   );
 })()`;
 
-/** Asks the chat about SOL again, which has Auni look up live prices before it answers. */
-const askAboutSol = (shot: "hold" | "fail") => `(() => {
+/**
+ * Asks the chat about SOL again, which has Auni look up live prices before it answers. Asked
+ * again by an earlier picture already, the question is asked again in that one's place, as the
+ * app's own Ask again does (it replaces the words it asks again), so the chat holds its first
+ * answer and the one asked now, never a pile of the same question.
+ */
+const askAboutSol = (shot: "hold" | "fail") => `(async () => {
+  const asked = "What's the story with SOL this week?";
+  const asks = () => [...document.querySelectorAll("[data-owner-turn]")].filter((turn) => turn.textContent.includes(asked));
+  let how = "asked anew";
+  if (asks().length > 1) {
+    // The earlier picture's turn runs on in core, unheard: asked again only once it has ended,
+    // as an owner's Ask again is, so the answer that follows answers these words.
+    const thread = location.pathname.split("/").pop();
+    for (let waited = 0; waited < 30000; waited += 250) {
+      const { threads } = await fetch("/core/threads").then((answer) => answer.json());
+      if (threads.find(({ id }) => id === thread)?.state !== "running") break;
+      await new Promise((done) => setTimeout(done, 250));
+    }
+    how = "asked anew: the earlier one never became editable";
+    // The earlier picture's turn may still be answering: its Edit comes once it has.
+    for (let waited = 0; waited < 20000; waited += 250) {
+      const edit = asks().at(-1)?.querySelector('button[aria-label="Edit message"]');
+      if (edit) {
+        edit.click();
+        how = "asked in place of the earlier one, after " + waited + "ms";
+        await new Promise((done) => setTimeout(done, 400));
+        break;
+      }
+      await new Promise((done) => setTimeout(done, 250));
+    }
+  }
   globalThis.__auniShot = ${JSON.stringify(shot)};
   const box = document.querySelector("textarea");
   if (!box) return false;
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, "What's the story with SOL this week?");
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, asked);
   box.dispatchEvent(new Event("input", { bubbles: true }));
   box.form?.requestSubmit();
-  return true;
+  return how;
 })()`;
 
 /** A turn held at work on its first step. */
@@ -441,31 +474,70 @@ const BRING_WALLET: Opener = {
   shows: `document.querySelector('[role="dialog"]')`,
 };
 
-/** The AI picker, open over the box from its chip. */
+/** The AI picker, open from its chip: a new take's in its box, a chat's in its details. */
 const AI_PICKER: Opener = {
-  does: `(() => {
-  const chip = document.querySelector('form [aria-label$="Change the AI."]');
-  chip?.click();
-  return chip !== null;
+  does: `(async () => {
+  const chip = () => [...document.querySelectorAll('[aria-label$="Change the AI."]')].find((el) => el.getClientRects().length > 0);
+  if (!chip()) {
+    [...document.querySelectorAll('[aria-label="Show details"]')].find((el) => el.getClientRects().length > 0)?.click();
+    await new Promise((done) => setTimeout(done, 600));
+  }
+  const found = chip();
+  found?.click();
+  return found !== undefined;
 })()`,
   shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"]')`,
 };
 
-/** What a take may spend, open from its chip, and with `auto` showing Auto's budget. */
-const SPENDING = (auto: boolean): Opener => ({
-  does: `(async () => {
-  const chip = document.querySelector('[data-slot="composer"] [data-testid="autonomy-picker"]');
+/** What a take may spend, open from the box's chip: on Ask first, Auto's budget to hold for. */
+const SPENDING_CHIP = `document.querySelector('[data-slot="composer"] [data-testid="autonomy-picker"]')`;
+const SPENDING_SHEET = `document.querySelector('[role="dialog"][aria-label="Spending"]')`;
+const SPENDING: Opener = {
+  does: `(() => {
+  const chip = ${SPENDING_CHIP};
   chip?.click();
-  if (${auto}) {
-    await new Promise((done) => setTimeout(done, 200));
-    document.querySelector('[role="dialog"][aria-label="Spending"] [data-mode="within_limits"]')?.click();
-  }
   return chip !== null;
 })()`,
-  shows: auto
-    ? `document.querySelector('[role="dialog"][aria-label="Spending"] form')`
-    : `document.querySelector('[role="dialog"][aria-label="Spending"]')`,
-});
+  shows: SPENDING_SHEET,
+};
+
+/**
+ * Auto turned on as an owner does, by holding its sheet's pill past full once the pill has been
+ * there long enough for a press to count: the sheet gone, and the box's chip on Auto. Events made
+ * here aren't a pointer the browser saw, so the focus the sheet hands back to the chip would wear
+ * the keyboard's ring, which a real press never shows: it is let go.
+ */
+const AUTO_ON: Opener = {
+  does: `(async () => {
+  const chip = ${SPENDING_CHIP};
+  chip?.click();
+  await new Promise((done) => setTimeout(done, 800));
+  const pill = document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]');
+  if (!pill) return false;
+  const box = pill.getBoundingClientRect();
+  const at = { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", button: 0, isPrimary: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+  pill.dispatchEvent(new PointerEvent("pointerdown", at));
+  await new Promise((done) => setTimeout(done, 700));
+  pill.dispatchEvent(new PointerEvent("pointerup", at));
+  await new Promise((done) => setTimeout(done, 300));
+  document.activeElement?.blur();
+  return true;
+})()`,
+  shows: `${SPENDING_CHIP}?.dataset.mode === "auto" && !${SPENDING_SHEET}`,
+};
+
+/** A chat on Auto, its budget raised a step: what it has spent, and the hold that would grant it. */
+const AUTO_RAISED: Opener = {
+  does: `(async () => {
+  const chip = ${SPENDING_CHIP};
+  chip?.click();
+  await new Promise((done) => setTimeout(done, 200));
+  const raise = document.querySelector('[role="dialog"][aria-label="Spending"] [aria-label="Raise the budget"]');
+  raise?.click();
+  return chip !== null && raise !== null;
+})()`,
+  shows: `document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]')?.textContent === "Hold to update"`,
+};
 
 /**
  * A first take whose start is asked for twice and both answers are lost (neither reaches core
@@ -605,21 +677,33 @@ const FROM_CHAT_MENU = (words: string) => `(async () => {
 
 /**
  * Toasts as a chat raises them, spread as a pointer over them spreads them: a pin that fails, and
- * an archive with its Undo. Neither reaches core (the archive is answered here, the pin refused),
- * so no later picture changes.
+ * an archive with its Undo, which leaves the chat. Neither reaches core (the archive is answered
+ * here, the pin refused), so no later picture changes. Every read of the chats on this page then
+ * says what the answer said, as core's would: the archived chat has left the list (the pin's
+ * failure reads it again).
  */
 const TOASTS: Opener = {
   does: `(async () => {
   const real = window.fetch;
+  const answered = new Map();
+  const json = (body, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
+    if (url.pathname === "/core/threads" && (init?.method ?? "GET") === "GET") {
+      const { threads, ...rest } = await (await real(input, init)).json();
+      return json({ ...rest, threads: threads.map((row) => ({ ...row, ...answered.get(row.id) })) });
+    }
     const id = /^\\/core\\/threads\\/([^/]+)$/u.exec(url.pathname)?.[1];
     if (!id || init?.method !== "PATCH") return real(input, init);
     const change = JSON.parse(init.body);
-    if ("pinned" in change) return new Response("{}", { status: 503, headers: { "content-type": "application/json" } });
+    if ("pinned" in change) return json({}, 503);
+    // Core's rows say when a chat was archived, not whether.
+    const { archived, ...rest } = change;
+    const archivedAt = archived === undefined ? {} : { archivedAt: archived ? new Date().toISOString() : null };
+    answered.set(id, { ...answered.get(id), ...rest, ...archivedAt });
     const { threads } = await (await real("/core/threads")).json();
-    const thread = { ...threads.find((row) => row.id === id), ...change };
-    return new Response(JSON.stringify({ thread }), { status: 200, headers: { "content-type": "application/json" } });
+    return json({ thread: { ...threads.find((row) => row.id === id), ...answered.get(id) } });
   };
   const done = (await ${FROM_CHAT_MENU("Pin")}) && (await ${FROM_CHAT_MENU("Archive")});
   document.querySelector("[data-sonner-toast]")?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
@@ -627,6 +711,25 @@ const TOASTS: Opener = {
 })()`,
   shows: `document.querySelectorAll("[data-sonner-toast]").length === 2 && document.querySelector('[data-sonner-toast][data-expanded="true"]')`,
 };
+
+/**
+ * The first chat, as core lists them, free to pin, archive and delete, whose title is more than
+ * its owner's first words (compared as title-echo.ts does): its id, or null.
+ */
+const TITLED_CHAT = `(async () => {
+  const plain = (words) => words.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+  const { threads } = await (await fetch("/core/threads")).json();
+  for (const { id, title, archivedAt, pinnedAt, waiting, status, moving } of threads) {
+    // Free to pin, archive and delete: nothing waiting on the owner, under way or landing.
+    const landing = moving && moving.done + moving.failed < moving.total;
+    if (archivedAt || pinnedAt || waiting || status === "running" || landing) continue;
+    const { messages } = await (await fetch("/core/threads/" + id + "/messages")).json();
+    const first = messages.find((message) => message.role === "user");
+    const words = (first?.parts ?? []).filter((part) => part.type === "text").map((part) => part.text).join(" ");
+    if (title && !plain(words).startsWith(plain(title))) return id;
+  }
+  return null;
+})()`;
 
 /** Delete from the chat's menu: the confirm, Cancel holding the focus. */
 const CONFIRM_DELETE: Opener = {
@@ -700,8 +803,19 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const yours = apps.filter((app) => app.canSwitch);
     const holds = (app: (typeof yours)[number]) => Number(app.account?.usd ?? 0) > 0;
     const sheet = (id: string) => `${origin}/app/apps?app=${id}`;
+    // Turning an app off is in its sheet's menu, which opens on a press (Radix), then its item.
     const SWITCH: Opener = {
-      does: `document.querySelector('[data-testid="app-switch"]').click()`,
+      does: `(async () => {
+        const menu = document.querySelector('[data-testid="app-menu"]');
+        if (!menu) return false;
+        menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+        for (let tries = 0; tries < 50; tries += 1) {
+          const off = document.querySelector('[data-testid="app-menu-off"]');
+          if (off) return (off.click(), true);
+          await new Promise((next) => setTimeout(next, 50));
+        }
+        return false;
+      })()`,
       shows: `document.querySelector('[data-testid="app-switch-question"], [data-testid="app-switch-refused"]')`,
     };
     const stays = yours.find((app) => holds(app) && app.stays);
@@ -731,11 +845,11 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         "top",
       );
     await take(page, out, "new-chat", `${origin}/app/new`, "top");
-    // Its box's AI picker, and what the take may spend: Ask first, then Auto's budget.
+    // Its box's AI picker, and what the take may spend: Auto's budget, then Auto held on.
     const fresh = `${origin}/app/new`;
     await take(page, out, "new-chat-picker", fresh, "top", AI_PICKER, { once: true });
-    await take(page, out, "new-chat-spending", fresh, "top", SPENDING(false), { once: true });
-    await take(page, out, "new-chat-auto", fresh, "top", SPENDING(true), { once: true });
+    await take(page, out, "new-chat-spending", fresh, "top", SPENDING, { once: true });
+    await take(page, out, "new-chat-auto", fresh, "top", AUTO_ON, { once: true });
     // Settings: a phone's list of its panes, then each pane.
     await take(page, out, "settings", `${origin}/app?settings=open`, "top", undefined, {
       only: "phone",
@@ -760,13 +874,13 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       threads.find((thread) => /long bitcoin/iu.test(thread.title ?? "")) ?? threads[0];
     await take(page, out, "search", `${origin}/app`, "top", SEARCH, { once: true });
     await take(page, out, "search-typed", `${origin}/app`, "top", SEARCH_TYPED, { once: true });
-    // A chat's box: its AI picker, and what a chat on Auto may still spend.
+    // A chat's box: its AI picker, and a chat on Auto offered a bigger budget.
     const chat = (thread: { id: string }) => `${origin}/app/chat/${thread.id}`;
     if (busiest)
       await take(page, out, "composer-picker", chat(busiest), "end", AI_PICKER, { once: true });
     const auto = threads.find((thread) => thread.actMode === "within_limits");
     if (auto)
-      await take(page, out, "composer-auto", chat(auto), "end", SPENDING(true), { once: true });
+      await take(page, out, "composer-auto", chat(auto), "end", AUTO_RAISED, { once: true });
     await take(page, out, "needs-you", `${origin}/app/needs-you`, "top");
     await take(page, out, "chats", `${origin}/app/chats`, "top", undefined, { only: "phone" });
     const more: Opener = {
@@ -784,13 +898,21 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       once: true,
     });
     await page.evaluate(`document.querySelector('[aria-label="Show sidebar"]')?.click()`);
-    // Toasts, a delete's confirm, and a chat and its list while they first load, in the chat the
-    // demo opens first.
+    // Toasts and a delete's confirm, from the menu in a chat's bar: the first chat whose title
+    // isn't only its owner's first words, since a bar holds such a title (and its menu) back
+    // while those words show.
+    const titled = await page.evaluate<string | null>(TITLED_CHAT);
+    if (titled) {
+      const chat = `${origin}/app/chat/${titled}`;
+      // Archived from its own menu, the chat is left for where the owner goes next: that page
+      // from its top.
+      await take(page, out, "toasts", chat, "top", TOASTS, { once: true });
+      await take(page, out, "confirm-delete", chat, "end", CONFIRM_DELETE, { once: true });
+    }
+    // A chat and its list while they first load, in the chat the demo opens first.
     const first = threads[0];
     if (first) {
       const chat = `${origin}/app/chat/${first.id}`;
-      await take(page, out, "toasts", chat, "end", TOASTS, { once: true });
-      await take(page, out, "confirm-delete", chat, "end", CONFIRM_DELETE, { once: true });
       await page.beforeEachPage(HOLD_CORE_READS);
       await take(page, out, "first-load", `${chat}?shot-hold=threads`, "top", undefined, {
         once: true,
@@ -970,8 +1092,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         once: true,
       });
     }
-    // The ask for a star, once a page has sat idle half a minute (components/star). Last, as it
-    // clears the tab's note that it asked already from every page after it.
+    // The ask for a star, under the Apps page's apps once a page has sat idle half a minute
+    // (components/star). Last, as it clears the tab's note that it asked already from every page
+    // after it.
     if (!ONLY || ONLY.test("star-prompt")) {
       await page.beforeEachPage(
         `try { sessionStorage.removeItem("auni:star-prompt:asked") } catch {}`,
@@ -982,7 +1105,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         "star-prompt",
         `${origin}/app/apps`,
         "top",
-        { does: PAUSE(31_000), shows: `document.querySelector("[data-sonner-toast]")` },
+        { does: PAUSE(31_000), shows: `document.querySelector("[data-star-ask]")` },
         { once: true },
       );
     }

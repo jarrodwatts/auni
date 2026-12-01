@@ -1,25 +1,13 @@
 "use client";
 
-import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  ChevronRight,
-  Ellipsis,
-  Hand,
-  LayoutGrid,
-  MessagesSquare,
-  Settings,
-  SquarePen,
-} from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { Ellipsis, LayoutGrid, MessageCircle, Plus, Search, Settings2 } from "lucide-react";
+import { Dialog as DialogPrimitive } from "radix-ui";
+import { useEffect, useRef } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useThreads } from "@/components/app/use-threads";
 import { useStartNew } from "@/components/app/use-start-conversation";
-import { OwnerInitial } from "@/components/brand/owner-initial";
-import { useMe } from "@/components/personalization/use-me";
-import { AuniSheet } from "@/components/ui/auni-sheet";
-import { UNNAMED_OWNER } from "@/lib/account-display";
+import { Auni } from "@/components/brand/auni";
 import { APPS_HREF, CHATS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import { reducedMotion, springs, springTo } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -37,13 +25,14 @@ import { usePlaceRoute, usePlaces } from "./use-places";
 const FLOAT = "bg-sheet shadow-float";
 
 const TAB =
-  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full text-caption font-medium text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] aria-[current=page]:bg-wash aria-[current=page]:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
+  "relative flex [--tab-bg:var(--sheet)] aria-[current=page]:[--tab-bg:var(--wash)] min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full text-caption font-medium text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] aria-[current=page]:bg-wash aria-[current=page]:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
 
 /**
- * A phone's way around, at the thumb: a floating pill of Chats, Money, Needs you (its count in
- * ink, never a dot) and More, with a round New take beside it, the two centred as one at the
- * screen's foot wherever the owner is. It floats over the lists and steps aside in a chat, which
- * is a screen pushed over them, and while the owner types.
+ * A phone's way around, at the thumb: a floating pill of Chats, Money, Needs you and More, with
+ * a round New take beside it, the two centred as one at the screen's foot wherever the owner is.
+ * Needs you is Auni itself: asking, with how many wait at its shoulder, or asleep when nothing
+ * does. It floats over the lists and steps aside in a chat, which is a screen pushed over them,
+ * and while the owner types.
  */
 export function TabBar({
   moreOpen,
@@ -58,26 +47,33 @@ export function TabBar({
   const startNew = useStartNew();
   if (route.kind === "chat") return null;
   const moving = threads.some((thread) => moneyProgress(thread.moving)?.status === "now");
+  // While More is open it is the one tab lit.
+  const at = (here: boolean) => (here && !moreOpen ? "page" : undefined);
   const chats = route.kind === "chats" || route.kind === "new";
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 flex justify-center gap-3 md:hidden pointer-coarse:group-has-[textarea:focus]/shell:hidden">
+    <div
+      data-tab-bar=""
+      className={cn(
+        "pointer-events-none fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] flex justify-center gap-3 md:hidden pointer-coarse:group-has-[textarea:focus]/shell:hidden",
+        // Over More's veil while it is open, so the bar stays in sight under its menu.
+        moreOpen ? "z-[60]" : "z-40",
+      )}
+    >
       <nav
         aria-label="Places"
         className={cn(
-          "pointer-events-auto flex h-[62px] min-w-0 max-w-[24rem] flex-1 rounded-full p-[5px]",
+          "pointer-events-auto flex h-[62px] max-w-[24rem] min-w-0 flex-1 rounded-full p-[5px]",
           FLOAT,
         )}
       >
-        <PlaceLink href={CHATS_HREF} aria-current={chats ? "page" : undefined} className={TAB}>
-          <MessagesSquare aria-hidden className="size-6" />
+        <PlaceLink href={CHATS_HREF} aria-current={at(chats)} className={TAB}>
+          <MessageCircle aria-hidden className="size-6" strokeWidth={1.75} />
           Chats
         </PlaceLink>
         <PlaceLink
           href="/app"
-          aria-current={
-            route.kind === "portfolio" || route.kind === "activity" ? "page" : undefined
-          }
+          aria-current={at(route.kind === "portfolio" || route.kind === "activity")}
           className={TAB}
         >
           <span className="relative flex size-6 items-center justify-center">
@@ -89,24 +85,25 @@ export function TabBar({
         </PlaceLink>
         <PlaceLink
           href={NEEDS_YOU_HREF}
-          aria-current={route.kind === "needs-you" ? "page" : undefined}
+          aria-current={at(route.kind === "needs-you")}
           className={TAB}
         >
           <span className="relative flex size-6 items-center justify-center">
-            <Hand aria-hidden className="size-6" />
+            <Auni state={waitingCount > 0 ? "needs-you" : "asleep"} size={24} />
             <WaitingCount count={waitingCount} />
           </span>
           Needs you
         </PlaceLink>
         <button
           type="button"
+          data-more=""
           aria-haspopup="dialog"
           aria-expanded={moreOpen}
-          aria-current={route.kind === "apps" ? "page" : undefined}
+          aria-current={moreOpen || route.kind === "apps" ? "page" : undefined}
           onClick={onMore}
           className={TAB}
         >
-          <Ellipsis aria-hidden className="size-6" />
+          <Ellipsis aria-hidden className="size-6" strokeWidth={1.75} />
           More
         </button>
       </nav>
@@ -119,15 +116,15 @@ export function TabBar({
           FLOAT,
         )}
       >
-        <SquarePen aria-hidden className="size-6" />
+        <Plus aria-hidden className="size-6" strokeWidth={1.75} />
       </PlaceLink>
     </div>
   );
 }
 
 /**
- * How many wait on the owner, as an ink number at the hand's shoulder. Each time it changes
- * it springs up once from a little smaller (`quick`), so a new card is noticed, not announced.
+ * How many wait on the owner, on a small ink badge tucked at Auni's upper right. Each time it changes it
+ * springs up once from a little smaller (`quick`), so a new card is noticed, not announced.
  */
 function WaitingCount({ count }: { readonly count: number }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -145,7 +142,7 @@ function WaitingCount({ count }: { readonly count: number }) {
       <span
         ref={ref}
         aria-hidden
-        className="absolute -top-1.5 left-[21px] origin-bottom-left text-caption font-medium tracking-tight text-ink tabular-nums"
+        className="absolute -top-2 left-[15px] grid h-[18px] min-w-[18px] origin-bottom-left place-items-center rounded-full bg-ink px-[5px] text-caption leading-none font-medium text-paper tabular-nums ring-2 ring-(--tab-bg)"
       >
         {count}
       </span>
@@ -171,56 +168,63 @@ function ArrivingRing() {
   );
 }
 
+/** One of More's rows: a glyph and its name. */
 const MORE_ROW =
-  "flex min-h-11 w-full items-center gap-3 rounded-field px-2.5 text-left text-body text-ink outline-none hover:bg-hover focus-visible:bg-hover [&>svg:first-child]:size-[18px] [&>svg:first-child]:text-ink-2";
+  "flex h-12 w-full items-center gap-3 rounded-inner px-3 text-left text-body font-medium text-ink outline-none transition-colors duration-150 ease-standard hover:bg-hover focus-visible:bg-hover active:bg-hover [-webkit-tap-highlight-color:transparent] [&>svg]:size-5 [&>svg]:text-ink-2";
 
-/** More, as T3's square bottom sheet: the owner, then Apps, money in and out, and Settings. */
-export function MoreSheet({
+/**
+ * More: what the tab bar has no room for, as a small menu floating up from the bar on its one
+ * shadow, no veil, centred over More (which shows as the open tab): Search (the
+ * palette, which a phone has no keys to open), Apps and Settings. Money in and out live on Money,
+ * one tap away. A tap anywhere else closes it; a tap on More again too.
+ */
+export function MoreMenu({
   open,
   onOpenChange,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 }) {
-  const me = useMe();
-  const { openAddMoney, openSettings } = useAppDialogs();
-  const { withdraw } = useSearch();
+  const { openSettings } = useAppDialogs();
+  const { openSearch } = useSearch();
+  const menu = useRef<HTMLDivElement>(null);
   const run = (then: () => void) => () => {
     onOpenChange(false);
     then();
   };
-  const chevron = <ChevronRight aria-hidden className="ml-auto size-4 text-ink-3" />;
-  const row = (icon: ReactNode, label: string) => (
-    <>
-      {icon}
-      {label}
-      {chevron}
-    </>
-  );
 
   return (
-    <AuniSheet open={open} onOpenChange={onOpenChange} side="bottom" title="More">
-      <div className="flex flex-col px-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-center gap-3 px-2.5 pt-2.5 pb-3">
-          <OwnerInitial name={me.name} size="lg" />
-          <span className="min-w-0 text-body">
-            <span className="block truncate font-medium text-ink">{me.name ?? UNNAMED_OWNER}</span>
-            <span className="block truncate text-ui text-ink-2">On {me.reach.machine}</span>
-          </span>
-        </div>
-        <PlaceLink href={APPS_HREF} onClick={() => onOpenChange(false)} className={MORE_ROW}>
-          {row(<LayoutGrid aria-hidden />, "Apps")}
-        </PlaceLink>
-        <button type="button" onClick={run(openAddMoney)} className={MORE_ROW}>
-          {row(<ArrowDownToLine aria-hidden />, "Add money")}
-        </button>
-        <button type="button" onClick={run(withdraw)} className={MORE_ROW}>
-          {row(<ArrowUpFromLine aria-hidden />, "Withdraw")}
-        </button>
-        <button type="button" onClick={run(() => openSettings())} className={MORE_ROW}>
-          {row(<Settings aria-hidden />, "Settings")}
-        </button>
-      </div>
-    </AuniSheet>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          // Focus lands on the menu itself, not its first row, which would look picked.
+          ref={menu}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            menu.current?.focus();
+          }}
+          // More itself toggles it: a press there is not a tap outside.
+          onInteractOutside={(event) => {
+            if ((event.target as Element | null)?.closest("[data-more]")) event.preventDefault();
+          }}
+          className="fixed right-[max(calc(12.5vw-2.5px),calc(50vw-183px))] bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 w-40 origin-bottom-right rounded-field bg-sheet p-1.5 text-ink shadow-float outline-none duration-200 ease-standard data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 md:hidden motion-reduce:animate-none"
+        >
+          <DialogPrimitive.Title className="sr-only">More</DialogPrimitive.Title>
+          <button type="button" onClick={run(openSearch)} className={MORE_ROW}>
+            <Search aria-hidden strokeWidth={1.75} />
+            Search
+          </button>
+          <PlaceLink href={APPS_HREF} onClick={() => onOpenChange(false)} className={MORE_ROW}>
+            <LayoutGrid aria-hidden strokeWidth={1.75} />
+            Apps
+          </PlaceLink>
+          <button type="button" onClick={run(() => openSettings())} className={MORE_ROW}>
+            <Settings2 aria-hidden strokeWidth={1.75} />
+            Settings
+          </button>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

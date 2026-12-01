@@ -44,12 +44,32 @@ describe("where a move stands", () => {
 
   it("gives a failure one short line, and Hold to retry only where core would run it again", () => {
     const blip = standingOf(move({ status: "failed", failureKind: "glitch", retryable: true }));
-    expect(blip).toEqual({ kind: "failed", reason: "A network blip stopped it.", retry: true });
+    expect(blip).toEqual({
+      kind: "failed",
+      reason: "A network blip stopped it.",
+      brief: "network blip",
+      retry: true,
+    });
     // Something may have gone out: never sent again from the sheet.
     const sent = standingOf(move({ status: "failed", failureKind: "sent", retryable: true }));
     expect(sent).toMatchObject({ kind: "failed", retry: false });
     const price = standingOf(move({ status: "failed", failureKind: "price", retryable: true }));
     expect(price).toMatchObject({ reason: "The price moved past your limit.", retry: false });
+  });
+
+  it("says a refusal's own words when they read as words, else its kind's", () => {
+    const refused = (error: string) =>
+      standingOf(move({ status: "failed", failureKind: "rule", error }));
+    expect(
+      refused('A simulation showed it would fail ("the pool is paused"), so Auni didn\'t send it.'),
+    ).toMatchObject({ reason: "The pool is paused.", brief: "pool paused" });
+    for (const code of ["STF", "Pausable: paused", "ERC20: transfer amount exceeds balance"])
+      expect(
+        refused(`A simulation showed it would fail ("${code}"), so Auni didn't send it.`),
+      ).toMatchObject({ reason: "The venue wouldn't take it as it was." });
+    expect(refused("The swap reverted.")).toMatchObject({
+      reason: "The venue wouldn't take it as it was.",
+    });
   });
 
   it("keeps every short reason to one line on a phone (45 characters)", () => {
@@ -159,7 +179,6 @@ describe("where a move stands", () => {
       landed: ["leg-1"],
     });
     expect(rowOf(sheet, standing)).toMatchObject({
-      icon: "check",
       title: "Bought Nvidia",
       status: "Tesla not bought.",
       amount: "$1,800",
@@ -171,8 +190,8 @@ describe("where a move stands", () => {
     const standing = standingOf(move({ status: "failed", failureKind: "sent" }));
     expect(standing).toMatchObject({ kind: "failed", maybe: true, retry: false });
     expect(rowOf(sheetOf(BUY), standing)).toMatchObject({
-      icon: "clock",
       status: "Not confirmed",
+      tone: "quiet",
       action: null,
     });
   });
@@ -189,12 +208,14 @@ describe("a move the owner closed while it was held", () => {
     });
   });
 
-  it("leaves a quiet row that claims nothing went: no check, no amount", () => {
+  // One quiet line of history, in the word of the owner's own act, so it never competes with
+  // the live card after it.
+  it("leaves a quiet line that claims nothing went: no check, no amount, Dismissed", () => {
     expect(rowOf(sheetOf(BUY), { kind: "closed" })).toMatchObject({
-      icon: "none",
       title: "Buy Nvidia",
-      status: "Closed, not confirmed",
+      status: null,
       amount: null,
+      ended: "Dismissed",
       muted: true,
     });
   });
@@ -209,9 +230,9 @@ describe("a move the owner closed while it was held", () => {
       sheet,
     );
     expect(rowOf(sheet, closed)).toMatchObject({
-      icon: "none",
-      status: "Closed, not confirmed",
+      status: null,
       amount: null,
+      ended: "Dismissed",
       muted: true,
     });
     const partly = planStanding(
@@ -222,7 +243,6 @@ describe("a move the owner closed while it was held", () => {
       sheet,
     );
     expect(rowOf(sheet, partly)).toMatchObject({
-      icon: "check",
       title: "Bought Nvidia",
       status: "Tesla not confirmed",
       amount: "$1,800",
@@ -249,12 +269,15 @@ describe("a move the owner closed while it was held", () => {
 describe("the fold: what a card leaves in the thread", () => {
   const sheet = sheetOf(BUY);
 
-  it("leaves a landed move as its receipt: a check, its past tense, its amount", () => {
+  it("leaves a landed move as its receipt: its past tense and its amount, nothing more", () => {
     expect(rowOf(sheet, { kind: "landed" })).toEqual({
-      icon: "check",
       title: "Bought Nvidia",
       status: null,
+      tone: "quiet",
+      reason: null,
       amount: "$250",
+      ended: null,
+      faint: false,
       muted: false,
       auto: false,
       action: null,
@@ -262,26 +285,32 @@ describe("the fold: what a card leaves in the thread", () => {
   });
 
   it("leaves one that lands later arriving, and one nobody can confirm to check again", () => {
-    expect(rowOf(sheet, { kind: "later" })).toMatchObject({ icon: "ring", status: "Arriving" });
+    expect(rowOf(sheet, { kind: "later" })).toMatchObject({ tone: "working", status: "Arriving" });
     expect(rowOf(sheet, { kind: "unsure", held: true })).toMatchObject({
-      icon: "clock",
+      tone: "quiet",
       status: "Not confirmed",
       action: "check",
     });
   });
 
-  it("leaves a declined or failed one quiet, with no amount, since nothing moved", () => {
+  // Leading with the move, one not made would read at a glance as one that went.
+  it("leads a declined or failed one with that, the move under it and what was asked, faint", () => {
     expect(rowOf(sheet, { kind: "gone", how: "declined" })).toMatchObject({
-      icon: "none",
-      title: "Buy Nvidia",
-      status: "Declined",
-      amount: null,
+      title: "Declined",
+      status: "Buy Nvidia",
+      amount: "$250",
+      faint: true,
       muted: true,
     });
-    expect(rowOf(sheet, { kind: "failed", reason: "x", retry: false })).toMatchObject({
-      icon: "cross",
-      status: "Not sent",
-      amount: null,
+    expect(
+      rowOf(sheet, { kind: "failed", reason: "The pool is paused.", brief: "x", retry: false }),
+    ).toMatchObject({
+      title: "Not sent",
+      status: "Buy Nvidia",
+      reason: "x",
+      amount: "$250",
+      faint: true,
+      muted: false,
     });
   });
 

@@ -39,6 +39,35 @@ export function keysFirst(app: AppWire): boolean {
 }
 
 /**
+ * How an app's sheet turns it on and off, with no switch: on, "Turn off" waits in the sheet's
+ * menu, the same on every app (a switch row named for the app said its name a second time, and
+ * one reading on beside "Add your keys" misled; 2026-12-02, Halo council); off, "Turn on" is the
+ * sheet's one action. One that waits for its keys can still go off without them (2026-11-25).
+ * None for one Auni itself runs on.
+ */
+export function switchPlace(app: AppWire): "menu" | "action" | null {
+  if (!app.canSwitch) return null;
+  return app.on ? "menu" : "action";
+}
+
+/**
+ * The one thing held at an app when it is the app's own account ("Savings on <app>": its name
+ * ends where it is held), which the sheet's big number says alone, with what it is held as read
+ * after it. A row of its own would say the app and that number again, and a word under the
+ * number was said on no other app's sheet (2026-12-02, Halo council). Null for anything else,
+ * which is a row.
+ */
+export function accountWord(
+  app: AppWire,
+): { readonly word: string; readonly detail: string } | null {
+  const held = app.account?.holdings ?? [];
+  const here = ` on ${app.name}`;
+  const only = held.length === 1 ? held[0]! : null;
+  if (!only?.name.endsWith(here)) return null;
+  return { word: only.name.slice(0, -here.length), detail: only.detail };
+}
+
+/**
  * Which of an app's ways to try it work now, and which wait for what it still needs. With
  * nothing missing, all work. With something missing, none do, but for money already there:
  * Auni can read that, though a way that moves money still waits.
@@ -81,12 +110,13 @@ export function moneyInOut(app: AppWire): {
 }
 
 /**
- * What it waits on, short enough for a tile: "Needs a key", "Needs 3 keys", "Not paired yet", or
- * what keeps going wrong for it now, "Out of credits".
+ * What it waits on, short enough for a tile's corner at any phone's width: "Needs a key", "Needs
+ * keys" (how many is the sheet's to show, a field for each), "Not paired yet", or what keeps
+ * going wrong for it now, "Out of credits".
  */
 export function needOf(app: AppWire): string | null {
   const keys = keysNeeded(app).length;
-  if (keys > 0) return keys === 1 ? "Needs a key" : `Needs ${keys} keys`;
+  if (keys > 0) return keys === 1 ? "Needs a key" : "Needs keys";
   return app.needs[0] ?? app.troubles[0]?.short ?? null;
 }
 

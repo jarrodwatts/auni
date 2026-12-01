@@ -360,9 +360,13 @@ export async function listThreads(): Promise<ThreadWire[]> {
 
 export async function readThreadWire(threadId: string): Promise<ThreadWire | undefined> {
   const [thread] = await db.select().from(threads).where(eq(threads.id, threadId));
-  if (!thread) return undefined;
-  const facts = await rowFacts([threadId]);
-  return threadWire(thread, facts(threadId));
+  return thread ? rowWire(thread) : undefined;
+}
+
+/** A thread already read, as its row in the list says it. */
+export async function rowWire(thread: ThreadRow): Promise<ThreadWire> {
+  const facts = await rowFacts([thread.id]);
+  return threadWire(thread, facts(thread.id));
 }
 
 /**

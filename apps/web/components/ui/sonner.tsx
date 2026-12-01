@@ -5,48 +5,115 @@
 
 import "./sonner.css";
 
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, type RefObject } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 import { Auni } from "@/components/brand/auni";
+import { useMediaQuery } from "@/lib/use-viewport";
 
 /**
- * Toasts, Halo's: one at a time, a paper sheet on the float shadow, one line, 44px tall, in the
- * page's bar where its title stands (the main column's start, beside the sidebar: `sonner.css`),
- * its words where the title's were. The title gives way while it shows (globals.css), so no words
- * are ever half under it, and nothing in the page is covered. 360px wide (the window's width
- * less 16px each side on a phone), it drops in from above and closes after five seconds unless
- * it's pointed at, or swiped up. No close button: it goes by itself, or by its action.
+ * Toasts, Halo's: one at a time, a paper pill on the float shadow, as wide as its words and 44px
+ * tall, centred over the column the owner reads (a chat's messages, else the page), never in the
+ * bar, so no title is ever under it (`sonner.css`). On a computer it drops in under the bar; on a
+ * phone it rises from the foot, 12px over what stands there (useFoot), where Undo is under the
+ * thumb: the tab bar, or in a chat the box and any card docked on it, never over a card's hold.
  *
- *   ( Chat archived                      (Undo) )
+ *   computer: 12px under the bar                phone: 12px over the tab bar, or the box
+ *   +-----------------------------------+       +----------------------+
+ *   | New take                          |       | Chats                |
+ *   |    (  Chat archived  ( Undo ) )   |       |  ...                 |
+ *   |                                   |       | ( Chat archived (Undo) )
+ *   |                                   |       | ( tabs ........ ) (+)
+ *
+ * It closes after five seconds unless it's pointed at, or swiped back the way it came. No close
+ * button: it goes by itself, or by its action.
  *
  * Its words say what happened, with no icon in front of them (a status icon before words is
- * not Halo's); only something under way shows Auni working. An action sits at its end as a
- * small ink pill, 44px to tap on a phone: on a failure it's the fix ("Try again").
+ * not Halo's); only something under way shows Auni working. An action sits at its end as an ink
+ * pill nested inside the toast's own curve, 44px to tap on a phone: on a failure it's the fix
+ * ("Try again"), and a failure says "Try again" only as that pill.
  */
-const Toaster = ({ ...props }: ToasterProps) => (
-  <Sonner
-    theme="light"
-    className="toaster auni-toaster group"
-    position="top-center"
-    offset={{ top: 4 }}
-    mobileOffset={{ top: "calc(env(safe-area-inset-top) + 4px)", right: 16, left: 16 }}
-    gap={8}
-    visibleToasts={1}
-    duration={5_000}
-    swipeDirections={["top"]}
-    containerAriaLabel="Notifications"
-    icons={{ loading: <Auni state="working" size={20} /> }}
-    style={
-      {
-        "--width": "360px",
-        "--border-radius": "var(--radius-field)",
-        "--normal-bg": "var(--sheet)",
-        "--normal-text": "var(--ink)",
-        "--normal-border": "transparent",
-      } as React.CSSProperties
-    }
-    {...props}
-  />
-);
+const Toaster = ({ ...props }: ToasterProps) => {
+  const phone = useMediaQuery(PHONE);
+  const shelf = useRef<HTMLElement>(null);
+  useFoot(shelf, phone);
+  const edge = phone ? { bottom: "var(--auni-toast-foot, 86px)" } : { top: UNDER_BAR };
+  return (
+    <Sonner
+      ref={shelf}
+      theme="light"
+      className="toaster auni-toaster group"
+      position={phone ? "bottom-center" : "top-center"}
+      offset={edge}
+      mobileOffset={{ ...edge, right: 16, left: 16 }}
+      gap={8}
+      visibleToasts={1}
+      duration={5_000}
+      swipeDirections={[phone ? "bottom" : "top"]}
+      containerAriaLabel="Notifications"
+      icons={{ loading: <Auni state="working" size={24} /> }}
+      style={
+        {
+          "--width": "440px",
+          "--normal-bg": "var(--sheet)",
+          "--normal-text": "var(--ink)",
+          "--normal-border": "transparent",
+        } as React.CSSProperties
+      }
+      {...props}
+    />
+  );
+};
+
+/** Under this width the shell is a phone's: a tab bar, and a chat pushed over it. */
+const PHONE = "(max-width: 767px)";
+/** A toast's top on a computer: under the bar's 52px, 12px clear of it. */
+const UNDER_BAR = 52 + 12;
+/** The room a toast keeps above what stands at a phone's foot. */
+const CLEAR = 12;
+
+/**
+ * Where a phone's toast stands (`--auni-toast-foot`, from the window's foot): 12px over the
+ * lowest of what stands there, the tab bar (`data-tab-bar`) or a chat's box (`data-slot=
+ * "composer"`), and over a card docked on the box (the room it takes, `--money-dock`). Read as a
+ * toast comes, as the page changes (an archive leaves the chat for the list, whose tab bar
+ * stands where the box did) and as the window does.
+ */
+function useFoot(shelf: RefObject<HTMLElement | null>, phone: boolean) {
+  const page = usePathname();
+  useEffect(() => {
+    if (!phone) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const foot = [
+        ...document.querySelectorAll<HTMLElement>('[data-tab-bar], [data-slot="composer"]'),
+      ]
+        .map((el) => ({ el, box: el.getBoundingClientRect() }))
+        .filter(({ box }) => box.height > 0)
+        .toSorted((a, b) => b.box.bottom - a.box.bottom)[0];
+      if (!foot) return shelf.current?.style.removeProperty("--auni-toast-foot");
+      const docked = Number.parseFloat(getComputedStyle(foot.el).getPropertyValue("--money-dock"));
+      const top = foot.box.top - (Number.isFinite(docked) ? docked : 0);
+      shelf.current?.style.setProperty(
+        "--auni-toast-foot",
+        `${Math.round(window.innerHeight - top + CLEAR)}px`,
+      );
+    };
+    const soon = () => {
+      frame ||= requestAnimationFrame(measure);
+    };
+    const watch = new MutationObserver(soon);
+    if (shelf.current) watch.observe(shelf.current, { childList: true, subtree: true });
+    window.addEventListener("resize", soon);
+    soon();
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", soon);
+      cancelAnimationFrame(frame);
+    };
+  }, [shelf, phone, page]);
+}
 
 export { Toaster };

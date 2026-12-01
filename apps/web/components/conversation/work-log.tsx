@@ -11,9 +11,10 @@ import { createContext, use, useId, type ComponentProps, type ReactNode } from "
 import { cn } from "@/lib/utils";
 
 /**
- * The rows a turn's work is drawn in, T3 Code's work log: one line each, 14px, quiet, all on one
- * 24px column of icons so their words line up down the page, and what a row opens to indented
- * 28px under its words. Rows inside a list sit flush; a row on its own keeps 2px above and below.
+ * The rows a turn's work is drawn in: one line each, 14px, quiet. A step wears its service's 16px
+ * mark, its words 8px after it, so they line up down the page; a thought wears none and starts
+ * where the marks do. What a row opens to is indented under its words. Rows inside a list sit
+ * flush; a row on its own keeps 2px above and below.
  */
 
 const Grouped = createContext(false);
@@ -41,14 +42,14 @@ function WorkLogLine({ icon, label, trailing, wrap }: RowContent) {
   return (
     <div
       className={cn(
-        "flex min-h-6 min-w-0 gap-1.5 text-body select-none",
+        "flex min-h-6 min-w-0 gap-2 text-ui select-none",
         wrap ? "items-start" : "items-center",
       )}
     >
-      <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+      <div className="flex min-w-0 flex-1 items-baseline gap-2">
         {icon ? (
-          <span aria-hidden className="relative w-6 shrink-0 leading-0">
-            <span className="inline-block size-6 overflow-hidden align-[calc(0.5cap_-_0.75rem)]">
+          <span aria-hidden className="relative w-4 shrink-0 leading-0">
+            <span className="inline-block size-4 overflow-hidden align-[calc(0.5cap_-_0.5rem)]">
               <span className="flex size-full items-center justify-center">{icon}</span>
             </span>
           </span>
@@ -74,7 +75,7 @@ function useRowClassName(interactive: boolean) {
 }
 
 /** A row that opens something (a run, a thought, a step's details) on a tap. */
-export function WorkLogButton({
+function WorkLogButton({
   icon,
   label,
   trailing,
@@ -152,18 +153,32 @@ function WorkLogChevron({ open }: { readonly open: boolean }) {
   );
 }
 
-/** What a row opens to: lined up under its words, selectable, and scrolling past 24rem. */
-export function WorkLogDetails({ children }: { readonly children: ReactNode }) {
+/**
+ * What a row opens to: lined up under its words (`inset`, past a mark's column; a thought's start
+ * where it does), selectable, and scrolling past 24rem.
+ */
+export function WorkLogDetails({
+  children,
+  inset = true,
+}: {
+  readonly children: ReactNode;
+  readonly inset?: boolean;
+}) {
   return (
-    <div className="ms-7 flex max-h-96 min-w-0 cursor-auto flex-col gap-2 overflow-auto px-0.5 pt-0.5 pb-2 text-caption text-ink-2 select-text">
+    <div
+      className={cn(
+        "flex max-h-96 min-w-0 cursor-auto flex-col gap-2 overflow-auto px-0.5 pt-0.5 pb-2 text-caption text-ink-2 select-text",
+        inset && "ms-6",
+      )}
+    >
       {children}
     </div>
   );
 }
 
 /**
- * Words Auni is at work on, painted by a bright band sliding across them (T3's live-tool-shine).
- * It runs only while on screen, and not at all under reduced motion.
+ * Words Auni is at work on, painted by a band of ink sliding across them. It runs only while on
+ * screen, and not at all under reduced motion.
  */
 export function Shine({
   children,

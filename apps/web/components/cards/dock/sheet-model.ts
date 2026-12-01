@@ -520,7 +520,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
  * A market's question as the thing a caption names: "Will the Fed cut rates in December?" reads
  * "Fed cut rates in December". The whole question is the first item in its details.
  */
-function marketName(question: string): string {
+export function marketName(question: string): string {
   return question.replace(/^Will\s+(?:the\s+)?/iu, "").replace(/\?$/u, "");
 }
 

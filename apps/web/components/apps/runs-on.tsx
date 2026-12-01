@@ -1,8 +1,10 @@
 "use client";
 
 import type { AppJob, AppWire } from "@auni/shared";
+import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 
-import { Group, SettingsSection, Tip } from "@/components/page/page";
+import { Tip } from "@/components/page/page";
 import { cn } from "@/lib/utils";
 
 import { JOBS } from "./app-jobs";
@@ -51,18 +53,20 @@ export function byJob(apps: readonly AppWire[]): readonly {
 }
 
 /**
- * The services Auni uses on its own, in one wash stage like the owner's apps, a part for each job
- * (routing a trade, moving cash across chains, pricing a token, watching the clock and the
- * market) under its name, its services two to a line. None has a switch, since turning one off
- * would quietly break what depends on it. Any of them opens its sheet, which shows the job as a
- * scene.
+ * The services Auni uses on its own, as a quiet section of its own under the owner's apps: its
+ * name in ink-2 with a chevron pointing down, since it opens in place and goes nowhere
+ * (2026-12-02, Halo council: a row the size of a tile, with its own mark and a chevron pointing
+ * on, sat in the grid as one of them). How many there are, and any that waits on the owner, are
+ * read aloud. Open, one stage holds a part for each job (routing a trade, moving cash across
+ * chains, pricing a token, watching the clock and the market) under its name, each service as
+ * its logo and name, and what it waits for on its own row. None has a switch, since
+ * turning one off would quietly break what depends on it. Any of them opens its sheet, which
+ * shows the job as a scene.
  *
- *   Behind the scenes
- *   +----------------------------------------+
+ *   Behind the scenes ⌄
+ *   +----------------------------------------+      open
  *   | Trades                                 |
- *   | (o) A router 🔑       (o) Another       |
- *   |----------------------------------------|
- *   | Moves cash ...                         |
+ *   | (o) A router Needs a key  (o) Another  |
  *   +----------------------------------------+
  */
 export function BehindTheScenes({
@@ -72,34 +76,71 @@ export function BehindTheScenes({
   readonly apps: readonly AppWire[];
   readonly onOpen: (id: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
   const groups = byJob(apps);
   if (groups.length === 0) return null;
+  const all = groups.flatMap((group) => group.apps);
+  const waiting = all.filter((app) => app.inUse && needOf(app) !== null);
+  const says = waiting.map((app) => `${app.name}: ${needOf(app)!.toLowerCase()}`).join(". ");
   return (
-    <SettingsSection
-      title="Behind the scenes"
-      tip="What Auni uses on its own to find prices, route trades, and move cash"
-    >
-      <Group>
-        {groups.map((group) => (
-          <section
-            key={group.job}
-            aria-labelledby={`job-${group.job}`}
-            className="flex flex-col gap-1 px-2 pt-3.5 pb-2"
-          >
-            <h3 id={`job-${group.job}`} className="px-2 text-ui font-medium text-ink">
-              {JOBS[group.job].short}
-            </h3>
-            <ul className="grid sm:grid-cols-2 sm:gap-x-2">
-              {group.apps.map((app) => (
-                <li key={app.id}>
-                  <Plumbing app={app} also={group.also[app.id]!} onOpen={() => onOpen(app.id)} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </Group>
-    </SettingsSection>
+    <section aria-labelledby="apps-behind" className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="apps-behind-panel"
+        onClick={() => setOpen((shown) => !shown)}
+        className="-ms-2 inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui font-medium text-ink-2 transition-colors duration-150 ease-standard focus-ring hover:text-ink sm:min-h-9"
+      >
+        <span id="apps-behind">
+          Behind the scenes
+          <span className="sr-only">
+            , {all.length} services{says ? `. ${says}` : ""}
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "size-4 flex-none transition-transform duration-150 ease-standard motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      <div
+        id="apps-behind-panel"
+        className={cn(
+          "grid transition-[grid-template-rows] duration-200 ease-standard motion-reduce:transition-none",
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        )}
+      >
+        {/* `relative`: words read aloud only, inside it, stay inside its clip. */}
+        <div className="relative min-h-0 overflow-hidden" inert={!open}>
+          <div className="mt-2 overflow-hidden rounded-stage wash-surface">
+            {groups.map((group) => (
+              <section
+                key={group.job}
+                aria-labelledby={`job-${group.job}`}
+                className="flex flex-col gap-1 px-2 pt-3.5 pb-2 not-first:border-t not-first:border-hairline"
+              >
+                <h3 id={`job-${group.job}`} className="px-2 text-caption font-medium text-ink-2">
+                  {JOBS[group.job].short}
+                </h3>
+                <ul className="grid grid-cols-2 sm:grid-cols-3 sm:gap-x-2">
+                  {group.apps.map((app) => (
+                    <li key={app.id} className="min-w-0">
+                      <Plumbing
+                        app={app}
+                        also={group.also[app.id]!}
+                        onOpen={() => onOpen(app.id)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -133,10 +174,10 @@ function Plumbing({
         className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-3 rounded-field px-2 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
       >
         <span className={cn("flex flex-none", !app.inUse && "opacity-55 grayscale")}>
-          <AppMark id={app.id} name={app.name} size={20} />
+          <AppMark id={app.id} name={app.name} size={24} />
         </span>
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-ui text-ink">
+          <span className="truncate text-body text-ink sm:text-ui">
             {app.name}
             {tip ? <span className="sr-only">. {tip}</span> : null}
           </span>

@@ -174,7 +174,7 @@ describe("polymarket_withdraw's card", () => {
         { label: "You get, about", value: "$1 of USDC" },
         { label: "You get, at least", value: "$0.99 of USDC" },
       ],
-      receipt: { title: "Brought cash back from Polymarket", amount: "$1" },
+      receipt: { title: "Brought back from Polymarket", amount: "$1" },
     });
     expect(face.finePrint).toBe(
       "Polymarket's dollars become USDC through a pool, so about what leaves arrives, and never less than the least shown here. Your bets stay where they are.",

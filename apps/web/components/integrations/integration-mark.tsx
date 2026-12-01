@@ -77,6 +77,13 @@ export function hasMark(id: string): boolean {
   return id === "auni" || Object.hasOwn(MARKS, id);
 }
 
+/**
+ * A tile's edge: none in the light look, where every tile is its own colour on paper or the wash
+ * and a keyline read as a frame round it (2026-12-02 council); in the dark one, the faint line
+ * that keeps a dark tile from sinking into the page.
+ */
+const TILE_EDGE = "0 0 0 1px light-dark(transparent, var(--color-mark-line))";
+
 /** A logo on its own tile, filling the slot it's drawn in: an app's, or one of Auni's own. */
 export function IntegrationMark({
   integration,
@@ -100,7 +107,7 @@ export function IntegrationMark({
         height: size,
         borderRadius: Math.round(size * 0.3),
         background: mark.background,
-        boxShadow: `inset 0 0 0 1px ${mark.ring}, 0 0 0 1px var(--color-mark-line)`,
+        boxShadow: TILE_EDGE,
       }}
     >
       {mark.ink ? (

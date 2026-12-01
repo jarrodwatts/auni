@@ -16,10 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ManageDialogContent, ManageFooter, manageFieldClass } from "@/components/ui/manage-dialog";
+import { chatHref } from "@/lib/app-links";
 import { CoreApiError } from "@/lib/core";
 import type { Thread } from "@/lib/data/views";
 
 import { moneyProgress } from "./attention";
+import { backPlace } from "./back-place";
 import { usePlaceRoute } from "./use-places";
 
 /** Core keeps a title to this many characters. */
@@ -137,7 +139,7 @@ export function ChatMenu({
         onOpenChange={(next) => (next ? setAsking("rename") : close())}
       />
       <ConfirmDialog
-        title={`Delete “${thread.title}”?`}
+        title="Delete this chat?"
         body="Money and past moves stay."
         verb="Delete"
         open={asking === "delete"}
@@ -154,45 +156,72 @@ export function ChatMenu({
   );
 }
 
+/**
+ * A chat's tidying: pin, rename, archive, restore, delete. A failure says what didn't happen,
+ * with Try again as the toast's action; a refusal core explains opens its reason (`refused`).
+ * Archived or deleted while it's on screen, the chat is left: a phone goes back to the list it
+ * came from, a wider screen to a new take. Archive's Undo brings it back, and back on screen.
+ */
 export function useTidyChat(thread: Thread) {
   const changeThread = useChangeThread();
   const deleteThread = useDeleteThread();
   const route = usePlaceRoute();
   const router = useRouter();
-  const said = (refused: (why: string) => void, otherwise: string) => (error: unknown) =>
-    error instanceof CoreApiError && error.detail ? refused(error.detail) : toast.error(otherwise);
+  const onScreen = route.kind === "chat" && route.id === thread.id;
+  const failed = (words: string, again: () => void): void =>
+    void toast.error(words, { action: { label: "Try again", onClick: again } });
+  const said =
+    (refused: (why: string) => void, words: string, again: () => void) => (error: unknown) =>
+      error instanceof CoreApiError && error.detail ? refused(error.detail) : failed(words, again);
+  const leave = () => {
+    if (onScreen) router.replace(window.matchMedia(WIDE).matches ? "/app/new" : backPlace().href);
+  };
 
-  const restore = () =>
+  const restore = (): void =>
     void changeThread(thread.id, { archived: false }).then(
       () => toast.success("Chat restored"),
-      () => toast.error("Couldn't restore this chat. Try again."),
+      () => failed("Couldn't restore this chat", restore),
+    );
+  const undoArchive = (reopen: boolean): void =>
+    void changeThread(thread.id, { archived: false }).then(
+      () => (reopen ? router.push(chatHref(thread.id)) : undefined),
+      () => failed("Couldn't restore this chat", () => undoArchive(reopen)),
+    );
+  const pin = (pinned: boolean): void =>
+    void changeThread(thread.id, { pinned }).catch(() =>
+      failed(pinned ? "Couldn't pin this chat" : "Couldn't unpin this chat", () => pin(pinned)),
+    );
+  const rename = (
+    title: string,
+    refused: (why: string) => void = (why) => toast.error(why),
+  ): Promise<void> =>
+    changeThread(thread.id, { title }).catch(
+      said(refused, "Couldn't rename this chat", () => void rename(title, refused)),
+    );
+  const archive = (refused: (why: string) => void): void =>
+    void changeThread(thread.id, { archived: true }).then(
+      () => {
+        leave();
+        toast.success("Chat archived", {
+          action: { label: "Undo", onClick: () => undoArchive(onScreen) },
+        });
+      },
+      said(refused, "Couldn't archive this chat", () => archive(refused)),
+    );
+  const remove = (refused: (why: string) => void): void =>
+    void deleteThread(thread.id).then(
+      () => {
+        leave();
+        toast.success("Chat deleted");
+      },
+      said(refused, "Couldn't delete this chat", () => remove(refused)),
     );
 
-  return {
-    pin: (pinned: boolean) =>
-      void changeThread(thread.id, { pinned }).catch(() =>
-        toast.error("Couldn't update pin. Try again."),
-      ),
-    rename: (title: string, refused: (why: string) => void = (why) => toast.error(why)) =>
-      changeThread(thread.id, { title }).catch(
-        said(refused, "Couldn't rename this chat. Try again."),
-      ),
-    restore,
-    archive: (refused: (why: string) => void) =>
-      void changeThread(thread.id, { archived: true }).then(
-        () => toast.success("Chat archived", { action: { label: "Undo", onClick: restore } }),
-        said(refused, "Couldn't archive this chat. Try again."),
-      ),
-    remove: (refused: (why: string) => void) =>
-      void deleteThread(thread.id).then(
-        () => {
-          if (route.kind === "chat" && route.id === thread.id) router.replace("/app/new");
-          toast.success("Chat deleted");
-        },
-        said(refused, "Couldn't delete this chat. Try again."),
-      ),
-  };
+  return { onScreen, pin, rename, restore, archive, remove };
 }
+
+/** Wide enough for the sidebar: the chats sit beside the page, so a chat left goes to a new take. */
+const WIDE = "(min-width: 768px)";
 
 function RenameChatDialog({
   thread,

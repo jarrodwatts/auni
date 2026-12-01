@@ -18,7 +18,10 @@ export default {
       prompt: "Watch the news for me and tell me when a big story breaks on something I hold.",
     },
   ],
-  mark: { background: "#f1eaff", ring: "rgb(98 32 235 / 0.14)", fit: "contain", size: 0.76 },
+  // Its logo is a purple disc whose cat peeks up over the disc's bottom edge. The disc fills its
+  // tile, on its own purple, so the cat peeks over the tile's foot instead of looking cut off
+  // inside a disc on a plate.
+  mark: { background: "#7008e7", ring: "rgb(98 32 235 / 0.14)", fit: "cover", size: 1 },
   watchIcon: "news",
   settings: {
     // Its data API and Elfa Auto, the watch source, share one key. Unset, the agent is offered neither.

@@ -77,6 +77,12 @@ function show(legs: readonly LiveLeg[]) {
 }
 
 const row = () => host.querySelector<HTMLButtonElement>("[data-receipt] button")!;
+/** What the receipt's own button says, as a screen reader hears it: its name, then where it stands. */
+const said = () => {
+  const described = row().getAttribute("aria-describedby");
+  const status = described ? document.getElementById(described)?.textContent : "";
+  return `${row().textContent} ${status ?? ""}`;
+};
 const amount = () => host.querySelector('[data-part="amount"]')?.textContent ?? null;
 
 beforeEach(() => {
@@ -104,7 +110,7 @@ describe("a plan with a leg held for the owner", () => {
         error: "The venue never answered.",
       }),
     ]);
-    expect(row().textContent).toContain("Not confirmed");
+    expect(said()).toContain("Not confirmed");
     act(() => row().click());
     expect(host.querySelector("[data-check-status]")?.textContent).toBe("Check status");
   });
@@ -140,7 +146,7 @@ describe("a plan whose funding move is held for the owner", () => {
         </QueryClientProvider>,
       ),
     );
-    expect(row().textContent).toContain("Not confirmed");
+    expect(said()).toContain("Not confirmed");
     act(() => row().click());
     const bridge = host.querySelector('[data-row="move-1"]')!;
     expect(bridge.textContent).toContain("Check status");
@@ -196,9 +202,9 @@ describe("a move the owner closed while it was held", () => {
         </QueryClientProvider>,
       ),
     );
-    expect(row().textContent).toContain("Buy Nvidia");
-    expect(row().textContent).toContain("Closed, not confirmed");
-    expect(row().textContent).not.toContain("Bought");
+    expect(said()).toContain("Buy Nvidia");
+    expect(said()).toContain("Dismissed");
+    expect(said()).not.toContain("Bought");
     expect(amount()).toBeNull();
     act(() => row().click());
     expect(host.textContent).toContain("Auni kept no record of what came back");
@@ -209,8 +215,8 @@ describe("a move the owner closed while it was held", () => {
       leg("leg-1", { filledUsd: "1800" }),
       leg("leg-2", { closed: true, error: "You dismissed this card." }),
     ]);
-    expect(row().textContent).toContain("Bought Nvidia");
-    expect(row().textContent).toContain("Tesla not confirmed");
+    expect(said()).toContain("Bought Nvidia");
+    expect(said()).toContain("Tesla not confirmed");
     expect(amount()).toBe("$1,800");
     act(() => row().click());
     const tesla = host.querySelector('[data-row="leg-2"]')!;
@@ -452,5 +458,56 @@ describe("a receipt for a move that failed", () => {
   it("offers no report for what is nobody's bug, a blip or a price that moved", () => {
     showFailed("glitch");
     expect(report()).toBeUndefined();
+  });
+
+  // The old row read "Buy Nvidia  Not sent" with a red cross and nothing at its end, so how much
+  // never showed; and why only once opened (the council, 2026-12-02).
+  it("ends in what was asked, faint, and says it wasn't sent and why at rest", () => {
+    showFailed("rule");
+    // What didn't happen leads, so it can't pass for a buy that went.
+    expect(said()).toBe("Not sent Buy Nvidia, venue refused it");
+    expect(amount()).toBe("$250");
+    expect(host.querySelector('[data-part="amount"]')?.className).toContain("text-ink-2");
+  });
+});
+
+// Cash brought home from a venue names no amount in its card's receipt, as a fee takes a little
+// on the way; its row ended in nothing, and the owner had to look back at what they asked for.
+describe("a receipt for cash carried between the owner's own places", () => {
+  it("says the amount the owner allowed to move, as its sheet did", () => {
+    const home = {
+      ...BUY,
+      flow: "move" as const,
+      card: {
+        ...BUY.card,
+        title: "Bring cash back from Hyperliquid",
+        receipt: { title: "Brought back from Hyperliquid", detail: null, amount: null },
+      },
+    };
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    client.setQueryData(["action", BUY.actionReference], {
+      id: BUY.actionReference,
+      status: "done",
+      phase: null,
+      error: null,
+      failureKind: null,
+      retryable: false,
+      attempts: 1,
+      run: {},
+      txs: [],
+    });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <MoveReceipt card={home} />
+        </QueryClientProvider>,
+      ),
+    );
+    expect(host.querySelector("[data-receipt]")?.textContent).toContain(
+      "Brought back from Hyperliquid$250",
+    );
+    expect(amount()).toBe("$250");
   });
 });

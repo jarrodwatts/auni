@@ -1,40 +1,44 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
-// ThreadDetailsCard.tsx and ThreadDetailsPanel.tsx, commit 50a1a636): the details card's
-// frame, rebuilt on a take. MIT License, Copyright (c) 2026 T3 Tools Inc. See
-// THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { Laptop } from "lucide-react";
-import { toast } from "sonner";
+import { Brain } from "lucide-react";
 
-import { useAppDialogs } from "@/components/app/app-dialogs";
-import { AutonomyPicker, SpendingIcon } from "@/components/app/autonomy-picker";
-import { useChangeThread, useThreads } from "@/components/app/use-threads";
-import { useMe } from "@/components/personalization/use-me";
+import { SpendingIcon } from "@/components/app/autonomy-picker";
+import { ChatModel } from "@/components/app/composer-controls";
+import { useThread } from "@/components/app/use-threads";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Thread, ThreadState } from "@/lib/data/views";
 import { formatUsd } from "@/lib/money";
-import { cn } from "@/lib/utils";
 
-import { PaneHoldings } from "./pane-holdings";
-import {
-  DetailsSection,
-  FoldRow,
-  MORE_CLASS_NAME,
-  PaneNotes,
-  PaneRecord,
-  PaneWatches,
-} from "./pane-sections";
+import { PaneHoldings, PaneWorth } from "./pane-holdings";
+import { DETAIL_ROW, PaneNotes, PaneRecord, PaneWatches, RowMark } from "./pane-sections";
 
 /**
- * A chat's details, T3's details card: what its take holds, a row each, then what it may spend
- * on its own, what it watches, Auni's notes, and its moves. Each row opens in place; nothing is
- * said until it's asked for, as the header already says what the take is worth.
+ * Auto in words: what it has left, once the chat's state says. Until then, or if that read
+ * fails, just "Auto": the whole budget in its place would say nothing of it was spent.
+ */
+export function autoLabel(state: ThreadState | undefined): string {
+  return state
+    ? `Auto: ${formatUsd(state.freeBudgetUsd)} of ${formatUsd(state.budgetUsd)} left`
+    : "Auto";
+}
+
+/**
+ * A chat's details: what its take is worth, as its one figure in Halo money (each holding a row
+ * under it when there are several); what Auto has left, as a meter; what it watches; Auni's
+ * notes; its moves; and which AI answers here. Ask first, the way every chat starts, says
+ * nothing here: the box's own chip says it and changes it.
+ *
+ *   (B) BTC 3x long
+ *   $573.34              <- 44/300, cents half size
+ *   -4.6%
+ *   (/) Bitcoin falls below $90,000   >
+ *       Watching
+ *   (h) Moves                      6  v
+ *   (b) AI              [* Claude Opus v]
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
-  const { threads } = useThreads();
-  const thread = threads.find(({ id }) => id === threadId);
+  const thread = useThread(threadId);
   if (!thread) return <PaneLoading />;
   return <TakeDetails key={thread.id} thread={thread} />;
 }
@@ -42,121 +46,82 @@ export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["i
 function TakeDetails({ thread }: { readonly thread: Thread }) {
   const state = useThreadState(thread.id);
   const holdings = state.data?.holdings ?? [];
+  const auto = thread.actMode === "within_limits";
   return (
-    <>
+    <div className="flex flex-col p-3">
       {holdings.length > 0 ? (
-        <DetailsSection label="Holdings">
-          <PaneHoldings holdings={holdings} />
-        </DetailsSection>
+        <section aria-label="Holdings" className="flex flex-col pb-3">
+          <PaneWorth holdings={holdings} />
+          {holdings.length > 1 ? <PaneHoldings holdings={holdings} /> : null}
+        </section>
       ) : null}
-      <DetailsSection label="This take">
-        <AutoRow thread={thread} state={state.data} />
+      <section aria-label="This take" className="flex flex-col">
+        {auto ? <AutoLeft thread={thread} state={state.data} /> : null}
         <PaneWatches threadId={thread.id} />
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
-      </DetailsSection>
-    </>
+        <div className={DETAIL_ROW}>
+          <RowMark>
+            <Brain />
+          </RowMark>
+          <span className="min-w-0 flex-1 font-medium">AI</span>
+          <ChatModel threadId={thread.id} />
+        </div>
+      </section>
+    </div>
   );
 }
 
 /**
- * What the chat may spend without asking. Auto shows what its budget has left, drawn as a bar
- * rather than said; Ask first shows nothing. Opened: the switch between them, the budget, and
- * that watches and Auto stop while a computer that sleeps does.
+ * What Auto may still spend without asking: what's left, over an ink meter of what it has spent,
+ * as the box's chip rings its bolt and Spending's sheet draws its bar. Changed from the box's own
+ * chip.
+ *
+ *   (z)  Auto             $1,300 left
+ *        [===========------]  of $4,000
  */
-function AutoRow({
+function AutoLeft({
   thread,
   state,
 }: {
   readonly thread: Thread;
   readonly state: ThreadState | undefined;
 }) {
-  const changeThread = useChangeThread();
-  const me = useMe();
-  const { openSettings } = useAppDialogs();
-  const auto = thread.actMode === "within_limits";
   const budget = Number(state?.budgetUsd ?? thread.budgetUsd);
-  const sleeps = !me.reach.staysOn.stays && (auto || thread.watchCount > 0);
-
+  // What's left only once the state read says; the whole budget would claim none of it spent.
+  const left = state ? Number(state.freeBudgetUsd) : null;
+  const spent = left !== null && budget > 0 ? Math.max(0, Math.min(1, 1 - left / budget)) : 0;
   return (
-    <FoldRow
-      icon={<SpendingIcon auto={auto} />}
-      label={auto ? "Auto" : "Ask first"}
-      // What's left only once the state read says; the whole budget would claim none spent.
-      end={auto && state ? <BudgetLeft left={Number(state.freeBudgetUsd)} budget={budget} /> : null}
-    >
-      <div className={cn(MORE_CLASS_NAME, "flex flex-col items-start gap-2")}>
-        <AutonomyPicker
-          actMode={thread.actMode}
-          budgetUsd={thread.budgetUsd}
-          freeBudgetUsd={state?.freeBudgetUsd ?? null}
-          threadTitle={thread.title}
-          // The card sits at the chat's top, so its menu opens down into the room below.
-          side="bottom"
-          onChange={(next) =>
-            void changeThread(thread.id, next).catch(() =>
-              toast.error(
-                "Couldn't save your spending setting. Your current setting is unchanged. Try again.",
-              ),
-            )
-          }
-        />
-        <p>
-          {auto
-            ? `Buys and sells within ${formatUsd(String(budget))} without asking. Perps, bridges and withdrawals still ask.`
-            : "Every move waits for your tap."}
-        </p>
-        {sleeps ? (
-          <p className="flex items-start gap-1.5">
-            <Laptop aria-hidden className="mt-0.5 size-3.5 flex-none" />
-            <span>
-              {auto && thread.watchCount > 0
-                ? "Auto and watches pause"
-                : auto
-                  ? "Auto pauses"
-                  : "Watches pause"}{" "}
-              while {me.reach.machine} sleeps.{" "}
-              <button
-                type="button"
-                onClick={() => openSettings("machine")}
-                className="auni-text-link font-medium"
-              >
-                Keep running 24/7
-              </button>
-            </span>
-          </p>
-        ) : null}
-      </div>
-    </FoldRow>
-  );
-}
-
-/**
- * Auto's budget as what's left of it: the dollars, and an ink bar a third full for a third left.
- * The words for anyone who can't see the bar.
- */
-export function BudgetLeft({ left, budget }: { readonly left: number; readonly budget: number }) {
-  const share = budget > 0 ? Math.max(0, Math.min(1, left / budget)) : 0;
-  return (
-    <>
-      <span className="text-ink">{formatUsd(String(left))}</span>
-      <span className="sr-only"> of {formatUsd(String(budget))} left</span>
-      <span
-        aria-hidden
-        className="relative h-1 w-8 flex-none overflow-hidden rounded-full bg-ink/12"
-      >
-        <span
-          className="absolute inset-y-0 left-0 rounded-full bg-ink"
-          style={{ width: `${share * 100}%` }}
-        />
+    <div className={DETAIL_ROW} role="group" aria-label={autoLabel(state)}>
+      <RowMark>
+        <SpendingIcon auto />
+      </RowMark>
+      <span aria-hidden className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="font-medium">Auto</span>
+          {left !== null ? (
+            <span className="font-medium tabular-nums">{formatUsd(String(left))} left</span>
+          ) : null}
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="relative h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-hairline">
+            <span
+              className="absolute inset-y-0 start-0 rounded-full bg-ink"
+              style={{ width: `${spent * 100}%` }}
+            />
+          </span>
+          <span className="flex-none text-caption text-ink-2 tabular-nums">
+            of {formatUsd(String(budget))}
+          </span>
+        </span>
       </span>
-    </>
+    </div>
   );
 }
 
 function PaneLoading() {
   return (
-    <div className="flex flex-col gap-2 p-3">
+    <div className="flex flex-col gap-2 p-5">
       <Skeleton className="h-4 w-40" />
       <Skeleton className="h-4 w-52" />
       <Skeleton className="h-4 w-32" />

@@ -20,15 +20,16 @@ export const auniDialogTitleClass = "text-title text-ink";
 export const auniDialogDescriptionClass = "mt-1.5 text-body text-ink-2 sm:text-ui";
 
 /**
- * A confirm's or a notice's sheet: its question, then its answers, 24px under it. 448px wide, so
- * a quoted chat title breaks into one or two even lines (the title balances them).
+ * A confirm's or a notice's sheet: its question, then its answers, 24px under it. 448px wide.
  */
 const askingClass = "gap-6 sm:max-w-md";
 
 /**
  * Asks before something that's hard to take back: the question, at most one short line (8 words
- * or fewer), then Cancel and the red verb. Focus lands on the question (AlertDialogContent), so
- * nothing looks chosen and a stray Enter keeps things as they are. It opens from state, not a Radix trigger, so a dialog opened by a button
+ * or fewer), then Cancel, a wash pill, and the verb, a red pill (`danger`): Halo's one red fill,
+ * so taking something away never looks like a routine ink action. Focus lands on
+ * the question (AlertDialogContent), so nothing looks chosen and a stray Enter keeps things as
+ * they are. It opens from state, not a Radix trigger, so a dialog opened by a button
  * that stays on screen passes that button as `returnFocus`: else a keyboard user who cancels
  * loses their place. Without one, focus goes where the dialog would send it.
  */
@@ -45,7 +46,7 @@ export function ConfirmDialog({
   readonly onOpenChange: (open: boolean) => void;
   readonly title: string;
   readonly body: string;
-  /** The destructive button's word, such as "Archive". */
+  /** The answer that does it, such as "Delete": the question's own verb. */
   readonly verb: string;
   readonly returnFocus?: RefObject<HTMLElement | null>;
   readonly onConfirm: () => void;
@@ -69,7 +70,7 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <DialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+          <AlertDialogAction variant="danger" onClick={onConfirm}>
             {verb}
           </AlertDialogAction>
         </DialogFooter>

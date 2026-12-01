@@ -73,37 +73,44 @@ export function LogoImage({
 }
 
 /**
- * What stands where a logo would when there is none: a neutral coin, the same for every such
- * thing, so the name or ticker beside it does the naming. Never initials, which read as a brand.
+ * What stands where a logo would when there is none: the first letter of what it is ("Tether
+ * Gold" reads T, at every size, so the bar's mark and the receipt's match), in ink on the plate
+ * every logo sits on, so it reads as that thing's mark and never as a broken picture. With no
+ * name, a neutral coin.
  */
 export function NoMark({
   size,
+  label,
   className,
 }: {
   readonly size: number;
+  /** What it stands for, by name or ticker: "Tether Gold", "Kintsu". */
+  readonly label?: string | null;
   readonly className?: string;
 }) {
+  const letter = label?.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase();
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-wash text-ink ring-1 ring-mark-line ring-inset",
+        "inline-flex flex-none items-center justify-center rounded-full bg-plate font-medium text-ink ring-1 ring-mark-line ring-inset select-none",
+        size >= 40 ? "text-body" : size >= 28 ? "text-ui" : "text-caption",
         className,
       )}
       style={{ width: size, height: size }}
     >
-      <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />
+      {letter ?? <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />}
     </span>
   );
 }
 
-/** A holding's logo; without one it can serve, a neutral coin. */
+/** A holding's logo; without one it can serve, its first letter. */
 export function AssetLogo({
   holding,
   size = 40,
   className,
 }: {
-  readonly holding: Pick<Holding, "logoUrl">;
+  readonly holding: Pick<Holding, "logoUrl"> & { readonly name?: string };
   readonly size?: number;
   readonly className?: string;
 }) {
@@ -111,7 +118,7 @@ export function AssetLogo({
     <LogoImage
       src={holding.logoUrl}
       size={size}
-      fallback={<NoMark size={size} className={className} />}
+      fallback={<NoMark size={size} label={holding.name} className={className} />}
       className={className}
     />
   );

@@ -103,7 +103,7 @@ export function MoneyDock({
   readonly thread: () => DockThread;
   /** A card a link opened the chat for: brought to the front. */
   readonly linked: string | null;
-  /** Whether a sheet is docked, so the composer can say "Ask about this move". */
+  /** Whether a sheet is docked, so the composer steps back to its words and Send. */
   readonly onDocked: (docked: boolean) => void;
 }) {
   const board = useDockBoard();

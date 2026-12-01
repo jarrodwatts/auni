@@ -1,4 +1,4 @@
-import type { AppJob, AppWire, AppsWire } from "@auni/shared";
+import { listed, type AppJob, type AppWire, type AppsWire } from "@auni/shared";
 import type { Address } from "viem";
 
 import { brainRows, pickBrain, whichBrainSays, type BrainRow } from "./agent/brain.ts";
@@ -96,9 +96,18 @@ function keptAt(holding: Holding): string | undefined {
 const open = (holdings: readonly { readonly cash?: boolean }[]) =>
   holdings.filter((holding) => !holding.cash).length;
 
-/** Why a leveraged account with positions open stays on, in the owner's words. */
-function openPositions(count: number): string {
-  return `You have ${count === 1 ? "a leveraged position" : `${count} leveraged positions`} open there, and Auni has to be able to close ${count === 1 ? "it" : "them"}.`;
+/**
+ * Why a leveraged account with positions open stays on, in the owner's words: what is still
+ * open, by name where its sheet has the names to hand, since it says it under what's held there,
+ * beside the way to close it. Auni has to be able to close each, and only that account's own
+ * tools can.
+ */
+function stillOpen(count: number, names: readonly string[] = []): string {
+  if (names.length === count && count <= 2)
+    return `Your ${listed(names)} ${count === 1 ? "is" : "are"} still open`;
+  return count === 1
+    ? "Your leveraged position is still open"
+    : `Your ${count} leveraged positions are still open`;
 }
 
 /**
@@ -112,7 +121,7 @@ export async function staysOn({ about, account }: App): Promise<string | null> {
   if (!evm) return null;
   try {
     const count = open(await keptOutsideWallet(account, evm as Address));
-    return count > 0 ? openPositions(count) : null;
+    return count > 0 ? stillOpen(count) : null;
   } catch (error) {
     console.warn(`${about.name} couldn't be read before turning it off:`, error);
     return `Auni couldn't check ${about.name} for open positions just now, so it stays on. Try again in a minute.`;
@@ -134,17 +143,26 @@ async function accountOf(
     .filter((holding) => keptAt(holding) === about.id)
     .toSorted((a, b) => Number(b.usdValue ?? 0) - Number(a.usdValue ?? 0));
   const faces = await holdingFaces(held);
-  const count = account.margined ? open(held) : 0;
+  const positions = account.margined
+    ? faces.filter((_, at) => !held[at]!.cash).map(({ name }) => name)
+    : [];
   return {
     account: {
       usd: sumUsd(held.map((holding) => holding.usdValue ?? "0")),
       holdings: faces
-        .map(({ id, name, detail, logoUrl, usdValue }) => ({ id, name, detail, logoUrl, usdValue }))
+        .map(({ id, name, detail, logoUrl, usdValue }, at) => ({
+          id,
+          name,
+          detail,
+          logoUrl,
+          usdValue,
+          cash: held[at]!.cash === true,
+        }))
         // A crumb under a cent isn't something a person holds.
         .filter(({ usdValue }) => usdToCents(usdValue) > 0n),
       ...ways,
     },
-    stays: count > 0 ? openPositions(count) : null,
+    stays: positions.length > 0 ? stillOpen(positions.length, positions) : null,
   };
 }
 

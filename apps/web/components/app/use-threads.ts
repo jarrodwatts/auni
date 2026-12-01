@@ -8,7 +8,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { useRefreshMoney } from "@/components/portfolio/use-portfolio";
 import {
@@ -18,6 +18,7 @@ import {
   updateThread,
   watchThreadRows,
 } from "@/lib/data/threads";
+import { threadSession } from "@/lib/data/thread-session";
 import type { Thread } from "@/lib/data/views";
 
 const THREADS_KEY = ["threads"] as const;
@@ -72,6 +73,28 @@ export function useThreads() {
     refreshThreads,
     readThread,
   };
+}
+
+/**
+ * One chat's row: the list's, once the list is read; until then, the row the chat's own history
+ * read brought (lib/data/thread-session.ts). So a chat opened first draws whole, its name and its
+ * box's choices, as its messages land, whichever read comes back first.
+ */
+export function useThread(threadId: ThreadId): Thread | undefined {
+  const { loaded, threads } = useThreads();
+  const session = useMemo(() => threadSession(threadId), [threadId]);
+  // Heard only until the list is read: from then on the list is the row.
+  const listen = useCallback(
+    (changed: () => void) => (loaded ? () => {} : session.subscribe(changed)),
+    [loaded, session],
+  );
+  const own = useSyncExternalStore(
+    listen,
+    () => session.read().thread,
+    () => session.read().thread,
+  );
+  if (loaded) return threads.find(({ id }) => id === threadId);
+  return own ?? undefined;
 }
 
 /**

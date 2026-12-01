@@ -27,7 +27,7 @@ describe("polymarketFacts", () => {
     });
   });
 
-  it("tells the top five questions still in doubt, each at its likeliest outcome and with its picture", async () => {
+  it("tells the top five questions still in doubt, each at its likeliest outcome and wearing Polymarket's mark", async () => {
     vi.mocked(getJson).mockResolvedValueOnce(TOP_EVENTS);
     const facts = await polymarketFacts();
     expect(facts).toHaveLength(5);
@@ -35,8 +35,8 @@ describe("polymarketFacts", () => {
       text: 'On Polymarket, "Prime Minister of Israel after the next election?" has Gadi Eizenkot at 71%, with $1M traded today.',
       label: "Prime Minister of Israel after the next election?",
       link: "https://polymarket.com/event/who-will-be-the-next-prime-minister-of-israel-after-the-next-election",
-      image:
-        "https://polymarket-upload.s3.us-east-2.amazonaws.com/who-will-be-the-next-prime-minister-of-israel-after-the-2026-election-lWDmU0z7U_Vj.png",
+      // Polymarket's own mark: the market's own picture (here a face) read as a contact's.
+      image: "/logos/polymarket.svg",
       // Too long to ask whole on one row, so it offers no start: it is never cut short.
       starts: [],
     });

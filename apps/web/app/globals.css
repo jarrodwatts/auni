@@ -62,16 +62,6 @@ body:has([data-slot$="dialog-overlay"][data-state="open"]) [data-hero-mascot] {
   opacity: 0;
 }
 
-/* A toast takes the title's place in the bar for its few seconds (components/ui/sonner.tsx):
-   the title gives way, so no words are ever half under it. */
-[data-place-title] {
-  transition: opacity 200ms var(--motion-standard);
-}
-
-body:has([data-sonner-toast]) [data-place-title] {
-  opacity: 0;
-}
-
 .skip-link {
   position: fixed;
   top: 0.75rem;

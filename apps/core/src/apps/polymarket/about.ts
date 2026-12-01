@@ -4,7 +4,9 @@ export default {
   id: "polymarket",
   name: "Polymarket",
   does: "Bet on what happens",
+  // Its sheet asks the first question here, so the one about the owner's own bets leads.
   starts: [
+    { title: "How are my bets doing?", prompt: "How are my Polymarket bets doing?" },
     {
       title: "What are people betting on?",
       prompt: "What are the biggest markets on Polymarket right now?",
@@ -15,7 +17,6 @@ export default {
         "I want to put $20 on a Polymarket market. Ask me what I believe will happen, then find the market for it.",
       moves: true,
     },
-    { title: "How are my bets doing?", prompt: "How are my Polymarket bets doing?" },
   ],
   // A market's own picture, on the card for a bet on it.
   images: [{ hostname: "polymarket-upload.s3.us-east-2.amazonaws.com", pathname: "/**" }],

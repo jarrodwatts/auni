@@ -20,8 +20,9 @@ export default {
       moves: true,
     },
   ],
+  // A tile of its own lavender: a white one vanished on a white sheet.
   mark: {
-    background: "rgb(255 255 255 / 0.8)",
+    background: "#efeffe",
     ring: "rgb(147 145 247 / 0.15)",
     fit: "contain",
     size: 0.76,

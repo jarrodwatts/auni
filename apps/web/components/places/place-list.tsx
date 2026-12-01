@@ -1,23 +1,19 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/Sidebar.tsx
-// and sidebar/SidebarListMarkers.tsx, commit 50a1a636): the list's order, shelves and slim rows.
-// MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useThreads } from "@/components/app/use-threads";
 import { Button } from "@/components/ui/button";
 import { PlaceRowsSkeleton } from "@/components/ui/skeleton";
-import { chatHref, NEEDS_YOU_HREF } from "@/lib/app-links";
+import { chatHref } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
 
 import { ChatRow } from "./chat-row";
 import { PlaceLink } from "./open-place";
-import { useBrainLogo } from "./place-marks";
+import { hasMarks, markCount } from "./place-marks";
 import { matchScore } from "./search-match";
-import { chatAge, SectionHeader, useSection } from "./sidebar-rows";
-import { type ChatPlace, usePlaceRoute, usePlaces, useMinute } from "./use-places";
+import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection } from "./sidebar-rows";
+import { type ChatPlace, usePlaceRoute, usePlaces } from "./use-places";
 
 /** Chats shown before "Show more"; one that is open always shows. */
 const RECENT_CHATS = 10;
@@ -32,11 +28,12 @@ function placeNames({ thread, take }: ChatPlace): readonly (string | null)[] {
 }
 
 /**
- * Every chat, in the one place it belongs, as T3 Code's sidebar lists threads: pinned on top,
- * then Needs you while a card or a question waits (its count amber), Takes while it holds
- * something, Chats for the rest, and the archived on a folded shelf at the foot. `page` is a
- * phone's Chats, where the Needs you tab holds what waits, so one row leads there instead.
- * While `query` has words the list is what answers them instead, as T3's sidebar search is.
+ * Every chat, in the one place it belongs: Takes while it holds something, Chats for the rest
+ * (a pinned one leading its group), and the archived on a folded shelf at the foot. What waits on the owner is on
+ * Needs you, not here: in the sidebar the one row over the list leading there; on a phone, the
+ * tab bar's. In the sidebar each group is a label over its lines; `page` is a phone's
+ * Chats, each group a wash stage of rows. While `query` has words the list is what answers them
+ * instead, waiting chats among them.
  */
 export function PlaceList({
   page = false,
@@ -48,8 +45,6 @@ export function PlaceList({
   const route = usePlaceRoute();
   const { failed, loaded, refreshThreads } = useThreads();
   const places = usePlaces();
-  const now = useMinute();
-  const brainLogo = useBrainLogo();
   const [takesOpen, setTakesOpen] = useSection("takes");
   const [chatsOpen, setChatsOpen] = useSection("chats");
   const [archivedOpen, setArchivedOpen] = useSection("archived", false);
@@ -57,16 +52,20 @@ export function PlaceList({
 
   const isOpen = ({ thread }: Pick<ChatPlace, "thread">) =>
     route.kind === "chat" && route.id === thread.id;
-  const row = (place: ChatPlace, inNeeds = false) => (
-    <ChatRow
-      key={place.thread.id}
-      place={place}
-      active={isOpen(place)}
-      now={now}
-      brainLogo={brainLogo(place.thread.modelSelection)}
-      inNeeds={inNeeds}
-    />
-  );
+  const rows = (list: readonly ChatPlace[]) => {
+    // The sidebar is one list: every title after a mark lines up. A phone's group is a stage of
+    // its own, whose titles line up with each other.
+    const slot = page ? list.some((place) => markCount(place) > 1) : list.some(hasMarks);
+    return list.map((place) => (
+      <ChatRow
+        key={place.thread.id}
+        place={place}
+        active={isOpen(place)}
+        variant={page ? "page" : "side"}
+        slot={slot}
+      />
+    ));
+  };
 
   const nothing =
     places.chats.length === 0 && places.archived.length === 0 && places.pinned.length === 0;
@@ -78,7 +77,7 @@ export function PlaceList({
     return failed ? (
       <p
         role="alert"
-        className="flex flex-col items-center gap-2 px-2 py-6 text-center text-caption text-ink-2"
+        className="flex flex-col items-center gap-3 px-3 py-8 text-center text-ui text-ink-2"
       >
         Couldn&apos;t load your chats
         <Button size="sm" variant="secondary" onClick={() => void refreshThreads()}>
@@ -96,97 +95,71 @@ export function PlaceList({
       .filter(({ score }) => score > 0)
       .toSorted((a, b) => b.score - a.score)
       .map(({ place }) => place);
-    return (
-      <ul aria-label="Chats found" className="flex flex-col gap-px">
-        {found.length > 0 ? (
-          found.map((place) => row(place))
-        ) : (
-          <li className="list-none px-2 py-6 text-center text-caption text-ink-2">
-            No chats found
-          </li>
-        )}
-      </ul>
+    return found.length > 0 ? (
+      <Stage page={page} label="Chats found">
+        {rows(found)}
+      </Stage>
+    ) : (
+      <p className="px-4 py-10 text-center text-body text-ink-2 md:text-ui">No chats found</p>
     );
   }
 
+  // A pinned chat leads its own group: a take's, or the other chats'.
+  const takes = [...places.pinned.filter(({ take }) => take), ...places.takes];
+  const others = [...places.pinned.filter(({ take }) => !take), ...places.others];
   const shownChats = allChats
-    ? places.others
-    : places.others.filter((place, at) => at < RECENT_CHATS || isOpen(place));
-  const hiddenChats = places.others.length - shownChats.length;
+    ? others
+    : others.filter((place, at) => at < RECENT_CHATS || isOpen(place));
+  const hiddenChats = others.length - shownChats.length;
 
   return (
-    <ul className="flex min-h-full flex-col gap-px">
+    <div className={cn("flex min-h-full flex-col", page ? "gap-6 pt-2" : "gap-6")}>
       {nothing ? (
-        <li className="list-none px-2 py-6 text-center text-caption text-ink-2">No chats yet</li>
-      ) : null}
-      {places.pinned.map((place) => row(place))}
-
-      {places.needsYou.length > 0 ? (
-        page ? (
-          <li className="mx-0.5 list-none">
-            <PlaceLink
-              href={NEEDS_YOU_HREF}
-              className="flex h-10 items-center gap-2 rounded-inner px-2 text-ui font-medium text-ink hover:bg-hover focus-ring-inset"
-            >
-              Needs you
-              <span className="ml-auto font-medium text-ink tabular-nums">
-                {places.waitingCount}
-              </span>
-              <ChevronRight aria-hidden className="size-4 text-ink-3" />
-            </PlaceLink>
-          </li>
-        ) : (
-          <>
-            <SectionHeader label="Needs you" count={places.waitingCount} emphasis />
-            {places.needsYou.map((place) => row(place, true))}
-          </>
-        )
+        <p className="px-4 py-10 text-center text-body text-ink-2 md:text-ui">No chats yet</p>
       ) : null}
 
-      {places.takes.length > 0 ? (
-        <>
-          <SectionHeader
-            label="Takes"
-            count={places.takes.length}
-            open={takesOpen}
-            onToggle={() => setTakesOpen(!takesOpen)}
-          />
-          {takesOpen ? places.takes.map((place) => row(place)) : null}
-        </>
+      {takes.length > 0 ? (
+        <Section
+          page={page}
+          label="Takes"
+          open={takesOpen}
+          onToggle={() => setTakesOpen(!takesOpen)}
+        >
+          {takesOpen ? rows(takes) : null}
+        </Section>
       ) : null}
 
-      {places.others.length > 0 ? (
-        <>
-          <SectionHeader
-            label="Chats"
-            count={places.others.length}
-            open={chatsOpen}
-            onToggle={() => setChatsOpen(!chatsOpen)}
-          />
-          {chatsOpen ? shownChats.map((place) => row(place)) : null}
-          {chatsOpen && (allChats ? places.others.length > RECENT_CHATS : hiddenChats > 0) ? (
+      {others.length > 0 ? (
+        <Section
+          page={page}
+          // Under a page called Chats, the rest are its other chats.
+          label={page && takes.length > 0 ? "Other chats" : "Chats"}
+          open={chatsOpen}
+          onToggle={() => setChatsOpen(!chatsOpen)}
+        >
+          {chatsOpen ? rows(shownChats) : null}
+          {chatsOpen && (allChats ? others.length > RECENT_CHATS : hiddenChats > 0) ? (
             <li className="list-none">
-              <button type="button" onClick={() => setAllChats(!allChats)} className={SLIM_ROW}>
-                <ChevronDown
-                  aria-hidden
-                  className={cn("size-4 text-ink-3", allChats && "rotate-180")}
-                />
-                {allChats ? "Show less" : `Show ${hiddenChats} more`}
+              <button
+                type="button"
+                onClick={() => setAllChats(!allChats)}
+                className={page ? PAGE_QUIET_ROW : SIDE_ROW_CLASS_NAME}
+              >
+                {allChats ? "Show less" : `${hiddenChats} more`}
               </button>
             </li>
           ) : null}
-        </>
+        </Section>
       ) : null}
 
       {places.archived.length > 0 ? (
-        <>
-          <SectionHeader
-            label="Archived"
-            count={places.archived.length}
-            open={archivedOpen}
-            onToggle={() => setArchivedOpen(!archivedOpen)}
-            className="mt-auto pt-2"
-          />
+        <Section
+          page={page}
+          label="Archived"
+          open={archivedOpen}
+          onToggle={() => setArchivedOpen(!archivedOpen)}
+          className={page ? undefined : "-mt-3"}
+        >
           {archivedOpen
             ? places.archived.map(({ thread }) => (
                 <li key={thread.id} className="list-none">
@@ -194,22 +167,100 @@ export function PlaceList({
                     href={chatHref(thread.id)}
                     thread={thread.id}
                     aria-current={isOpen({ thread }) ? "page" : undefined}
-                    className={cn(SLIM_ROW, "aria-[current=page]:bg-raised")}
+                    className={page ? PAGE_QUIET_ROW : SIDE_ROW_CLASS_NAME}
                   >
-                    <span className="min-w-0 flex-1 truncate">{thread.title}</span>
-                    <span className="flex-none text-caption text-ink-2 tabular-nums">
-                      {chatAge(thread.updatedAt, now)}
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1",
+                        "line-clamp-2",
+                      )}
+                    >
+                      {thread.title}
                     </span>
                   </PlaceLink>
                 </li>
               ))
             : null}
-        </>
+        </Section>
       ) : null}
-    </ul>
+    </div>
   );
 }
 
-/** T3's slim row: an archived chat, or "Show N more". */
-const SLIM_ROW =
-  "flex h-9 w-full items-center gap-2.5 rounded-inner px-2.5 text-left text-ui text-ink-2 hover:bg-hover hover:text-ink focus-ring-inset max-md:h-11 max-md:text-body";
+/** A quiet row of a phone's stage: an archived chat, or "3 more". */
+const PAGE_QUIET_ROW =
+  "flex min-h-14 w-full items-center px-4 py-2.5 text-left text-body text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset";
+
+/**
+ * A group of the list: in the sidebar its label over its lines, on a phone its label 16px in over
+ * a wash stage of rows. A group folded shut shows its label alone.
+ */
+function Section({
+  page,
+  label,
+  open,
+  onToggle,
+  className,
+  children,
+}: {
+  readonly page: boolean;
+  readonly label: string;
+  readonly open?: boolean;
+  readonly onToggle?: () => void;
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  const header = (
+    <SectionHeader
+      label={label}
+      page={page}
+      {...(onToggle ? { open: open ?? true, onToggle } : {})}
+    />
+  );
+  if (!page)
+    return (
+      <ul aria-label={label} className={cn("flex flex-col gap-px", className)}>
+        {header}
+        {children}
+      </ul>
+    );
+  return (
+    <section aria-label={label} className={cn("flex flex-col gap-2", className)}>
+      <ul>{header}</ul>
+      {hasChildren(children) ? (
+        <Stage page label={label}>
+          {children}
+        </Stage>
+      ) : null}
+    </section>
+  );
+}
+
+function hasChildren(children: ReactNode): boolean {
+  return (Array.isArray(children) ? children.flat() : [children]).some(Boolean);
+}
+
+/** A phone's wash stage of rows, held together by the wash alone; the sidebar's plain list. */
+function Stage({
+  page,
+  label,
+  children,
+}: {
+  readonly page: boolean;
+  readonly label: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <ul
+      aria-label={label}
+      className={cn(
+        "flex flex-col",
+        page
+          ? "overflow-hidden rounded-stage wash-surface py-1"
+          : "gap-px",
+      )}
+    >
+      {children}
+    </ul>
+  );
+}

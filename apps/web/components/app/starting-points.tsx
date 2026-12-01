@@ -29,7 +29,7 @@ const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
 // Each point is a row of T3's command palette: its picture, then one line of what's true (in
 // ink) and what to do (quieter). Where a claim about the markets was read is one hover away.
-const ROW =
+export const ROW =
   "flex min-h-8 w-full items-start gap-2 rounded-inner px-2 py-1.5 text-left text-ui sm:min-h-7";
 
 /**

@@ -69,11 +69,13 @@ export function failsOnTheBox(failure: ThreadFailure): boolean {
 }
 
 /**
- * Why a chat didn't start, for the line under the box its words went back to. Core refused it, or
- * its answers were lost, when it may have started: then only the same words sent again can say.
+ * Why a chat didn't start, for the one line on the box its words went back to: what happened,
+ * and no more, as the words show there over Send. Core refused it, or its answers were lost,
+ * when it may have started: then only the same words sent again can say, and they open it if it
+ * did.
  */
 export function startFailure(error: unknown): string {
   return error instanceof StartUnconfirmed
-    ? "Auni couldn't confirm this chat started. Your words are back in the box: send them again to open it."
-    : "Auni couldn't start this chat. Your words are back in the box to send again.";
+    ? "Auni couldn't confirm your take started."
+    : "Auni couldn't start your take.";
 }

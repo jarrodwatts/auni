@@ -31,15 +31,6 @@
   transform: scaleX(-1) rotate(-3deg);
 }
 
-.looker :global(:is(.auni-mascot-joy, .auni-mascot-attention)) {
-  opacity: 0;
-}
-
-.looker[data-away] :global(.auni-mascot-face) {
-  opacity: 0;
-  transition: opacity 120ms ease 160ms;
-}
-
 .lookerNote {
   position: absolute;
   bottom: 92%;
@@ -105,12 +96,6 @@
   height: 44px;
 }
 
-.looker[data-pose="key"]:not([data-away], [data-asking]) :global(.auni-mascot-cap) {
-  transform-box: fill-box;
-  transform-origin: 0% 100%;
-  animation: cap-lift 900ms 300ms var(--motion-settle) both;
-}
-
 .looker[data-away] .lookerKey {
   animation: none;
   opacity: 0;
@@ -124,16 +109,6 @@
   to {
     opacity: 1;
     transform: translate(-6px, -40px) rotate(-20deg) scale(1);
-  }
-}
-
-@keyframes cap-lift {
-  0%,
-  100% {
-    transform: none;
-  }
-  40% {
-    transform: rotate(-22deg) translateY(-4px);
   }
 }
 
@@ -233,18 +208,6 @@
   left: 0;
   width: 112px;
   height: 112px;
-}
-
-.brain:not([data-ready]) .brainAuni :global(.auni-mascot-brow) {
-  transform: translateY(-6px) rotate(-12deg);
-}
-
-.brain[data-ready] .brainAuni :global(.auni-mascot-eyes) {
-  opacity: 0;
-}
-
-.brain:not([data-ready]) .brainAuni :global(.auni-mascot-joy) {
-  opacity: 0;
 }
 
 .brain[data-ready] .brainAuni {
@@ -394,8 +357,7 @@
   .thought,
   .thoughtMark,
   .brain[data-ready] .brainAuni,
-  .lookerKey,
-  .looker[data-pose="key"]:not([data-away], [data-asking]) :global(.auni-mascot-cap) {
+  .lookerKey {
     animation: none;
   }
 

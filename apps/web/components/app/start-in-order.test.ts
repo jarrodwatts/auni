@@ -38,7 +38,7 @@ describe("starting a chat from the owner's words", () => {
     await startInOrder(all);
     expect(done).toEqual([
       "create",
-      "give back: Auni couldn't start this chat. Your words are back in the box to send again.",
+      "give back: Auni couldn't start your take.",
     ]);
   });
 });

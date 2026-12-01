@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * open, the same in the row under the words (the AI, what a chat may spend) and under first run's
  * box (where Auni runs, its wallet). A step bigger on a phone, with a 44px hit area on touch.
  */
-export function composerControlClass(): string {
+function composerControlClass(): string {
   return "auni-touch-target relative inline-flex h-7 min-w-0 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-transparent px-2 text-body font-medium whitespace-nowrap text-ink/80 outline-none transition-[scale] duration-150 ease-standard focus-ring hover:bg-hover hover:text-ink data-[state=open]:bg-hover data-[state=open]:text-ink disabled:pointer-events-none disabled:opacity-64 sm:text-ui [&:active:not([aria-haspopup])]:scale-[0.97] motion-reduce:[&:active:not([aria-haspopup])]:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-ink-2";
 }
 

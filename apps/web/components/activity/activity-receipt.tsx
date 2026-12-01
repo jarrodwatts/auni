@@ -11,7 +11,7 @@ import { Group, Tip } from "@/components/page/page";
 import { PlaceLink } from "@/components/places/open-place";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, focusDialogTitle } from "@/components/ui/dialog";
-import { Money } from "@/components/ui/money";
+import { Money, splitCents } from "@/components/ui/money";
 import { chatHref } from "@/lib/app-links";
 import type { Thread } from "@/lib/data/views";
 import { formatUsd } from "@/lib/money";
@@ -22,7 +22,6 @@ import { LogoStack } from "@/components/portfolio/money-rows";
 import { stampAt } from "@/components/portfolio/value-chart-scale";
 
 import { amountText, TONE_CLASS_NAME } from "./activity-groups";
-import "./receipt-sheet.css";
 
 type ThreadRef = Pick<Thread, "id" | "title"> | undefined;
 
@@ -87,7 +86,10 @@ function saysAmount(item: ActivityItemWire): boolean {
   return new RegExp(`${figure}(?![\\d]|[.,]\\d)`, "u").test(item.title);
 }
 
-/** What an item moved, unless its name says it already: "$30", "+$29.53", "−$76.51". */
+/**
+ * What an item moved, unless its name says it already: "$30", "+$29.53", "−$76.51", its cents
+ * set as a list's are.
+ */
 export function ItemAmount({
   item,
   className,
@@ -96,11 +98,14 @@ export function ItemAmount({
   readonly className?: string;
 }) {
   const amount = item.amount && !saysAmount(item) ? item.amount : null;
-  return amount ? (
+  if (!amount) return null;
+  const [whole, cents] = splitCents(amountText(amount));
+  return (
     <span className={cn("whitespace-nowrap", TONE_CLASS_NAME[amount.tone], className)}>
-      {amountText(amount)}
+      {whole}
+      {cents ? <span className="cents">{cents}</span> : null}
     </span>
-  ) : null;
+  );
 }
 
 /**
@@ -134,10 +139,9 @@ export function ItemValue({
 }
 
 /**
- * A move's receipt in Halo's own sheet: in the middle of the page beside the sidebar on a
- * computer (centred on it, as search is), up from the screen's foot on a phone, over the page's
- * scrim and the page softly blurred, with the quiet round close in its corner; a press outside
- * it or Escape put it away too.
+ * A move's receipt in Halo's own sheet: centred on the window over the dialog's light scrim on a
+ * computer, its float shadow carrying it; up from the screen's foot on a phone; the quiet round
+ * close in its corner, and a press outside it or Escape put it away too.
  */
 export function ReceiptSheet({
   item,
@@ -154,11 +158,9 @@ export function ReceiptSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         sheetOnPhone
-        // The list it rose from blurs under the scrim, so no row's words show cut at its sides.
-        overlayClassName="backdrop-blur-sm"
         aria-describedby={undefined}
         onOpenAutoFocus={focusDialogTitle}
-        className="auni-receipt sm:max-w-sm"
+        className="sm:max-w-sm"
       >
         <ActivityReceipt item={item} thread={thread} Title={DialogTitle} />
       </DialogContent>
@@ -167,19 +169,16 @@ export function ReceiptSheet({
 }
 
 /**
- * A move's receipt, on one centred axis: its mark, what it was, the amount, what it became (the
- * side the amount doesn't say, its price a tip on it), the prices a position turned at, and when;
- * then where it leads: its chat, the one ink pill, and the chain's own record, quiet words under
- * it. The services it went through are the record's to say. What of a move nothing confirmed is
- * said under its head.
+ * A move's receipt, on one centred axis: its mark, what it was, the amount (what it became and
+ * at what price one hover or tap away on it), the prices a position turned at, and when, with the
+ * chain's own record a small arrow beside it; then its chat, the one ink pill. The services it
+ * went through are the record's to say. What of a move nothing confirmed is said under its head.
  *
  *              (logo)
  *        Bought Tether Gold
- *               $30
- *          0.007738 XAUt0
- *          Nov 10, 4:30pm
+ *               $30                 (0.007738 XAUt0 at $3,876.97 per XAUt0)
+ *         Nov 10, 4:30 PM ^
  *   [          Open chat          ]
- *        View on Monadscan ^
  */
 export function ActivityReceipt({
   item,
@@ -196,18 +195,46 @@ export function ActivityReceipt({
   const toChat = thread && !(item.kind === "outside" && item.decision) ? thread : null;
   const links = item.kind === "move" ? (item.receipt.story?.links ?? []) : [];
   const story = item.kind === "move" ? item.receipt.story : null;
+  const became = story ? becameOf(story, said) : null;
+  const amount = shown ? (
+    <Money value={amountText(shown)} className={TONE_CLASS_NAME[shown.tone]} />
+  ) : null;
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col items-center px-6 pt-2 text-center">
         <ItemMark item={item} size={48} />
         <Title className="mt-4 text-heading text-balance text-ink">{item.title}</Title>
-        {shown ? (
+        {amount ? (
           <p className="mt-1 text-money text-ink">
-            <Money value={amountText(shown)} className={TONE_CLASS_NAME[shown.tone]} />
+            {became && shown ? (
+              <Tip tip={became}>
+                <span tabIndex={0} className="rounded-inner focus-ring">
+                  {amount}
+                  <span className="sr-only">, {became}</span>
+                </span>
+              </Tip>
+            ) : (
+              amount
+            )}
           </p>
         ) : null}
-        {story ? <Told story={story} said={said} /> : null}
-        <p className="mt-1 text-caption text-ink-2">{stampAt(Date.parse(item.at), "day-time")}</p>
+        {story ? <Told story={story} said={said} sides={!shown} /> : null}
+        <p className="mt-1 flex items-center gap-1 text-ui text-ink-2">
+          {stampAt(Date.parse(item.at), "day-time")}
+          {links.map(({ label, url }) => (
+            <Tip key={url} tip={label}>
+              <a
+                href={url}
+                rel="noreferrer"
+                target="_blank"
+                aria-label={label}
+                className="auni-touch-target relative grid size-6 place-items-center rounded-full text-auni focus-ring hover:bg-hover"
+              >
+                <ArrowUpRight aria-hidden className="size-4" />
+              </a>
+            </Tip>
+          ))}
+        </p>
         {item.kind === "move" && item.unconfirmed ? (
           <p className="mt-3 text-ui font-medium text-ink">{item.unconfirmed}</p>
         ) : null}
@@ -243,66 +270,68 @@ export function ActivityReceipt({
           ]}
         />
       )}
-      {toChat || links.length > 0 ? (
-        // One way on as the ink pill, the sheet's width; the chain's record as quiet words.
-        <nav aria-label="Where it leads" className="flex flex-col items-center gap-1">
-          {toChat ? (
-            <PlaceLink
-              href={chatHref(toChat.id)}
-              thread={toChat.id}
-              className={buttonVariants({ size: "lg", className: "w-full" })}
-            >
-              Open chat
-              <span className="sr-only">: {toChat.title}</span>
-            </PlaceLink>
-          ) : null}
-          {links.map(({ label, url }) => (
-            <a
-              key={url}
-              className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-ui font-medium text-ink-2 transition-colors duration-150 ease-standard focus-ring hover:text-ink"
-              href={url}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {label}
-              <ArrowUpRight aria-hidden className="size-4" />
-            </a>
-          ))}
-        </nav>
+      {toChat ? (
+        <PlaceLink
+          href={chatHref(toChat.id)}
+          thread={toChat.id}
+          className={buttonVariants({ size: "lg", className: "w-full" })}
+        >
+          Open chat
+          <span className="sr-only">: {toChat.title}</span>
+        </PlaceLink>
       ) : null}
     </div>
   );
+}
+
+/**
+ * What a move of one step became that its amount doesn't say, and at what price, as one tip on
+ * the amount: "0.007738 XAUt0 at $3,876.97 per XAUt0". Null when the amount says it all.
+ */
+function becameOf(story: ActivityStoryWire, said: (text: string) => boolean): string | null {
+  const sides = sidesOf(story).filter(({ value }) => !said(value));
+  if (sides.length === 0) return null;
+  const price = story.facts.find(({ label }) => label === "Price")?.value;
+  const what = sides.map(({ value }) => value).join(", ");
+  return price ? `${what} at ${price}` : what;
+}
+
+/** The sides a move gave and got, each with where, when its two sides are in different places. */
+function sidesOf(story: ActivityStoryWire) {
+  const sides = [story.gave, story.got].filter((side) => side !== null);
+  const apart = new Set(sides.map(({ place }) => place)).size > 1;
+  return sides.map(({ label, value, place }) => ({
+    label,
+    value: apart && place ? `${value} on ${place}` : value,
+  }));
 }
 
 /** What the head adds of a move of one step, each a short centred line of its own. */
 const TOLD_LINE = "mt-1 text-ui text-pretty text-ink-2 tabular-nums";
 
 /**
- * What a move of one step became, told in the head under its amount, each fact a line: the side
- * the amount doesn't already say (and where, when its two sides are in different places), its
- * price one hover or tap away; the prices a position opened and closed at; what it changed of a
- * position's stops. A side is its figure alone ("0.007738 XAUt0" under "$30": the title says it
- * was bought); a price or a stop keeps its label. The services it went through are its record's.
+ * What a move of one step did, told in the head under its amount, each fact a line: the prices a
+ * position opened and closed at; what it changed of a position's stops. With no amount shown
+ * (`sides`), what it gave and got too, its price one hover or tap away; with one, those are the
+ * amount's tip. A price or a stop keeps its label. The services it went through are its record's.
  */
 function Told({
   story,
   said,
+  sides,
 }: {
   readonly story: ActivityStoryWire;
   readonly said: (text: string) => boolean;
+  readonly sides: boolean;
 }) {
-  const sides = [story.gave, story.got].filter((side) => side !== null);
-  const apart = new Set(sides.map(({ place }) => place)).size > 1;
   const price = story.facts.find(({ label }) => label === "Price")?.value;
   const rest = story.facts.filter(({ label }) => label !== "Price" && label !== "Through");
   const lines = [
-    ...sides
-      .filter(({ value }) => !said(value))
-      .map(({ label, value, place }) => ({
-        key: label,
-        label: null,
-        value: apart && place ? `${value} on ${place}` : value,
-      })),
+    ...(sides
+      ? sidesOf(story)
+          .filter(({ value }) => !said(value))
+          .map(({ label, value }) => ({ key: label, label: null, value }))
+      : []),
     ...story.levels.map(({ label, price: at }) => ({ key: label, label, value: at })),
     ...rest.map(({ label, value }) => ({ key: label, label, value })),
   ];
@@ -311,7 +340,7 @@ function Told({
     return (
       <p key={key} className={TOLD_LINE}>
         {label ? `${label} ` : null}
-        {index === 0 && price ? (
+        {index === 0 && sides && price ? (
           <Tip tip={`At ${price}`}>
             <span tabIndex={0} className="rounded-inner focus-ring">
               {figure}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ActivityItemWire, ThreadId } from "@auni/shared";
-import { Plus, SquarePen } from "lucide-react";
+import { ArrowDown, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
@@ -97,9 +97,9 @@ function Overview({
   const unread = balances.isError && !balances.data;
 
   return (
-    // On a phone the page ends 12px above the tab bar, and dissolves over those 12px alone: a row
-    // the window cuts reads as more below, and no whole row is washed out.
-    <PageScroll className="max-sm:mask-b-from-[calc(100%-12px)]">
+    // On a phone the page runs under the floating tab bar (the shell's `data-under-tabs`), and its
+    // first screen ends on Recent's first move.
+    <PageScroll>
       <div className={COLUMN}>
         {unread ? (
           <ReadFailure onRetry={() => void balances.refetch()} />
@@ -115,7 +115,7 @@ function Overview({
             onOpenMove={open}
           />
         )}
-        <section aria-label="Where your money is" className="mt-1 flex min-w-0 flex-col sm:mt-3">
+        <section aria-label="Where your money is" className="flex min-w-0 flex-col sm:mt-2">
           <TakeRows
             takes={takes.data?.takes ?? null}
             failed={takes.isError && !takes.data}
@@ -124,7 +124,7 @@ function Overview({
           <CashRow places={takes.data?.cash ?? []} />
           <OtherRow loose={takes.data?.loose ?? []} />
         </section>
-        <div className="mt-8">
+        <div className="mt-3 sm:mt-6">
           <Recent activity={activity} onOpen={open} />
         </div>
       </div>
@@ -177,7 +177,7 @@ function NothingYet() {
           scroll={false}
           className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
-          <Plus aria-hidden />
+          <ArrowDown aria-hidden />
           Add money
         </Link>
       </div>
@@ -193,7 +193,7 @@ function MoneyLoading() {
         <div className="flex flex-col items-center">
           <Skeleton className="h-16 w-64 rounded-field" />
           <Skeleton className="mt-3 h-4 w-28" />
-          <Skeleton className="mt-5 h-32 w-full rounded-stage sm:h-40" />
+          <Skeleton className="mt-5 h-24 w-full rounded-stage sm:h-32" />
         </div>
         <div className="mt-8">
           <SkeletonRows count={4} />

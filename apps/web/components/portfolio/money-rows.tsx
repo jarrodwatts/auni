@@ -1,26 +1,29 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AssetLogo } from "@/components/brand/marks";
 import { Tip } from "@/components/page/page";
+import { ListMoney } from "@/components/places/place-marks";
 import { cn } from "@/lib/utils";
 
 /**
- * Money's one list, as Halo draws it: rows straight on the paper, no stage, no rules and no
- * chevrons, each a mark column, a name, and a figure at the end. A row that holds more opens in
- * place into a wash card. It keeps its marks and its place in the list; what it opens to hangs
- * under its name, each line with its own smaller mark:
+ * Money's one list, as Halo draws it: rows straight on the paper, no stage and no rules, each a
+ * mark column, a name, a figure, and at its end a slot that holds a chevron when the row opens
+ * (empty when it doesn't, so every figure on the page ends on one edge). A row that opens does so
+ * in place, into a wash card, its chevron turned: it keeps its marks and its place in the list,
+ * and what it opens to hangs under its name:
  *
- *   (nv/t)  AI buildout                $2,932.30     shut: a 32px mark centred in 52px
+ *   (nv/t)  AI buildout                $2,932.30 v      shut
  *
- *  +-------------------------------------------+
- *  | (nv/t)  AI buildout          $2,932.30    |     open: one wash card; the row as it was,
- *  |         ======================= ======    |     then under its name what's inside: the
- *  |         (nv) Nvidia          $1,984.62    |     split, each line's 24px mark and worth,
- *  |         (t)  Tesla             $947.68    |     and its chat
- *  |         Open chat                         |
- *  +-------------------------------------------+
+ *  +--------------------------------------------+
+ *  | (nv/t)  AI buildout          $2,932.30 ^   |      open: the row as it was, then under its
+ *  |         ======================= ======     |      name the split, each line its segment's
+ *  |         | Nvidia             $1,984.62     |      tick and its worth, then what it made and
+ *  |         | Tesla                $947.68     |      the way to its chat on one line
+ *  |         +$232.30 (8.6%)      Open chat     |
+ *  +--------------------------------------------+
  */
 
 /**
@@ -36,12 +39,37 @@ const ROW =
 /** A row's name: whole, on two lines if it must, never cut short. */
 const NAME = "line-clamp-2 text-ui font-medium text-pretty text-ink";
 
-/** A row's figure at its end, in 500: the strongest figure on its line. */
-function Figure({ value }: { readonly value?: ReactNode }) {
-  if (value === undefined) return null;
+/**
+ * A row's end: its figure in 500, the strongest figure on its line, its cents set as every list's
+ * are (`ListMoney`, the Chats list's too); then the slot a chevron stands in, turned while the
+ * row is open, empty for a row that opens nothing.
+ */
+export function RowEnd({
+  value,
+  open,
+}: {
+  /** A sum ("$2,932.30"), or a figure drawn its own way (a move's signed amount). */
+  readonly value?: string | ReactNode;
+  /** Whether the row opens, and if so whether it is open; undefined for one that doesn't. */
+  readonly open?: boolean;
+}) {
   return (
-    <span className="flex-none text-right text-ui font-medium whitespace-nowrap text-ink tabular-nums">
-      {value}
+    <span className="flex flex-none items-center gap-2">
+      {value === undefined ? null : (
+        <span className="text-right text-ui font-medium whitespace-nowrap text-ink tabular-nums">
+          {typeof value === "string" ? <ListMoney value={value} /> : value}
+        </span>
+      )}
+      <span aria-hidden className="flex w-4 flex-none justify-end text-ink-3">
+        {open === undefined ? null : (
+          <ChevronDown
+            className={cn(
+              "size-4 transition-transform duration-200 ease-standard motion-reduce:transition-none",
+              open && "rotate-180",
+            )}
+          />
+        )}
+      </span>
     </span>
   );
 }
@@ -69,7 +97,7 @@ export function MoneyRow({
           </span>
         </Tip>
       </span>
-      <Figure value={value} />
+      <RowEnd value={value} />
     </div>
   );
 }
@@ -131,7 +159,7 @@ export function FoldingRow({
             </span>
           ) : null}
         </span>
-        <Figure value={value} />
+        <RowEnd value={value} open={open} />
       </button>
       <div
         id={id}
@@ -142,7 +170,7 @@ export function FoldingRow({
       >
         <div className="min-h-0 overflow-hidden" inert={!open}>
           {/* Under the row's name: its sides on the name's edge and the figure's. */}
-          <div className="flex flex-col ps-[68px] pe-1 pb-2 [--mark-ring:var(--wash)] sm:ps-[70px] sm:pe-1.5">
+          <div className="flex flex-col ps-[68px] pe-7 pb-1.5 [--mark-ring:var(--wash)] sm:ps-[70px] sm:pe-[30px]">
             {children}
           </div>
         </div>
@@ -153,18 +181,19 @@ export function FoldingRow({
 
 /**
  * How what an opened row holds splits, as one thin bar of ink under its name: a segment each, in
- * the order its lines go, the first in full ink and each after it lighter. Its figures are the
- * lines' to say; the bar shows only which is most.
+ * the order its lines go, the first in full ink and each after it lighter. Each line under it
+ * starts with its segment's tick (`SplitLine`), which says which is which; its figures are the
+ * lines' to say.
  */
 export function SplitBar({ values }: { readonly values: readonly bigint[] }) {
   const total = values.reduce((all, value) => all + value, 0n);
   if (values.length < 2 || total <= 0n) return null;
   return (
-    <span aria-hidden className="mx-1 mt-1 mb-1.5 flex h-1 gap-0.5 sm:mx-1.5">
+    <span aria-hidden className="mx-1 mt-1 mb-1 flex h-1 gap-0.5 sm:mx-1.5">
       {values.map((value, index) => (
         <span
           key={index}
-          className={cn("min-w-1 rounded-full", SPLIT_INK[Math.min(index, SPLIT_INK.length - 1)])}
+          className={cn("min-w-1 rounded-full", splitInk(index))}
           style={{ flexGrow: Number((value * 1000n) / total) }}
         />
       ))}
@@ -172,8 +201,34 @@ export function SplitBar({ values }: { readonly values: readonly bigint[] }) {
   );
 }
 
-/** Each segment's ink, the largest darkest. */
+/** Each segment's ink, the largest darkest; past the fourth, the lightest. */
 const SPLIT_INK = ["bg-ink", "bg-ink/35", "bg-ink/20", "bg-ink/10"] as const;
+const splitInk = (index: number) => SPLIT_INK[Math.min(index, SPLIT_INK.length - 1)];
+
+/**
+ * One part of a split, under its bar: its segment's tick on the bar's own left edge, its name,
+ * its worth on the figures' edge. The row above already wears the logos; the tick ties each
+ * line to its share of the bar, however many there are.
+ */
+export function SplitLine({
+  index,
+  name,
+  value,
+}: {
+  /** Its place in the split, as the bar's segments go. */
+  readonly index: number;
+  readonly name: ReactNode;
+  /** Its worth ("$1,984.62"), its cents set as a list's are. */
+  readonly value: string;
+}) {
+  return (
+    <div className={cn(LINE, "gap-2.5")}>
+      <span aria-hidden className={cn("h-4 w-[3px] flex-none rounded-full", splitInk(index))} />
+      <span className="line-clamp-2 min-w-0 flex-1 text-ui text-pretty text-ink">{name}</span>
+      <ListMoney value={value} className="flex-none text-right text-ui font-normal" />
+    </div>
+  );
+}
 
 /**
  * One line inside an opened row: a mark (a 24px logo, a glyph), a name with maybe a line under
@@ -191,7 +246,8 @@ export function Line({
   readonly mark?: ReactNode;
   readonly name: ReactNode;
   readonly sub?: ReactNode;
-  readonly value?: ReactNode;
+  /** A sum ("$1,984.62"), its cents set as a list's are. */
+  readonly value?: string;
   /** Words that lead somewhere rather than name a thing: "2 small balances". */
   readonly quiet?: boolean;
   readonly onClick?: () => void;
@@ -211,9 +267,7 @@ export function Line({
         {sub ? <span className="truncate text-caption text-ink-2">{sub}</span> : null}
       </span>
       {value === undefined ? null : (
-        <span className="flex-none text-right text-ui whitespace-nowrap text-ink tabular-nums">
-          {value}
-        </span>
+        <ListMoney value={value} className="flex-none text-right text-ui font-normal" />
       )}
     </>
   );
@@ -234,9 +288,29 @@ const LINE =
 const PRESSES =
   "cursor-pointer transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover";
 
+/**
+ * An opened take's last line: what it made, on the names' edge, and the way to its chat at the
+ * figures' edge, a link in cobalt with a touch's height of its own.
+ */
+export function RowFoot({
+  made,
+  children,
+}: {
+  readonly made?: ReactNode;
+  /** The link. */
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3 ps-1 sm:ps-1.5">
+      <span className="min-w-0 text-ui text-ink tabular-nums">{made}</span>
+      {children}
+    </div>
+  );
+}
+
 /** The words that lead from an opened row to somewhere else ("Open chat"): a link, in cobalt. */
 export const ROW_LINK =
-  "mx-1 inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline sm:mx-1.5";
+  "-me-1 inline-flex min-h-11 flex-none items-center rounded-full px-2 text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline sm:-me-0.5";
 
 /** A line's mark that is a glyph rather than a logo: a plain outline in ink-2, a logo's size. */
 export function Glyph({ children }: { readonly children: ReactNode }) {

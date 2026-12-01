@@ -88,9 +88,12 @@ describe("a move the owner closed while it was held", () => {
     )!;
     const name = spans.find((span) => span.textContent === "Bought Nvidia")!;
     expect(words.parentElement).toBe(name.parentElement);
-    const amount = spans.find((span) => span.textContent === "$1,800")!;
-    expect(amount.className).toContain("whitespace-nowrap");
-    expect(amount.parentElement!.tagName).toBe("BUTTON");
+    const amount = spans.find(
+      (span) => span.className.includes("whitespace-nowrap") && span.textContent === "$1,800",
+    )!;
+    expect(amount).toBeDefined();
+    expect(amount.closest("button")).not.toBeNull();
+    expect(name.parentElement!.contains(amount)).toBe(false);
   });
 
   it("says so on its receipt", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ActivityItemWire } from "@auni/shared";
-import { ArrowUp, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
@@ -71,7 +71,7 @@ export function MoneyOverview({
           <TotalFigure figure={formatUsdcBalance(total)} />
         </p>
       )}
-      <div className="mt-2 flex min-h-5 items-center">
+      <div className="mt-1.5 flex min-h-5 items-center sm:mt-2">
         {/* A total missing a source would show a drop that didn't happen. */}
         {partial ? (
           <p className="text-caption text-ink-2">Some balances couldn&apos;t load</p>
@@ -88,7 +88,7 @@ export function MoneyOverview({
         onOpenMove={onOpenMove}
         // On the list's own edges: from its marks to its figures. A phone keeps its first
         // screenful for the list, so the line sits closer under the figure there.
-        className="mt-1 w-full px-2 sm:mt-4 sm:px-3"
+        className="mt-1 w-full px-2 sm:mt-3 sm:px-3"
       />
       {ranges.length > 1 ? (
         <ChoicePills
@@ -96,7 +96,7 @@ export function MoneyOverview({
           options={ranges.map((each) => ({ value: each, name: RANGE_NAMES[each] }))}
           value={range}
           onChange={onRangeChange}
-          className="mt-3 gap-1 bg-transparent p-0"
+          className="mt-1 gap-1 bg-transparent p-0 sm:mt-3"
           pillClassName="flex-none px-4 aria-checked:bg-wash aria-checked:shadow-none sm:px-3.5"
         />
       ) : null}
@@ -115,39 +115,33 @@ const RANGE_NAMES: Readonly<Record<ChartRange, string>> = {
 };
 
 /**
- * Money out, then money in, at the bar's end, each saying what it does at every width: adding
- * money is the ink pill, at the end, and Withdraw the wash pill before it. Withdraw waits until
- * the wallet exists, as Settings does, since there is nothing to send from before that.
+ * Money out, then money in, at the bar's end, their arrows a pair: adding money is the ink pill,
+ * its arrow down, at the end, and Withdraw the wash one before it, its arrow up (on a phone its
+ * arrow alone, a round button, its name read aloud). Withdraw waits until the wallet exists, as
+ * Settings does, since there is nothing to send from before that. "+" is a new take's alone.
  */
 export function MoneyActions({ onWithdraw }: { readonly onWithdraw: () => void }) {
   const { addMoneyHref } = useAppDialogs();
   const { wallets } = useMe();
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2">
+    <div className="flex items-center gap-2">
       <Button
         variant="secondary"
         size="sm"
         disabled={!wallets?.evm}
         onClick={onWithdraw}
-        className={PILL}
+        className="max-sm:size-9 max-sm:px-0"
       >
         <ArrowUp aria-hidden />
-        Withdraw
+        <span className="max-sm:sr-only">Withdraw</span>
       </Button>
-      <Link
-        href={addMoneyHref}
-        scroll={false}
-        className={buttonVariants({ size: "sm", className: PILL })}
-      >
-        <Plus aria-hidden />
+      <Link href={addMoneyHref} scroll={false} className={buttonVariants({ size: "sm" })}>
+        <ArrowDown aria-hidden />
         Add money
       </Link>
     </div>
   );
 }
-
-/** A bar's pill on a phone: the bar's 14px and a tighter side, so both fit beside the title. */
-const PILL = "max-sm:h-8 max-sm:gap-1 max-sm:px-3 max-sm:text-ui";
 
 /** The total in Halo's money role: its digits roll, proportional, and its cents are half size at 60%. */
 function TotalFigure({ figure }: { readonly figure: string }) {

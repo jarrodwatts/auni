@@ -3,7 +3,6 @@
 import { listed, type ThreadId } from "@auni/shared";
 import { useEffect, useRef, useState } from "react";
 
-import { AssetLogo } from "@/components/brand/marks";
 import { Tip } from "@/components/page/page";
 import { PlaceLink } from "@/components/places/open-place";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,15 +10,15 @@ import { chatHref } from "@/lib/app-links";
 import type { Take } from "@/lib/data/takes";
 import { formatUsdcBalance } from "@/lib/money";
 
-import { sameFigure } from "./money-groups";
-import { FoldingRow, Line, LogoStack, MARK, ROW_LINK, SplitBar } from "./money-rows";
+import { sameFigure, takeNames } from "./money-groups";
+import { FoldingRow, LogoStack, MARK, ROW_LINK, RowFoot, SplitBar, SplitLine } from "./money-rows";
 import { TakeChange } from "./take-change";
 
 /**
- * Each take as a row of Money's list, as plain as Cash's: its logos, its name and what it's worth
- * (its day is the sidebar's to say, the account's period the chart's). A row opens in place, where
- * it stands in the list, to what it holds and a way to its chat. A take linked to (from its chat)
- * opens as the page does, brought into view.
+ * Each take as a row of Money's list, as plain as Cash's: its logos, its name (`takeNames`) and
+ * what it's worth (its day is the sidebar's to say, the account's period the chart's). A row opens
+ * in place, where it stands in the list, to how it splits, what it made and a way to its chat. A
+ * take linked to (from its chat) opens as the page does, brought into view.
  */
 export function TakeRows({
   takes,
@@ -39,16 +38,24 @@ export function TakeRows({
       </p>
     );
   if (takes === null) return <SkeletonRows count={3} />;
+  const names = takeNames(takes);
   return takes.map((take) => (
-    <TakeRow key={take.threadId} take={take} initiallyOpen={take.threadId === openTake} />
+    <TakeRow
+      key={take.threadId}
+      take={take}
+      named={names.get(take.threadId) ?? { name: take.title, sub: null }}
+      initiallyOpen={take.threadId === openTake}
+    />
   ));
 }
 
 function TakeRow({
   take,
+  named,
   initiallyOpen,
 }: {
   readonly take: Take;
+  readonly named: { readonly name: string; readonly sub: string | null };
   readonly initiallyOpen: boolean;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
@@ -70,7 +77,7 @@ function TakeRow({
     if (box.top >= view.top && box.bottom <= view.bottom) return;
     scroller.scrollTop += Math.min(box.top - view.top - 16, box.bottom - view.bottom + 16);
   }, [initiallyOpen]);
-  const [only, second] = take.holdings;
+  const several = take.holdings.length > 1;
   return (
     <div ref={row} className="scroll-mt-4">
       <FoldingRow
@@ -84,39 +91,44 @@ function TakeRow({
             </span>
           </Tip>
         }
-        name={take.title}
-        // A take of one holding is that holding: where it is, under the take's name.
-        sub={only && !second ? <Where holding={only} /> : undefined}
+        name={named.name}
+        // A take named by its title says where its one holding is under it.
+        sub={named.sub ?? undefined}
         value={formatUsdcBalance(take.value)}
       >
-        {second ? (
+        {several ? (
           <>
             <SplitBar values={take.holdings.map(({ value }) => BigInt(value.baseUnits))} />
-            {take.holdings.map((holding) => (
-              <Holding key={holding.id} holding={holding} />
+            {take.holdings.map((holding, index) => (
+              <Holding key={holding.id} holding={holding} index={index} />
             ))}
           </>
         ) : null}
-        <PlaceLink href={chatHref(take.threadId)} thread={take.threadId} className={ROW_LINK}>
-          Open chat
-        </PlaceLink>
+        <RowFoot made={<Made take={take} />}>
+          <PlaceLink href={chatHref(take.threadId)} thread={take.threadId} className={ROW_LINK}>
+            Open chat
+            <span className="sr-only">: {take.title}</span>
+          </PlaceLink>
+        </RowFoot>
       </FoldingRow>
     </div>
   );
 }
 
-/** Where a take of one holding keeps it, by the holding's name, and what savings have earned. */
-function Where({ holding }: { readonly holding: Take["holdings"][number] }) {
-  const earned = holding.savings && holding.change && holding.change.amount > 0n;
+/**
+ * What a take has made since Auni bought it, its one number besides its worth: "+$73.47
+ * (14.7%)"; savings, what they earned. Nothing when nothing records what it cost.
+ */
+function Made({ take }: { readonly take: Take }) {
+  const [only, second] = take.holdings;
+  if (!take.change) return null;
+  if (only?.savings && !second) return <TakeChange change={take.change} savings />;
   return (
-    <>
-      {holding.name}
-      {earned ? (
-        <>
-          , <TakeChange change={holding.change!} savings className="text-ink-2" />
-        </>
-      ) : null}
-    </>
+    <Tip tip="Since Auni bought it">
+      <span tabIndex={0} className="rounded-inner focus-ring">
+        <TakeChange change={take.change} />
+      </span>
+    </Tip>
   );
 }
 
@@ -127,24 +139,25 @@ function unsaid(holding: Take["holdings"][number]): string | undefined {
 }
 
 /**
- * One of a take's several holdings: its logo, name and worth, how much of it there is one hover
- * or tap away (or a keyboard's focus), and what savings have earned under its name.
+ * One of a take's several holdings, under the split: its segment's tick, its name and worth, and
+ * how much of it there is one hover or tap away (or a keyboard's focus).
  */
-function Holding({ holding }: { readonly holding: Take["holdings"][number] }) {
+function Holding({
+  holding,
+  index,
+}: {
+  readonly holding: Take["holdings"][number];
+  readonly index: number;
+}) {
   const detail = unsaid(holding);
   const line = (
-    <Line
-      mark={<AssetLogo holding={holding} size={24} />}
+    <SplitLine
+      index={index}
       name={
         <>
           {holding.name}
           {detail ? <span className="sr-only">, {detail}</span> : null}
         </>
-      }
-      sub={
-        holding.savings && holding.change && holding.change.amount > 0n ? (
-          <TakeChange change={holding.change} savings />
-        ) : undefined
       }
       value={formatUsdcBalance(BigInt(holding.value.baseUnits))}
     />

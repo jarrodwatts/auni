@@ -21,16 +21,14 @@ export function valueBounds(
 
 const MONTH_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
-/** "4:30pm", "9am": a time as Auni writes one. */
-export function clockTime(at: number): string {
-  const date = new Date(at);
-  const hours = date.getHours();
-  const minutes = date.getMinutes();
-  const hour = hours % 12 || 12;
-  return `${hour}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}${hours < 12 ? "am" : "pm"}`;
+const CLOCK = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+
+/** "4:30 PM", "9:00 AM": a time as the rest of the app writes one (the chart's periods, a chat). */
+function clockTime(at: number): string {
+  return CLOCK.format(new Date(at));
 }
 
-/** A moment as a chart says it: "Nov 6", "4:30pm", or "Nov 6, 2:35pm". */
+/** A moment as a chart says it: "Nov 6", "4:30 PM", or "Nov 6, 2:35 PM". */
 export function stampAt(at: number, as: "day" | "time" | "day-time"): string {
   if (as === "time") return clockTime(at);
   const day = MONTH_DAY.format(new Date(at));

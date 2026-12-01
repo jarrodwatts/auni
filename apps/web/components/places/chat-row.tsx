@@ -25,8 +25,8 @@ import { waitingRow } from "./waiting-face";
  * pinned chat says so by leading its group. On a phone's Chats (`page`): a row on the paper, a
  * chat that holds nothing wearing the Chats tab's glyph in the marks' column, so every title on
  * the page starts on one edge, and a take's worth at its end. A chat Auni answered since the
- * owner looked reads in ink, the rest in ink-2. Pointed at, a sidebar row offers Archive; a
- * right click or a long press opens its menu.
+ * owner looked reads in ink, the rest in ink-2; a take always in ink, its money live. Pointed
+ * at, a sidebar row offers Archive; a right click or a long press opens its menu.
  */
 export function ChatRow({
   place,
@@ -50,7 +50,7 @@ export function ChatRow({
   const status = rowStatus(thread);
   const canArchive = variant === "side" && !thread.archived && !heldBy(thread)?.archive;
   const page = variant === "page";
-  const lit = active || thread.unread || place.waiting;
+  const lit = active || thread.unread || place.waiting || !!take;
   // A waiting chat on a phone's list shows its figure, so it is named as Needs you names it.
   const { title, line } = page ? waitingRow(thread) : { title: thread.title, line: null };
 

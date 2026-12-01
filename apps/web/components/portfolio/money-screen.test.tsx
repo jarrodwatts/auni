@@ -93,8 +93,10 @@ describe("MoneyScreen", () => {
   });
 
   // Opened by a link from its chat, a take used to lead the list, so the row the owner meant
-  // moved away from where they knew it (council, 2026-12-02). It opens where it stands.
-  it("opens a take linked to where it stands, saying where its one holding is", () => {
+  // moved away from where they knew it (council, 2026-12-02). It opens where it stands. A take of
+  // one thing is named by it when that's shorter than its title (its first message, so often a
+  // sentence), and its way to its chat says the chat's own name to a screen reader.
+  it("opens a take linked to where it stands, named by its one holding", () => {
     const holding = (id: string, name: string) =>
       ({
         id,
@@ -125,10 +127,9 @@ describe("MoneyScreen", () => {
 
     const page = renderToStaticMarkup(<MoneyScreen openTake={TAKE} />);
 
-    expect(page.indexOf("Keep my idle cash earning")).toBeLessThan(page.indexOf("Buy $30 of gold"));
-    const gold = page.slice(page.indexOf("Buy $30 of gold"));
-    expect(gold).toContain("Tether Gold");
-    expect(gold).toContain("Open chat");
+    expect(page.indexOf("Savings on Aave")).toBeLessThan(page.indexOf("Tether Gold"));
+    const gold = page.slice(page.indexOf("Tether Gold"));
+    expect(gold).toContain('Open chat<span class="sr-only">: Buy $30 of gold</span>');
     expect(page.match(/aria-expanded="true"/gu)).toHaveLength(1);
   });
 });

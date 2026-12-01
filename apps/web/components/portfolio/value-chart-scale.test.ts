@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   calmLine,
-  clockTime,
   nearestWithin,
   smoothPath,
   stampAt,
@@ -36,19 +35,24 @@ describe("valueBounds", () => {
   });
 });
 
+/** The space Intl puts before AM or PM: a narrow no-break one in newer engines. */
+const TIME_GAP = /\d(\s)PM/u.exec(
+  new Intl.DateTimeFormat("en-US", { hour: "numeric" }).format(new Date(2026, 0, 1, 13)),
+)![1]!;
+
 describe("stampAt", () => {
   // The browser's own time zone: what the owner reads is their clock.
   const at = new Date(2026, 10, 6, 14, 35).getTime();
 
   it("says a moment as a chart does, by its period", () => {
     expect(stampAt(at, "day")).toBe("Nov 6");
-    expect(stampAt(at, "time")).toBe("2:35pm");
-    expect(stampAt(at, "day-time")).toBe("Nov 6, 2:35pm");
+    expect(stampAt(at, "time")).toBe(`2:35${TIME_GAP}PM`);
+    expect(stampAt(at, "day-time")).toBe(`Nov 6, 2:35${TIME_GAP}PM`);
   });
 
-  it("writes a time Auni's way, minutes only when there are some", () => {
-    expect(clockTime(new Date(2026, 10, 6, 9, 0).getTime())).toBe("9am");
-    expect(clockTime(new Date(2026, 10, 6, 0, 5).getTime())).toBe("12:05am");
+  it("writes a time as the rest of the app does", () => {
+    expect(stampAt(new Date(2026, 10, 6, 9, 0).getTime(), "time")).toBe(`9:00${TIME_GAP}AM`);
+    expect(stampAt(new Date(2026, 10, 6, 0, 5).getTime(), "time")).toBe(`12:05${TIME_GAP}AM`);
   });
 });
 

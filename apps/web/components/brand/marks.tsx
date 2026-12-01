@@ -91,9 +91,10 @@ function markLetter(name: string | null | undefined): string | null {
 }
 
 /**
- * What stands where a logo would when there is none: the first letter of its `name` on a wash
- * disc, in ink (Halo's audit: a missing mark is a lettered disc, never a placeholder glyph). With
- * no name to take a letter from, a neutral coin.
+ * What stands where a logo would when there is none: the first letter of its `name` on a soft
+ * filled disc, in ink, with no ring (Halo's audit: a missing mark is a lettered disc, never a
+ * placeholder glyph). The fill is ink seen through, so the disc reads on the paper and on a
+ * wash alike. With no name to take a letter from, a neutral coin.
  */
 export function NoMark({
   size,
@@ -109,7 +110,7 @@ export function NoMark({
     <span
       aria-hidden
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-wash leading-none font-medium text-ink ring-1 ring-mark-line ring-inset",
+        "inline-flex flex-none items-center justify-center rounded-full bg-ink/8 leading-none font-medium text-ink",
         className,
       )}
       style={{

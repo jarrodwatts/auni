@@ -1,5 +1,6 @@
 import type { ActivityItemWire } from "@auni/shared";
 
+import type { Take } from "@/lib/data/takes";
 import type { Holding } from "@/lib/data/views";
 
 /** The most a crumb is worth, in USDC base units ($25), however much money there is. */
@@ -39,23 +40,32 @@ export function moneyView(
   return moves.length === 0 ? "first-use" : "overview";
 }
 
-/** What the owner can narrow Recent to. */
-export const RECENT_FILTERS = [
-  { value: "all", name: "All" },
-  { value: "trades", name: "Trades" },
-  { value: "transfers", name: "In and out" },
-] as const;
-
-export type RecentFilter = (typeof RECENT_FILTERS)[number]["value"];
-
-/** Recent narrowed to what each item is, as core says (see the wire's `category`). */
-export function recentOf(
-  items: readonly ActivityItemWire[],
-  filter: RecentFilter,
-): readonly ActivityItemWire[] {
-  if (filter === "all") return items;
-  const category = filter === "trades" ? "trade" : "transfer";
-  return items.filter((item) => item.category === category);
+/**
+ * What each take is called on Money, by thread: whichever is shorter of its title and, for a take
+ * of one holding, that holding's name ("BTC 3x long" for "I want to go long bitcoin", "Tether
+ * Gold" for "Buy $30 of gold"), its title on a tie. A take of several things keeps its title, the
+ * idea that ties them. A title is often the owner's first message, cut near 48 characters; a
+ * holding's name says what and where in a few words. Two takes that would read the same keep
+ * their titles, so no row reads as another's double. `sub` is what a take named by its title
+ * holds, for under its name: where its one holding is.
+ */
+export function takeNames(
+  takes: readonly Pick<Take, "threadId" | "title" | "holdings">[],
+): ReadonlyMap<string, { readonly name: string; readonly sub: string | null }> {
+  const onlyOf = ({ holdings: [only, second] }: (typeof takes)[number]) =>
+    only && !second ? only : null;
+  const shorter = takes.map((take) => {
+    const only = onlyOf(take);
+    return only && only.name.length < take.title.length ? only.name : take.title;
+  });
+  const twice = (name: string) => shorter.indexOf(name) !== shorter.lastIndexOf(name);
+  return new Map(
+    takes.map((take, index) => {
+      const name = twice(shorter[index]!) ? take.title : shorter[index]!;
+      const only = onlyOf(take);
+      return [take.threadId, { name, sub: only && only.name !== name ? only.name : null }];
+    }),
+  );
 }
 
 /**

@@ -99,9 +99,10 @@ network on purpose, as a later `-H` wins.
 - Money (`/app`, `components/portfolio/money-screen.tsx`): one centred column under a bar that
   only names it. The total, its change, Withdraw and Add money, the value's calm line
   (`value-chart.tsx`, `calmLine`) and its periods (`money-overview.tsx`); one list on the paper
-  of where the money is, each take, Cash and Other a row that opens where it stands into a wash
-  card, what it holds under its name (`money-rows.tsx`); Recent, its heading the filter; a
-  receipt is Halo's dialog, a sheet on a phone (`components/activity/activity-receipt.tsx`).
+  of where the money is, each take (a take of one thing named by it when that's shorter,
+  `takeNames`), Cash and Other a row that opens where it stands into a wash card, its chevron
+  turned, what it holds under its name (`money-rows.tsx`); Recent; a receipt is Halo's dialog,
+  a sheet on a phone (`components/activity/activity-receipt.tsx`).
 - Apps (`/app/apps`): `components/apps/`, on core's `GET /apps` (`lib/data/apps.ts`): the list
   (`apps-screen.tsx`) and each app's sheet (`app-sheet.tsx`): what is held there, its keys
   (`app-keys.tsx`, each a `SecretInput` to its private field), its switch, and for one Auni

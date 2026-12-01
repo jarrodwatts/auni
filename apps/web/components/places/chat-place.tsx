@@ -1,7 +1,7 @@
 "use client";
 
 import type { ThreadId } from "@auni/shared";
-import { Archive, ChevronDown, Zap } from "lucide-react";
+import { ArchiveRestore, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useThreads } from "@/components/app/use-threads";
@@ -9,35 +9,25 @@ import { NotFoundView } from "@/components/feedback/not-found-view";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Thread, ThreadState } from "@/lib/data/views";
-import { formatUsd } from "@/lib/money";
+import type { Thread } from "@/lib/data/views";
 
 import { ChatMenu, useTidyChat } from "./chat-menu";
 import { DETAILS_ROOM, DetailsCard, useDetailsMode } from "./details-card";
 import { PlaceConversation } from "./place-conversation";
-import { HeaderFigure, PlaceHeader } from "./place-header";
-import { RowMarks, TakeFigures } from "./place-marks";
+import { PlaceHeader } from "./place-header";
+import { RowMarks } from "./place-marks";
 import { useStoredFlag } from "./stored-state";
-import { ThreadInspectorPane, BudgetLeft } from "./thread-inspector-pane";
+import { hasDetails, ThreadInspectorPane } from "./thread-inspector-pane";
 import { takeValue } from "./use-takes";
 
 export const CHAT_PLACEHOLDER = "Ask Auni anything";
 
 /**
- * Auto in words: what it has left, once the chat's state says. Until then, or if that read
- * fails, just "Auto": the whole budget in its place would say nothing of it was spent.
- */
-export function autoLabel(state: ThreadState | undefined): string {
-  return state
-    ? `Auto: ${formatUsd(state.freeBudgetUsd)} of ${formatUsd(state.budgetUsd)} left`
-    : "Auto";
-}
-
-/**
- * A chat: its header (what it holds, its name opening its menu, its take's worth and what Auto
- * has left), the conversation, and T3's details card beside it, open by default on a screen
- * with room for it, kept open or shut on this device; a popover or a phone's sheet otherwise.
- * Mod+Shift+B shows or hides it.
+ * A chat: its bar (what it holds, and its name, which opens its menu), the conversation, and its
+ * details card, a tap away. The bar says no figures: the chat's row in the sidebar says what the
+ * take is worth, and the card says the rest. The card opens beside the chat on a screen with room
+ * for it, kept open or shut on this device; a popover or a phone's sheet otherwise. A chat with
+ * nothing for the card has none. Mod+Shift+B shows or hides it.
  */
 export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   const { loading, threads } = useThreads();
@@ -45,14 +35,16 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   const state = useThreadState(thread ? threadId : undefined);
   const canvas = useRef<HTMLElement>(null);
   const mode = useDetailsMode(canvas);
-  const [kept, setKept] = useStoredFlag("auni:details-open", true);
+  const [kept, setKept] = useStoredFlag("auni:details-open", false);
   const [asked, setAsked] = useState(false);
-  const open = mode === "inline" ? kept : asked;
+  const details = thread !== undefined && hasDetails(thread, state.data);
+  const open = details && (mode === "inline" ? kept : asked);
   const setOpen = mode === "inline" ? setKept : setAsked;
-  const inline = mode === "inline" && kept && thread !== undefined;
+  const inline = mode === "inline" && open;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (!details) return;
       if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.altKey) return;
       if (event.key.toLocaleLowerCase() !== "b") return;
       event.preventDefault();
@@ -60,12 +52,11 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, setOpen]);
+  }, [details, open, setOpen]);
 
   if (!thread && !loading) return <MissingPlace />;
 
   const take = takeValue(state.data?.holdings ?? []);
-  const showDetails = () => setOpen(true);
 
   return (
     <section ref={canvas} className="relative flex h-full min-h-0 min-w-0 flex-col">
@@ -73,20 +64,17 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
       <PlaceHeader
         icon={take ? <RowMarks holds={take.holds} size={16} /> : null}
         title={thread ? <TitleMenu thread={thread} /> : <Skeleton className="h-4 w-40" />}
-        money={
-          thread ? <HeaderFigures thread={thread} state={state.data} onShow={showDetails} /> : null
-        }
-        details={thread ? { open, onToggle: () => setOpen(!open) } : undefined}
+        actions={thread?.archived ? <Restore thread={thread} /> : null}
+        details={details ? { open, onToggle: () => setOpen(!open) } : undefined}
       />
       {/* The card floats beside the chat, so the chat and anything over it keep clear of it. */}
       <div
         className="flex min-h-0 flex-1 flex-col"
         style={inline ? { paddingRight: DETAILS_ROOM } : undefined}
       >
-        {thread?.archived ? <ArchivedNote thread={thread} /> : null}
         <PlaceConversation threadId={threadId} placeholder={CHAT_PLACEHOLDER} />
       </div>
-      {thread && mode ? (
+      {thread && mode && details ? (
         <DetailsCard mode={mode} open={open} onOpenChange={setOpen} title="Take details">
           <ThreadInspectorPane threadId={thread.id} />
         </DetailsCard>
@@ -117,65 +105,19 @@ function TitleMenu({ thread }: { readonly thread: Thread }) {
 }
 
 /**
- * What the header says of a chat: what its take is worth and how that moved today, then what
- * Auto has left, drawn as a bar. Each opens the details card, which says them in full. A phone
- * keeps only the take's worth.
+ * An archived chat, opened from search, says so by the one thing to do about it: Restore, in its
+ * bar. Writing in it brings it back too, as does Auni's next answer here.
  */
-function HeaderFigures({
-  thread,
-  state,
-  onShow,
-}: {
-  readonly thread: Thread;
-  readonly state: ThreadState | undefined;
-  readonly onShow: () => void;
-}) {
-  const take = takeValue(state?.holdings ?? []);
-  const auto = thread.actMode === "within_limits";
-  return (
-    <>
-      {take ? (
-        <HeaderFigure label="Take details" onClick={onShow}>
-          <TakeFigures take={take} />
-        </HeaderFigure>
-      ) : null}
-      {auto ? (
-        <HeaderFigure
-          label={autoLabel(state)}
-          name={autoLabel(state)}
-          onClick={onShow}
-          className="max-md:hidden"
-        >
-          <Zap aria-hidden />
-          {state ? (
-            <BudgetLeft left={Number(state.freeBudgetUsd)} budget={Number(state.budgetUsd)} />
-          ) : (
-            "Auto"
-          )}
-        </HeaderFigure>
-      ) : null}
-    </>
-  );
-}
-
-/**
- * An archived thread, opened from search: it says so, what brings it back, and offers to now.
- * Writing in it brings it back too, as does Auni's next answer here.
- */
-function ArchivedNote({ thread }: { readonly thread: Thread }) {
+function Restore({ thread }: { readonly thread: Thread }) {
   const { restore } = useTidyChat(thread);
   return (
-    <div className="flex flex-none items-center justify-center gap-3 border-y border-hairline bg-wash px-4 py-2 text-ui text-ink-2">
-      <Archive aria-hidden className="size-4 flex-none text-ink-3" />
-      <span className="min-w-0">Archived. It comes back when you or Auni write here.</span>
-      <Button variant="secondary" size="sm" onClick={restore} className="flex-none">
-        Restore
-      </Button>
-    </div>
+    <Button variant="secondary" size="sm" onClick={restore} className="ms-1">
+      <ArchiveRestore aria-hidden />
+      Restore
+    </Button>
   );
 }
 
-/** A link to a chat that is gone, or was never this owner's: not found, with a new take. */
 /**
  * A chat that isn't here. Its header keeps the way back to the chats, which on a phone is the only
  * one: a chat hides the tab bar.

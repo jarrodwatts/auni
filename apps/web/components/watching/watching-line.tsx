@@ -1,19 +1,22 @@
 "use client";
 
 import type { AutomationRuleId, ThreadId } from "@auni/shared";
-import { ChevronRight, Eye, EyeOff } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
-import { WorkLogButton } from "@/components/conversation/work-log";
 import { cn } from "@/lib/utils";
 
+import { SignalGlyph } from "./signal-glyph";
 import { useWatches } from "./use-watches";
 import { WatchSheet } from "./watch-sheet";
 
 /**
- * Everything the agent set up to watch in one answer, as one row under its words (which already
- * say what each watch is), drawn as a row of T3's work log: an open eye in Auni's working blue
- * while it watches, a closed one once they're all paused. It opens the watch sheet.
+ * Everything the agent set up to watch in one answer, as one pill under its words: Auni's signal,
+ * breathing while it watches and still once they're all paused, and what it watches for (or how
+ * many), wrapping to a second line rather than losing its end. It opens the watch sheet. The
+ * words before it say why; the pill is the watch itself.
+ *
+ *   ((o)) Solana falls below $140  >
  */
 export function WatchingLine({
   threadId,
@@ -28,33 +31,34 @@ export function WatchingLine({
   const mine = watches?.filter(({ id }) => automationIds.includes(id));
   const on = mine ? mine.filter(({ status }) => status === "active") : null;
   const only = automationIds.length === 1 ? mine?.[0] : undefined;
-  const label =
-    on === null
-      ? `Watching ${automationIds.length === 1 ? "1 thing" : `${automationIds.length} things`}`
-      : on.length === 0
-        ? automationIds.length === 1
-          ? "Not watching this now"
-          : "Not watching these now"
-        : only
-          ? `Watching: ${only.description}`
-          : `Watching ${on.length === 1 ? "1 thing" : `${on.length} things`}`;
-
+  const count = (n: number) => (n === 1 ? "1 thing" : `${n} things`);
   const paused = on?.length === 0;
+  const shown =
+    on === null
+      ? `Watching ${count(automationIds.length)}`
+      : only
+        ? only.description
+        : paused
+          ? "Not watching these now"
+          : `Watching ${count(on.length)}`;
+  const said = only ? `${paused ? "Not watching now" : "Watching"}: ${only.description}` : shown;
+
   return (
     <>
-      <WorkLogButton
+      <button
         aria-haspopup="dialog"
-        icon={
-          paused ? (
-            <EyeOff className="size-4 stroke-2 text-ink-3" />
-          ) : (
-            <Eye className="size-4 stroke-2 text-auni" />
-          )
-        }
-        label={<span className={cn(!paused && "text-ink")}>{label}</span>}
+        aria-label={said}
+        className="auni-touch-target flex min-h-10 w-fit max-w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-stage bg-wash py-2 ps-3.5 pe-3 text-start text-ui transition-colors hover:bg-hover focus-ring"
+        data-slot="watching"
         onClick={() => setOpen(true)}
-        trailing={<ChevronRight aria-hidden className="size-3 shrink-0 text-ink-3" />}
-      />
+        type="button"
+      >
+        <SignalGlyph live={!paused} className={cn(paused ? "text-ink-3" : "text-ink-2")} />
+        <span className={cn("line-clamp-2 min-w-0 font-medium", paused ? "text-ink-2" : "text-ink")}>
+          {shown}
+        </span>
+        <ChevronRight aria-hidden className="size-3.5 flex-none text-ink-3" />
+      </button>
       <WatchSheet scope={scope} open={open} onOpenChange={setOpen} />
     </>
   );

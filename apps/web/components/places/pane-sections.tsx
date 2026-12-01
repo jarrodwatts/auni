@@ -1,6 +1,3 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
-// ThreadDetailsSection.tsx and threadDetailsPanelStyles.ts, commit 50a1a636). MIT License,
-// Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import type { ThreadId } from "@auni/shared";
@@ -9,8 +6,8 @@ import { useId, useState, type ReactNode } from "react";
 
 import { amountText, TONE_CLASS_NAME } from "@/components/activity/activity-groups";
 import { useActivity } from "@/components/activity/use-activity";
+import { SignalGlyph } from "@/components/watching/signal-glyph";
 import { liveWatches, useWatches } from "@/components/watching/use-watches";
-import { WatchGlyph } from "@/components/watching/watch-icon";
 import { WatchSheet } from "@/components/watching/watch-sheet";
 import { shortDate } from "@/lib/dates";
 import type { Thread } from "@/lib/data/views";
@@ -18,82 +15,74 @@ import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
 
-/** One of the card's sections, T3's: 8px in, its rows' own padding doing the rest. */
-export function DetailsSection({
-  label,
-  children,
-}: {
-  readonly label: string;
-  readonly children: ReactNode;
-}) {
+/**
+ * A row of the details card: 44px (48 on a phone), its mark in a 28px column, its name, and what
+ * it says at its end. Rounded as the card is, 12px in from its edge, so the two curves are one.
+ */
+export const DETAIL_ROW =
+  "flex min-h-11 w-full min-w-0 items-center gap-3 rounded-stage px-3 py-2 text-start text-ui text-ink max-md:min-h-12 max-md:text-body";
+
+/** A row's mark, centred in the 28px column every row shares, so names line up down the card. */
+export function RowMark({ children }: { readonly children: ReactNode }) {
   return (
-    <section
-      aria-label={label}
-      className="px-2 pt-2 pb-2.5 [&+&]:border-t [&+&]:border-hairline/65"
+    <span
+      aria-hidden
+      className="flex size-7 flex-none items-center justify-center text-ink-2 [&_svg]:size-4"
     >
       {children}
-    </section>
+    </span>
   );
 }
 
-/** A row of the card: 32px, a 16px icon or mark, its name, a figure and T3's chevron. */
-const ROW =
-  "flex h-8 w-full items-center gap-2.5 rounded-field px-2.5 text-left text-ui font-medium whitespace-nowrap text-ink/80 hover:bg-hover focus-ring-inset aria-expanded:bg-hover max-md:h-11 max-md:text-body";
+/** What a row opens to: quiet words, lined up under its name. */
+const MORE_CLASS_NAME = "ps-[52px] pe-3 pb-3 text-caption text-ink-2";
 
-/** What a row opens to: quiet words, indented under its name. */
-export const MORE_CLASS_NAME = "pr-2.5 pb-2 pl-9 text-caption text-ink-2";
-
-/**
- * A row that opens and closes what's under it, T3's details row: `icon`, `label`, `end` (its
- * figure), and a chevron that turns over while open.
- */
-export function FoldRow({
-  icon,
+/** A row that opens what's under it: `mark`, `label`, `end` (its figure), and a turning chevron. */
+function FoldRow({
+  mark,
   label,
   end,
   children,
-  defaultOpen = false,
 }: {
-  readonly icon: ReactNode;
+  readonly mark: ReactNode;
   readonly label: ReactNode;
   readonly end?: ReactNode;
   readonly children: ReactNode;
-  readonly defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <>
+    <div className={cn("rounded-stage", open && "bg-hover")}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className={ROW}
+        className={cn(DETAIL_ROW, "font-medium hover:bg-hover focus-ring-inset")}
       >
-        <span className="flex size-4 flex-none items-center justify-center text-ink-2 [&_svg]:size-4">
-          {icon}
-        </span>
+        <RowMark>{mark}</RowMark>
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        {end ? (
-          <span className="flex flex-none items-center gap-2 text-caption font-medium tabular-nums">
-            {end}
-          </span>
+        {end !== undefined ? (
+          <span className="flex-none text-ink-2 tabular-nums">{end}</span>
         ) : null}
         <ChevronDown
           aria-hidden
           className={cn(
-            "-mr-1 size-4 flex-none text-ink-2 transition-transform duration-150 ease-standard motion-reduce:transition-none",
+            "size-4 flex-none text-ink-3 transition-transform duration-150 ease-standard motion-reduce:transition-none",
             open && "rotate-180",
           )}
         />
       </button>
       {open ? <div id={id}>{children}</div> : null}
-    </>
+    </div>
   );
 }
 
-/** What Auni watches for this chat, a row each; any opens the watch sheet, where they pause or go. */
+/**
+ * What Auni watches for this chat, a row each with Auni's signal (breathing while it watches);
+ * any opens the watch sheet, where they pause or go. A long watch wraps to two lines rather than
+ * losing its end.
+ */
 export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
   const [open, setOpen] = useState(false);
   const scope = { threadId };
@@ -102,27 +91,23 @@ export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
   return (
     <>
       {watches.map((watch) => {
+        const on = watch.status === "active";
         return (
           <button
             key={watch.id}
             type="button"
             aria-haspopup="dialog"
+            aria-label={`${on ? "Watching" : "Paused"}: ${watch.description}`}
             onClick={() => setOpen(true)}
-            className={ROW}
+            className={cn(DETAIL_ROW, "font-medium hover:bg-hover focus-ring-inset")}
           >
-            <WatchGlyph
-              watch={watch}
-              className={cn(
-                "size-4 flex-none",
-                watch.status === "active" ? "text-auni" : "text-ink-2",
-              )}
-            />
-            <span
-              className={cn("min-w-0 flex-1 truncate", watch.status !== "active" && "text-ink-2")}
-            >
+            <RowMark>
+              <SignalGlyph live={on} className={cn("size-4", on ? "text-ink-2" : "text-ink-3")} />
+            </RowMark>
+            <span className={cn("line-clamp-2 min-w-0 flex-1", !on && "text-ink-2")}>
               {watch.description}
             </span>
-            <ChevronRight aria-hidden className="-mr-1 size-4 flex-none text-ink-2" />
+            <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
           </button>
         );
       })}
@@ -137,14 +122,9 @@ export function PaneNotes({ notes }: { readonly notes: string | null }) {
   if (!notes) return null;
   const long = notes.length > 280 || notes.split("\n").length > 6;
   return (
-    <FoldRow icon={<NotebookText />} label="Notes">
-      <div className="pr-2.5 pb-2 pl-9">
-        <p
-          className={cn(
-            "text-caption whitespace-pre-line text-ink/80",
-            long && !all && "line-clamp-6",
-          )}
-        >
+    <FoldRow mark={<NotebookText />} label="Notes">
+      <div className={MORE_CLASS_NAME}>
+        <p className={cn("whitespace-pre-line text-ink", long && !all && "line-clamp-6")}>
           {notes}
         </p>
         {long ? (
@@ -170,12 +150,11 @@ export function PaneRecord({ thread }: { readonly thread: Thread }) {
   const items = activity?.items ?? [];
   if (items.length === 0) return null;
   return (
-    <FoldRow icon={<History />} label="Moves" end={items.length}>
-      <ul className="pb-1 pl-[26px]">
+    <FoldRow mark={<History />} label="Moves" end={items.length}>
+      <ul className="ps-[52px] pe-3 pb-2">
         {items.slice(0, RECORD_ITEMS).map((item) => (
-          <li key={item.id} className="flex h-7 items-center gap-2 px-2.5 text-caption text-ink/80">
+          <li key={item.id} className="flex h-8 items-center gap-2 text-caption text-ink">
             <span className="min-w-0 flex-1 truncate">{item.title}</span>
-            <span className="flex-none text-ink-2 tabular-nums">{shortDate(item.at)}</span>
             {item.amount ? (
               <span
                 className={cn(
@@ -185,16 +164,18 @@ export function PaneRecord({ thread }: { readonly thread: Thread }) {
               >
                 {amountText(item.amount)}
               </span>
-            ) : null}
+            ) : (
+              <span className="flex-none text-ink-2 tabular-nums">{shortDate(item.at)}</span>
+            )}
           </li>
         ))}
         <li>
           <PlaceLink
             href={`/app?take=${thread.id}`}
-            className="flex h-7 items-center gap-1 rounded-field px-2.5 text-caption text-ink/80 hover:bg-hover focus-ring-inset"
+            className="auni-text-link flex h-8 items-center gap-1 text-caption font-medium"
           >
-            All moves in this take
-            <ChevronRight aria-hidden className="size-3.5 text-ink-2" />
+            All moves
+            <ChevronRight aria-hidden className="size-3.5" />
           </PlaceLink>
         </li>
       </ul>

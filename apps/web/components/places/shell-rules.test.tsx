@@ -30,11 +30,12 @@ describe("sidebarWidthFor", () => {
 });
 
 describe("detailsMode", () => {
-  // 280 card + 12 inset + 32 clear + 48 gutter + a 640 column = 1012.
+  // 300 card + 12 inset + 24 clear + 48 gutter + a 640 column = 1024: a 1280 window's chat
+  // beside the sidebar.
   it("floats the card beside a chat wide enough to keep its 640px column", () => {
-    expect(detailsMode(1012, false)).toBe("inline");
-    expect(detailsMode(1011, false)).toBe("pop");
-    expect(DETAILS_ROOM).toBe(324);
+    expect(detailsMode(1024, false)).toBe("inline");
+    expect(detailsMode(1023, false)).toBe("pop");
+    expect(DETAILS_ROOM).toBe(336);
   });
 
   it("is a sheet on a phone, however it measures", () => {

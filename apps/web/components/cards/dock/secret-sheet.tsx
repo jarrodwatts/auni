@@ -134,7 +134,7 @@ export function SecretSheet({
             onClick={() => setOpen(!open)}
             className="group/face mx-auto flex h-6 max-w-full items-center justify-center gap-2 rounded-stage text-heading text-ink focus-ring"
           >
-            <Marks marks={model.marks} size={20} />
+            {/* Whose key it is shows once, at the field's start. */}
             <span className="min-w-0 truncate">{model.caption}</span>
             <ChevronDown
               aria-hidden
@@ -173,7 +173,7 @@ export function SecretSheet({
                   preview: "This key signs for",
                   confirm: wallet ? "Add to wallet" : card.action,
                 }}
-                secondary={{ label: "Decline", busy: declining, onClick: decline }}
+                secondary={{ label: "Decline", busy: declining, onClick: decline, under: true }}
                 inputRef={input}
                 onDone={onSaved}
               />

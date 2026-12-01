@@ -16,17 +16,17 @@ import { PlaceConversation } from "./place-conversation";
 import { PlaceHeader } from "./place-header";
 import { RowMarks } from "./place-marks";
 import { useStoredFlag } from "./stored-state";
-import { hasDetails, ThreadInspectorPane } from "./thread-inspector-pane";
+import { useTitleEchoed } from "./title-echo";
+import { ThreadInspectorPane } from "./thread-inspector-pane";
 import { takeValue } from "./use-takes";
 
-export const CHAT_PLACEHOLDER = "Ask Auni anything";
+export const CHAT_PLACEHOLDER = "Ask Auni";
 
 /**
  * A chat: its bar (what it holds, and its name, which opens its menu), the conversation, and its
- * details card, a tap away. The bar says no figures: the chat's row in the sidebar says what the
- * take is worth, and the card says the rest. The card opens beside the chat on a screen with room
- * for it, kept open or shut on this device; a popover or a phone's sheet otherwise. A chat with
- * nothing for the card has none. Mod+Shift+B shows or hides it.
+ * details, a tap away. The bar says no figures: the details say what the take is worth. They
+ * open beside the chat on a screen with room for them, kept open or shut on this device; a
+ * popover or a phone's sheet otherwise. Mod+Shift+B shows or hides them.
  *
  * The chat's row comes with its messages (useThread), so the bar has its name as soon as the
  * conversation shows; before that the bar holds nothing, while Auni thinks in the middle
@@ -41,10 +41,13 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   const mode = useDetailsMode(canvas);
   const [kept, setKept] = useStoredFlag("auni:details-open", false);
   const [asked, setAsked] = useState(false);
-  const details = thread !== undefined && hasDetails(thread, state.data);
+  // Every chat has details: at least which AI answers in it.
+  const details = thread !== undefined;
   const open = details && (mode === "inline" ? kept : asked);
   const setOpen = mode === "inline" ? setKept : setAsked;
   const inline = mode === "inline" && open;
+  // A title that only repeats the owner's first words waits while those words are in sight.
+  const echoed = useTitleEchoed(canvas, thread?.title ?? null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -66,8 +69,14 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
     <section ref={canvas} className="relative flex h-full min-h-0 min-w-0 flex-col">
       {thread ? <title>{`${thread.title} | auni`}</title> : null}
       <PlaceHeader
-        icon={take ? <RowMarks holds={take.holds} size={16} /> : null}
-        title={thread ? <TitleMenu thread={thread} /> : null}
+        icon={take && !echoed ? <RowMarks holds={take.holds} size={16} /> : null}
+        title={
+          !thread ? null : echoed ? (
+            <span className="sr-only">{thread.title}</span>
+          ) : (
+            <TitleMenu thread={thread} />
+          )
+        }
         actions={thread?.archived ? <Restore thread={thread} /> : null}
         details={details ? { open, onToggle: () => setOpen(!open) } : undefined}
       />
@@ -79,7 +88,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
         <PlaceConversation threadId={threadId} placeholder={CHAT_PLACEHOLDER} />
       </div>
       {thread && mode && details ? (
-        <DetailsCard mode={mode} open={open} onOpenChange={setOpen} title="Take details">
+        <DetailsCard mode={mode} open={open} onOpenChange={setOpen} title="Details">
           <ThreadInspectorPane threadId={thread.id} />
         </DetailsCard>
       ) : null}
@@ -95,7 +104,7 @@ function TitleMenu({ thread }: { readonly thread: Thread }) {
       trigger={
         <button
           type="button"
-          className="group/title relative isolate flex min-w-0 items-center gap-1.5 font-medium before:absolute before:-inset-x-1.5 before:-inset-y-1 before:-z-10 before:rounded-inner hover:before:bg-hover focus-ring"
+          className="group/title relative isolate flex min-w-0 animate-in items-center gap-1.5 font-medium duration-200 fade-in-0 motion-reduce:animate-none before:absolute before:-inset-x-1.5 before:-inset-y-1 before:-z-10 before:rounded-inner hover:before:bg-hover focus-ring"
         >
           <span className="truncate">{thread.title}</span>
           <ChevronDown

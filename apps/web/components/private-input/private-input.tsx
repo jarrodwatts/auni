@@ -20,6 +20,11 @@ interface Secondary {
   readonly label: string;
   readonly busy?: boolean;
   readonly onClick: () => void;
+  /**
+   * Under the main button, as quiet words, the main one the whole width: as a money sheet's
+   * Decline sits under its hold.
+   */
+  readonly under?: boolean;
 }
 
 /**
@@ -149,6 +154,28 @@ export function PrivateInput({
           >
             {words.confirm}
           </FieldButton>
+        </div>
+      ) : secondary?.under ? (
+        <div className="flex flex-col items-center gap-1">
+          <FieldButton
+            tone="primary"
+            busy={stage.kind === "checking" || (stage.kind === "accepting" && !checked)}
+            busyLabel={field.confirms ? words.check : words.confirm}
+            disabled={!typed}
+            onClick={() => void next()}
+            className="w-full"
+          >
+            {field.confirms ? words.check : words.confirm}
+          </FieldButton>
+          <button
+            type="button"
+            aria-busy={secondary.busy || undefined}
+            disabled={locked || secondary.busy}
+            onClick={secondary.onClick}
+            className="auni-touch-target h-11 rounded-full px-4 text-ui font-medium text-ink-2 transition-colors hover:text-ink focus-ring disabled:opacity-40 sm:h-10"
+          >
+            {secondary.label}
+          </button>
         </div>
       ) : secondary ? (
         <div className="grid auto-cols-fr grid-flow-col gap-2.5">

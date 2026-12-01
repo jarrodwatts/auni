@@ -29,16 +29,16 @@ describe("sidebarWidthFor", () => {
 });
 
 describe("detailsMode", () => {
-  // 300 card + 12 inset + 24 clear + 40 gutter + a 640 column = 1016: a 1280 window's chat
-  // beside the sidebar's 264.
-  it("floats the card beside a chat wide enough to keep its 640px column", () => {
+  // 300 pane + 12 inset + the chat's own 64 of padding + a 640 column = 1016: a 1280 window's
+  // chat beside the sidebar.
+  it("opens the pane beside a chat wide enough to keep its 640px column", () => {
     expect(detailsMode(1016, false)).toBe("inline");
     expect(detailsMode(1015, false)).toBe("pop");
-    expect(DETAILS_ROOM).toBe(336);
+    expect(DETAILS_ROOM).toBe(312);
   });
 
   // The sidebar's own width must leave a 1280px window's chat its card beside it.
-  it("keeps the card beside a chat at 1280px with the sidebar at its default width", () => {
+  it("keeps the pane beside a chat at 1280px with the sidebar at its default width", () => {
     expect(detailsMode(1280 - sidebarWidthFor(null, 1280), false)).toBe("inline");
   });
 

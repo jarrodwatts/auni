@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toolResult } from "./tool-results";
+import { portfolioReading, toolResult } from "./tool-results";
 
 /** As core fences a tool's data: JSON with its angle brackets escaped, inside the tag. */
 function fenced(tag: string, data: unknown, maxChars = Infinity): string {
@@ -60,10 +60,19 @@ describe("toolResult", () => {
     ).toBe("$9,839.15 in cash");
   });
 
-  it("says the portfolio's Cash, and what waiting cards count on of it, never the rest as all", () => {
-    expect(toolResult("get_portfolio", blocks(portfolio("14.34", "35.28", "4.50")))).toBe(
-      "$14.34 in cash, $4.50 for waiting cards",
-    );
+  // One figure beside the step; what waiting cards count on of the cash is the step's to open.
+  it("says the portfolio's Cash alone, and keeps what waiting cards count on for its reading", () => {
+    const read = blocks(portfolio("14.34", "35.28", "4.50"));
+    expect(toolResult("get_portfolio", read)).toBe("$14.34 in cash");
+    expect(portfolioReading("get_portfolio", read)).toEqual({
+      totalUsd: "35.28",
+      waitingUsd: "4.50",
+    });
+    expect(portfolioReading("get_portfolio", blocks(portfolio("14.34", "35.28")))).toEqual({
+      totalUsd: "35.28",
+      waitingUsd: null,
+    });
+    expect(portfolioReading("find_instruments", read)).toBeNull();
   });
 
   it("says the portfolio's total when there is no cash", () => {

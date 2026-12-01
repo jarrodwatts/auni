@@ -30,6 +30,8 @@ import {
   COMPOSER_DOCK_TUCK_PX,
   COMPOSER_FOOT_CLASS_NAME,
   COMPOSER_INPUT_CLASS_NAME,
+  COMPOSER_PILL_INPUT_CLASS_NAME,
+  COMPOSER_PILL_ROW_CLASS_NAME,
 } from "@/components/app/composer-shell";
 import type { AuniLookTarget } from "@/components/brand/auni";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -158,6 +160,11 @@ interface ComposerProps {
   readonly lead?: ReactNode;
   /** The controls in the row under the words, from its start: what it may spend, the AI. */
   readonly controls?: ReactNode;
+  /**
+   * A chat's box: one line at rest, its controls and Send at the end of the words' own row
+   * (composer-shell.tsx), growing with the words.
+   */
+  readonly pill?: boolean;
   /** Under the box, at its width: a new take's chip row. */
   readonly below?: ReactNode;
   /**
@@ -221,6 +228,7 @@ function ComposerBox({
   onCaretActivity,
   onStop,
   onSubmit,
+  pill = false,
   placeholder,
   sendDisabled = false,
   sendLabel = "Send",
@@ -301,6 +309,56 @@ function ComposerBox({
     event.currentTarget.form?.requestSubmit();
   };
 
+  const words = (
+    <>
+      <label className="sr-only" htmlFor="auni-message">
+        {label}
+      </label>
+      <textarea
+        id="auni-message"
+        ref={inputRef}
+        rows={pill ? 1 : 2}
+        value={message}
+        maxLength={MAXIMUM_MESSAGE_CHARACTERS}
+        onChange={(event) => {
+          setMessage(event.target.value);
+          resizeComposerDraft(event.currentTarget);
+        }}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        disabled={disabled}
+        autoComplete="off"
+        enterKeyHint="send"
+        className={cn(
+          pill ? COMPOSER_PILL_INPUT_CLASS_NAME : COMPOSER_INPUT_CLASS_NAME,
+          "overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
+        )}
+      />
+    </>
+  );
+
+  const send = showStop ? (
+    <StopButton
+      pending={stopPhase === "pending"}
+      onStop={() => {
+        setStopPhase("pending");
+        onStop?.();
+      }}
+    />
+  ) : busy && !onStop ? (
+    <PrimaryDisc label="Auni is responding" busy>
+      <LoaderCircle aria-hidden className="size-4 animate-spin" />
+    </PrimaryDisc>
+  ) : (
+    <PrimaryDisc
+      // Sent while a turn runs, words wait for its end: core answers them next.
+      label={busy ? "Queue message" : sendLabel}
+      disabled={disabled || !canSend || !hasWords}
+    >
+      {busy ? <ListPlus aria-hidden className="size-4" /> : <SendArrow />}
+    </PrimaryDisc>
+  );
+
   return (
     <form
       data-slot={COMPOSER_BOX_SLOT}
@@ -318,55 +376,21 @@ function ComposerBox({
           <ComposerLeadContext value={leadControls}>{lead}</ComposerLeadContext>
         </div>
       ) : null}
-      <div className={COMPOSER_BODY_CLASS_NAME}>
-        <label className="sr-only" htmlFor="auni-message">
-          {label}
-        </label>
-        <textarea
-          id="auni-message"
-          ref={inputRef}
-          rows={2}
-          value={message}
-          maxLength={MAXIMUM_MESSAGE_CHARACTERS}
-          onChange={(event) => {
-            setMessage(event.target.value);
-            resizeComposerDraft(event.currentTarget);
-          }}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          disabled={disabled}
-          autoComplete="off"
-          enterKeyHint="send"
-          className={cn(
-            COMPOSER_INPUT_CLASS_NAME,
-            "overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
-          )}
-        />
-      </div>
-      <div className={COMPOSER_FOOT_CLASS_NAME}>
-        <div className="flex min-w-0 flex-1 items-center gap-0.5">{controls}</div>
-        {showStop ? (
-          <StopButton
-            pending={stopPhase === "pending"}
-            onStop={() => {
-              setStopPhase("pending");
-              onStop?.();
-            }}
-          />
-        ) : busy && !onStop ? (
-          <PrimaryDisc label="Auni is responding" busy>
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-          </PrimaryDisc>
-        ) : (
-          <PrimaryDisc
-            // Sent while a turn runs, words wait for its end: core answers them next.
-            label={busy ? "Queue message" : sendLabel}
-            disabled={disabled || !canSend || !hasWords}
-          >
-            {busy ? <ListPlus aria-hidden className="size-4" /> : <SendArrow />}
-          </PrimaryDisc>
-        )}
-      </div>
+      {pill ? (
+        <div className={COMPOSER_PILL_ROW_CLASS_NAME}>
+          {words}
+          {controls ? <div className="flex h-10 flex-none items-center">{controls}</div> : null}
+          <span className="flex h-10 flex-none items-center">{send}</span>
+        </div>
+      ) : (
+        <>
+          <div className={COMPOSER_BODY_CLASS_NAME}>{words}</div>
+          <div className={COMPOSER_FOOT_CLASS_NAME}>
+            <div className="flex min-w-0 flex-1 items-center gap-0.5">{controls}</div>
+            {send}
+          </div>
+        </>
+      )}
     </form>
   );
 }

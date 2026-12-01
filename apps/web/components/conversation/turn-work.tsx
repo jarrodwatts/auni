@@ -3,7 +3,6 @@
 // See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { Brain } from "lucide-react";
 import { useState } from "react";
 
 import { observeVisibleAnimation } from "@/lib/visible-animation";
@@ -11,30 +10,20 @@ import { observeVisibleAnimation } from "@/lib/visible-animation";
 import { StepRow, type TurnStep } from "./step-row";
 import type { TurnActivity } from "./turn-body";
 import { runShows, stepsSummary, thoughtPreview, turnBlocks } from "./turn-model";
-import { Shine, WorkLogDetails, WorkLogDisclosure, WorkLogList, WorkLogRow } from "./work-log";
+import { Shine, WorkLogDisclosure, WorkLogList, WorkLogRow } from "./work-log";
 
 /**
- * Auni's thoughts in a turn, as one quiet row at the foot of its work: "Thoughts", which opens to
- * each of them whole, in plain words without the marks that format them. Never a line cut short.
+ * Auni's thoughts in a turn that took no steps, whole, in plain words without the marks that
+ * format them: what its opened work shows. Never a line cut short.
  */
-function ThoughtsRow({ thoughts }: { readonly thoughts: readonly string[] }) {
-  const [open, setOpen] = useState(false);
+function Thoughts({ thoughts }: { readonly thoughts: readonly string[] }) {
   return (
-    <div data-slot="thought">
-      <WorkLogDisclosure
-        icon={<Brain className="size-4 stroke-2 text-ink-3" />}
-        label="Thoughts"
-        open={open}
-        onOpenChange={setOpen}
-      >
-        <WorkLogDetails>
-          {thoughts.map((thought, index) => (
-            <p key={index} className="text-ui text-ink" dir="auto">
-              {thoughtPreview(thought)}
-            </p>
-          ))}
-        </WorkLogDetails>
-      </WorkLogDisclosure>
+    <div className="flex flex-col gap-2 py-1" data-slot="thought">
+      {thoughts.map((thought, index) => (
+        <p key={index} className="text-ui text-ink-2" dir="auto">
+          {thoughtPreview(thought)}
+        </p>
+      ))}
     </div>
   );
 }
@@ -122,8 +111,8 @@ export function StepRun({
 
 /**
  * The work of an answer, as the stage the marks under its words open into lists it: each run of
- * steps in the order they came, each step with what it found, and Auni's thoughts in one row at
- * its foot.
+ * steps in the order they came, each step with what it found. Its steps are what the owner can
+ * check; Auni's thoughts show only where it took none, as what led to its words.
  */
 export function WorkRows({ activities }: { readonly activities: readonly TurnActivity[] }) {
   const runs = turnBlocks<TurnActivity, TurnActivity>(
@@ -142,7 +131,7 @@ export function WorkRows({ activities }: { readonly activities: readonly TurnAct
           />
         ) : null,
       )}
-      {thoughts.length > 0 ? <ThoughtsRow thoughts={thoughts} /> : null}
+      {runs.length === 0 && thoughts.length > 0 ? <Thoughts thoughts={thoughts} /> : null}
     </>
   );
 }

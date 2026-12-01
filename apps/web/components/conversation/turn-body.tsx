@@ -63,18 +63,22 @@ interface Segment {
  * the step under way with a shine across its words, or "Thinking" whenever nothing else shows,
  * then its words as they stream in. The moment it ends, its steps step out of the way, leaving
  * the words and cards where they were read, and under the words the marks of the services it
- * went to open the work again, in one quiet stage, its thoughts at the foot. A turn that ended
+ * went to open the work again, in one quiet stage of its steps (or, for a turn that only
+ * thought, its thoughts). A turn that ended
  * short (the owner stopped it, or it failed) says how, right after its words.
  */
 export function TurnBody({
   activities = [],
   ending,
+  lead,
   meta,
   text,
   trailing,
   turn,
 }: {
   readonly text: string;
+  /** Before its words: what the answer read, drawn (an answer about money opens with it). */
+  readonly lead?: ReactNode;
   readonly turn: TurnFacts;
   /** The answer's own actions (copy, ask again, its time), shown while pointed at. */
   readonly meta?: ReactNode;
@@ -113,29 +117,38 @@ export function TurnBody({
   const ms = turn.workedMs !== undefined && turn.workedMs >= 1_000 ? turn.workedMs : null;
   const said = turnLineWords({ live, ms, stopped, failed });
   // Auni in the margin, saying where the answer is. A report with nothing to say (money in, a
-  // card alone) has none: its card speaks for itself.
+  // card alone) has none: its card speaks for itself. An answer that ended short on a notice has
+  // Auni there, at a loss beside what happened (ThreadFailureNotice), not here as well.
   const mark: AuniState | null = live
     ? running
       ? "working"
       : "thinking"
-    : failed || ending
-      ? "oops"
-      : text.length > 0 || worked || stopped
-        ? "idle"
-        : null;
+    : ending
+      ? null
+      : failed
+        ? "oops"
+        : text.length > 0 || worked || stopped
+          ? "idle"
+          : null;
 
-  // Opened, the marks head the work they open: the row they sit in becomes one wash stage, the
-  // toggle staying the same element (so the keyboard keeps its place), the actions under it.
+  // Opened, the marks become the work they open: the row they sit in becomes one wash stage of
+  // its rows, the toggle (the same element, so the keyboard keeps its place) left as a chevron in
+  // its top corner, the actions under it.
   const trail = folds ? (
     <>
       <div
         className={cn(
-          "flex min-w-0 flex-col",
-          open && "gap-1 rounded-stage bg-wash ps-3 pe-3 pt-1.5 pb-2.5",
+          "relative flex min-w-0 flex-col",
+          open && "rounded-stage bg-wash ps-3 pe-10 pt-2 pb-2.5",
         )}
         data-slot={open ? "work" : undefined}
       >
-        <div className={cn("flex min-h-7 items-center gap-1", open && "-ms-1.5")}>
+        <div
+          className={cn(
+            "flex min-h-7 items-center gap-1",
+            open && "absolute end-2.5 top-2 min-h-0",
+          )}
+        >
           <WorkToggle
             marks={trailMarks(activities)}
             onOpenChange={setOpen}
@@ -151,15 +164,13 @@ export function TurnBody({
   ) : null;
 
   return (
-    <div
-      className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3"
-      data-slot="turn-body"
-    >
+    <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3" data-slot="turn-body">
       <div aria-hidden className="flex h-6 items-center">
         {mark ? <Auni size={20} state={mark} /> : null}
       </div>
       <div className="relative flex min-w-0 flex-col gap-2">
         {live ? <span className="sr-only">{said}</span> : null}
+        {lead}
         {segments.map((segment, index) => (
           <SegmentView
             key={index}

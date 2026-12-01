@@ -83,7 +83,9 @@ export function NavRow({
       aria-current={active ? "page" : undefined}
       className={cn(SIDE_ROW_CLASS_NAME, className)}
     >
-      {icon ? <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">{icon}</span> : null}
+      {icon ? (
+        <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">{icon}</span>
+      ) : null}
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {end ? <span className="flex-none tabular-nums">{end}</span> : null}
     </PlaceLink>
@@ -98,7 +100,7 @@ export function useSection(id: string, fallback = true) {
 /**
  * A group's label, Halo's: 12px, 500, ink-2, standing over its rows' words, and nothing else. One
  * that folds says so with a chevron only while it is pointed at or shut. `page` is a phone's
- * list, where it stands 16px in over a wash stage.
+ * list, where it stands on the rows' marks' edge.
  */
 export function SectionHeader({
   label,
@@ -114,7 +116,7 @@ export function SectionHeader({
 }) {
   const look = cn(
     "group/head flex h-7 w-full min-w-0 items-center gap-1.5 rounded-inner text-left text-caption font-medium text-ink-2 transition-colors duration-150 ease-standard focus-ring-inset",
-    page ? "px-4" : "px-3 max-md:h-9",
+    page ? "px-2" : "px-3 max-md:h-9",
   );
   return (
     <li className="list-none">

@@ -72,38 +72,52 @@ export function LogoImage({
   );
 }
 
+/** The letter a thing without a logo wears: the first letter or digit of its name. */
+function markLetter(name: string | undefined): string | null {
+  const letter = name ? /[\p{L}\p{N}]/u.exec(name)?.[0] : undefined;
+  return letter ? letter.toLocaleUpperCase() : null;
+}
+
 /**
- * What stands where a logo would when there is none: a neutral coin, the same for every such
- * thing, so the name or ticker beside it does the naming. Never initials, which read as a brand.
+ * What stands where a logo would when there is none: the first letter of its `name` on a wash
+ * disc, in ink (Halo's audit: a missing mark is a lettered disc, never a placeholder glyph). With
+ * no name to take a letter from, a neutral coin.
  */
 export function NoMark({
   size,
+  name,
   className,
 }: {
   readonly size: number;
+  readonly name?: string;
   readonly className?: string;
 }) {
+  const letter = markLetter(name);
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-wash text-ink ring-1 ring-mark-line ring-inset",
+        "inline-flex flex-none items-center justify-center rounded-full bg-wash leading-none font-medium text-ink ring-1 ring-mark-line ring-inset",
         className,
       )}
-      style={{ width: size, height: size }}
+      style={{
+        width: size,
+        height: size,
+        ...(letter ? { fontSize: Math.round(size * 0.45) } : {}),
+      }}
     >
-      <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />
+      {letter ?? <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />}
     </span>
   );
 }
 
-/** A holding's logo; without one it can serve, a neutral coin. */
+/** A holding's logo; without one it can serve, the first letter of its name. */
 export function AssetLogo({
   holding,
   size = 40,
   className,
 }: {
-  readonly holding: Pick<Holding, "logoUrl">;
+  readonly holding: Pick<Holding, "logoUrl"> & Partial<Pick<Holding, "name">>;
   readonly size?: number;
   readonly className?: string;
 }) {
@@ -111,7 +125,7 @@ export function AssetLogo({
     <LogoImage
       src={holding.logoUrl}
       size={size}
-      fallback={<NoMark size={size} className={className} />}
+      fallback={<NoMark size={size} name={holding.name} className={className} />}
       className={className}
     />
   );

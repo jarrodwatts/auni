@@ -124,9 +124,11 @@
   animation: auni-mascot-shake 3.2s 1.4s infinite;
 }
 
-/* Asleep: lids shut and curving down, head drooped, slow deep breaths, no blink. */
+/* Asleep: lids shut and curving down, head drooped, slow deep breaths, no blink. Its droop
+   pivots at its foot, which would carry its middle 4 units left: it steps back under itself, so
+   it stays on the axis of what's centred with it. */
 .auni-mascot[data-state="asleep"] .auni-pose {
-  transform: rotate(-7deg) scale(1.02, 0.96);
+  transform: translateX(4px) rotate(-7deg) scale(1.02, 0.96);
 }
 .auni-mascot[data-state="asleep"] .auni-gaze {
   transform: translate(-1px, 8px);

@@ -3,11 +3,13 @@
 import { Auni } from "@/components/brand/auni";
 import { Button } from "@/components/ui/button";
 import { QrCodeCanvas } from "@/components/ui/qr-code";
+import { cn } from "@/lib/utils";
 import { useRemoteMachine } from "@/lib/where-auni-runs";
 
 import type { OwnerState } from "./owner-provider";
 import {
   CopyPill,
+  GateAuni,
   GateFrame,
   GateTitle,
   GateWayOn,
@@ -38,14 +40,14 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
     // copied, the page says where its link goes.
     case "unpaired":
     case "link-used": {
-      // After a spent link, the new one is the one to open. Used once or past its 15 minutes, a
-      // link has expired either way; core can't say which (a refused code tells nothing of
+      // After a spent link, the new one is the one to open. Used once or past its 15 minutes, it
+      // no longer works either way; core can't say which (a refused code tells nothing of
       // whether it was ever made), and the cure is the same.
       const link = refusal.status === "unpaired" ? "link" : "new link";
       return (
         <StandalonePage
           mascot={refusal.status === "unpaired" ? "needs-you" : "oops"}
-          title={refusal.status === "unpaired" ? "Pair this browser" : "This link has expired"}
+          title={refusal.status === "unpaired" ? "Pair this browser" : "This link no longer works"}
         >
           <CopyPill
             value="auni pair"
@@ -63,13 +65,14 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
         <StandalonePage mascot="needs-you" title={THROUGH_TAILSCALE} />
       );
     case "database":
-      // Money first: nothing new moves, and what already waits at an app (a stop) still can
-      // fill. `auni doctor` says what's wrong, and prints `--fix` when a safe repair mends it.
+      // Money first: nothing new moves, and the owner's stops wait at their apps, so they still
+      // protect what's open. `auni doctor` says what's wrong, and prints `--fix` when a safe
+      // repair mends it.
       return (
         <StandalonePage
           mascot="oops"
           title="Can’t reach the database"
-          description="Moves paused. Stop orders still active."
+          description="Moves paused. Your stop orders still hold."
         >
           <CopyPill value="auni doctor" hint={where} />
           <Waiting />
@@ -83,35 +86,57 @@ const THROUGH_TAILSCALE = "Open Auni through Tailscale";
 /**
  * Always on, Auni opens only at its tailnet address (`at`, as core said it), to the owner's
  * Tailscale login, from another of their devices: never from the machine it runs on, which core
- * turns away even at that address. So a wider screen (most likely that machine) shows the way
- * to another device: a code to scan with a phone, Auni in its middle since it opens Auni, and the
- * link to copy for a laptop. A phone, which can't scan itself, gets Auni asking and Open. The one
- * act leads with Tailscale's mark: it is how Auni opens.
+ * turns away even at that address. So a wider screen shows the code to scan with a phone, Auni
+ * in its middle since it opens Auni; under the title, Open (through Tailscale, its mark leads),
+ * or on the machine Auni runs on, where Open would be turned away, the link to copy for a laptop.
+ * A phone, which can't scan itself, gets Auni asking and Open.
  */
 function Tailnet({ at }: { readonly at: string }) {
+  // Reached at this computer's own address: this is the machine Auni runs on.
+  const onAuniMachine = useRemoteMachine() === null;
   const shown = at.replace(/^https:\/\//u, "").replace(/\/$/u, "");
-  const tailscale = <TailscaleMark className="size-4.5 sm:size-4" />;
   return (
-    <GateFrame centredFromSm>
-      <Auni size={96} state="needs-you" className="sm:hidden" />
+    <GateFrame>
+      <GateAuni state="needs-you" className="sm:hidden" />
       <QrCodeCanvas
         value={at}
         label={`QR code to open ${shown}`}
         size={168}
         mark={<Auni size={40} />}
-        className="mb-5 hidden sm:inline-flex"
+        className="mb-5 hidden rounded-sheet p-4 sm:inline-flex"
       />
       <GateTitle>{THROUGH_TAILSCALE}</GateTitle>
       <GateWayOn>
-        <CopyPill value={at} label="Copy link" mark={tailscale} className="hidden sm:flex" />
-        <Button asChild className="h-12 min-w-36 sm:hidden">
-          <a href={at} aria-label={`Open Auni at ${shown}`}>
-            {tailscale}
-            Open Auni
-          </a>
-        </Button>
+        {onAuniMachine ? (
+          <>
+            <CopyPill value={at} label="Copy link" className="hidden sm:flex" />
+            <OpenThroughTailscale at={at} shown={shown} className="sm:hidden" />
+          </>
+        ) : (
+          <OpenThroughTailscale at={at} shown={shown} />
+        )}
       </GateWayOn>
     </GateFrame>
+  );
+}
+
+/** Open, through Tailscale: the tailnet address as the page's ink pill, Tailscale's mark leading. */
+function OpenThroughTailscale({
+  at,
+  shown,
+  className,
+}: {
+  readonly at: string;
+  readonly shown: string;
+  readonly className?: string;
+}) {
+  return (
+    <Button asChild className={cn("h-12 min-w-36 sm:h-11", className)}>
+      <a href={at} aria-label={`Open Auni at ${shown}`}>
+        <TailscaleMark className="size-4.5 sm:size-4" />
+        Open
+      </a>
+    </Button>
   );
 }
 

@@ -5,7 +5,7 @@
 
 import "./conversation.css";
 
-import { ChevronDown } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { useEffect, useState, type ComponentProps } from "react";
 import {
   StickToBottom,
@@ -111,9 +111,11 @@ export function ConversationContent({
       onPointerDownCapture={takeOver}
       onTouchMoveCapture={readOn}
       onWheelCapture={readOn}
-      // Rows keep their own room (T3's rhythm: tight inside a turn, 16px between turns), and the
-      // list ends 16px under the last; the jump control floats over that end when it shows.
-      className={cn("flex min-h-full flex-col pb-4", className)}
+      // Rows keep their own room (tight inside a turn, 32px under each), which ends the list too;
+      // the jump control floats over that end when it shows. A chat shorter than the window
+      // sits at its foot, by the box, the room it doesn't need above it: the newest words are
+      // always where the eye is, never across a gap from the box.
+      className={cn("flex min-h-full flex-col justify-end", className)}
       data-slot="conversation-content"
       // The library leaves both axes to scroll; a transcript only ever scrolls down, so a
       // card's edge poking past the column can't put a sideways bar under the words. Its foot
@@ -125,11 +127,15 @@ export function ConversationContent({
 }
 
 /**
- * The library follows its content growing, and leaves two things. Its window shrinking from
+ * The library follows its content growing, and leaves three things. Its window shrinking from
  * below: the reply box growing a line or docking replies would otherwise cover whatever sat at
  * the window's foot, the last card's buttons among them. Followed to the end, the view goes
  * back to the end; held anywhere else (the owner tapped into a card, which lets go of the
  * follow), it moves up by what the window lost, so that foot stays in sight above the dock.
+ * Its window growing: the browser pulls a view at the end up by what it gained, which the
+ * library takes for the reader scrolling away, and then follows nothing after (the box's Stop
+ * taking Send's place as a message goes did it, leaving the message and Auni's answer under the
+ * dock): a view at the end stays at the end.
  * And its content shrinking above a turn met at its start (a card over it folding to its
  * receipt), which would slide that turn up and away: the view goes back to its start.
  */
@@ -144,9 +150,16 @@ export function ConversationViewportFollow() {
     const frame = new ResizeObserver(() => {
       const lost = height - viewport.clientHeight;
       height = viewport.clientHeight;
-      if (lost <= 0) return;
-      if (state.isAtBottom) void scrollToBottom("instant");
-      else viewport.scrollTop += lost;
+      if (lost === 0) return;
+      if (!state.isAtBottom) {
+        if (lost > 0) viewport.scrollTop += lost;
+        return;
+      }
+      // Grown, the view is set where the browser's clamp put it, through the library, which
+      // marks that place as its own: the scroll event the clamp sends next frame is then not
+      // read as the reader leaving the end.
+      if (lost < 0) state.scrollTop = state.calculatedTargetScrollTop;
+      else void scrollToBottom("instant");
     });
     const words = new ResizeObserver(() => {
       const start = state.calculatedTargetScrollTop;
@@ -171,9 +184,9 @@ interface MovingMoney {
 }
 
 /**
- * The way back to the newest words, T3 Code's "Scroll to end": a small glass pill over the foot
- * of the chat, shown once the owner has scrolled away from it. While the chat's money moves, it
- * says so after its words, with the move's ring. Pressing it never takes the box's focus.
+ * The way back to the newest words: a round paper button over the foot of the chat, on the float
+ * shadow, shown once the owner has scrolled away from it. While the chat's money moves, the
+ * move's ring takes the chevron's place. Pressing it never takes the box's focus.
  */
 export function ConversationScrollButton({
   className,
@@ -211,8 +224,9 @@ export function ConversationScrollButton({
   return (
     <button
       aria-hidden={atEnd || undefined}
+      aria-label={moving ? "Scroll to end. Moving your money" : "Scroll to end"}
       className={cn(
-        "auni-touch-target absolute inset-s-1/2 bottom-3 z-10 flex h-7 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-hairline bg-sheet px-2.5 text-caption font-medium whitespace-nowrap text-ink shadow-paper transition-opacity duration-150 ease-standard focus-ring rtl:translate-x-1/2",
+        "auni-touch-target absolute inset-s-1/2 bottom-3 z-10 grid size-9 -translate-x-1/2 cursor-pointer place-items-center rounded-full bg-sheet text-ink shadow-float transition-opacity duration-150 ease-standard focus-ring rtl:translate-x-1/2",
         "data-[at-bottom=true]:pointer-events-none data-[at-bottom=true]:opacity-0 motion-reduce:transition-none",
         className,
       )}
@@ -228,14 +242,11 @@ export function ConversationScrollButton({
       type="button"
       {...props}
     >
-      <ChevronDown aria-hidden className="size-3.5" />
-      Scroll to end
       {moving ? (
-        <span className="flex items-center gap-1.5 font-normal text-ink-2">
-          <ProgressRing done={moving.done} total={moving.total} status="now" />
-          Moving your money
-        </span>
-      ) : null}
+        <ProgressRing done={moving.done} total={moving.total} status="now" />
+      ) : (
+        <ArrowDown aria-hidden className="size-4" />
+      )}
     </button>
   );
 }

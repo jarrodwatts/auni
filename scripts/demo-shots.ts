@@ -403,8 +403,8 @@ const LIVE_AS_TOLD = `(() => {
     document.head.append(Object.assign(document.createElement("style"), {
       textContent: \`.auni-shine {
         color: transparent;
-        background: linear-gradient(to right, transparent, var(--foreground), transparent) 2.5rem 0 / 4.5rem 100% no-repeat,
-          linear-gradient(var(--secondary-label), var(--secondary-label));
+        background: linear-gradient(to right, transparent, var(--ink), transparent) 2.5rem 0 / 4.5rem 100% no-repeat,
+          linear-gradient(var(--ink-2), var(--ink-2));
         -webkit-background-clip: text;
         background-clip: text;
       }\`,

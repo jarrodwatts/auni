@@ -1,19 +1,22 @@
 "use client";
 
 import type { AutomationRuleId, ThreadId } from "@auni/shared";
-import { ChevronRight, Eye, EyeOff } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
-import { WorkLogButton } from "@/components/conversation/work-log";
 import { cn } from "@/lib/utils";
 
 import { useWatches } from "./use-watches";
+import { WatchGlyph } from "./watch-icon";
 import { WatchSheet } from "./watch-sheet";
 
 /**
- * Everything the agent set up to watch in one answer, as one row under its words (which already
- * say what each watch is), drawn as a row of T3's work log: an open eye in Auni's working blue
- * while it watches, a closed one once they're all paused. It opens the watch sheet.
+ * Everything the agent set up to watch in one answer, as one pill under its words: the mark of
+ * what it watches (a chart for a price, a clock for a time) and "Watching", quieter once they're
+ * all paused. The words before it say what for; the pill is the watch itself, and opens the
+ * watch sheet. A screen reader hears what it watches for.
+ *
+ *   [/] Watching  >
  */
 export function WatchingLine({
   threadId,
@@ -28,33 +31,30 @@ export function WatchingLine({
   const mine = watches?.filter(({ id }) => automationIds.includes(id));
   const on = mine ? mine.filter(({ status }) => status === "active") : null;
   const only = automationIds.length === 1 ? mine?.[0] : undefined;
-  const label =
-    on === null
-      ? `Watching ${automationIds.length === 1 ? "1 thing" : `${automationIds.length} things`}`
-      : on.length === 0
-        ? automationIds.length === 1
-          ? "Not watching this now"
-          : "Not watching these now"
-        : only
-          ? `Watching: ${only.description}`
-          : `Watching ${on.length === 1 ? "1 thing" : `${on.length} things`}`;
-
   const paused = on?.length === 0;
+  const many = on !== null && on.length > 1 ? on.length : null;
+  const shown = paused ? "Paused" : many ? `${many} watches` : "Watching";
+  const said = only ? `${paused ? "Paused" : "Watching"}: ${only.description}` : shown;
+
   return (
     <>
-      <WorkLogButton
+      <button
         aria-haspopup="dialog"
-        icon={
-          paused ? (
-            <EyeOff className="size-4 stroke-2 text-ink-3" />
-          ) : (
-            <Eye className="size-4 stroke-2 text-auni" />
-          )
-        }
-        label={<span className={cn(!paused && "text-ink")}>{label}</span>}
+        aria-label={said}
+        className="auni-touch-target flex h-9 w-fit max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-full bg-wash ps-3 pe-2.5 text-ui transition-colors hover:bg-hover focus-ring"
+        data-slot="watching"
         onClick={() => setOpen(true)}
-        trailing={<ChevronRight aria-hidden className="size-3 shrink-0 text-ink-3" />}
-      />
+        type="button"
+      >
+        <WatchGlyph
+          watch={{ source: only?.source ?? mine?.[0]?.source ?? "" }}
+          className={cn("size-4 flex-none", paused ? "text-ink-3" : "text-ink-2")}
+        />
+        <span className={cn("min-w-0 truncate font-medium", paused ? "text-ink-2" : "text-ink")}>
+          {shown}
+        </span>
+        <ChevronRight aria-hidden className="size-3.5 flex-none text-ink-3" />
+      </button>
       <WatchSheet scope={scope} open={open} onOpenChange={setOpen} />
     </>
   );

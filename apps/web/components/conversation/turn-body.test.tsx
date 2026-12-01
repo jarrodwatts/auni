@@ -30,12 +30,12 @@ const WORK: readonly TurnActivity[] = [
   },
 ];
 
-const ended: TurnFacts = { live: false, startedAt: 0, workedMs: 41_000 };
+const ended: TurnFacts = { live: false, workedMs: 41_000 };
 const draw = (turn: TurnFacts, activities = WORK, text = WORDS) =>
   renderToStaticMarkup(<TurnBody activities={activities} text={text} turn={turn} />);
 
 describe("a turn that ended", () => {
-  it("folds its thoughts and steps behind how long it worked, keeping its words and cards", () => {
+  it("folds its thoughts and steps behind the marks under its words, keeping its words and cards", () => {
     const html = draw(ended);
     expect(html).toContain("Worked for 41s");
     expect(html).toContain('aria-expanded="false"');
@@ -45,10 +45,11 @@ describe("a turn that ended", () => {
     expect(html).not.toContain("Read the price");
   });
 
-  it("stays open, saying who stopped it, when it ended short", () => {
+  it("says who stopped it when it ended short, its work folded like any other", () => {
     const stopped = draw({ ...ended, workedMs: 9_000, stopped: true });
     expect(stopped).toContain("You stopped after 9s");
-    expect(stopped).toContain("Checked your money");
+    expect(stopped).toContain('aria-expanded="false"');
+    expect(stopped).not.toContain("Checked your money");
     expect(draw({ ...ended, workedMs: 9_000, failed: true })).toContain("Stopped after 9s");
   });
 
@@ -61,12 +62,12 @@ describe("a turn that ended", () => {
 
 describe("a live turn", () => {
   it("says it is working, and thinks before anything arrives", () => {
-    const html = draw({ live: true, startedAt: null }, [], "");
+    const html = draw({ live: true }, [], "");
     expect(html).toContain("Working");
     expect(html).toContain("Thinking");
   });
 
-  it("shows its work as it happens, with the step under way in its own words", () => {
+  it("shows the step under way in its own words, and no thought in place", () => {
     const running: readonly TurnActivity[] = [
       WORK[0]!,
       {
@@ -75,8 +76,8 @@ describe("a live turn", () => {
         step: { ...WORK[1]!.step!, status: "now", title: "Checking your money" },
       },
     ];
-    const html = draw({ live: true, startedAt: null }, running, "");
-    expect(html).toContain("Read the price before answering.");
+    const html = draw({ live: true }, running, "");
+    expect(html).not.toContain("Read the price before answering.");
     expect(html).toContain("Checking your money");
     expect(html).toContain("auni-shine");
     expect(html).not.toContain("Thinking");
@@ -99,7 +100,7 @@ describe("a card in a turn", () => {
     const host = document.createElement("div");
     const root = createRoot(host);
     act(() =>
-      root.render(<TurnBody activities={work} text={WORDS} turn={{ live: true, startedAt: 0 }} />),
+      root.render(<TurnBody activities={work} text={WORDS} turn={{ live: true }} />),
     );
     act(() => root.render(<TurnBody activities={work} text={WORDS} turn={ended} />));
     expect(host.textContent).toContain("Buy Nvidia");

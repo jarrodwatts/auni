@@ -1,9 +1,11 @@
 "use client";
 
 import type { AutomationFireWire, AutomationWire } from "@auni/shared";
-import { Trash2 } from "lucide-react";
+import { Laptop, Trash2 } from "lucide-react";
 
+import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useThreads } from "@/components/app/use-threads";
+import { useMe } from "@/components/personalization/use-me";
 import { Auni } from "@/components/brand/auni";
 import { AuniSheet } from "@/components/ui/auni-sheet";
 import { buttonVariants } from "@/components/ui/button";
@@ -141,10 +143,35 @@ export function WatchSheet({
             </ul>
           ) : null}
 
-          <p className="text-caption text-ink-2">Want something else watched? Ask in the chat.</p>
+          <Sleeps />
         </div>
       </div>
     </AuniSheet>
+  );
+}
+
+/**
+ * That watches stop while a computer that sleeps does, and the way to keep it running: one quiet
+ * line under them, only when it applies.
+ */
+function Sleeps() {
+  const me = useMe();
+  const { openSettings } = useAppDialogs();
+  if (me.reach.staysOn.stays) return null;
+  return (
+    <p className="flex items-center gap-2 text-caption text-ink-2">
+      <Laptop aria-hidden className="size-3.5 flex-none" />
+      <span className="min-w-0">
+        Pauses while {me.reach.machine} sleeps.{" "}
+        <button
+          type="button"
+          onClick={() => openSettings("machine")}
+          className="auni-text-link font-medium"
+        >
+          Keep running
+        </button>
+      </span>
+    </p>
   );
 }
 

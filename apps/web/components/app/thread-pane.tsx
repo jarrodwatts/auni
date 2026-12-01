@@ -2,19 +2,20 @@
 
 import type { MessageId, ThreadId } from "@auni/shared";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
 import { COMPOSER_DOCK_CLASS_NAME } from "@/components/app/composer-shell";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
 import { TRANSCRIPT_COLUMN_CLASS_NAME } from "@/components/app/conversation-history-preview";
-import { ConversationMessage } from "@/components/app/conversation-message";
+import { ConversationMessage, type MessageFailure } from "@/components/app/conversation-message";
 import { DayRule, dayLabel } from "@/components/app/day-rule";
 import { EmptyThread } from "@/components/app/empty-thread";
 import { ChatComposer } from "@/components/app/composer-controls";
 import { useThreads } from "@/components/app/use-threads";
-import { dismissable, failsOnTheBox } from "@/components/app/thread-failure";
-import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
+import { failurePlace } from "@/components/app/thread-failure";
+import { ChatLoadFailure, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
+import { TurnBody } from "@/components/conversation/turn-body";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
 import { SpareKey } from "@/components/first-run/spare-key";
@@ -190,17 +191,25 @@ export function ThreadPane({
       );
   };
   const openQuestion = question?.id === closedQuestionId ? null : question;
-  // With no AI to think, the ask for one is the way on, not a Try again. Words that didn't, or
-  // may not have, reached Auni are told on the box they came from, over any question they
-  // answered (BoxLead); anything else pins over the top of the chat, where the owner can put it
-  // away.
+  // With no AI to think, the ask for one is the way on, not a Try again. Anything else is told
+  // where it happened: words that didn't reach Auni on the box they went back to (over any
+  // question they answered, BoxLead), words that may not have under their own bubble, a turn
+  // that stopped at the end of its answer, and a chat that couldn't be read as the chat itself.
   const shownFailure = failure && !trailingMessage?.metadata?.noBrain ? failure : null;
-  const boxFailure = shownFailure && failsOnTheBox(shownFailure) ? shownFailure : null;
-  // Put away, it stays away for this failure only: the next one, after the next message, shows.
-  const failureKey = shownFailure ? `${shownFailure.message}:${trailingMessage?.id ?? ""}` : null;
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const bannerFailure =
-    shownFailure && !boxFailure && failureKey !== dismissed ? shownFailure : null;
+  const place = shownFailure ? failurePlace(shownFailure) : null;
+  const told: MessageFailure | null = shownFailure
+    ? { failure: shownFailure, onRetry: () => void retry() }
+    : null;
+  const boxFailure = place === "box" ? shownFailure : null;
+  // A turn that stopped before saying anything has no answer to end: it ends on its own.
+  const failedBeforeWords = place === "turn" && trailingMessage?.role === "user";
+  // Sending takes the reader to the end, once the words are on the page and again once what
+  // became of them is (a failure told under them): the follow can lose a send whose words and
+  // failure land in one frame, leaving both under the dock.
+  const sent = trailingMessage?.role === "user" ? trailingMessage.id : null;
+  useLayoutEffect(() => {
+    if (sent) void conversation.current?.scrollToBottom("instant");
+  }, [sent, place]);
   const askAgent = useCallback(
     async (prompt: string) => {
       if (busy) return false;
@@ -246,20 +255,6 @@ export function ThreadPane({
     <DockBoardProvider>
       <section ref={setPane} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="relative flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pb-4 lg:px-8 lg:pb-5">
-          {bannerFailure ? (
-            // T3's banner lane: pinned over the top of the chat, the words scrolling under it.
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 lg:px-8">
-              <div className="pointer-events-auto mx-auto w-full max-w-[46rem]">
-                <ThreadFailureNotice
-                  failure={bannerFailure}
-                  onDismiss={
-                    dismissable(bannerFailure) ? () => setDismissed(failureKey) : undefined
-                  }
-                  onRetry={() => void retry()}
-                />
-              </div>
-            </div>
-          ) : null}
           <Conversation
             contextRef={conversation}
             // Opening a thread lands on its end at once; only a live answer glides.
@@ -272,11 +267,13 @@ export function ThreadPane({
             >
               {/* The chat's shape while its messages first load, once the wait is real. */}
               {!historyReady ? <TimelineSkeleton /> : null}
-              {visibleMessages.length === 0 &&
-              historyReady &&
-              !busy &&
-              !answerToCome &&
-              thread?.state !== "running" ? (
+              {place === "chat" && told ? (
+                <ChatLoadFailure failure={told.failure} onRetry={told.onRetry} />
+              ) : visibleMessages.length === 0 &&
+                historyReady &&
+                !busy &&
+                !answerToCome &&
+                thread?.state !== "running" ? (
                 <EmptyThread />
               ) : null}
 
@@ -307,6 +304,12 @@ export function ThreadPane({
                     ) : (
                       <ConversationMessage
                         answering={answeredQuestion(turns, index)}
+                        failure={
+                          message.id === trailingMessage?.id &&
+                          place === (message.role === "user" ? "bubble" : "turn")
+                            ? told
+                            : null
+                        }
                         threadId={threadId}
                         isStreaming={
                           status === "streaming" &&
@@ -336,11 +339,21 @@ export function ThreadPane({
                   </div>
                 );
               })}
+              {failedBeforeWords && told ? (
+                <div className="pb-8">
+                  <TurnBody
+                    ending={<ThreadFailureNotice failure={told.failure} onRetry={told.onRetry} />}
+                    text=""
+                    turn={{ live: false, failed: true }}
+                  />
+                </div>
+              ) : null}
               {/* Money in, Auni offers the spare key here, wherever the owner is talking to it. */}
               {historyReady && !turnLive ? <SpareKey /> : null}
-              {/* Room at the thread's foot for the whole dock, less the list's own 16px end: at
-                  the end of the thread its last turn sits clear above the sheet, however it ends
-                  and however tall the sheet grows, so opening its details pushes the thread up. */}
+              {/* Room at the thread's foot for the whole dock, less 16px of the last turn's own
+                  32px end: at the end of the thread its last turn sits clear above the sheet,
+                  however it ends and however tall the sheet grows, so opening its details pushes
+                  the thread up. */}
               <div
                 aria-hidden
                 data-dock-room=""

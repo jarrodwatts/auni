@@ -21,17 +21,22 @@ import { healthOf } from "./health";
 import { paneOf, searchSettings, SETTINGS_PANES, type SettingsSearchItem } from "./settings-search";
 
 /**
- * Settings' list, the one place a pane opens from: a search, the owner as their initial and
- * name, then each other pane with how that part stands at its end, so the list is an overview
+ * Settings' list, the one place a pane opens from: the owner as their initial and name, then
+ * each other pane with how that part stands at its end, so the list is an overview
  * as well as a way in: the AI Auni thinks with, how many networks the wallet takes money on, the
- * computer Auni runs on, and how many things Health needs the owner for. While something is
- * typed, what it finds stands in their place, and picking one opens its pane at that setting.
- * `/` or Cmd/Ctrl+F puts the cursor in it; the arrows and Enter pick; Escape clears it.
+ * computer Auni runs on, and whether Health needs the owner. Its search opens from the bar (or
+ * `/`, Cmd/Ctrl+F) over them; while something is typed, what it finds stands in their place, and
+ * picking one opens its pane at that setting. The arrows and Enter pick; Escape closes it.
  */
 export function SettingsNav({
+  finding,
+  onFinding,
   onPick,
   onJump,
 }: {
+  /** The search is open: its field shows over the panes (the bar's search, `/` or Cmd/Ctrl+F). */
+  readonly finding: boolean;
+  readonly onFinding: (open: boolean) => void;
   readonly onPick: (pane: SettingsSection) => void;
   readonly onJump: (item: SettingsSearchItem) => void;
 }) {
@@ -52,23 +57,36 @@ export function SettingsNav({
       const find = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f";
       if (find || (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey)) {
         event.preventDefault();
+        onFinding(true);
         input.current?.focus();
         input.current?.select();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [onFinding]);
 
-  const pick = (item: SettingsSearchItem) => {
+  // The field takes the cursor as it opens.
+  useEffect(() => {
+    if (finding) input.current?.focus();
+  }, [finding]);
+
+  const close = () => {
     setQuery("");
     setCursor(0);
+    onFinding(false);
+  };
+  const pick = (item: SettingsSearchItem) => {
+    close();
     onJump(item);
   };
 
   return (
     <nav aria-label="Settings" className="flex flex-col gap-5 text-ink">
-      <label className="relative flex h-12 flex-none cursor-text items-center gap-2.5 rounded-full bg-wash px-4 text-ink-2 transition-colors duration-150 focus-field hover:text-ink focus-within:text-ink sm:h-11">
+      <label
+        hidden={!finding}
+        className="relative flex h-12 flex-none cursor-text items-center gap-2.5 rounded-full bg-wash px-4 text-ink-2 transition-colors duration-150 focus-field hover:text-ink focus-within:text-ink sm:h-11"
+      >
         <Search aria-hidden className="size-4 flex-none" />
         <input
           ref={input}
@@ -88,10 +106,10 @@ export function SettingsNav({
             setCursor(0);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Escape" && searching) {
+            if (event.key === "Escape") {
               event.preventDefault();
               event.stopPropagation();
-              setQuery("");
+              close();
             } else if (searching && found.length > 0 && event.key === "ArrowDown") {
               event.preventDefault();
               setCursor((at + 1) % found.length);
@@ -105,21 +123,18 @@ export function SettingsNav({
           }}
           className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2 sm:text-ui [&::-webkit-search-cancel-button]:hidden"
         />
-        {searching ? (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Clear search"
-            className="-me-2"
-            onClick={(event) => {
-              event.preventDefault();
-              setQuery("");
-              input.current?.focus();
-            }}
-          >
-            <X aria-hidden />
-          </Button>
-        ) : null}
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Close search"
+          className="-me-2"
+          onClick={(event) => {
+            event.preventDefault();
+            close();
+          }}
+        >
+          <X aria-hidden />
+        </Button>
       </label>
 
       {!searching ? (
@@ -210,7 +225,7 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
       ) : null,
     wallet: networks > 0 ? <span className="text-ink-2">{networks} networks</span> : null,
     devices: <span className="text-ink-2">{me.reach.machine}</span>,
-    health: needs.length > 0 ? <span className="text-ink">{needs.length} to fix</span> : null,
+    health: needs.length > 0 ? <span className="text-ink">Needs you</span> : null,
   };
 
   return (

@@ -97,9 +97,9 @@ export function AiPane() {
 }
 
 /**
- * The AI Auni thinks with, in the middle at the pane's top: its logo (an AI with none, as Auni's
- * sparkle on the wash), its name, and Ready; with none ready, the empty place one goes, and Not
- * set up. Its login is one hover away.
+ * The AI Auni thinks with, in the middle at the pane's top: its logo where it has one, its name,
+ * and Ready; with none ready, the empty place one goes, and Not set up. Its login is one hover
+ * away.
  */
 function Thinker({
   ready,
@@ -110,24 +110,23 @@ function Thinker({
 }) {
   return (
     <Tip tip={says}>
-      <figure className="flex flex-col items-center pt-2 text-center">
-        <span className="mb-3 flex -space-x-2">
-          {ready.length > 0 ? (
-            ready.map((brain) =>
+      <figure className="flex flex-col items-center pt-1 pb-2 text-center">
+        {/* A logo only where the AI has one of its own: a stand-in mark would name nothing. */}
+        {ready.some(({ id }) => hasMark(id)) ? (
+          <span className="mb-3 flex -space-x-2">
+            {ready.map((brain) =>
               hasMark(brain.id) ? (
                 <AppMark key={brain.id} id={brain.id} name={brain.name} size={56} />
-              ) : (
-                <SceneDisc key={brain.id} on>
-                  <Sparkles aria-hidden strokeWidth={1.75} />
-                </SceneDisc>
-              ),
-            )
-          ) : (
+              ) : null,
+            )}
+          </span>
+        ) : ready.length === 0 ? (
+          <span className="mb-3">
             <SceneDisc on={false}>
               <Sparkles aria-hidden strokeWidth={1.75} />
             </SceneDisc>
-          )}
-        </span>
+          </span>
+        ) : null}
         <figcaption className="flex flex-col items-center">
           <span className="text-title text-ink">
             {ready.length > 0 ? ready.map(({ name }) => name).join(" and ") : "No AI yet"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AutoHeight } from "@/components/motion/auto-height";
@@ -47,15 +47,16 @@ const PANES: Record<SettingsSection, () => React.JSX.Element> = {
  * pane's row showing how that part stands, or a pane, pushed over it. As tall as what it holds
  * (easing as that changes): 600px wide in the middle of a computer's screen, up to 40px from the
  * window's edges; on a phone, up from the bottom edge as every sheet is, clear of the bar above.
- * Its bar has one way on, with the title in the middle: the list's round close, or a pane's back
- * to what it opens from (the page behind closes it too, as Escape does).
+ * Its bar has one way on, with the title in the middle: the list's round close (and its search,
+ * opposite), or a pane's back to what it opens from (the page behind closes it too, as Escape
+ * does).
  *
  *   +--------------------------------------+      +--------------------------------------+
- *   |              Settings            (x) |      |  <             You                   |
- *   |  [ Search                         ]  |      |                (S)                   |
- *   |  [ (S) Sam                     >  ]  |  ->  |                Sam                   |
- *   |  [ Your AI              (C)    >  ]  |      |  Messages                            |
- *   |  [ Your wallet       (o)(o)(o) >  ]  |      |  [ Daily brief      Every day  8:00 ]|
+ *   | (/)          Settings            (x) |      |  <             You                   |
+ *   |  [ (S) Sam                     >  ]  |      |  [ (S) Sam  UTC                    ] |
+ *   |  [ Your AI              (C)    >  ]  |  ->  |  Messages                            |
+ *   |  [ Your wallet    10 networks  >  ]  |      |  [ Daily brief  Every day Weekdays ] |
+ *   |  [ Health          Needs you   >  ]  |      |  [ Time                     08:00  ] |
  *   +--------------------------------------+      +--------------------------------------+
  */
 export function SettingsDialog({
@@ -91,6 +92,9 @@ export function SettingsDialog({
   else if (open && section !== trail.at) setTrail({ open, at: section, from: trail.at });
 
   // A link naming a setting lands on it as a search does (n 0, as a search's are 1 and up).
+  // The list's search, open from its bar; shut again whenever the list isn't showing.
+  const [finding, setFinding] = useState(false);
+  if (finding && (!open || !listing)) setFinding(false);
   const [linked, setLinked] = useState<string | null>(null);
   if (landing !== linked) {
     setLinked(landing);
@@ -146,7 +150,16 @@ export function SettingsDialog({
         <Tips>
           <header className="grid h-14 flex-none grid-cols-[48px_minmax(0,1fr)_48px] items-center px-2 sm:h-16 sm:px-3">
             {listing ? (
-              <span />
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Search settings"
+                aria-expanded={finding}
+                onClick={() => setFinding(!finding)}
+                className="justify-self-start text-ink-2 [&_svg]:size-[18px]"
+              >
+                <Search aria-hidden />
+              </Button>
             ) : (
               <Button
                 variant="ghost"
@@ -183,7 +196,12 @@ export function SettingsDialog({
                   <Pane />
                 </JumpedTo.Provider>
               ) : (
-                <SettingsNav onPick={go} onJump={jump} />
+                <SettingsNav
+                  finding={finding}
+                  onFinding={setFinding}
+                  onPick={go}
+                  onJump={jump}
+                />
               )}
             </div>
           </AutoHeight>

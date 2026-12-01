@@ -23,7 +23,6 @@ import {
   PressRow,
   SettingRow,
   SettingsSection,
-  Tip,
 } from "@/components/page/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/input";
@@ -78,16 +77,19 @@ export interface SceneEnd {
   readonly mark: ReactNode;
   readonly name: string;
   readonly on: boolean;
+  /** Pressing it opens what joins it (the phone's one step); its name reads as a link then. */
+  readonly onPress?: () => void;
+  readonly pressed?: boolean;
 }
 
 /**
  * Two things and whether anything joins them, as a small scene in the middle of a pane's top, in
  * place of a sentence saying so (which is one hover away, and read aloud): this computer and the
- * owner's phone. Joined, a line runs between them; not yet,
- * it's dashed, and the end not joined is a dashed ring.
+ * owner's phone. Joined, an ink line runs between them; not yet, only a faint track, and the end
+ * not joined is a fainter disc. An end can be pressed, to join it.
  *
- *     (laptop) ────────── (phone)          (laptop) ─ ─ ─ ─ ─ ─ ( phone )
- *      evo-t1           Your phone           evo-t1            Not connected
+ *     (laptop) ────────── (phone)          (laptop) ·········· ( phone )
+ *      evo-t1           Your phone           evo-t1          Connect phone
  */
 export function Scene({
   start,
@@ -101,38 +103,47 @@ export function Scene({
   readonly says: string;
 }) {
   return (
-    <Tip tip={says}>
-      <figure className="flex justify-center pt-3 pb-2">
-        <span className="flex items-start">
-          <SceneMark {...start} />
-          <span aria-hidden className="mt-7 flex w-14 items-center sm:w-20">
-            {joined ? (
-              <span className="h-px flex-1 bg-ink/35" />
-            ) : (
-              <span className="flex-1 border-t border-dashed border-ink-3" />
-            )}
-          </span>
-          <SceneMark {...end} />
+    <figure className="flex justify-center pt-3 pb-2">
+      <span className="flex items-start">
+        <SceneMark {...start} />
+        <span aria-hidden className="mt-7 flex w-14 items-center sm:w-20">
+          <span className={cn("h-px flex-1", joined ? "bg-ink/35" : "bg-hairline")} />
         </span>
-        <figcaption className="sr-only">{says}</figcaption>
-      </figure>
-    </Tip>
+        <SceneMark {...end} />
+      </span>
+      <figcaption className="sr-only">{says}</figcaption>
+    </figure>
   );
 }
 
-function SceneMark({ mark, name, on }: SceneEnd) {
-  return (
-    <span aria-hidden className="flex w-24 flex-col items-center gap-2.5">
-      <span className="grid size-14 place-items-center">{mark}</span>
+function SceneMark({ mark, name, on, onPress, pressed }: SceneEnd) {
+  const body = (
+    <>
+      <span aria-hidden className="grid size-14 place-items-center">
+        {mark}
+      </span>
       <span
         className={cn(
           "max-w-full truncate text-body sm:text-ui",
-          on ? "font-medium text-ink" : "text-ink-2",
+          onPress ? "font-medium text-auni" : on ? "font-medium text-ink" : "text-ink-2",
         )}
       >
         {name}
       </span>
-    </span>
+    </>
+  );
+  const shape = "flex w-32 flex-col items-center gap-2.5";
+  return onPress ? (
+    <button
+      type="button"
+      aria-expanded={pressed}
+      onClick={onPress}
+      className={cn(shape, "rounded-stage pb-1 focus-ring")}
+    >
+      {body}
+    </button>
+  ) : (
+    <span className={shape}>{body}</span>
   );
 }
 
@@ -163,13 +174,13 @@ export function ChatMark({
   );
 }
 
-/** A thing in a scene drawn as an icon on a disc: this computer; the phone, dashed till it's joined. */
+/** A thing in a scene drawn as an icon on a disc: this computer; the phone, faint till it's joined. */
 export function SceneDisc({ on, children }: { readonly on: boolean; readonly children: ReactNode }) {
   return (
     <span
       className={cn(
         "grid size-14 place-items-center rounded-full [&>svg]:size-6",
-        on ? "bg-wash text-ink" : "border border-dashed border-ink-3 text-ink-2",
+        on ? "bg-wash text-ink" : "bg-wash/60 text-ink-3",
       )}
     >
       {children}

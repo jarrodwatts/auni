@@ -4,7 +4,6 @@ import { Check, Copy, KeyRound, Plus, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
 import { depositAddresses, networkNames } from "@/components/money/portal/deposit-addresses";
-import { NetworkMark } from "@/components/money/portal/network-mark";
 import { Tip } from "@/components/page/page";
 import { useAddMissingKey, useMe, useRefreshMe } from "@/components/personalization/use-me";
 import { Address } from "@/components/ui/address";
@@ -112,35 +111,23 @@ export function WalletPane() {
 }
 
 /**
- * One address as the owner checks one: the network it's for (its mark and name), or for one that
- * takes money on several, how many (its first marks, each named one hover away); a copy beside
- * that, and the whole address under it in groups of four.
+ * One address as the owner checks one: the network it's for, or for one that takes money on
+ * several, how many (each named one hover away); a copy beside that, and the whole address under
+ * it in groups of four.
  */
 function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[number]) {
   const clipboard = useClipboardCopy();
   const copied = clipboard.copiedValue === address;
   const [first] = networks;
   if (!first) return null;
-  // One network is named; one address for several says how many, its first marks before it.
+  // One network is named; one address for several, how many (each named one hover away).
   const many = networks.length > 1;
-  const marks = networks.slice(0, 3);
   return (
-    <div className="flex flex-col gap-2.5 px-4 pt-3 pb-4">
+    <div className="flex flex-col gap-1.5 px-4 pt-2.5 pb-4">
       <div className="flex min-h-10 items-center gap-3">
-        <span className="flex flex-none items-center">
-          {marks.map((network, index) => (
-            <NetworkMark
-              key={network.key}
-              network={network}
-              size={24}
-              className={index > 0 ? "-ms-2 ring-2 ring-wash" : "ring-2 ring-wash"}
-              style={{ zIndex: marks.length - index }}
-            />
-          ))}
-        </span>
         <Tip tip={many ? networkNames(networks) : undefined}>
           <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
-            {many ? `${networks.length} networks` : first.networkName}
+            {many ? `${networks.length} EVM networks` : first.networkName}
             {many ? <span className="sr-only">: {networkNames(networks)}</span> : null}
           </span>
         </Tip>

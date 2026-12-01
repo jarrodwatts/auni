@@ -268,22 +268,22 @@ function Known() {
   const wallets = me.watchedWallets.length;
   return (
     <SettingsGroup id="setting-known" title="What Auni knows">
-      <Disclosure
-        id="setting-notes"
-        row
-        title="Notes"
-        hint={me.profileSummary ? undefined : "None yet"}
-      >
+      <Disclosure id="setting-notes" row title="Notes">
         <Notes />
       </Disclosure>
-      <Disclosure id="setting-x" row title="X handle" hint={me.xHandle ? `@${me.xHandle}` : "None"}>
+      <Disclosure
+        id="setting-x"
+        row
+        title="X handle"
+        hint={me.xHandle ? `@${me.xHandle}` : undefined}
+      >
         <XHandle />
       </Disclosure>
       <Disclosure
         id="setting-watched"
         row
         title="Other wallets"
-        hint={wallets > 0 ? String(wallets) : "None"}
+        hint={wallets > 0 ? String(wallets) : undefined}
       >
         <Watched />
       </Disclosure>
@@ -512,8 +512,9 @@ function Watched() {
 }
 
 /**
- * How Auni looks: each look as a small picture of the app drawn in it, the one worn ringed in
- * Auni's colour; then whether its thinking shows, and the money moment's sound and taps.
+ * How Auni looks: the look worn, which opens to each as a small picture of the app drawn in it,
+ * the one worn ringed in Auni's colour; then whether its thinking shows, and the money moment's
+ * sound and taps.
  */
 function Look() {
   const [look, setLook] = useLook();
@@ -521,7 +522,6 @@ function Look() {
   const { setOwner } = useOwner();
   const [thinking, setThinking] = useShowThinking();
   const active = look ?? "light";
-  const { ref, lit } = useJumpTarget<HTMLDivElement>("setting-look");
 
   const pick = (id: string) => {
     setLook(id === "light" ? null : id);
@@ -530,25 +530,28 @@ function Look() {
 
   return (
     <SettingsGroup title="Look">
-      <div
-        ref={ref}
+      <Disclosure
         id="setting-look"
-        tabIndex={-1}
-        data-landing={lit || undefined}
-        role="radiogroup"
-        aria-label="Light or dark, on all your devices"
-        className={cn("grid grid-cols-2 gap-3 p-4 outline-none sm:gap-4", LANDING)}
+        row
+        title="Light or dark"
+        hint={LOOKS.find(({ id }) => id === active)?.name}
       >
-        {LOOKS.map((entry) => (
-          <LookSwatch
-            key={entry.id}
-            id={entry.id}
-            name={entry.name}
-            chosen={entry.id === active}
-            onPick={() => pick(entry.id)}
-          />
-        ))}
-      </div>
+        <div
+          role="radiogroup"
+          aria-label="Light or dark, on all your devices"
+          className="grid grid-cols-2 gap-3 sm:gap-4"
+        >
+          {LOOKS.map((entry) => (
+            <LookSwatch
+              key={entry.id}
+              id={entry.id}
+              name={entry.name}
+              chosen={entry.id === active}
+              onPick={() => pick(entry.id)}
+            />
+          ))}
+        </div>
+      </Disclosure>
       <Setting id="setting-thinking" inline label="Show Auni's thinking" tip="On this device only">
         <Switch
           aria-label="Show Auni's thinking"
@@ -590,7 +593,7 @@ function LookSwatch({
         aria-hidden
         className={cn(
           id === "dark" ? "look-dark" : "look-light",
-          "flex h-20 w-full overflow-hidden rounded-field bg-paper ring-offset-2 ring-offset-wash transition-shadow duration-150 group-focus-visible:ring-2 group-focus-visible:ring-auni sm:h-24",
+          "flex h-20 w-full overflow-hidden rounded-field bg-paper ring-offset-2 ring-offset-wash transition-shadow duration-150 group-focus-visible:ring-2 group-focus-visible:ring-auni",
           chosen && "ring-2 ring-auni",
         )}
       >

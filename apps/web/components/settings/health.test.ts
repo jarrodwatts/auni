@@ -34,7 +34,7 @@ describe("Health, as the owner reads it", () => {
   it("links every chat holding a card the owner needs to check", () => {
     expect(chatLinks([])).toEqual([]);
     expect(chatLinks([{ id: "t1", title: "Fed bet" }])).toEqual([
-      { href: "/app/chat/t1", label: "Open chat" },
+      { href: "/app/chat/t1", label: "Review" },
     ]);
     expect(
       chatLinks([

@@ -35,6 +35,25 @@ export function Networks() {
   const data = rpcs.data;
   return (
     <>
+      <SettingsGroup
+        id="setting-networks"
+        title="Networks"
+        tip={`Each network uses your own URL, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
+      >
+        {data.chains.map((chain) => (
+          <Secret
+            key={chain.key}
+            mark={<NetworkMark network={NETWORKS[chain.key]} size={24} />}
+            label={chain.name}
+            now={chain.envLocked ? `From ${chain.envVar}` : ""}
+            was={chain.customHost ?? SOURCE[chain.source]}
+            field={chain.field}
+            name="url"
+            set={Boolean(chain.customHost)}
+            chain={chain.key}
+          />
+        ))}
+      </SettingsGroup>
       <SettingsGroup title="Alchemy" tip="One key for every network without a URL of your own">
         <Secret
           mark={
@@ -54,25 +73,6 @@ export function Networks() {
           name="apiKey"
           set={data.alchemy.set}
         />
-      </SettingsGroup>
-      <SettingsGroup
-        id="setting-networks"
-        title="Networks"
-        tip={`Each network uses your own URL, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
-      >
-        {data.chains.map((chain) => (
-          <Secret
-            key={chain.key}
-            mark={<NetworkMark network={NETWORKS[chain.key]} size={24} />}
-            label={chain.name}
-            now={chain.envLocked ? `From ${chain.envVar}` : ""}
-            was={chain.customHost ?? SOURCE[chain.source]}
-            field={chain.field}
-            name="url"
-            set={Boolean(chain.customHost)}
-            chain={chain.key}
-          />
-        ))}
       </SettingsGroup>
     </>
   );

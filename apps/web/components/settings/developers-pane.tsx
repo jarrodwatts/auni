@@ -39,6 +39,12 @@ function Tools() {
   const diagnostics = useDiagnostics(true);
   const about = useAbout(true);
   const findings = diagnostics.data?.findings ?? [];
+  const checkedAt = diagnostics.data
+    ? new Date(diagnostics.data.ranAt).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
   return (
     <SettingsGroup title="Tools">
       {findings.length > 0 ? (
@@ -49,6 +55,15 @@ function Tools() {
           title="Every check"
           hint={String(findings.length)}
         >
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <span className="text-caption text-ink-2">
+              {checkedAt ? `Checked at ${checkedAt}` : null}
+            </span>
+            <RowButton disabled={diagnostics.isFetching} onClick={() => void diagnostics.refetch()}>
+              {diagnostics.isFetching ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+              Check again
+            </RowButton>
+          </div>
           <ul className="-my-1 flex flex-col">
             {findings.map((finding, index) => (
               <li

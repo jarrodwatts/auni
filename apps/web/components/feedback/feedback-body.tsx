@@ -82,11 +82,11 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
           <span className="sr-only">. No amounts, addresses or keys.</span>
         ) : null}
         {rows.length > 0 ? (
-          <dl className="mt-1 flex flex-col gap-0.5 text-ui">
+          <dl className="mt-0.5 flex flex-col gap-0.5 text-ui text-ink-2">
             {rows.map((part) => (
               <div key={part.field} className="flex min-w-0 flex-wrap gap-x-1.5">
-                <dt className="text-ink-2">{part.label}</dt>
-                <dd className="min-w-0 text-pretty text-ink wrap-anywhere">
+                <dt>{part.label}</dt>
+                <dd className="min-w-0 text-pretty wrap-anywhere">
                   {part.reads ?? part.value}
                   {/* The owner's words first; what is posted is the maintainers' name for it. */}
                   {part.reads ? (

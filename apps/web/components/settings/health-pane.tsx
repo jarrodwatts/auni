@@ -36,8 +36,8 @@ const REPO = "https://github.com/jarrodwatts/auni";
 
 /**
  * Health: Auni itself, at rest while everything works, or asking, with the one thing that needs
- * the owner and its fix (several, as a list), and when it last looked; then help, and For
- * developers, a pane of its own.
+ * the owner and its fix (several, as a list); then help, and For developers, a pane of its own,
+ * where every check is, with when it last looked. The checks run each time Health opens.
  */
 export function HealthPane() {
   const { openSettings } = useAppDialogs();
@@ -97,12 +97,6 @@ function Checks() {
     }
   };
 
-  const checkedAt = diagnostics.data
-    ? new Date(diagnostics.data.ranAt).toLocaleTimeString([], {
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
   const title = diagnostics.data
     ? one
       ? firstClause(one.says)
@@ -145,21 +139,6 @@ function Checks() {
             <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} size="md" />
           </div>
         ) : null}
-        {/* When it last looked, which a tap has it look again. */}
-        <Button
-          variant="ghost"
-          size="xs"
-          disabled={diagnostics.isFetching}
-          onClick={() => void diagnostics.refetch()}
-          className={cn("font-normal text-ink-2", one && "mt-1")}
-        >
-          {diagnostics.isFetching
-            ? "Checking"
-            : checkedAt
-              ? `Checked at ${checkedAt}`
-              : "Check again"}
-          <span className="sr-only">, check again</span>
-        </Button>
       </section>
       {needs.length > 0 && !one ? (
         <Group>

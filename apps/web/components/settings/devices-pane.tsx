@@ -11,10 +11,11 @@ import {
   Smartphone,
   Server,
 } from "lucide-react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { AppSheet } from "@/components/apps/app-sheet";
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
+import { Group } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { CopyLine } from "@/components/ui/copy-line";
@@ -38,6 +39,7 @@ import { browserName, lastSeen } from "./sessions";
 import {
   ChatMark,
   Disclosure,
+  JumpedTo,
   Refusal,
   RowButton,
   Scene,
@@ -45,6 +47,7 @@ import {
   Setting,
   SettingLink,
   SettingsGroup,
+  useJumpTarget,
 } from "./settings-layout";
 
 const TAILSCALE_DOWNLOAD = "https://tailscale.com/download";
@@ -57,9 +60,9 @@ const said = (error: unknown, otherwise: string) =>
 
 /**
  * Your devices: where Auni runs and how the owner reaches it, as a scene (this computer, and
- * their phone, joined once Tailscale joins them); under it, each way to reach Auni from further
- * (the phone, a chat app), this computer (keeping Auni running, moving it to one that stays on),
- * and the browsers signed in. Each row says the one thing to do next, with its control.
+ * their phone, joined once Tailscale joins them, the phone opening its one step); under it, the
+ * rest of reaching Auni (a chat app, keeping it running, moving it to a computer that stays on),
+ * and the browsers signed in. Each row is a name and how it stands, its detail on a tap.
  */
 export function DevicesPane() {
   const remote = useRemoteAccess(true);
@@ -72,9 +75,29 @@ export function DevicesPane() {
         Checking this computer
       </div>
     );
-  const data = remote.data;
+  return <Devices data={remote.data} recheck={() => void remote.refetch()} checking={remote.isFetching} />;
+}
+
+function Devices({
+  data,
+  recheck,
+  checking,
+}: {
+  readonly data: RemoteAccessWire;
+  readonly recheck: () => void;
+  readonly checking: boolean;
+}) {
   const reached = data.mode === "tailscale";
   const local = data.mode === "local";
+  // The phone's one step opens under the scene from its phone; a search or a link that lands on
+  // it opens it too.
+  const jump = useContext(JumpedTo);
+  const [phone, setPhone] = useState(jump?.target === "setting-phone");
+  const [landed, setLanded] = useState(jump?.n);
+  if (jump?.n !== landed) {
+    setLanded(jump?.n);
+    if (jump?.target === "setting-phone") setPhone(true);
+  }
   return (
     <>
       <Scene
@@ -93,8 +116,10 @@ export function DevicesPane() {
               <Smartphone aria-hidden strokeWidth={1.75} />
             </SceneDisc>
           ),
-          name: reached ? "Your phone" : "Not connected",
+          name: reached ? "Your phone" : "Connect phone",
           on: reached,
+          onPress: () => setPhone(!phone),
+          pressed: phone,
         }}
         joined={reached}
         says={
@@ -103,11 +128,9 @@ export function DevicesPane() {
             : `Auni runs on ${data.machine}, and only this computer reaches it for now.`
         }
       />
-      <SettingsGroup label="Reach Auni">
-        <Phone data={data} recheck={() => void remote.refetch()} checking={remote.isFetching} />
+      {phone ? <Phone data={data} recheck={recheck} checking={checking} /> : null}
+      <SettingsGroup label="Reaching Auni">
         <Chats />
-      </SettingsGroup>
-      <SettingsGroup title={data.machine}>
         <Running data={data} />
         {local ? (
           <Disclosure
@@ -126,8 +149,8 @@ export function DevicesPane() {
 }
 
 /**
- * Reaching Auni from the owner's phone, through Tailscale: the one thing it still needs as the
- * row's control, and once it works, where to open it and its code for a phone's camera.
+ * Reaching Auni from the owner's phone, through Tailscale, opened from the scene's phone: the one
+ * thing it still needs, and once it works, where to open it and its code for a phone's camera.
  */
 function Phone({
   data,
@@ -148,6 +171,7 @@ function Phone({
   const ts = data.tailscale;
   const url = ts.url ?? (data.mode === "tailscale" ? data.address : null);
   const live = ts.configured || ts.served;
+  const { ref, lit } = useJumpTarget<HTMLDivElement>("setting-phone");
   const restartAuni =
     data.service.runningAs === "service" || data.service.installed
       ? "auni stop && auni service install"
@@ -275,14 +299,8 @@ function Phone({
     );
 
   return (
-    <Disclosure
-      id="setting-phone"
-      row
-      icon={<Smartphone strokeWidth={1.75} />}
-      title="Your phone"
-      hint={live && url ? "On" : ts.state === "ready" ? "Off" : "Set up"}
-    >
-      <div className="flex flex-col gap-3">
+    <Group id="setting-phone" ref={ref} tabIndex={-1} lit={lit} className="outline-none">
+      <div className="flex flex-col gap-3 px-4 py-4">
         {now}
         {command ? (
           <>
@@ -307,7 +325,7 @@ function Phone({
           <Refusal>{error}</Refusal>
         ) : null}
       </div>
-    </Disclosure>
+    </Group>
   );
 }
 

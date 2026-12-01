@@ -209,7 +209,7 @@ describe("turningOff", () => {
   it("first asks when money sits there, saying what off does to it, without its amount", () => {
     expect(turningOff(app({ account: account("212") }), "Venue")).toEqual({
       kind: "question",
-      outcome: "Your money stays in Venue",
+      outcome: "Stays in Venue",
     });
   });
 
@@ -218,7 +218,7 @@ describe("turningOff", () => {
     expect(turningOff(app({ account: account("900"), stays }), "Venue")).toEqual({
       kind: "refused",
       why: stays,
-      fix: "Close every position I have open on Venue.",
+      fix: "Close every position I have open on Venue, so I can turn it off.",
     });
   });
 });

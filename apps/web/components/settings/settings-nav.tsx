@@ -1,40 +1,42 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/settings/
-// SettingsSidebarNav.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
-// THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { ChevronRight, Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { AppMark } from "@/components/apps/app-mark";
 import { OwnerInitial } from "@/components/brand/owner-initial";
+import { hasMark } from "@/components/integrations/integration-mark";
+import { Group } from "@/components/page/page";
 import { useMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
 import { UNNAMED_OWNER } from "@/lib/account-display";
 import type { SettingsSection } from "@/lib/app-links";
+import { useBrains } from "@/lib/data/brains";
+import { useDiagnostics } from "@/lib/data/system";
 import { cn } from "@/lib/utils";
 
+import { healthOf, needsSaid } from "./health";
 import { paneOf, searchSettings, SETTINGS_PANES, type SettingsSearchItem } from "./settings-search";
 
 /**
- * Settings' nav: a search row, the five panes, and who and where at its foot. While something is
- * typed, what it finds stands in the panes' place, and picking one opens its pane at that
- * setting. `/` or Cmd/Ctrl+F puts the cursor in it; the arrows and Enter pick; Escape clears it.
- * Beside the pane it is a wash stage inside the sheet, its corners the sheet's own, less the
- * sheet's inset; under 768px it is the page itself (`page`), the list a pane is opened from.
+ * Settings' list, the one place a pane opens from: the owner as their initial and name, then
+ * each other pane with how that part stands at its end, so the list is an overview as well as a
+ * way in. Its search opens from the keyboard (`/`, Cmd/Ctrl+F) over them; while something is
+ * typed, what it finds stands in their place, and picking one opens its pane at that setting.
+ * The arrows and Enter pick; Escape closes it.
  */
 export function SettingsNav({
-  current,
-  page = false,
+  finding,
+  onFinding,
   onPick,
   onJump,
 }: {
-  /** The pane open, marked as here; null where none is (a phone's list). */
-  readonly current: SettingsSection | null;
-  readonly page?: boolean;
+  /** The search is open: its field shows over the panes (`/` or Cmd/Ctrl+F). */
+  readonly finding: boolean;
+  readonly onFinding: (open: boolean) => void;
   readonly onPick: (pane: SettingsSection) => void;
   readonly onJump: (item: SettingsSearchItem) => void;
 }) {
-  const me = useMe();
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -52,201 +54,221 @@ export function SettingsNav({
       const find = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f";
       if (find || (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey)) {
         event.preventDefault();
+        onFinding(true);
         input.current?.focus();
         input.current?.select();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [onFinding]);
 
-  const pick = (item: SettingsSearchItem) => {
+  // The field takes the cursor as it opens.
+  useEffect(() => {
+    if (finding) input.current?.focus();
+  }, [finding]);
+
+  const close = () => {
     setQuery("");
     setCursor(0);
+    onFinding(false);
+  };
+  const pick = (item: SettingsSearchItem) => {
+    close();
     onJump(item);
   };
 
   return (
-    <nav
-      aria-label="Settings"
-      className={cn(
-        "relative flex flex-none flex-col text-ink",
-        page ? "min-h-0 flex-1" : "m-3 me-0 w-60 rounded-stage bg-wash",
-      )}
-    >
-      <div
-        className={cn(
-          "flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]",
-          page ? "gap-4 px-3.5 pt-2 pb-4" : "gap-2 p-2 mask-b-from-[calc(100%-12px)]",
-        )}
+    <nav aria-label="Settings" className="flex flex-col gap-5 text-ink">
+      <label
+        hidden={!finding}
+        className="relative flex h-12 flex-none cursor-text items-center gap-2.5 rounded-full bg-wash px-4 text-ink-2 transition-colors duration-150 focus-field hover:text-ink focus-within:text-ink sm:h-11"
       >
-        <label
-          className={cn(
-            "relative flex flex-none cursor-text items-center gap-2 text-ink-2 transition-colors duration-150 hover:text-ink focus-within:text-ink",
-            page
-              ? "h-12 rounded-field bg-wash px-4 focus-field"
-              : "h-8 rounded-inner px-2 py-1.5 text-ui font-medium hover:bg-hover focus-within:bg-hover focus-field",
-          )}
+        <Search aria-hidden className="size-4 flex-none" />
+        <input
+          ref={input}
+          type="search"
+          value={query}
+          aria-label="Search settings"
+          placeholder="Search"
+          enterKeyHint="go"
+          role="combobox"
+          aria-expanded={searching}
+          aria-controls="settings-found"
+          aria-activedescendant={searching && found[at] ? `settings-found-${at}` : undefined}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setCursor(0);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+            } else if (searching && found.length > 0 && event.key === "ArrowDown") {
+              event.preventDefault();
+              setCursor((at + 1) % found.length);
+            } else if (searching && found.length > 0 && event.key === "ArrowUp") {
+              event.preventDefault();
+              setCursor((at - 1 + found.length) % found.length);
+            } else if (event.key === "Enter" && found[at]) {
+              event.preventDefault();
+              pick(found[at]);
+            }
+          }}
+          className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2 sm:text-ui [&::-webkit-search-cancel-button]:hidden"
+        />
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Close search"
+          className="-me-2"
+          onClick={(event) => {
+            event.preventDefault();
+            close();
+          }}
         >
-          <Search aria-hidden className="size-4 flex-none text-ink-2/80" />
-          <input
-            ref={input}
-            type="search"
-            value={query}
-            aria-label="Search settings"
-            placeholder="Search"
-            enterKeyHint="go"
-            role="combobox"
-            aria-expanded={searching}
-            aria-controls="settings-found"
-            aria-activedescendant={searching && found[at] ? `settings-found-${at}` : undefined}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setCursor(0);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && searching) {
-                event.preventDefault();
-                event.stopPropagation();
-                setQuery("");
-              } else if (searching && found.length > 0 && event.key === "ArrowDown") {
-                event.preventDefault();
-                setCursor((at + 1) % found.length);
-              } else if (searching && found.length > 0 && event.key === "ArrowUp") {
-                event.preventDefault();
-                setCursor((at - 1 + found.length) % found.length);
-              } else if (event.key === "Enter" && found[at]) {
-                event.preventDefault();
-                pick(found[at]);
-              }
-            }}
-            className="h-full min-w-0 flex-1 bg-transparent text-body font-medium text-ink outline-none placeholder:text-ink-2 sm:text-ui [&::-webkit-search-cancel-button]:hidden"
-          />
-          {searching ? (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Clear search"
-              onClick={(event) => {
-                event.preventDefault();
-                setQuery("");
-                input.current?.focus();
-              }}
-            >
-              <X aria-hidden className="size-3" strokeWidth={2.25} />
-            </Button>
-          ) : null}
-        </label>
+          <X aria-hidden />
+        </Button>
+      </label>
 
-        {!searching ? (
-          // A phone's list is a wash stage of rows, each opening its pane; beside a pane, the
-          // stage is the nav's own, and the open pane is raised out of it.
-          <ul
-            className={cn(
-              "flex flex-col",
-              page ? "overflow-hidden rounded-stage bg-wash" : "gap-1",
-            )}
-          >
-            {SETTINGS_PANES.map((pane) => {
-              const here = pane.id === current;
-              return (
-                <li key={pane.id} className={cn(page && "not-first:border-t border-hairline")}>
-                  <button
-                    type="button"
-                    aria-current={here ? "page" : undefined}
-                    onClick={() => onPick(pane.id)}
-                    className={cn(
-                      "flex w-full items-center text-left font-medium transition-colors duration-150 focus-ring-inset",
-                      page
-                        ? "h-13 gap-3 px-4 text-body text-ink hover:bg-hover"
-                        : "h-8 gap-2 rounded-inner px-2.5 py-1.5 text-ui",
-                      !page &&
-                        (here ? "bg-raised text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"),
-                    )}
-                  >
-                    <pane.icon
-                      aria-hidden
-                      className={cn(
-                        "flex-none",
-                        page ? "size-[18px] text-ink-2" : "size-4",
-                        !page && (here ? "text-ink" : "text-ink-3"),
-                      )}
-                    />
-                    <span className="truncate">{pane.label}</span>
-                    {page ? (
-                      <ChevronRight aria-hidden className="ms-auto size-4 flex-none text-ink-3" />
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : found.length === 0 ? (
-          <p className="px-2 py-6 text-center text-caption text-ink-2">
-            Nothing in Settings matches &ldquo;{query.trim()}&rdquo;.
-          </p>
-        ) : (
-          <ul
-            id="settings-found"
-            role="listbox"
-            aria-label="Settings found"
-            className="flex flex-col gap-0.5"
-          >
-            {found.map((item, index) => {
-              const Icon = paneOf(item.section).icon;
-              return (
-                <li
-                  key={item.target}
-                  id={`settings-found-${index}`}
-                  role="option"
-                  aria-selected={index === at}
+      {!searching ? (
+        <Panes onPick={onPick} />
+      ) : found.length === 0 ? (
+        <p className="py-8 text-center text-body text-ink-2 sm:text-ui">
+          Nothing matches &ldquo;{query.trim()}&rdquo;
+        </p>
+      ) : (
+        <ul
+          id="settings-found"
+          role="listbox"
+          aria-label="Settings found"
+          className="overflow-hidden rounded-stage wash-surface"
+        >
+          {found.map((item, index) => {
+            const Icon = paneOf(item.section).icon;
+            return (
+              <li
+                key={item.target}
+                id={`settings-found-${index}`}
+                role="option"
+                aria-selected={index === at}
+                className="not-first:border-t not-first:border-hairline"
+              >
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => pick(item)}
+                  onPointerMove={() => setCursor(index)}
+                  className={cn(
+                    "flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150",
+                    index === at && "bg-hover",
+                  )}
                 >
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    onClick={() => pick(item)}
-                    onPointerMove={() => setCursor(index)}
-                    className={cn(
-                      "flex min-h-10 w-full items-start gap-2 rounded-inner px-2.5 py-1.5 text-left",
-                      index === at && "bg-wash",
-                    )}
-                  >
-                    <Icon
-                      aria-hidden
-                      className={cn(
-                        "mt-0.5 size-4 flex-none",
-                        index === at ? "text-ink" : "text-ink-3",
-                      )}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-body font-medium text-ink sm:text-ui">
-                        {item.title}
-                      </span>
-                      <span className="block text-caption text-ink-2">
-                        {paneOf(item.section).label}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-      <div
-        className={cn(
-          "flex flex-none items-center gap-2 text-caption text-ink-2",
-          page ? "px-5 pt-2 pb-5" : "px-3 pt-2 pb-3",
-        )}
-      >
-        <OwnerInitial name={me.name} size="sm" />
-        <span className="min-w-0 truncate">
-          <span className="font-medium text-ink">{me.name ?? UNNAMED_OWNER}</span> on{" "}
-          {me.reach.machine}
-        </span>
-      </div>
+                  <Icon aria-hidden className="size-[18px] flex-none text-ink-2" />
+                  <span className="min-w-0 flex-1 truncate text-body font-medium sm:text-ui">
+                    {item.title}
+                  </span>
+                  <span className="flex-none text-caption text-ink-2">
+                    {paneOf(item.section).label}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </nav>
+  );
+}
+
+/**
+ * The panes as one wash group: the owner first (their initial and name, a row like the rest), then
+ * AI, Wallet, Devices and Health, each led by its line glyph (the AI's own logo where it has one).
+ * A row says how its part stands only where that asks something of the owner: the AI not set up
+ * yet, or what Health has for them to check, in Health's own words ("1 move to check"). The rest
+ * is one tap away, in its pane.
+ *
+ *   [ (S)  Sam                      > ]
+ *   [ (*)  AI                       > ]
+ *   [ [=]  Wallet                   > ]
+ *   [ [.]  Devices                  > ]
+ *   [ (+)  Health   1 move to check > ]
+ */
+function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void }) {
+  const me = useMe();
+  const brains = useBrains();
+  const diagnostics = useDiagnostics(true);
+  const ready = (brains.data?.rows ?? []).filter(
+    ({ row, task }) => !task && (row.state === "ready" || row.state === "resting"),
+  );
+  const { needs } = healthOf(diagnostics.data?.findings ?? []);
+  // For developers and Report a problem open from Health, not from here.
+  const [you, ...rest] = SETTINGS_PANES.filter(({ parent }) => !parent);
+  const [thinker] = ready;
+
+  const leads: Partial<Record<SettingsSection, ReactNode>> = {
+    ai: thinker && hasMark(thinker.row.id) ? <AppMark id={thinker.row.id} size={24} /> : undefined,
+  };
+  const ends: Partial<Record<SettingsSection, ReactNode>> = {
+    ai: brains.data && ready.length === 0 ? "Not set up" : null,
+    health: needsSaid(needs),
+  };
+
+  return (
+    <Group>
+      <PaneRow
+        onClick={() => onPick(you!.id)}
+        lead={<OwnerInitial name={me.name} size="md" />}
+        label={me.name ?? UNNAMED_OWNER}
+        described={you!.label}
+      />
+      {rest.map((pane) => (
+        <PaneRow
+          key={pane.id}
+          onClick={() => onPick(pane.id)}
+          lead={
+            leads[pane.id] ?? (
+              <pane.icon aria-hidden className="size-5 text-ink-2" strokeWidth={1.75} />
+            )
+          }
+          label={pane.label}
+          end={ends[pane.id]}
+        />
+      ))}
+    </Group>
+  );
+}
+
+function PaneRow({
+  lead,
+  label,
+  described,
+  end,
+  onClick,
+}: {
+  readonly lead: ReactNode;
+  readonly label: string;
+  /** What a screen reader hears it is, where the words shown don't say. */
+  readonly described?: string;
+  readonly end?: ReactNode;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+    >
+      <span className="grid w-8 flex-none place-items-center">{lead}</span>
+      <span className="min-w-0 flex-1 truncate text-body font-medium sm:text-ui">
+        {described ? <span className="sr-only">{described}: </span> : null}
+        {label}
+      </span>
+      {end ? <span className="flex-none text-body text-ink-2 sm:text-ui">{end}</span> : null}
+      <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
+    </button>
   );
 }

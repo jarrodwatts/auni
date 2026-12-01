@@ -1,32 +1,46 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-
+import { appListing } from "@auni/shared";
+import { ArrowUpRight, Check, ChevronRight } from "lucide-react";
+import Image from "next/image";
 import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+
+import { AppMark } from "@/components/apps/app-mark";
+import {
+  Fold,
+  FoldChevron,
   FoldedSection,
   Group,
-  IconTile,
+  LANDING,
   PressRow,
   SettingRow,
   SettingsSection,
 } from "@/components/page/page";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 /**
- * Settings is built from T3's settings parts: a group (a section heading over one card of rows),
- * a setting (one row: what it is, its explanation one hover away, and its control), and a folded
- * section (a quiet heading that opens to what most owners never need, such as the developer's
- * detail). A search result lands on a group, a setting or a folded section by its id: it scrolls
- * into view and pulses, and a fold it lands on or in opens, and stays open until the owner
- * closes it.
+ * Settings' parts: a group (a small label over one wash stage of rows), a setting (one row: what
+ * it is, its explanation one hover away, and its control), a row that goes somewhere (in Auni,
+ * or outside it), and a folded section (a quiet heading that opens to what most owners never
+ * need, such as the developer's detail). A search result lands on a
+ * group, a setting or a folded section by its id: it scrolls into view and rings in Auni's
+ * colour for a moment, and a fold it
+ * lands on or in opens, and stays open until the owner closes it.
  */
 
 /**
- * Where a search landed: the id it went to, and whether its pulse still shows. Each search is a
- * new landing (`n`), so the pulse ending never closes or scrolls anything again.
+ * Where a search landed: the id it went to, and whether it's still marked. Each search is a
+ * new landing (`n`), so its mark ending never closes or scrolls anything again.
  */
 export interface Jump {
   readonly n: number;
@@ -38,7 +52,7 @@ export const JumpedTo = createContext<Jump | null>(null);
 
 /**
  * For whatever has the id a search (or a link naming it) went to: it scrolls into view once it's
- * drawn (a pane may draw it only once its data is in), and whether it's still pulsing.
+ * drawn (a pane may draw it only once its data is in), and whether it's still marked.
  */
 export function useJumpTarget<T extends HTMLElement>(id: string | undefined) {
   const jump = useContext(JumpedTo);
@@ -60,19 +74,50 @@ export function useJumpTarget<T extends HTMLElement>(id: string | undefined) {
 }
 
 /**
+ * A chat app's own logo as the app draws it, with no tile around it (Telegram's is its blue
+ * disc): one whose app has none takes its tile.
+ */
+export function ChatMark({
+  id,
+  name,
+  size,
+}: {
+  readonly id: string;
+  readonly name: string;
+  readonly size: number;
+}) {
+  const logo = appListing(id)?.logo;
+  if (!logo) return <AppMark id={id} name={name} size={size} />;
+  return (
+    <Image
+      alt=""
+      src={logo}
+      width={size}
+      height={size}
+      unoptimized
+      className="flex-none rounded-full"
+    />
+  );
+}
+
+/**
  * A group of settings: a section heading (its explanation one hover away), one card of rows,
  * and a line under it for what's true of every row in it.
  */
 export function SettingsGroup({
   id,
   title,
+  label = typeof title === "string" ? title : undefined,
   tip,
   end,
   note,
   children,
 }: {
   readonly id?: string;
-  readonly title?: string;
+  /** Its heading: a label, or a thing's mark and name (the computer its rows act on). */
+  readonly title?: ReactNode;
+  /** What a screen reader calls it, where no title shows. */
+  readonly label?: string;
   readonly tip?: string;
   /** A control at the heading's end: when it was last checked, say. */
   readonly end?: ReactNode;
@@ -85,7 +130,7 @@ export function SettingsGroup({
       ref={ref}
       id={id}
       tabIndex={id ? -1 : undefined}
-      aria-label={title}
+      aria-label={label}
       title={title}
       tip={tip}
       end={end}
@@ -101,7 +146,8 @@ export function SettingsGroup({
  * One setting: its name (its explanation one hover away, or a line under it where the owner must
  * read it to act), and its control at the end where the row has room, or under it (`stacked`)
  * where the control needs the width. `inline` keeps a small control (a switch) beside its words
- * even on a phone.
+ * even on a phone. `under` holds what opens beneath a row that keeps its control at the end (a
+ * field the control asked for, a list).
  */
 export function Setting({
   id,
@@ -112,6 +158,7 @@ export function Setting({
   lead,
   stacked = false,
   inline = false,
+  under,
   children,
 }: {
   readonly id?: string;
@@ -124,6 +171,7 @@ export function Setting({
   readonly lead?: ReactNode;
   readonly stacked?: boolean;
   readonly inline?: boolean;
+  readonly under?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const { ref, lit } = useJumpTarget<HTMLDivElement>(id);
@@ -138,63 +186,132 @@ export function Setting({
       description={hint}
       lead={lead}
       control={stacked || !children ? undefined : children}
-      under={stacked ? children : undefined}
+      under={stacked ? children : under}
       className={cn(inline && "[&>div]:flex-row [&>div]:items-center [&>div]:justify-between")}
     />
   );
 }
 
-/** A row that does one thing when pressed: open a dialog, go to another pane. */
+/**
+ * A row that does one thing when pressed (open a dialog, go to another pane): its mark, its
+ * words, and a chevron. A search lands on it by its `id`.
+ */
 export function SettingLink({
+  id,
   icon,
   label,
   hint,
   tip,
+  value,
+  end,
   disabled = false,
   onClick,
 }: {
+  readonly id?: string;
+  /** Its mark: an icon (drawn 20px, ink-2) or a logo. */
   readonly icon: ReactNode;
   readonly label: string;
   readonly hint?: string;
   readonly tip?: string;
+  /** How it stands, before its chevron: "Not set up", "Paired". */
+  readonly value?: ReactNode;
+  /** What stands at its end in place of the chevron: the out-arrow of a page outside Auni. */
+  readonly end?: ReactNode;
   readonly disabled?: boolean;
   readonly onClick: () => void;
 }) {
+  const { ref, lit } = useJumpTarget<HTMLDivElement>(id);
   return (
-    <PressRow
-      title={label}
-      description={hint}
-      tip={tip}
-      disabled={disabled}
-      onClick={onClick}
-      lead={<IconTile small>{icon}</IconTile>}
-    />
+    <div
+      ref={ref}
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      data-landing={lit || undefined}
+      className={cn("scroll-my-24 outline-none", LANDING)}
+    >
+      <PressRow
+        title={label}
+        description={hint}
+        tip={tip}
+        disabled={disabled}
+        onClick={onClick}
+        end={
+          end ??
+          (value !== undefined ? (
+            <span className="flex flex-none items-center gap-2 text-body text-ink-2 sm:text-ui">
+              {value}
+              <ChevronRight aria-hidden className="size-4 text-ink-3" />
+            </span>
+          ) : undefined)
+        }
+        lead={
+          <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
+            {icon}
+          </span>
+        }
+      />
+    </div>
+  );
+}
+
+/** A row that opens a page outside Auni in a new tab: its mark, its words, and the out-arrow. */
+export function OutLink({
+  icon,
+  label,
+  href,
+}: {
+  readonly icon: ReactNode;
+  readonly label: string;
+  readonly href: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="flex min-h-13 items-center gap-3 px-4 py-3 text-body font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-hover sm:text-ui"
+    >
+      <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <ArrowUpRight aria-hidden className="size-4 flex-none text-ink-3" />
+    </a>
   );
 }
 
 /**
- * What most owners never need, folded under one quiet heading ("For developers", "Every check"):
- * opened by a tap, or by a search that lands on it or on anything inside (`holds`). What's
- * inside is drawn once it first opens, and kept while it folds away.
+ * What most owners never need, folded away: under one quiet heading ("For developers"), or, as
+ * a `row` inside a group, under a row of its own ("Move Auni to another computer"). Opened by a
+ * tap, or by a search that lands on it or on anything inside (`holds`). What's inside is drawn
+ * once it first opens, and kept while it folds away.
  */
 export function Disclosure({
   id,
   title,
   hint,
+  icon,
+  row = false,
+  chevron = true,
   holds = [],
   children,
 }: {
   readonly id: string;
   readonly title: string;
-  /** A count beside the heading: how many checks it holds. */
+  /** A count beside the heading, or at a row's end: how many checks it holds. */
   readonly hint?: string;
+  /** A row's mark, as a `SettingLink`'s. */
+  readonly icon?: ReactNode;
+  readonly row?: boolean;
+  /** A row's chevron, which turns as it opens; off where its mark already says (Add's plus). */
+  readonly chevron?: boolean;
   /** Ids of what sits inside it, which a search may land on. */
   readonly holds?: readonly string[];
   readonly children: ReactNode;
 }) {
   const jump = useContext(JumpedTo);
-  const { ref } = useJumpTarget<HTMLDivElement>(id);
-  // A search that lands on it or inside opens it, once: what's typed inside outlives the pulse.
+  const { ref, lit } = useJumpTarget<HTMLDivElement>(id);
+  // A search that lands on it or inside opens it, once: what's typed inside outlives the mark.
   const landing =
     jump !== null && (jump.target === id || holds.includes(jump.target)) ? jump.n : null;
   const [shown, setShown] = useState(landing !== null);
@@ -205,6 +322,40 @@ export function Disclosure({
     setLanded(landing);
     if (landing !== null) setShown(true);
   }
+  if (row)
+    return (
+      <div
+        ref={ref}
+        id={id}
+        tabIndex={-1}
+        data-landing={lit || undefined}
+        className={cn("scroll-my-24 outline-none", LANDING)}
+      >
+        <button
+          type="button"
+          aria-expanded={shown}
+          aria-controls={`${id}-panel`}
+          onClick={() => setShown(!shown)}
+          className="flex w-full min-w-0 items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+        >
+          {icon ? (
+            <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
+              {icon}
+            </span>
+          ) : null}
+          <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
+            {title}
+          </span>
+          {hint ? (
+            <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">{hint}</span>
+          ) : null}
+          {chevron ? <FoldChevron open={shown} /> : null}
+        </button>
+        <Fold open={shown} id={`${id}-panel`} className="px-4 pt-3.5 pb-4">
+          {drawn ? children : null}
+        </Fold>
+      </div>
+    );
   return (
     <div ref={ref} className="scroll-mt-6">
       <FoldedSection id={id} title={title} summary={hint} open={shown} onOpenChange={setShown}>
@@ -236,8 +387,19 @@ export function Refusal({ children }: { readonly children: ReactNode }) {
 /** A field in Settings: the Input primitive's, 13rem where the row has room, full width where not. */
 export const SETTINGS_INPUT = cn(inputClass, "w-full @lg/row:w-52");
 
-/** A lesser action in Settings. */
-export const SETTINGS_BUTTON = buttonVariants({ variant: "secondary", size: "sm" });
+/**
+ * A row's own action: a pill lifted out of its group's wash (white on it, as the row's fields
+ * and a chosen segment are), where the wash pill would melt into it.
+ */
+const LIFTED = "bg-well hover:bg-well/60";
+
+/** A lesser action in Settings, as classes. */
+export const SETTINGS_BUTTON = cn(buttonVariants({ variant: "secondary", size: "sm" }), LIFTED);
+
+/** A lesser action in a Settings row. */
+export function RowButton({ className, ...props }: ComponentProps<typeof Button>) {
+  return <Button variant="secondary" size="sm" className={cn(LIFTED, className)} {...props} />;
+}
 
 /** The one strong action in a Settings group. */
 export const SETTINGS_PRIMARY_BUTTON = buttonVariants({ variant: "primary", size: "sm" });

@@ -285,14 +285,28 @@ button:not(:disabled),
   }
 }
 
-/* Where a search lands in Settings (or a link names a setting): an inset ring in Auni's
-   colour, in and out twice (components/page/page.tsx LANDING). */
-@keyframes auni-landing {
-  0%,
-  100% {
-    box-shadow: inset 0 0 0 2px transparent;
-  }
-  50% {
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--auni) 70%, transparent);
+/* Where a search lands in Settings (or a link names a setting): Auni's selection tint laid over
+   the surface (an inset shadow as deep as the surface, so no border is drawn), held while the eye
+   finds it and then faded once, so nothing stays marked (components/page/page.tsx LANDING). It
+   runs from when the setting is drawn, so one drawn late, once its data is in, still shows it. */
+[data-landing] {
+  --auni-landing: color-mix(in oklab, var(--auni) 7%, transparent);
+}
+
+/* With reduced motion, the tint stays while it's lit, and goes as the owner presses anything. */
+@media (prefers-reduced-motion: reduce) {
+  [data-landing] {
+    box-shadow: inset 0 0 0 100vmax var(--auni-landing);
   }
 }
+
+@keyframes auni-landing {
+  0%,
+  30% {
+    box-shadow: inset 0 0 0 100vmax var(--auni-landing);
+  }
+  100% {
+    box-shadow: inset 0 0 0 100vmax transparent;
+  }
+}
+

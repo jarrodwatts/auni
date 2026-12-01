@@ -14,11 +14,11 @@ const MARKS: Readonly<
 > = {
   solana: { disc: "bg-plate-ink", fill: 0.58 },
   // Marks that are a whole disc of their own (Base's is its round network mark, never its plain
-  // square, which reads as a picture that failed to load). BNB Chain's disc is near-black, so in
-  // the dark it takes the line a mark wears there, as every dark tile does, or its edge is lost.
+  // square, which reads as a picture that failed to load; Polygon's purple tile, cut round, is its
+  // disc). BNB Chain's disc is near-black, so in the dark it takes the line a mark wears there,
+  // as every dark tile does, or its edge is lost.
   robinhood: { disc: "", fill: 1 },
   base: { disc: "", fill: 1 },
-  // Polygon's is a square tile: as a disc it fills the round, its mark whole in the middle.
   polygon: { disc: "", fill: 1 },
   bnb: { disc: "ring-1 ring-mark-line ring-inset", fill: 1 },
 };
@@ -53,19 +53,55 @@ export function CoinOnNetwork({
   );
 }
 
-/** A network's mark. */
+/**
+ * A network's mark. As a `coin`, every network wears one disc, white with its line, its own mark
+ * set into it the same share (a mark that is a disc or tile of its own cut round, Solana's on its
+ * ink), so a row or grid of them reads as one set.
+ */
 export function NetworkMark({
   className,
   network,
   size,
   style,
+  coin = false,
 }: {
   readonly className?: string;
   readonly network: Pick<DepositNetwork, "key" | "logo">;
   readonly size: number;
   readonly style?: CSSProperties;
+  readonly coin?: boolean;
 }) {
   const { disc, fill } = MARKS[network.key] ?? MARK;
+  if (coin) {
+    const set = Math.round(size * MARK.fill);
+    const inked = disc === MARKS.solana?.disc;
+    return (
+      <span
+        className={cn(
+          "grid flex-none place-items-center rounded-full bg-plate ring-1 ring-mark-line ring-inset",
+          className,
+        )}
+        style={{ ...style, width: size, height: size }}
+      >
+        {inked ? (
+          <span
+            className={cn("grid place-items-center rounded-full", disc)}
+            style={{ width: set, height: set }}
+          >
+            <Image alt="" height={Math.round(set * fill)} src={network.logo} width={Math.round(set * fill)} />
+          </span>
+        ) : (
+          <Image
+            alt=""
+            height={set}
+            src={network.logo}
+            width={set}
+            className={fill === 1 ? "rounded-full" : undefined}
+          />
+        )}
+      </span>
+    );
+  }
   const drawn = Math.round(size * fill);
   return (
     <span

@@ -6,8 +6,19 @@ export const SETTINGS_DIALOG_PARAM = "settings";
 
 const DIALOG_OPEN_VALUE = "open";
 
-/** Settings' panes, in the order its list shows them. */
-export const SETTINGS_SECTIONS = ["you", "ai", "wallet", "devices", "health"] as const;
+/**
+ * Settings' panes, in the order its list shows them; For developers and Report a problem (about
+ * Auni itself) open from Health.
+ */
+export const SETTINGS_SECTIONS = [
+  "you",
+  "ai",
+  "wallet",
+  "devices",
+  "health",
+  "developers",
+  "report",
+] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 /**
@@ -25,7 +36,7 @@ const FOLDED_SECTIONS = {
   channels: { section: "devices", target: "setting-telegram" },
   remote: { section: "devices", target: "setting-phone" },
   machine: { section: "devices", target: "setting-running" },
-  network: { section: "health", target: "setting-networks" },
+  network: { section: "developers", target: "setting-networks" },
   diagnostics: { section: "health", target: null },
   help: { section: "health", target: "setting-help" },
   about: { section: "health", target: "setting-version" },

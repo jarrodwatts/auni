@@ -28,11 +28,12 @@ network on purpose, as a later `-H` wins.
   keeps Auni, the question and the box where `TakeHero` does. The take's chat finishes it (core's
   `POST /places/chat`, which makes the wallet, else the first move; `finish.ts` mirrors it); one
   the owner already has comes in before that (`bring-wallet.tsx`). Chat fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
-- Settings (`components/settings/`): one Halo sheet (`settings-dialog.tsx`), its nav and search a
-  wash stage inside it (`settings-nav.tsx`; under 768px the list a pane opens from), five panes over `/me`, `/brains`,
-  `/apps` and `/system/*` (`lib/data/system.ts`): You, Your AI, Your wallet, Your devices (phone
-  through Tailscale, Telegram, service, browsers, handover) and Health (checks; networks, logs
-  folded under For developers); `?settings=<pane>` or `open`. Rows: `settings-layout.tsx`.
+- Settings (`components/settings/`): one Halo sheet as tall as what it holds, its top fixed (`settings-dialog.tsx`),
+  one thing at a time: its list (`settings-nav.tsx`: each pane with how it stands; search from the
+  keyboard) or a pane pushed over it, back to the list or closed from its bar. Five panes over `/me`,
+  `/brains`, `/apps` and `/system/*` (`lib/data/system.ts`): You, AI, Wallet, Devices (this
+  computer, its service and handover; then browsers, Telegram and adding a device) and Health (checks, updates, help;
+  network links and tools under For developers); `?settings=<pane>` or `open`. Rows: `settings-layout.tsx`.
 - The owner's AI, made ready from any device: `components/brains/brain-row.tsx`, one row a brain
   on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in
   (`brain-sign-in.tsx`: a code and its page, or the page and a code pasted back to its prompt).

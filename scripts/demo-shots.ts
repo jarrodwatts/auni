@@ -213,8 +213,11 @@ async function take(
     await sleep(1_200);
     if (first) {
       const at = `${name} at ${size} width`;
-      if ((await page.evaluate<unknown>(first.does)) === false)
+      const opened = await page.evaluate<unknown>(first.does);
+      if (opened === false)
         throw new Error(`${at}: nothing on screen opens it (${first.does.trim().slice(0, 80)})`);
+      // An opener may say how it opened it.
+      if (typeof opened === "string") console.log(`${at}: ${opened}`);
       try {
         await page.until(first.shows, 5_000);
       } catch {
@@ -403,8 +406,8 @@ const LIVE_AS_TOLD = `(() => {
     document.head.append(Object.assign(document.createElement("style"), {
       textContent: \`.auni-shine {
         color: transparent;
-        background: linear-gradient(to right, transparent, var(--foreground), transparent) 2.5rem 0 / 4.5rem 100% no-repeat,
-          linear-gradient(var(--secondary-label), var(--secondary-label));
+        background: linear-gradient(to right, transparent, var(--ink), transparent) 2.5rem 0 / 4.5rem 100% no-repeat,
+          linear-gradient(var(--ink-2), var(--ink-2));
         -webkit-background-clip: text;
         background-clip: text;
       }\`,
@@ -412,15 +415,45 @@ const LIVE_AS_TOLD = `(() => {
   );
 })()`;
 
-/** Asks the chat about SOL again, which has Auni look up live prices before it answers. */
-const askAboutSol = (shot: "hold" | "fail") => `(() => {
+/**
+ * Asks the chat about SOL again, which has Auni look up live prices before it answers. Asked
+ * again by an earlier picture already, the question is asked again in that one's place, as the
+ * app's own Ask again does (it replaces the words it asks again), so the chat holds its first
+ * answer and the one asked now, never a pile of the same question.
+ */
+const askAboutSol = (shot: "hold" | "fail") => `(async () => {
+  const asked = "What's the story with SOL this week?";
+  const asks = () => [...document.querySelectorAll("[data-owner-turn]")].filter((turn) => turn.textContent.includes(asked));
+  let how = "asked anew";
+  if (asks().length > 1) {
+    // The earlier picture's turn runs on in core, unheard: asked again only once it has ended,
+    // as an owner's Ask again is, so the answer that follows answers these words.
+    const thread = location.pathname.split("/").pop();
+    for (let waited = 0; waited < 30000; waited += 250) {
+      const { threads } = await fetch("/core/threads").then((answer) => answer.json());
+      if (threads.find(({ id }) => id === thread)?.state !== "running") break;
+      await new Promise((done) => setTimeout(done, 250));
+    }
+    how = "asked anew: the earlier one never became editable";
+    // The earlier picture's turn may still be answering: its Edit comes once it has.
+    for (let waited = 0; waited < 20000; waited += 250) {
+      const edit = asks().at(-1)?.querySelector('button[aria-label="Edit message"]');
+      if (edit) {
+        edit.click();
+        how = "asked in place of the earlier one, after " + waited + "ms";
+        await new Promise((done) => setTimeout(done, 400));
+        break;
+      }
+      await new Promise((done) => setTimeout(done, 250));
+    }
+  }
   globalThis.__auniShot = ${JSON.stringify(shot)};
   const box = document.querySelector("textarea");
   if (!box) return false;
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, "What's the story with SOL this week?");
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, asked);
   box.dispatchEvent(new Event("input", { bubbles: true }));
   box.form?.requestSubmit();
-  return true;
+  return how;
 })()`;
 
 /** A turn held at work on its first step. */
@@ -441,12 +474,17 @@ const BRING_WALLET: Opener = {
   shows: `document.querySelector('[role="dialog"]')`,
 };
 
-/** The AI picker, open over the box from its chip. */
+/** The AI picker, open from its chip: a new take's in its box, a chat's in its details. */
 const AI_PICKER: Opener = {
-  does: `(() => {
-  const chip = document.querySelector('form [aria-label$="Change the AI."]');
-  chip?.click();
-  return chip !== null;
+  does: `(async () => {
+  const chip = () => [...document.querySelectorAll('[aria-label$="Change the AI."]')].find((el) => el.getClientRects().length > 0);
+  if (!chip()) {
+    [...document.querySelectorAll('[aria-label="Show details"]')].find((el) => el.getClientRects().length > 0)?.click();
+    await new Promise((done) => setTimeout(done, 600));
+  }
+  const found = chip();
+  found?.click();
+  return found !== undefined;
 })()`,
   shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"]')`,
 };

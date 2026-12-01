@@ -8,6 +8,7 @@ import { Laptop, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Auni, type AuniState } from "@/components/brand/auni";
+import { Opening } from "@/components/brand/opening";
 import { Wordmark } from "@/components/brand/wordmark";
 import { CopyLine } from "@/components/ui/copy-line";
 import { cn } from "@/lib/utils";
@@ -57,7 +58,8 @@ export function StandalonePage({
  * The first blink of a page while it asks who this browser is, or waits for Auni to answer: T3
  * Code's boot shell, the page colour with Auni's mascot where T3 puts its app icon. Nothing
  * shows for the first 150ms, so a quick open draws nothing. `status` sits under the mascot on a
- * line of its own, so the mascot never moves when it comes or changes.
+ * line of its own, so the mascot never moves when it comes or changes. `pose="opening"` is the
+ * opening: the wordmark becoming Tittle, which ends where any other pose stands.
  */
 export function BootShell({
   pose,
@@ -65,7 +67,7 @@ export function BootShell({
   status,
   statusLate = false,
 }: {
-  readonly pose: AuniState;
+  readonly pose: AuniState | "opening";
   /** What a screen reader hears for the whole page. */
   readonly label: string;
   readonly status?: ReactNode;
@@ -80,7 +82,7 @@ export function BootShell({
       className="grid min-h-dvh place-items-center bg-paper"
     >
       <div className="relative grid size-24 place-items-center auni-appear-late">
-        <Auni size={64} state={pose} />
+        {pose === "opening" ? <Opening /> : <Auni size={64} state={pose} />}
         {status ? (
           <p
             aria-hidden

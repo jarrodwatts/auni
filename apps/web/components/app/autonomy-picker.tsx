@@ -76,6 +76,37 @@ export function SpendingIcon({ auto }: { readonly auto: boolean }) {
   return auto ? <Zap aria-hidden /> : <Hand aria-hidden />;
 }
 
+/**
+ * How much of Auto's budget is spent, as a ring round the chip's bolt: a hairline track, inked
+ * clockwise from the top for the share spent. Nothing spent, the track alone.
+ */
+function BudgetRing({ used }: { readonly used: number }) {
+  const share = Math.max(0, Math.min(1, used));
+  const r = 14;
+  const around = 2 * Math.PI * r;
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 32 32"
+      className="pointer-events-none absolute inset-0 size-8 -rotate-90"
+    >
+      <circle cx="16" cy="16" r={r} fill="none" className="stroke-ink/12" strokeWidth="2" />
+      {share > 0 ? (
+        <circle
+          cx="16"
+          cy="16"
+          r={r}
+          fill="none"
+          className="stroke-ink"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray={`${share * around} ${around}`}
+        />
+      ) : null}
+    </svg>
+  );
+}
+
 /** The chip's words: "Ask first" or "Auto"; Auto's budget is one tap away, in its sheet. */
 export function spendingLabel(spending: Spending): string {
   return spending.actMode === "within_limits" ? "Auto" : "Ask first";
@@ -114,6 +145,7 @@ export function AutonomyPicker({
   box,
   side = "bottom",
   shortcut = false,
+  bare = false,
 }: {
   readonly actMode: ThreadActMode;
   readonly budgetUsd: string;
@@ -132,6 +164,11 @@ export function AutonomyPicker({
   readonly side?: "top" | "bottom";
   /** Opens with Ctrl+Shift+A (Cmd on a Mac): the box's own chip, not a second copy elsewhere. */
   readonly shortcut?: boolean;
+  /**
+   * Its mark alone (a chat's one-line box): the hand, or on Auto the bolt in a ring of how much
+   * of its budget is spent. Its words are its label and tooltip.
+   */
+  readonly bare?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const auto = actMode === "within_limits";
@@ -197,8 +234,11 @@ export function AutonomyPicker({
           aria-haspopup="dialog"
           aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
         >
+          {bare && auto ? (
+            <BudgetRing used={Number(budgetUsd) > 0 ? used / Number(budgetUsd) : 0} />
+          ) : null}
           {auto ? <Zap aria-hidden className="text-current" /> : <Hand aria-hidden />}
-          <span className="truncate">{label}</span>
+          {bare ? null : <span className="truncate">{label}</span>}
         </ComposerControl>
       </Popover.Trigger>
       <ComposerPopoverContent

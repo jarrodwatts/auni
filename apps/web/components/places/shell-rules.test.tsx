@@ -2,9 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { DETAILS_ROOM, detailsMode } from "./details-card";
-import { highlight } from "./search-items";
+import { aroundMatch, highlight } from "./search-items";
 import { clampSidebarWidth, sidebarWidthFor } from "./sidebar";
-import { chatAge } from "./sidebar-rows";
 
 describe("clampSidebarWidth", () => {
   it("keeps the sidebar between 208px and what leaves the page 640px", () => {
@@ -24,17 +23,23 @@ describe("sidebarWidthFor", () => {
   it("fits the width the owner saved to the window it is drawn in", () => {
     expect(sidebarWidthFor("1200", 1000)).toBe(360);
     expect(sidebarWidthFor("1200", 2000)).toBe(1200);
-    expect(sidebarWidthFor(null, 1000)).toBe(256);
-    expect(sidebarWidthFor("wide", 1280)).toBe(256);
+    expect(sidebarWidthFor(null, 1000)).toBe(264);
+    expect(sidebarWidthFor("wide", 1280)).toBe(264);
   });
 });
 
 describe("detailsMode", () => {
-  // 280 card + 12 inset + 32 clear + 48 gutter + a 640 column = 1012.
-  it("floats the card beside a chat wide enough to keep its 640px column", () => {
-    expect(detailsMode(1012, false)).toBe("inline");
-    expect(detailsMode(1011, false)).toBe("pop");
-    expect(DETAILS_ROOM).toBe(324);
+  // 300 pane + 12 inset + the chat's own 64 of padding + a 640 column = 1016: a 1280 window's
+  // chat beside the sidebar.
+  it("opens the pane beside a chat wide enough to keep its 640px column", () => {
+    expect(detailsMode(1016, false)).toBe("inline");
+    expect(detailsMode(1015, false)).toBe("pop");
+    expect(DETAILS_ROOM).toBe(312);
+  });
+
+  // The sidebar's own width must leave a 1280px window's chat its card beside it.
+  it("keeps the pane beside a chat at 1280px with the sidebar at its default width", () => {
+    expect(detailsMode(1280 - sidebarWidthFor(null, 1280), false)).toBe("inline");
   });
 
   it("is a sheet on a phone, however it measures", () => {
@@ -56,14 +61,18 @@ describe("highlight", () => {
   });
 });
 
-describe("chatAge", () => {
-  const now = Date.parse("2026-11-11T12:00:00Z");
-  const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+describe("aroundMatch", () => {
+  // Words said showed from the start of Auni's answer, and faded before the words that matched
+  // (2026-12-02 council).
+  it("starts words said at the sentence that holds the match", () => {
+    const said =
+      "Here's where you stand. That's Nvidia and Tesla from your AI buildout take, and a bitcoin long.";
+    expect(aroundMatch(said, "ai")).toBe(
+      "That's Nvidia and Tesla from your AI buildout take, and a bitcoin long.",
+    );
+  });
 
-  it("says how long ago in T3's words, counting days without rolling into weeks", () => {
-    expect(chatAge(ago(0), now)).toBe("now");
-    expect(chatAge(ago(5), now)).toBe("5m");
-    expect(chatAge(ago(3 * 60), now)).toBe("3h");
-    expect(chatAge(ago(14 * 24 * 60), now)).toBe("14d");
+  it("keeps the whole snippet when no word in it starts with what was typed", () => {
+    expect(aroundMatch("It earns while it waits.", "ai")).toBe("It earns while it waits.");
   });
 });

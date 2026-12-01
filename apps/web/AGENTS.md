@@ -41,16 +41,16 @@ network on purpose, as a later `-H` wins.
   starting points core wrote (`starting-points.tsx`, a block on the box's words, stepping aside
   while a sheet the box opened is up). First run's box has a chip row under it (`start-strip.tsx`: where
   Auni runs, the wallet).
-- A chat's timeline is T3 Code's (`components/conversation/`): each answer opens on one line
-  (`turn-line.tsx`, Auni at 20px and the time, no rule), "12s" counting while it runs (from core's start: the answer's
-  `createdAt`, else the thread's `runningSince`), then "Worked for 41s" (`workDurationMs`). Its
-  thoughts and steps, T3's work log (`work-log.tsx`, `step-row.tsx`, `turn-work.tsx`), fold
-  behind that line when it ends; its words and cards never fold (`turn-body.tsx`,
-  `turn-model.ts`). Words render as they stream, each new block fading in once
-  (`components/ai-elements/message.tsx`). The owner's words are the only bubble; copy and time sit under
-  each message, shown on hover and always on touch (`components/app/conversation-message.tsx`). A
-  failed turn pins T3's error banner over the chat; words that may not have reached Auni say so on
-  the box (`thread-failure-notice.tsx`).
+- A chat's timeline (`components/conversation/`): each answer is Auni at 20px in its margin, its
+  state saying where the answer is (`turn-body.tsx`), and its words; while it runs, one line of
+  the step under way. Once it ends, its steps fold behind the marks of where it went, under its
+  words (`turn-line.tsx`), which open into one wash stage of their rows (`turn-work.tsx`,
+  `step-row.tsx`, `work-log.tsx`; `turn-model.ts`); its words and cards never fold. An answer
+  that only read the owner's money opens with the reading. Words render as they stream
+  (`components/ai-elements/message.tsx`). The owner's words are the only bubble; copy and time
+  sit under each message on hover (`components/app/conversation-message.tsx`). Failures are told
+  where they happened (`thread-failure-notice.tsx`): a stopped answer ends on a wash pill, words
+  that may not have arrived fade their bubble, words that didn't stay on the box.
 - A secret the owner types goes only in a `PrivateInput` (`components/private-input/`), to core's
   `/private/:id` (`lib/data/private.ts`): never a form, a query cache, storage or a thread.
 - Live updates: `lib/data/live.ts`, one stream from core's `GET /live` for the whole tab; after a
@@ -63,35 +63,39 @@ network on purpose, as a later `-H` wins.
   the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
   as quiet words under it; once sent the pill goes back to ink with its tick). Allowing is a hold
   (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
-  move money. Once answered it folds into its row (`receipt-row.tsx`, `settle.ts`), whose Try
+  move money. Once answered it folds into its receipt, a wash stub: logos, past tense, amount,
+  and a second line only when it didn't simply go (`receipt-row.tsx`, `settle.ts`); its Try
   again is the same hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
   `dock-board.tsx` keeps a card in exactly one of the two.
   Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for docks too,
-  as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act, an
-  offer to post feedback) is a quiet row in the thread (`QuietRow`, `receipt-row.tsx`). What
+  as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act) is
+  a receipt too (`QuietRow`, `receipt-row.tsx`); an offer to post feedback is one wash pill. What
   the owner can post to Auni's GitHub: `components/feedback/` (`feedback-body.tsx`, shared by
   `feedback-card.tsx` and the report a failed card or an app's sheet opens).
 - Tool names the web knows: `packages/shared/src/tools.ts` (an app's from `apps.generated.ts`).
-- The shell (`components/places/`, T3 Code's): from 768px the sidebar (`sidebar.tsx`), off-canvas
-  behind a fixed toggle (Mod+B) and dragged to resize: search (finds chats in place), the New take
-  pen, Money and its total, then each chat in one place (`place-list.tsx`, `use-places.ts`):
-  pinned, Needs you while a card or question waits, Takes while core's `GET /takes` lists it
-  (`use-takes.ts`), Chats, and an Archived shelf; at its foot Settings, Apps, Add money and the
-  owner. A row (`chat-row.tsx`) is two lines, its status in the time's place (`attention.ts`).
-  Under 768px the floating tab bar (`tab-bar.tsx`: Chats, Money, Needs you, More, and a round New
-  take, paper on the float shadow, centred); a chat is pushed over it, with a way back. The shell sets `--sidebar-width`,
+- The shell (`components/places/`): from 768px the sidebar (`sidebar.tsx`), hidden by the glyph
+  by its wordmark (Mod+B) and dragged to resize: New take with search at its end, then each chat
+  in one place (`place-list.tsx`, `use-places.ts`): pinned, Needs you (its label leads to its
+  page), Takes while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot
+  Apps, Settings and Money's total. A row (`chat-row.tsx`) is one line: marks (`place-marks.tsx`),
+  title, and only Auni working or Failed at its end (`attention.ts`). Under 768px the floating
+  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as Auni with its count, More's three tiles, a
+  round New take); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`):
+  a tile per card from 768px, a row on a phone. The shell sets `--sidebar-width`,
   `--header-start` and `--tab-bar-room`; a page under the bar marks itself `data-under-tabs`.
-  Every place wears `PlaceHeader`. A chat (`chat-place.tsx`) has the details card
-  (`details-card.tsx`, `thread-inspector-pane.tsx`): holdings, Auto, watches, notes, moves.
-  Mod+K opens the command palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
-- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card at
-  every width, `controls` along its foot, then Send (an ink circle), `below` it first run's chips, and a `dock`
+  Every place wears `PlaceHeader`; a chat's title waits while the first words it repeats show
+  (`title-echo.ts`). A chat (`chat-place.tsx`) has details (`details-card.tsx`, a wash pane at its
+  right, `thread-inspector-pane.tsx`): its worth, Auto, watches, notes, moves, which AI answers.
+  Mod+K opens the palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
+- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,
+  `controls` along its foot, then Send (an ink circle), `below` it first run's chips, and a `dock`
   slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
-  (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
-  controls (`composer-controls.tsx`): Spending at the foot's start (`autonomy-picker.tsx`, also
-  in its inspector; Auto is granted only by the hold) and the AI by Send (`model-picker.tsx`:
-  models, Effort a meter of stops). Their sheets hang off the box (`composer-popover.tsx`), over
-  a chat's, under a new take's, each from its chip's end; over a chat Spending's is box-wide.
+  (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's box
+  is a one-line `pill` (`composer-controls.tsx`): the words, Spending as its mark
+  (`autonomy-picker.tsx`; Auto is granted only by the hold), Send; nothing but words and Send
+  while a card is docked. The AI is picked in the chat's details (`model-picker.tsx`: models,
+  Effort a meter of stops), and in a new take's box by Send, Spending at its foot's start. Their
+  sheets hang off the box (`composer-popover.tsx`).
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.

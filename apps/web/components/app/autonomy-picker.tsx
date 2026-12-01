@@ -5,7 +5,6 @@ import { Hand, Minus, Plus, Zap } from "lucide-react";
 import { Popover } from "radix-ui";
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -329,8 +328,8 @@ function Choice({
 }
 
 /**
- * The budget as one figure, Halo's money at 44, under its one-word name, stepped by − and +
- * through BUDGET_STEPS or typed over: one way to set one number. − and + stand at fixed places
+ * The budget as one figure, Halo's money at 44, stepped by − and + through BUDGET_STEPS or
+ * typed over: one way to set one number (Auto, picked over it, and the hold under it, name it). − and + stand at fixed places
  * either side, so a run of presses never chases a figure that widens. ↑/↓ in the figure step it
  * too.
  */
@@ -344,7 +343,6 @@ function BudgetDial({
   /** A faint line under the figure, saying it takes typing. */
   readonly cue: boolean;
 }) {
-  const id = useId();
   const now = Number(budgetFrom(typed) ?? 0);
   // From a figure that is no budget, either way lands on the first one offered.
   const toward = (way: -1 | 1) => (now > 0 ? stepBudget(now, way) : FIRST_BUDGET);
@@ -353,10 +351,7 @@ function BudgetDial({
     if (next !== null) onType(typedBudget(next));
   };
   return (
-    <div className="flex flex-col items-center gap-1">
-      <label htmlFor={id} className="text-caption font-medium text-ink-2">
-        Budget
-      </label>
+    <div className="flex flex-col items-center">
       <div className="flex w-full max-w-80 items-center justify-between gap-2">
         <Button
           type="button"
@@ -378,7 +373,7 @@ function BudgetDial({
         >
           <span aria-hidden>$</span>
           <input
-            id={id}
+            aria-label="Budget in dollars"
             value={typed}
             inputMode="decimal"
             autoComplete="off"

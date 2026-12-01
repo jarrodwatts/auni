@@ -1,7 +1,7 @@
 "use client";
 
 import type { BrainModelWire, BrainRowWire, ModelSelectionWire } from "@auni/shared";
-import { Check, Plus, Sparkle } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import { Popover } from "radix-ui";
 import {
   Fragment,
@@ -122,7 +122,7 @@ export function shownModels(brains: readonly UsableBrain[], query: string): Entr
  *   * Opus                      v     <- picked
  *   * Sonnet
  *   Effort                   High
- *   *  ==========(o)----------  *
+ *   ====.====(o)--.---.--
  */
 export function ModelPicker({
   value,
@@ -184,6 +184,8 @@ export function ModelPicker({
             >
               {hasMark(active.brain.id) ? <AppMark id={active.brain.id} size={16} /> : null}
               <span className="truncate">{name}</span>
+              {/* Says the name opens a choice, not a label. */}
+              <ChevronDown aria-hidden className="-ms-0.5 size-3.5 text-ink-3" />
             </ComposerControl>
           </Popover.Trigger>
         </TooltipTrigger>
@@ -354,10 +356,10 @@ function PickerBody({
 }
 
 /**
- * How hard the model thinks, as a slider rather than a list of words: one unbroken track between
- * a small spark and a large one (less thought, more), filled in ink to the level picked, where a
- * white knob sits. Each level is an equal stretch of the track to tap; the level's one word
- * stands over the track's end, and names each as it is pointed at.
+ * How hard the model thinks, as a slider rather than a list of words: a small stop for each
+ * level along one track, filled in ink to the level picked, where a white knob sits. Each level
+ * is an equal stretch of the track to tap; the level's one word stands over the track's end, and
+ * names each as it is pointed at.
  */
 function EffortScale({
   efforts,
@@ -385,44 +387,49 @@ function EffortScale({
           {effortLabel(efforts[pointed ?? at]!)}
         </span>
       </p>
-      <div className="flex items-center gap-1">
-        <Sparkle aria-hidden className="size-3 flex-none text-ink-3" />
-        <div
-          role="radiogroup"
-          aria-labelledby={named}
-          onKeyDown={moveAlong("ArrowLeft", "ArrowRight")}
-          onPointerLeave={() => setPointed(null)}
-          className="relative flex min-w-0 flex-1"
-        >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-hairline"
-            style={{ left: inset, right: inset }}
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-ink transition-[width] duration-200 ease-standard"
-            style={{ left: inset, width: filled }}
-          />
-          {efforts.map((effort, index) => (
-            <button
-              key={effort}
-              type="button"
-              role="radio"
-              aria-checked={index === at}
-              aria-label={effortLabel(effort)}
-              tabIndex={index === at ? 0 : -1}
-              onPointerEnter={() => setPointed(index)}
-              onClick={() => onPick(effort)}
-              className="auni-touch-target relative flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full focus-ring-inset"
-            >
-              {index === at ? (
-                <span aria-hidden className="size-5 rounded-full bg-raised shadow-knob" />
-              ) : null}
-            </button>
-          ))}
-        </div>
-        <Sparkle aria-hidden className="size-4.5 flex-none text-ink-3" />
+      <div
+        role="radiogroup"
+        aria-labelledby={named}
+        onKeyDown={moveAlong("ArrowLeft", "ArrowRight")}
+        onPointerLeave={() => setPointed(null)}
+        className="relative -mx-2.5 flex"
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-hairline"
+          style={{ left: inset, right: inset }}
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-ink transition-[width] duration-200 ease-standard"
+          style={{ left: inset, width: filled }}
+        />
+        {efforts.map((effort, index) => (
+          <button
+            key={effort}
+            type="button"
+            role="radio"
+            aria-checked={index === at}
+            aria-label={effortLabel(effort)}
+            tabIndex={index === at ? 0 : -1}
+            onPointerEnter={() => setPointed(index)}
+            onClick={() => onPick(effort)}
+            className="group/stop auni-touch-target relative flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full focus-ring-inset"
+          >
+            {index === at ? (
+              <span aria-hidden className="size-5 rounded-full bg-raised shadow-knob" />
+            ) : (
+              // Each level a small stop on the track: paper on the ink it has passed.
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1 rounded-full transition-transform duration-150 ease-standard group-hover/stop:scale-150",
+                  index < at ? "bg-paper" : "bg-ink-3",
+                )}
+              />
+            )}
+          </button>
+        ))}
       </div>
     </div>
   );

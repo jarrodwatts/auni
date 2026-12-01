@@ -71,7 +71,7 @@ function CodeSignIn({ view }: { readonly view: Extract<SignInView, { kind: "code
   const clipboard = useClipboardCopy();
   const copied = clipboard.copiedValue === view.code;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {/* The code and its copy, one centred group: a tap anywhere on the stage copies it. */}
       <button
         type="button"
@@ -85,7 +85,7 @@ function CodeSignIn({ view }: { readonly view: Extract<SignInView, { kind: "code
         {copied ? (
           <Check aria-hidden className="size-4 text-ink" />
         ) : (
-          <Copy aria-hidden className="size-4 text-ink-3" />
+          <Copy aria-hidden className="size-4 text-ink-2" />
         )}
         <span className="sr-only">{copied ? "Copied" : "Copy"}</span>
       </button>

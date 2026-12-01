@@ -8,21 +8,23 @@ import {
   type PrivateFieldWire,
 } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Wallet } from "lucide-react";
+import { LockKeyhole, Plus, Wallet } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useState } from "react";
 
 import { ROW } from "@/components/app/starting-points";
 import { NetworkMark } from "@/components/money/portal/network-mark";
-import { useRefreshMe } from "@/components/personalization/use-me";
-import { SecretInput, SecretNote, secretRefusal } from "@/components/private-input/secret-input";
+import { useMe, useRefreshMe } from "@/components/personalization/use-me";
+import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
 import { Address } from "@/components/ui/address";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, focusDialogTitle } from "@/components/ui/dialog";
 import { acceptPrivate, checkPrivate } from "@/lib/data/private";
 import { useSetup } from "@/lib/data/setup";
+import { Tip } from "@/components/page/page";
 
 import { BackButton, FirstRunStage, InfoTip } from "./stage";
+import { whereAuniRuns } from "./where";
 
 /** How long after the last change what's pasted is checked. */
 const CHECK_AFTER_MS = 250;
@@ -48,7 +50,7 @@ export function BringWalletPoint() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${ROW} mt-3 transition-colors duration-150 ease-standard hover:bg-ink/[0.09] focus-ring-inset`}
+        className={`${ROW} mt-6 transition-colors duration-150 ease-standard hover:bg-ink/[0.09] focus-ring-inset`}
       >
         <span aria-hidden className="flex h-5 flex-none items-center">
           <span className="grid size-4 place-items-center rounded-full bg-wash text-ink-2">
@@ -74,9 +76,9 @@ export function BringWalletPoint() {
  *                  (o)
  *           Bring your wallet
  *   [ ••••••••••••••••••••••••   ✓  (eye) ]
- *               (M)(B)(E) (i)                  core's notes
- *       0x8Ae2 41C9 07fD 3b6e 95A0
- *        c1d7 2f84 e63B 0059 8A08
+ *   [ (M)(B)(E)                     (i) ]    a wash card; core's notes behind the (i)
+ *   [ 0x8Ae2 41C9 07fD 3b6e 95A0        ]
+ *   [ c1d7 2f84 e63B 0059 8A08          ]
  *       (lock) Stays on this computer
  *   (          Use this wallet           )
  *              + Add a Solana key              while the key has no Solana one
@@ -143,6 +145,7 @@ function BringKeys({
   readonly onHolding: (holding: boolean) => void;
   readonly onDone: () => void;
 }) {
+  const me = useMe();
   const refreshMe = useRefreshMe();
   const queryClient = useQueryClient();
   const [keys, setKeys] = useState("");
@@ -227,7 +230,7 @@ function BringKeys({
       ) : checked ? (
         <WalletRead preview={checked.preview} notes={checked.notes} />
       ) : null}
-      <SecretNote says={field.goes} />
+      <KeyStays machine={whereAuniRuns(me.reach)} says={field.goes} />
       {checked ? (
         <div className="mt-1 flex flex-col items-center gap-1">
           <Button
@@ -255,11 +258,14 @@ function BringKeys({
 /**
  * The wallet a read key is: for each network it signs on, its marks, and the address it signs
  * for there, whole, in groups of four, as money is about to go to it. What core says is worth
- * knowing before bringing it is behind the (i) by the marks. Centred, on the step's own axis.
+ * knowing before bringing it is behind the (i) by the marks. One quiet wash card: what the
+ * owner checks.
  *
- *          (M)(B)(E) (i)
- *   0x8Ae2 41C9 07fD 3b6e 95A0
- *    c1d7 2f84 e63B 0059 8A08
+ *   +--------------------------------------+
+ *   | (M)(B)(E)                        (i) |
+ *   | 0x8Ae2 41C9 07fD 3b6e 95A0           |
+ *   | c1d7 2f84 e63B 0059 8A08             |
+ *   +--------------------------------------+
  */
 function WalletRead({
   preview,
@@ -287,18 +293,36 @@ function WalletRead({
       </p>
     );
   return (
-    <div aria-live="polite" className="flex flex-col items-center gap-3 px-4 pt-1 text-center">
+    <div aria-live="polite" className="flex flex-col gap-3 rounded-field bg-wash ps-4 pe-3 py-3.5">
       <span className="sr-only">Signs for</span>
       {lines.map(({ networks, address }, index) => (
-        <div key={address} className="flex flex-col items-center gap-2">
-          <span className="flex min-h-6 items-center gap-2">
+        <div key={address} className="flex flex-col gap-2">
+          <span className="flex min-h-6 items-center justify-between gap-2">
             <NetworkMarks keys={networks} size={20} />
             {index === 0 ? tip : null}
           </span>
-          <Address value={address} className="text-center" />
+          <Address value={address} />
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Where a pasted key goes, once, under its field: a lock and the machine Auni runs on, which is
+ * not the phone in hand when the owner is reaching Auni from one; core's own words one hover away.
+ */
+function KeyStays({ machine, says }: { readonly machine: string; readonly says: string }) {
+  return (
+    <Tip tip={says}>
+      <span
+        tabIndex={0}
+        className="mx-auto flex w-fit items-center gap-1.5 rounded-full text-caption text-ink-2 focus-ring"
+      >
+        <LockKeyhole aria-hidden className="size-3.5 flex-none" />
+        Stays on {machine}
+      </span>
+    </Tip>
   );
 }
 

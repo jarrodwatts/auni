@@ -38,8 +38,8 @@ network on purpose, as a later `-H` wins.
 - A new take (`/app/new`): `components/app/conversation-welcome.tsx`, the hero (`TakeHero`: the
   box's top 5rem above the middle, Auni and the question over it, nothing moving it), the chat's
   own box with Spending in it (sent with the first message as `actMode` and `budgetUsd`), and the
-  starting points core wrote (`starting-points.tsx`, a block on the box's words, stepping aside
-  while a sheet the box opened is up). First run's box has a chip row under it (`start-strip.tsx`: where
+  starting points core wrote (`starting-points.tsx`, a centred block, stepping aside while a
+  sheet the box opened is up). First run's box has a chip row under it (`start-strip.tsx`: where
   Auni runs, the wallet).
 - A chat's timeline (`components/conversation/`): each answer is Auni at 20px in its margin, its
   state saying where the answer is (`turn-body.tsx`), and its words; while it runs, one line of
@@ -95,9 +95,9 @@ network on purpose, as a later `-H` wins.
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's box
   is a one-line `pill` (`composer-controls.tsx`): the words, Spending as its mark
   (`autonomy-picker.tsx`; Auto is granted only by the hold), Send; nothing but words and Send
-  while a card is docked. The AI is picked in the chat's details (`model-picker.tsx`: models,
-  Effort a meter of stops), and in a new take's box by Send, Spending at its foot's start. Their
-  sheets hang off the box (`composer-popover.tsx`).
+  while a card is docked. The AI is picked in place in the chat's details (`model-picker.tsx`:
+  models, Effort five stops), and in a new take's box by Send. Sheets hang off the box
+  (`composer-popover.tsx`); a chat's thread makes room for one.
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.

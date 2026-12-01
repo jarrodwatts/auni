@@ -17,15 +17,10 @@ const INSET = 12;
 /** From the picture to the words. */
 const GAP = 10;
 /**
- * Where the list stands in the box's column: so far in that each picture starts where the box's
- * own words do (its 20px, composer-shell.tsx), the row's pill reaching out past it when pointed at.
+ * What a row takes beside its words in the box's column: its picture with the inset before it
+ * and the gap after it, and its inset at the end.
  */
-const LEAD = 20 - INSET;
-/**
- * What a row takes beside its words in the box's column: the list's lead, its picture with the
- * inset before it and the gap after it, and its inset at the end.
- */
-export const BESIDE_WORDS = LEAD + INSET + PICTURE + GAP + INSET;
+export const BESIDE_WORDS = INSET + PICTURE + GAP + INSET;
 /**
  * The rows' widths of words while they're written: as many rows as come (STARTING_POINTS), so
  * nothing on the page moves when they arrive.
@@ -33,19 +28,19 @@ export const BESIDE_WORDS = LEAD + INSET + PICTURE + GAP + INSET;
 const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
 // Each point is a pill of one line, its picture then its words in one voice, read as one short
-// prompt (what's true, then what to do about it). The rows are one left-aligned block on the box's
-// own words: pictures in one column, words in the next. Where a claim about the markets was read
-// is one hover away.
-const LIST = "flex flex-col items-start gap-0.5 ps-2";
+// prompt (what's true, then what to do about it). The rows are one block as wide as its widest,
+// centred under the box on the hero's one axis, and left-aligned inside it: pictures in one
+// column, words in the next. Where a claim about the markets was read is one hover away.
+const LIST = "mx-auto flex w-fit max-w-full flex-col items-start gap-0.5";
 const ROW =
   "flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-9";
 
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
- * wearing a picture of what it's about. They are a list, so they read from the left, as one
- * block on the box's own words (LEAD): rows each centred on the hero's axis put their pictures
- * at three different places (2026-12-02 council). Picking one puts its words in the box
- * (pickStartingPoint).
+ * wearing a picture of what it's about. They are a list, so they read from the left, but as one
+ * block centred under the box: rows each centred put their pictures at three different places,
+ * and a block on the box's left edge gave a centred page a second axis (2026-12-02 council).
+ * Picking one puts its words in the box (pickStartingPoint).
  */
 export function StartingPoints() {
   const { points, observedAt, waiting } = useStartingPoints();

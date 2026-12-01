@@ -1,7 +1,5 @@
 "use client";
 
-import { Brain } from "lucide-react";
-
 import { SpendingIcon } from "@/components/app/autonomy-picker";
 import { ChatModel } from "@/components/app/composer-controls";
 import { useThreads } from "@/components/app/use-threads";
@@ -35,7 +33,7 @@ export function autoLabel(state: ThreadState | undefined): string {
  *   (/) Bitcoin falls below $90,000   >
  *       Watching
  *   (h) Moves                      6  v
- *   (b) AI              [* Claude Opus v]
+ *   (b) AI                     Opus  v
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
   const { threads } = useThreads();
@@ -61,13 +59,7 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         <PaneWatches threadId={thread.id} />
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
-        <div className={DETAIL_ROW}>
-          <RowMark>
-            <Brain />
-          </RowMark>
-          <span className="min-w-0 flex-1 font-medium">AI</span>
-          <ChatModel threadId={thread.id} />
-        </div>
+        <ChatModel threadId={thread.id} />
       </section>
     </div>
   );
@@ -93,7 +85,8 @@ function AutoLeft({
   const left = state ? Number(state.freeBudgetUsd) : null;
   const spent = left !== null && budget > 0 ? Math.max(0, Math.min(1, 1 - left / budget)) : 0;
   return (
-    <div className={DETAIL_ROW} role="group" aria-label={autoLabel(state)}>
+    // Steps out while Spending's sheet, the same budget, is open (composer.css).
+    <div data-auto-left="" className={DETAIL_ROW} role="group" aria-label={autoLabel(state)}>
       <RowMark>
         <SpendingIcon auto />
       </RowMark>

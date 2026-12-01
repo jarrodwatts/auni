@@ -38,7 +38,7 @@ export function RowMark({ children }: { readonly children: ReactNode }) {
 const MORE_CLASS_NAME = "ps-[52px] pe-3 pb-3 text-caption text-ink-2";
 
 /** A row that opens what's under it: `mark`, `label`, `end` (its figure), and a turning chevron. */
-function FoldRow({
+export function FoldRow({
   mark,
   label,
   end,

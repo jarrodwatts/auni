@@ -1,16 +1,14 @@
 /*
  * Where a chat's thread meets its reply box.
  *
- * A sheet a chip in the box opens (composer-popover.tsx) stands over the chat on its float
- * shadow alone: the conversation behind it stays as it is, as every view's does under a sheet.
- * A veil over the thread alone, with the header and details still sharp, read as a chat half
- * loaded (2026-12-02 council).
+ * A sheet a chip in the box opens over a chat (composer-popover.tsx) takes room at the thread's
+ * foot, as a docked money sheet does (useSheetRoom): the thread's end rides up clear of it, and
+ * what lies under it fades out at its top edge (ai-elements/conversation.css), so no line of the
+ * chat is cut by the sheet and none reads beside it.
  *
- * At rest the thread's foot fades clear over the last 16px above the box, so a line scrolled to
- * that edge melts into it rather than being cut in half. At the thread's end that is only its own
- * 16px of room under the last row, so nothing there fades (ai-elements/conversation.css draws
- * the fade; the jump control's wider one wins while it shows).
+ * While Spending's sheet is open it is where Auto shows: the details' own Auto row steps out, so
+ * one budget, and one "left", are on screen at a time.
  */
-.auni-transcript {
-  --auni-transcript-fade: 1rem;
+:root:has([data-spending-sheet]) [data-auto-left] {
+  display: none;
 }

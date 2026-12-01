@@ -28,7 +28,8 @@ const TAB =
  * circle, the two on the page's 16px gutters at the screen's foot wherever the owner is. Needs
  * you is Auni itself: asking, with how many wait at its shoulder, or asleep when nothing does.
  * The page above ends clear of it. It steps aside in a chat, which is a screen pushed over the
- * lists, and while the owner types.
+ * lists, and while the owner types. On a new take New take steps aside too: the page is already
+ * the thing it opens.
  */
 export function TabBar({
   moreOpen,
@@ -99,14 +100,16 @@ export function TabBar({
           More
         </button>
       </nav>
-      <PlaceLink
-        href="/app/new"
-        onClick={startNew}
-        aria-label="New take"
-        className="pointer-events-auto grid size-[62px] flex-none place-items-center rounded-full bg-ink text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-95 motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]"
-      >
-        <Plus aria-hidden className="size-6" strokeWidth={2} />
-      </PlaceLink>
+      {route.kind === "new" ? null : (
+        <PlaceLink
+          href="/app/new"
+          onClick={startNew}
+          aria-label="New take"
+          className="pointer-events-auto grid size-[62px] flex-none place-items-center rounded-full bg-ink text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-95 motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]"
+        >
+          <Plus aria-hidden className="size-6" strokeWidth={2} />
+        </PlaceLink>
+      )}
     </div>
   );
 }

@@ -243,6 +243,7 @@ describe("GET /apps", () => {
           detail: "US dollars",
           logoUrl: expect.any(String),
           usdValue: "12.34",
+          cash: true,
         },
         {
           id: `${PERPS}:FAKE`,
@@ -250,16 +251,16 @@ describe("GET /apps", () => {
           detail: "2 FAKE on Fake Perps",
           logoUrl: "fake.svg",
           usdValue: "5.00",
+          cash: false,
         },
       ],
       // A move of its own puts money in; it says in words how money comes back.
       moneyIn: null,
       moneyOut: expect.stringMatching(/\w/u),
     });
-    // The switch's refusal is known before it is pressed.
-    expect(perps.stays).toBe(
-      "You have a leveraged position open there, and Auni has to be able to close it.",
-    );
+    // The switch's refusal is known before it is pressed, naming what is still open, since the
+    // sheet says it under what's held there.
+    expect(perps.stays).toBe("Your FAKE Index 2x long is still open");
     // An account that couldn't be read says so, and never that it holds nothing.
     expect((await app("hyperliquid")).account).toMatchObject({ usd: null, holdings: [] });
     // An app that keeps no money has no account.
@@ -352,7 +353,7 @@ describe("PATCH /apps/:id", () => {
     expect(refused.status).toBe(409);
     expect(await refused.json()).toEqual({
       error: "in_use",
-      message: "You have a leveraged position open there, and Auni has to be able to close it.",
+      message: "Your leveraged position is still open",
     });
     expect(await app(PERPS)).toMatchObject({ on: true });
     expect(await toolNames()).toContain("fake_perps_deposit");

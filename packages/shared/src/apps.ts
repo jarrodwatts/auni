@@ -41,6 +41,11 @@ const appHoldingWireSchema = z.object({
   detail: z.string(),
   logoUrl: z.string().nullable(),
   usdValue: dollarsSchema,
+  /**
+   * Cash waiting there, which money in and out moves; anything else at an account that trades
+   * with leverage is an open position, which keeps the app on (`stays`).
+   */
+  cash: z.boolean(),
 });
 
 /** Where the owner's money sits at an app, as of Auni's last reading of it. */

@@ -784,8 +784,19 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const yours = apps.filter((app) => app.canSwitch);
     const holds = (app: (typeof yours)[number]) => Number(app.account?.usd ?? 0) > 0;
     const sheet = (id: string) => `${origin}/app/apps?app=${id}`;
+    // Turning an app off is in its sheet's menu, which opens on a press (Radix), then its item.
     const SWITCH: Opener = {
-      does: `document.querySelector('[data-testid="app-switch"]').click()`,
+      does: `(async () => {
+        const menu = document.querySelector('[data-testid="app-menu"]');
+        if (!menu) return false;
+        menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+        for (let tries = 0; tries < 50; tries += 1) {
+          const off = document.querySelector('[data-testid="app-menu-off"]');
+          if (off) return (off.click(), true);
+          await new Promise((next) => setTimeout(next, 50));
+        }
+        return false;
+      })()`,
       shows: `document.querySelector('[data-testid="app-switch-question"], [data-testid="app-switch-refused"]')`,
     };
     const stays = yours.find((app) => holds(app) && app.stays);

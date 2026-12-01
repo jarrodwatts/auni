@@ -29,20 +29,20 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
 
 /**
  * Apps: the services the owner acts through, each a tile with its logo, its name and what they
- * hold there, and the one thing it waits on them for in its corner; under them, folded into one
- * row, the services Auni uses on its own. Their AI, their wallet and their chats live in
- * Settings. Any app opens its sheet, which the address keeps (`?app=<id>`), so a link can open
- * one.
+ * hold there, and what it waits for in its corner ("Needs a key"); under them, a quiet section
+ * of its own, folded, the services Auni uses on its own. Their AI, their wallet and their chats
+ * live in Settings. Any app opens its sheet, which the address keeps (`?app=<id>`), so a link can
+ * open one.
  *
- *   +-----------+ +-----------+ +-----------+ +-----------+
- *   | [logo]    | | [logo]    | | [logo] 🔑3| | [logo]  🔑|
- *   |           | |           | |           | |           |
- *   | A venue   | | Another   | | A third   | | A feed    |
- *   | $4,000    | | $1,523.49 | | $408.58   | |           |
- *   +-----------+ +-----------+ +-----------+ +-----------+
- *   | (o)(o)(o)(o)(o) Behind the scenes             12  › |
+ *   +--------------+ +--------------+ +--------------------------+
+ *   | [logo]       | | [logo]       | | [logo]       Needs a key |
+ *   | A venue      | | Another      | | A feed                   |
+ *   | $4,000       | | $1,523.49    | |                          |
+ *   +--------------+ +--------------+ +--------------------------+
  *
- *   | i  Star Auni on GitHub?                   (Star)  x |    the one-time ask, when it's on
+ *   Behind the scenes ⌄
+ *
+ *              Star Auni?  ((gh) Star)  x            the one-time ask, when it's on
  */
 export function AppsScreen() {
   const apps = useApps();
@@ -93,14 +93,14 @@ export function AppsScreen() {
   return (
     <Tips>
       <section className="relative flex h-full min-h-0 min-w-0 flex-col">
-        <PlaceHeader root title="Apps" />
+        <PlaceHeader root title="Apps" className={ON_THE_GRID} />
         <PageScroll>
           {apps.isError && !apps.data ? (
             <ThreadFailureNotice failure={READ_FAILURE} onRetry={() => void apps.refetch()} />
           ) : !apps.data ? (
             <Loading />
           ) : (
-            <div className="@container flex flex-col gap-3">
+            <div className="@container flex flex-col gap-6">
               <ul aria-label="Your apps" className={TILES}>
                 {yours.map((app) => (
                   <li key={app.id} className="flex min-w-0">
@@ -129,12 +129,21 @@ export function AppsScreen() {
   );
 }
 
+/**
+ * The title on the tiles' left edge (2026-12-02, Halo council: the title started 20px in and
+ * the grid 64). The page's column is 56rem in the middle of the scroller, inside its padding and
+ * the 6px each side its scrollbar keeps; the header still clears the sidebar's toggle.
+ */
+const ON_THE_GRID =
+  "pl-[calc(1rem+6px)] md:pl-[max(var(--header-start,20px),calc(1.5rem+6px),calc((100%-56rem)/2))]";
+
 /** The tiles' grid, in a `@container`: two to a line on a phone, four where the page is wide. */
 const TILES = "grid grid-cols-2 gap-3 @lg:grid-cols-3 @2xl:grid-cols-4";
 
 /**
- * One app the owner acts through, as a tile: its logo, and in the corner what it waits on the
- * owner for; at its foot its name and what they hold there. Off, its logo is faded.
+ * One app the owner acts through, as a tile as tall as what it holds: its logo, and in the corner
+ * what it waits on the owner for; 16px under it its name and what they hold there. Off, its logo
+ * is faded.
  */
 function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () => void }) {
   const { money } = appStanding(app);
@@ -145,9 +154,9 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
       data-testid="app-row"
       data-app={app.id}
       onClick={onOpen}
-      className="flex min-h-36 w-full min-w-0 cursor-pointer flex-col justify-between gap-6 rounded-stage wash-surface p-4 text-left transition-[background-color,scale] duration-150 ease-standard focus-ring hover:bg-ink/6 active:scale-[0.98] motion-reduce:active:scale-100"
+      className="flex w-full min-w-0 cursor-pointer flex-col gap-4 rounded-stage wash-surface p-4 text-left transition-[background-color,scale] duration-150 ease-standard focus-ring hover:bg-ink/6 active:scale-[0.98] motion-reduce:active:scale-100"
     >
-      <span className="flex items-start justify-between gap-2">
+      <span className="flex items-center justify-between gap-2">
         <span className={cn("flex flex-none", !app.on && "opacity-55 grayscale")}>
           <AppMark id={app.id} name={app.name} size={40} />
         </span>
@@ -160,8 +169,8 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
         </span>
         <span
           className={cn(
-            "truncate text-ui tabular-nums",
-            money ? (app.on ? "text-ink" : "text-ink-2") : "text-ink-2",
+            "truncate text-ui font-medium tabular-nums",
+            money && app.on ? "text-ink" : "text-ink-2",
           )}
         >
           {money ?? <span aria-hidden>&nbsp;</span>}
@@ -176,12 +185,9 @@ function Loading() {
     <div className="auni-appear-late @container flex flex-col gap-3">
       <div className={TILES}>
         {[0, 1, 2, 3].map((key) => (
-          <div
-            key={key}
-            className="flex min-h-36 flex-col justify-between rounded-stage bg-wash p-4"
-          >
+          <div key={key} className="flex flex-col gap-4 rounded-stage bg-wash p-4">
             <Skeleton className="size-10 rounded-field" />
-            <span className="flex flex-col gap-2">
+            <span className="flex h-10 flex-col justify-center gap-2">
               <Skeleton className="h-3.5 w-1/2" />
               <Skeleton className="h-3 w-1/3" />
             </span>

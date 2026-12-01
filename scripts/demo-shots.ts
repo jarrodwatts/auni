@@ -941,7 +941,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         `document.querySelector("[data-receipt]")?.textContent.includes("Bought Nvidia and Tesla")`,
         60_000,
       );
-      await take(page, out, "readme-allowed", chat, "end");
+      // The README shows this one on a phone alone, as step 2 of three phone pictures: what
+      // the README shows is what is taken, with no desktop beside it to shrink the receipt.
+      await take(page, out, "readme-allowed", chat, "end", undefined, { only: "phone" });
       await take(page, out, "readme-money", `${origin}/app?take=${story.id}`, "top");
     }
     // A turn at work ("Working for", the thought it began on, the step under way with its shine,

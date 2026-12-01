@@ -47,7 +47,7 @@ describe("where a move stands", () => {
     expect(blip).toEqual({
       kind: "failed",
       reason: "A network blip stopped it.",
-      brief: "network blip",
+      brief: "Network blip",
       retry: true,
     });
     // Something may have gone out: never sent again from the sheet.
@@ -57,19 +57,23 @@ describe("where a move stands", () => {
     expect(price).toMatchObject({ reason: "The price moved past your limit.", retry: false });
   });
 
-  it("says a refusal's own words when they read as words, else its kind's", () => {
+  it("says a refusal's own words when they read as words, in the owner's, else its kind's", () => {
     const refused = (error: string) =>
       standingOf(move({ status: "failed", failureKind: "rule", error }));
+    // A swap's "pool" is the market the owner buys in (council round 2: "pool" is no word of theirs).
     expect(
       refused('A simulation showed it would fail ("the pool is paused"), so Auni didn\'t send it.'),
-    ).toMatchObject({ reason: "The pool is paused.", brief: "pool paused" });
+    ).toMatchObject({ reason: "The market is paused.", brief: "Market paused" });
     for (const code of ["STF", "Pausable: paused", "ERC20: transfer amount exceeds balance"])
       expect(
         refused(`A simulation showed it would fail ("${code}"), so Auni didn't send it.`),
       ).toMatchObject({ reason: "The venue wouldn't take it as it was." });
     expect(refused("The swap reverted.")).toMatchObject({
       reason: "The venue wouldn't take it as it was.",
+      brief: "Not accepted",
     });
+    // Nothing more known than that it didn't go: its first line says so, and nothing under it.
+    expect(standingOf(move({ status: "failed" }))).toMatchObject({ brief: null });
   });
 
   it("keeps every short reason to one line on a phone (45 characters)", () => {
@@ -274,7 +278,6 @@ describe("the fold: what a card leaves in the thread", () => {
       title: "Bought Nvidia",
       status: null,
       tone: "quiet",
-      reason: null,
       amount: "$250",
       ended: null,
       faint: false,
@@ -293,24 +296,40 @@ describe("the fold: what a card leaves in the thread", () => {
     });
   });
 
-  // Leading with the move, one not made would read at a glance as one that went.
-  it("leads a declined or failed one with that, the move under it and what was asked, faint", () => {
+  // Leading with the move, one not made would read at a glance as one that went; leading with
+  // "Not sent", its first line alone didn't say which move (council round 2).
+  it("says in one line what didn't happen, why under it, and what was asked, faint", () => {
     expect(rowOf(sheet, { kind: "gone", how: "declined" })).toMatchObject({
-      title: "Declined",
-      status: "Buy Nvidia",
+      title: "Didn't buy Nvidia",
+      status: "Declined",
       amount: "$250",
       faint: true,
       muted: true,
     });
-    expect(
-      rowOf(sheet, { kind: "failed", reason: "The pool is paused.", brief: "x", retry: false }),
-    ).toMatchObject({
-      title: "Not sent",
-      status: "Buy Nvidia",
-      reason: "x",
+    const failed = { kind: "failed", reason: "The market is paused.", retry: false } as const;
+    expect(rowOf(sheet, { ...failed, brief: "Market paused" })).toMatchObject({
+      title: "Didn't buy Nvidia",
+      status: "Market paused",
       amount: "$250",
       faint: true,
       muted: false,
+    });
+    // Nothing more known: one line.
+    expect(rowOf(sheet, { ...failed, brief: null })).toMatchObject({
+      title: "Didn't buy Nvidia",
+      status: null,
+    });
+  });
+
+  it("turns the move by its verb, and keeps words led by no verb it knows as they are", () => {
+    const failed = { kind: "failed", reason: "x", brief: "Not filled", retry: false } as const;
+    const long = { ...sheet, verb: "long", asked: "Long BTC" };
+    expect(rowOf(long, failed).title).toBe("Didn't go long BTC");
+    const other = { ...sheet, verb: "allow", asked: "AI buildout picks" };
+    expect(rowOf(other, failed)).toMatchObject({ title: "AI buildout picks", status: "Not sent" });
+    expect(rowOf(other, { kind: "gone", how: "declined" })).toMatchObject({
+      title: "AI buildout picks",
+      status: "Declined",
     });
   });
 

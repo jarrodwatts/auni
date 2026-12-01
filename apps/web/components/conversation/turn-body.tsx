@@ -17,10 +17,11 @@ import { turnLineWords } from "./turn-time";
 import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
 
 /**
- * A card in an answer (a receipt, a quiet row) takes the answer's whole width,
- * from under Auni in the margin: the margin is for Auni's words, and a card is a thing of its own.
+ * A card in an answer (a receipt, a quiet row) sits on its words' edge, so a turn reads down one
+ * left edge, Auni alone in the margin: what the words led to, under them. On a phone, where the
+ * margin is room a card can't spare, it takes the answer's whole width, from under Auni.
  */
-export const CARD_CLASS_NAME = "-ms-8 min-w-0";
+export const CARD_CLASS_NAME = "min-w-0 max-sm:-ms-8";
 
 /** Mid-turn quiet, with nothing visibly under way, before a thinking row shows. */
 const MID_TURN_PAUSE_MS = 700;
@@ -124,6 +125,11 @@ export function TurnBody({
         ? "idle"
         : null;
 
+  const marks = trailMarks(activities);
+  // A turn that only thought went nowhere to show: its toggle is a bare glyph, so at rest it
+  // waits with the answer's own actions, after everything the turn put up, and shows while the
+  // answer is pointed at (always on touch). Its words lead straight to the receipt they led to.
+  const hangs = folds && marks.length === 0;
   // Opened, the marks head the work they open: the row they sit in becomes one wash stage, the
   // toggle staying the same element (so the keyboard keeps its place), the actions under it.
   const trail = folds ? (
@@ -137,7 +143,7 @@ export function TurnBody({
       >
         <div className={cn("flex min-h-7 items-center gap-1", open && "-ms-1.5")}>
           <WorkToggle
-            marks={trailMarks(activities)}
+            marks={marks}
             onOpenChange={setOpen}
             open={open}
             said={said}
@@ -168,16 +174,27 @@ export function TurnBody({
             segment={segment}
             shut={folds}
             streaming={live && index === segments.length - 1}
-            under={index === lastWords ? trail : undefined}
+            under={index === lastWords && !hangs ? trail : undefined}
           />
         ))}
-        {lastWords === -1 ? trail : null}
+        {lastWords === -1 && !hangs ? trail : null}
         {thinking ? <ThinkingRow /> : null}
         {!live && (stopped || failed) && !ending ? (
           <p className="text-ui text-ink-2">{said}</p>
         ) : null}
         {ending}
         {trailing}
+        {hangs ? (
+          <div
+            className={cn(
+              open
+                ? "flex min-w-0 flex-col"
+                : "absolute start-0 top-full flex flex-col pt-1 opacity-0 transition-opacity duration-200 ease-standard group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none",
+            )}
+          >
+            {trail}
+          </div>
+        ) : null}
         {/* With no marks to stand beside, the actions take no room: they hang under the answer,
             in the space before the next message. */}
         {!folds && meta ? <div className="absolute start-0 top-full pt-1">{meta}</div> : null}

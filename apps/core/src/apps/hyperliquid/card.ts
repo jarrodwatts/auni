@@ -141,15 +141,19 @@ interface CloseWords {
   readonly orderWaits: boolean;
 }
 
-/** What a close's card says: what it closes, what that has made, and the worst price it goes at. */
+/**
+ * What a close's card says: what it closes (its leverage beside its name, its size in the coin),
+ * what that has made, and the worst price it goes at, each a short figure.
+ */
 export function closeFace(close: CloseWords): CardFace {
   const { side, percent } = close;
   const coin = tickerOf(close.market);
   const all = percent === 100;
-  const closed = `${all ? "" : `${percent}% of `}your ${coin} ${side}`;
+  const part = all ? "" : `${percent}% of `;
+  const closed = `${part}your ${coin} ${side}`;
   const made = Math.round(close.pnlUsd * 100) / 100;
   return {
-    title: `Close ${closed}`,
+    title: `Close ${part}your ${close.leverage}x ${coin} ${side}`,
     // What the position is worth comes back, which the card's amount says; the title is whole. It
     // closes what it can at its worst price, so the amount is what all of it brings.
     note: "back, if it all closes",
@@ -157,25 +161,22 @@ export function closeFace(close: CloseWords): CardFace {
     working: `Closing ${closed}`,
     context: about.name,
     figures: figures(
-      // The other side of what comes back: the coins it gives up, and at what leverage.
-      { label: "Closes", value: `${close.size} ${coin}, ${close.leverage}x`, role: "pays" },
+      // The other side of what comes back: the coins it gives up.
+      { label: "Size", value: `${close.size} ${coin}`, role: "pays" },
       made === 0
         ? null
         : made > 0
-          ? { label: "Gain so far", value: `+${usdLabel(made)}`, tone: "gain" }
-          : { label: "Loss so far", value: `-${usdLabel(-made)}`, tone: "loss" },
-      {
-        label: side === "long" ? "Sells at no less than" : "Buys back at no more than",
-        value: close.worst,
-      },
+          ? { label: "Gain", value: `+${usdLabel(made)}`, tone: "gain" }
+          : { label: "Loss", value: `-${usdLabel(-made)}`, tone: "loss" },
+      // It closes at the market, or not at all once the price is past this.
+      { label: "Worst price", value: close.worst },
+      // Closed whole, the stops on it go with it, unless an order still waits to open more.
+      all && !close.orderWaits ? { label: "Stop-loss, take-profit", value: "Cancelled" } : null,
     ),
-    finePrint: `It closes at the market on ${about.name}, or not at all if the price is past that by then.${
-      !all
-        ? ""
-        : close.orderWaits
-          ? " Any stop-loss or take-profit on it stays, for the order still waiting to open more."
-          : " Any stop-loss or take-profit on it is cancelled with it."
-    }`,
+    finePrint:
+      all && close.orderWaits
+        ? "Any stop-loss or take-profit on it stays, for the order still waiting to open more."
+        : null,
     receipt: {
       title: `Closed ${all ? "" : `${percent}% of `}${coin} ${side}`,
       detail: `${close.size} ${coin} at the market on ${about.name}`,

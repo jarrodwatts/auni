@@ -18,7 +18,10 @@ vi.mock("@/components/auth/pair-again", () => ({
   mustPairAgain: () => false,
 }));
 vi.mock("@/components/brand/marks", () => ({ AssetLogo: () => null }));
-vi.mock("@/components/money/portal/network-mark", () => ({ NetworkMark: () => null }));
+vi.mock("@/components/money/portal/network-mark", () => ({
+  NetworkMark: () => null,
+  CoinOnNetwork: () => null,
+}));
 vi.mock("./place-mark", () => ({ PlaceMark: () => null }));
 vi.mock("@/components/page/page", () => ({
   IconTile: ({ children }: { readonly children: unknown }) => <span>{children as never}</span>,
@@ -62,7 +65,7 @@ function show(withdrawal: Withdrawal = WITHDRAWAL) {
     root.render(
       <div>
         <input aria-label="Amount" />
-        <WithdrawReview withdrawal={withdrawal} onSent={sent} onBack={() => undefined} />
+        <WithdrawReview withdrawal={withdrawal} onSent={sent} />
       </div>,
     ),
   );
@@ -130,17 +133,24 @@ describe("Withdraw's commit is the hold, and never an accident", () => {
   });
 
   // The warning that money sent on a network the exchange doesn't take is lost sat in a tooltip,
-  // out of sight before the hold that sends it (2026-12-01 review and codex).
-  it("says in words that money on the wrong network is lost", () => {
+  // out of sight before the hold that sends it (2026-12-01 review and codex). The Halo council
+  // (2026-12-02) found the sentence told what the scene shows, so the coin is named under itself,
+  // in words at rest by the hold, and a screen reader hears the whole question.
+  it("names in words what the other side must take", () => {
     show();
-    expect(host.textContent).toMatch(/If not, it's lost\./u);
+    const named = [...host.querySelectorAll("p")].find((line) =>
+      line.textContent?.startsWith("USDC on Monad"),
+    );
+    expect(named?.querySelector(".sr-only")?.textContent).toContain(
+      "Your exchange must take USDC on Monad.",
+    );
   });
 
   // Withdraw asked only when it knew whose the place was, and a chat's send asks always: the two
   // now ask one question, in one set of words (codex on #29).
   it("asks it of a place it can't name too, in the money sheet's words", () => {
     show({ ...WITHDRAWAL, review: { ...WITHDRAWAL.review, destination: null } });
-    expect(host.textContent).toContain("That address takes USDC on Monad? If not, it's lost.");
+    expect(host.textContent).toContain("That address must take USDC on Monad.");
   });
 
   // Its fill carried Tailwind's translate classes, which add to the transform the motion writes,

@@ -207,7 +207,8 @@ export class SheetMotion implements DockedSheet {
    * thrown back to either end (direction.md 7.2).
    */
   measureDetails(): void {
-    const height = Math.round(this.details.offsetHeight + 14);
+    // Its rows 20px under the words (room for a reason line there) and 16px over the pill.
+    const height = Math.round(this.details.offsetHeight + 12);
     if (height === this.detailsHeight) return;
     const now = this.review.halt();
     this.detailsHeight = height;
@@ -262,6 +263,7 @@ export class SheetMotion implements DockedSheet {
    */
   flight(): void {
     delete this.hold.dataset.pressed;
+    delete this.hold.dataset.armed;
     const rowWidth = this.acts.offsetWidth;
     const pillWidth = this.hold.offsetWidth;
     const height = this.acts.offsetHeight;
@@ -425,6 +427,7 @@ export class SheetMotion implements DockedSheet {
     void fade(this.decline, 1, 150);
     if (!this.reduced) await wait(LOOKS_DONE.settle);
     this.fill.set(1);
+    delete this.hold.dataset.armed;
     opaque(this.hold, 1);
     opaque(this.bar, 0);
     opaque(this.settled, 0);
@@ -444,6 +447,7 @@ export class SheetMotion implements DockedSheet {
     opaque(this.unit, 0);
     opaque(this.dark, 0);
     delete this.hold.dataset.pressed;
+    delete this.hold.dataset.armed;
     this.resetMark();
   }
 

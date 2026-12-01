@@ -257,6 +257,30 @@ const PRESS = (label: string) => `(() => {
 })()`;
 
 /**
+ * Opens the menu whose button's label starts with `menu`, in the dialog on top, and picks the
+ * item whose words start with `item`, and says whether it was there. A menu opens on a pointer
+ * going down, not a click.
+ */
+const PICK = (menu: string, item: string) => `(async () => {
+  const top = [...document.querySelectorAll('[role="dialog"]')].at(-1) ?? document;
+  const trigger = [...top.querySelectorAll('button[aria-haspopup="menu"]')].find((el) =>
+    (el.getAttribute("aria-label") ?? "").startsWith(${JSON.stringify(menu)}),
+  );
+  if (!trigger) return false;
+  trigger.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+  await new Promise((open) => setTimeout(open, 300));
+  const choice = [...document.querySelectorAll('[role="menuitem"]')].find((el) =>
+    (el.textContent ?? "").trim().startsWith(${JSON.stringify(item)}),
+  );
+  choice?.click();
+  // A pick by hand leaves no keyboard ring on the button focus returns to; these events, sent by
+  // no hand, would.
+  await new Promise((closed) => setTimeout(closed, 100));
+  document.activeElement?.blur();
+  return Boolean(choice);
+})()`;
+
+/**
  * Holds the docked sheet's pill as an owner does, past the moment its fill is full, and lets go:
  * the one act that allows a money move (the dock's hold.ts).
  */
@@ -895,15 +919,15 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       `[...document.querySelectorAll('[role="dialog"]')].at(-1)?.textContent.includes(${JSON.stringify(words)})`;
     const wallet = `${origin}/app?settings=wallet`;
     const KEYS = `(async () => { ${PRESS("Show your keys")}; await ${PAUSE(800)}; return true; })()`;
-    const SHOWN = `(async () => { await ${KEYS}; ${PRESS("Show keys")}; await ${PAUSE(1_500)}; return true; })()`;
+    const SHOWN = `(async () => { await ${KEYS}; ${PRESS("Show")}; await ${PAUSE(1_500)}; return true; })()`;
     const shots: readonly [string, string, Opener | undefined][] = [
       ["add-money", `${origin}/app?fund=open`, undefined],
       [
         "add-money-solana",
         `${origin}/app?fund=open`,
         {
-          does: PRESS("Solana"),
-          shows: `document.querySelector('[role="dialog"] [data-networks="solana"][aria-checked="true"]')`,
+          does: PICK("Network to send on", "Solana"),
+          shows: `document.querySelector('[role="dialog"] [data-networks="solana"][aria-haspopup="menu"]')`,
         },
       ],
       ["add-money-for-a-card", `${origin}/app?fund=50-base`, undefined],
@@ -940,14 +964,15 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
             ${PRESS("Withdraw")};
             await ${PAUSE(800)};
             ${FILL("amount", "120")};
-            ${PRESS("Monad")};
             ${FILL("address", "0x8ba1f109551bD432803012645Ac136ddd64DBA72")};
+            await ${PAUSE(300)};
+            await ${PICK("Network it's on", "Monad")};
             await ${PAUSE(300)};
             ${PRESS("Review")};
             await ${PAUSE(2_500)};
             return true;
           })()`,
-          shows: onTop("Check before you send"),
+          shows: onTop("Hold to withdraw"),
         },
       ],
       [
@@ -959,22 +984,28 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
             ${PRESS("Withdraw")};
             await ${PAUSE(500)};
             ${FILL("amount", "20")};
-            ${PRESS("Monad")};
             ${FILL("address", "0x2222222222222222222222222222222222222222")};
+            await ${PAUSE(300)};
+            await ${PICK("Network it's on", "Monad")};
             await ${PAUSE(4_000)};
             return true;
           })()`,
-          shows: onTop("Your exchange on Base"),
+          shows: `document.querySelector('[role="dialog"] [data-places]')`,
         },
       ],
-      ["wallet-keys", wallet, { does: KEYS, shows: onTop("Show your keys?") }],
-      ["wallet-keys-shown", wallet, { does: SHOWN, shows: onTop("Your keys") }],
+      ["wallet-keys", wallet, { does: KEYS, shows: onTop("Anyone with this can take") }],
+      // The key just shown, its minute full; then a few seconds on, the ring running down.
+      [
+        "wallet-keys-shown",
+        wallet,
+        { does: SHOWN, shows: `document.querySelector('[role="dialog"] [data-key-shown]')` },
+      ],
       [
         "wallet-keys-revealed",
         wallet,
         {
-          does: `(async () => { await ${SHOWN}; ${PRESS("Show the Monad")}; return true; })()`,
-          shows: onTop("Your keys"),
+          does: `(async () => { await ${SHOWN}; await ${PAUSE(6_000)}; return true; })()`,
+          shows: `document.querySelector('[role="dialog"] [data-key-shown]')`,
         },
       ],
     ];

@@ -59,8 +59,8 @@ import { bringForward, stackOrder } from "./stack";
 /**
  * The dock: where a card that waits on the owner lives, directly above the composer, at the
  * bottom of its chat (direction.md 3). It never sits in the scrolling thread, and the thread
- * shows no stand-in while it waits. One sheet, oldest in front; the rest whole behind it, a 6px
- * edge each. Allowed, it plays its moment and folds into its receipt row at the thread's end;
+ * shows no stand-in while it waits. One sheet, the newest in front; the rest whole behind it, a
+ * 20px edge each (stack.ts). Allowed, it plays its moment and folds into its receipt row at the thread's end;
  * declined, it sinks back behind the composer and leaves a quiet row. The thread rides every
  * change of the dock's height on the same spring, so nothing jumps (dock-stage.ts).
  */
@@ -260,8 +260,8 @@ export function MoneyDock({
     })
     .map((card): string => card.id);
 
-  // Front first: any the owner brought forward, then the rest in core's order, however their
-  // reads came back.
+  // Front first: any the owner brought forward, then the rest newest first, however their reads
+  // came back.
   const order = stackOrder(brought, presentIds);
 
   if (!same(present, presentIds)) {

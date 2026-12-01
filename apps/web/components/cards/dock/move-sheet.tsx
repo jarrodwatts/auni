@@ -10,7 +10,15 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { PairAgain } from "@/components/auth/pair-again";
@@ -19,9 +27,10 @@ import { Address } from "@/components/ui/address";
 import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 
+import type { MoneyCardMark } from "../money/action-card-content";
 import { MarkFace } from "../money/money-card-parts";
 import { buzz, chime } from "./feedback";
-import { HOLD_PILL_CLASS, PILL_SHADE_CLASS, PillBloom, PillLight } from "./hold-pill";
+import { HOLD_PILL_CLASS, PILL_SHADE_CLASS, PillBloom, PillLight, PillWords } from "./hold-pill";
 import {
   FAILED_HOLD_MS,
   HOLD_DONE_MS,
@@ -69,7 +78,7 @@ export interface MoveSheetProps {
   readonly standing: Standing;
   /** In front: it can be held. Behind: whole but inert, showing only its top edge. */
   readonly front: boolean;
-  /** Waiting behind the front: its 6px edge brings it forward. */
+  /** Waiting behind the front: its edge brings it forward. */
   readonly edge: boolean;
   /** Shrunk to one line (a phone scrolled far up): it can't be allowed in that form. */
   readonly compact?: boolean;
@@ -138,7 +147,7 @@ export function MoveSheet(props: MoveSheetProps) {
   // Its details can change (a withdrawal's review reads in later): the open height follows.
   useLayoutEffect(() => {
     motion.current?.measureDetails();
-  }, [model, pairAgain]);
+  }, [model, pairAgain, reason]);
 
   // It can't go yet: the way on stands in the pill's place, and the pill can't be held.
   const instead = step === "rest" && !reason ? (props.instead ?? null) : null;
@@ -335,6 +344,7 @@ export function MoveSheet(props: MoveSheetProps) {
 
   const holds = model.commit === "hold" || closing;
   const pillWords = closing ? "Hold to retry" : holds ? `Hold to ${model.verb}` : model.tapLabel;
+  const letGo = `Let go to ${closing ? "retry" : model.verb}`;
   const onlyClose = closing && !canRetry;
 
   return (
@@ -346,7 +356,7 @@ export function MoveSheet(props: MoveSheetProps) {
         aria-hidden={!front || compact || undefined}
         inert={!front || compact}
         data-sheet={model.id}
-        className="relative origin-top px-4 pt-6 pb-[30px] text-center"
+        className="relative origin-top px-5 pt-5 pb-[30px] text-center sm:px-8"
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           // The innermost thing first: open details shut, and only then does Escape decline.
@@ -371,14 +381,21 @@ export function MoveSheet(props: MoveSheetProps) {
         >
           <div
             data-part="bg"
-            className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-[26px] rounded-t-sheet bg-sheet shadow-float"
+            className={cn(
+              "absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-[26px] rounded-t-sheet shadow-float transition-colors duration-200",
+              edge ? "bg-wash" : "bg-sheet",
+            )}
           />
         </div>
         {/* The foot is the whole resting sheet, cut to its last 40px, so its shadow at the cut is
-            the same as the top piece's and no seam shows. */}
+            the same as the top piece's and no seam shows. A card waiting behind the front wears
+            the wash, so the edge it shows over the front reads as another card. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]"
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 bottom-[26px] rounded-sheet shadow-float transition-colors duration-200 [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]",
+            edge ? "bg-wash" : "bg-sheet",
+          )}
         />
         <div data-part="top" className="relative z-[2]">
           <button
@@ -393,21 +410,27 @@ export function MoveSheet(props: MoveSheetProps) {
               aria-hidden
               className="flex h-6 max-w-full items-center justify-center gap-2 text-heading text-ink"
             >
-              <Marks marks={model.marks} size={20} />
+              <Marks marks={model.marks} badge={model.badge} size={20} on="sheet" />
               <span className="min-w-0 truncate">{model.caption}</span>
               <span
                 data-part="chevron"
-                className="flex size-3.5 flex-none text-ink-2 transition-colors group-hover/face:text-ink"
+                className="-ml-0.5 flex size-3.5 flex-none text-ink-3 transition-colors group-hover/face:text-ink"
               >
                 <ChevronDown className="size-3.5" strokeWidth={2.25} />
               </span>
             </span>
             <span
               aria-hidden
-              className="mt-2.5 flex h-[52px] items-baseline justify-center gap-1.5 whitespace-nowrap"
+              className="mt-2 flex h-[52px] items-baseline justify-center whitespace-nowrap"
             >
-              {model.hero.qualifier ? (
-                <span className="text-body font-medium text-ink-2">{model.hero.qualifier}</span>
+              {/* An estimate's "about": a tilde on the figure's own line, its size and weight,
+                  in the cents' quieter ink. */}
+              {model.hero.qualifier && model.hero.money ? (
+                <span className="mr-0.5 text-money text-ink-2">~</span>
+              ) : model.hero.qualifier ? (
+                <span className="mr-1.5 text-body font-medium text-ink-2">
+                  {model.hero.qualifier}
+                </span>
               ) : null}
               <span
                 data-part="hero"
@@ -419,27 +442,39 @@ export function MoveSheet(props: MoveSheetProps) {
                 {model.hero.money ? <Money value={model.hero.value} /> : model.hero.value}
               </span>
             </span>
-            <span
-              aria-hidden
-              className="mt-1.5 flex h-5 max-w-full items-center justify-center gap-2.5 text-ui whitespace-nowrap text-ink-2 tabular-nums"
-            >
-              {model.legs.length > 0 ? (
-                model.legs.slice(0, 3).map((leg) => (
-                  <span key={leg.key} className="inline-flex items-center gap-1.5">
-                    <span className="relative flex">
-                      <MarkFace mark={leg.mark} size={16} />
-                      {/* In flight, each leg's logo takes a small check (or cross) as it finishes. */}
-                      {step !== "rest" && props.legsDone?.get(leg.key) ? (
-                        <LegBadge ok={props.legsDone.get(leg.key) === "done"} />
-                      ) : null}
+            <span aria-hidden data-part="sub" className="mt-1 flex max-w-full flex-col items-center">
+              <span className="flex min-h-5 max-w-full items-center justify-center gap-4 text-ui whitespace-nowrap text-ink-2 tabular-nums">
+                {model.legs.length > 0 ? (
+                  model.legs.slice(0, 3).map((leg) => (
+                    <span key={leg.key} className="inline-flex items-center gap-2">
+                      <span className="relative flex">
+                        <SheetMarkFace mark={leg.mark} size={16} />
+                        {/* In flight, each leg's logo takes a small check (or cross) as it
+                            finishes. */}
+                        {step !== "rest" && props.legsDone?.get(leg.key) ? (
+                          <LegBadge ok={props.legsDone.get(leg.key) === "done"} />
+                        ) : null}
+                      </span>
+                      {leg.amount}
                     </span>
-                    {leg.amount}
+                  ))
+                ) : (
+                  <span className="inline-flex min-w-0 items-center gap-1">
+                    {/* What running it showed, which nothing else vouches for: its check. */}
+                    {model.seen ? (
+                      <Check className="size-3.5 flex-none text-ink" strokeWidth={2.5} />
+                    ) : null}
+                    <span className="min-w-0 truncate">{approx(model.sub)}</span>
                   </span>
-                ))
-              ) : (
-                <span className="min-w-0 truncate">{model.sub}</span>
-              )}
-              {model.legs.length > 3 ? <span>+{model.legs.length - 3}</span> : null}
+                )}
+                {model.legs.length > 3 ? <span>+{model.legs.length - 3}</span> : null}
+              </span>
+              {/* What it has made or lost so far, in ink with its sign. */}
+              {model.gain ? (
+                <span className="text-ui font-medium text-ink tabular-nums">
+                  {model.gain.value} {model.gain.label}
+                </span>
+              ) : null}
             </span>
           </button>
           {/* Where its money goes, whole: its ends alone are what a planted address copies. */}
@@ -456,19 +491,20 @@ export function MoveSheet(props: MoveSheetProps) {
           ) : null}
           {model.warning?.icon === "network" ? (
             <NetworkQuestion aria-hidden text={model.warning.text} className="mx-auto mt-2" />
-          ) : model.warning ? (
+          ) : model.warning && !model.seen ? (
             <p
               aria-hidden
-              className="mt-2 flex min-h-[18px] items-center justify-center gap-1.5 text-caption font-medium text-balance text-ink"
+              className="mt-2 flex min-h-4 items-center justify-center gap-1.5 text-caption font-medium text-balance text-ink"
             >
               <WarningIcon icon={model.warning.icon} />
               <span>{model.warning.text}</span>
             </p>
           ) : null}
-          {/* Held empty at rest: where a reason appears, so nothing moves for one. */}
+          {/* Why it can't go, or why it didn't: under the words, in the gap over the pill, so
+              nothing moves for it, and none is kept empty at rest. */}
           <p
             aria-live="polite"
-            className="-mx-2 mt-2 flex h-[18px] items-center justify-center text-caption text-ink/80"
+            className="absolute inset-x-0 top-full -mx-2 mt-0.5 flex h-4 items-center justify-center text-caption text-ink"
           >
             {pairAgain && reason ? (
               // The steps to pair again are long, so they wait one tap away, under this.
@@ -487,28 +523,31 @@ export function MoveSheet(props: MoveSheetProps) {
           </p>
         </div>
 
-        {/* Uncovered by the sheet's own top edge as it rises, never drawn over the words above. */}
+        {/* Uncovered by the sheet's own top edge as it rises, never drawn over the words above:
+            a wash stage of rows, 16px over the pill. */}
         <div
           data-part="details"
           id={detailsId}
           aria-hidden={!open}
-          className="invisible absolute inset-x-0 bottom-[144px] z-[1] mx-auto w-[min(456px,calc(100%-32px))] overflow-hidden text-left"
+          className="invisible absolute inset-x-5 bottom-[142px] z-[1] overflow-hidden text-left sm:inset-x-8"
         >
           <div
             data-part="details-in"
-            className="max-h-[min(22rem,45dvh)] overflow-y-auto overscroll-contain border-t border-hairline pt-1.5 opacity-0"
+            className="max-h-[min(22rem,45dvh)] overflow-y-auto overscroll-contain opacity-0"
           >
-            {pairAgain ? (
-              <PairAgain className="my-2" then="Then hold again. Nothing was sent." />
-            ) : null}
-            {model.context ? (
-              <p className="py-1.5 text-caption text-ink-2">{model.context}</p>
-            ) : null}
-            <Details rows={model.details} />
+            <Details
+              rows={model.details}
+              context={model.context}
+              lead={
+                pairAgain ? (
+                  <PairAgain className="mx-4 my-3" then="Then hold again. Nothing was sent." />
+                ) : null
+              }
+            />
           </div>
         </div>
 
-        <div data-part="acts" className="relative z-[1] mx-auto mt-3.5 h-13 w-full max-w-[456px]">
+        <div data-part="acts" className="relative z-[1] mt-6 h-13 w-full">
           <div
             data-part="bar"
             aria-hidden
@@ -554,11 +593,9 @@ export function MoveSheet(props: MoveSheetProps) {
               }
               className={cn(HOLD_PILL_CLASS, "text-body sm:text-ui", !holds && "hover:bg-ink/88")}
             >
-              <PillLight />
-              <span className="absolute inset-0 flex items-center justify-center whitespace-nowrap">
-                {pillWords}
-              </span>
               <i data-part="dark" aria-hidden className={PILL_SHADE_CLASS} />
+              <PillLight />
+              <PillWords words={pillWords} armed={holds ? letGo : null} />
             </button>
             <span hidden id={howId}>
               press and hold, then release
@@ -594,12 +631,12 @@ export function MoveSheet(props: MoveSheetProps) {
             </span>
           </div>
         </div>
-        {/* Declining is never the strong act: quiet words under the pill, 48px tall to tap. */}
+        {/* Declining is never the strong act: quiet words under the pill, 44px tall to tap. */}
         <button
           type="button"
           data-part="decline"
           className={cn(
-            "relative z-[1] mx-auto flex h-12 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-colors hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none sm:text-ui",
+            "relative z-[1] mx-auto flex h-11 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-[color,opacity] hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none sm:text-ui",
             onlyClose && "invisible",
           )}
           onPointerDown={(event) => {
@@ -638,24 +675,40 @@ export function MoveSheet(props: MoveSheetProps) {
           compact ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
-        <Marks marks={model.marks} size={22} />
+        <Marks marks={model.marks} size={22} on="sheet" />
         <span className="min-w-0 flex-1 truncate">{model.caption}</span>
-        <span className="font-semibold tabular-nums">
+        <span className="tabular-nums">
           {model.hero.qualifier ? (
-            <span className="font-medium text-ink-2">{model.hero.qualifier} </span>
+            <span className="text-ink-2">
+              {model.hero.money ? "~" : `${model.hero.qualifier} `}
+            </span>
           ) : null}
           {model.hero.value}
         </span>
         <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
-      {/* Behind the front: a 6px edge to see, a button to bring it forward. */}
+      {/* Behind the front: its edge, which says what it is in a glance (its marks and its money,
+          as a pass in a wallet shows its name), and a button to bring it forward. */}
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-x-8 top-0 z-[3] flex h-5 items-center justify-center gap-1.5 text-caption font-medium text-ink-2 tabular-nums transition-opacity duration-200",
+          edge ? "opacity-100" : "opacity-0",
+        )}
+      >
+        <Marks marks={model.marks} size={12} on="wash" />
+        <span className="min-w-0 truncate">
+          {model.hero.qualifier && model.hero.money ? "~" : null}
+          {model.hero.value}
+        </span>
+      </span>
       {edge ? (
         <button
           type="button"
           aria-label={`Bring forward: ${model.aria}`}
           onClick={props.onBringForward}
-          className="auni-touch-target absolute inset-x-0 -top-2.5 z-[4] h-4 rounded-t-sheet focus-ring-inset"
+          className="auni-touch-target absolute inset-x-0 top-0 z-[4] h-5 rounded-t-sheet focus-ring-inset"
         />
       ) : null}
     </>
@@ -667,29 +720,48 @@ function partlyWord(model: SheetModel): string {
   return `Partly ${model.done.toLowerCase()}`;
 }
 
-/** Logos side by side, each tucked under the one before it. */
+/**
+ * Logos side by side, each tucked under the one before it, cut out of the surface they sit on
+ * (`on`): a sheet, the page, or the wash. A `badge` sits small on the first one's lower corner:
+ * the venue its money lands back in.
+ */
 export function Marks({
   marks,
+  badge = null,
   size,
+  on = "paper",
 }: {
   readonly marks: readonly SheetMark[];
+  readonly badge?: MoneyCardMark | null;
   readonly size: number;
+  readonly on?: "sheet" | "paper" | "wash";
 }) {
+  const ring = { sheet: "ring-sheet", paper: "ring-paper", wash: "ring-wash" }[on];
   return (
     <span aria-hidden className="flex flex-none items-center">
       {marks.map((mark, index) => (
         <span
           key={index}
-          className={cn("flex rounded-full", index > 0 && "-ml-1.5 ring-2 ring-wash")}
+          className={cn("relative flex rounded-full", index > 0 && cn("-ml-1.5 ring-2", ring))}
         >
           <SheetMarkFace mark={mark} size={size} />
+          {index === 0 && badge ? (
+            <span
+              className={cn(
+                "absolute -right-1 -bottom-0.5 flex rounded-full ring-[1.5px]",
+                ring,
+              )}
+            >
+              <MarkFace mark={badge} size={Math.round(size * 0.55)} />
+            </span>
+          ) : null}
         </span>
       ))}
     </span>
   );
 }
 
-/** One mark a sheet wears: a money card's, an app's, or one of Auni's own glyphs. */
+/** One mark a sheet wears: a money card's (its initial, with no logo), an app's, or Auni's own. */
 export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size: number }) {
   if (mark.kind === "app") return <AppMark id={mark.app} name={mark.name} size={size} />;
   if (mark.kind === "glyph") {
@@ -706,14 +778,17 @@ export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readon
   return <MarkFace mark={mark} size={size} />;
 }
 
-/** A plan leg's mark once it finished: a check where it landed, a cross where it didn't. */
+/**
+ * A plan leg's mark once it finished: a check where it landed, a cross where it didn't, on the
+ * logo's lower corner, cut out of the sheet and clear of the amount beside it.
+ */
 function LegBadge({ ok }: { readonly ok: boolean }) {
   const Icon = ok ? Check : X;
   return (
     <span
       aria-hidden
       className={cn(
-        "absolute -top-1 -right-1.5 flex size-3 items-center justify-center rounded-full text-paper ring-[1.5px] ring-sheet",
+        "absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full text-paper ring-[1.5px] ring-sheet",
         ok ? "bg-ink" : "bg-danger",
       )}
     >
@@ -722,52 +797,100 @@ function LegBadge({ ok }: { readonly ok: boolean }) {
   );
 }
 
+/**
+ * Whether a detail reads as one line of words rather than a row: a sentence (a warning, a note),
+ * or a value too long to share a phone's line with its label. An address stays a row, in its
+ * column of groups; a leg keeps its mark.
+ */
+function reads(row: DetailRow): boolean {
+  if (row.address || row.mark) return false;
+  return row.prose === true || row.label.length + row.value.length > 36;
+}
+
+/** A sub line's "about" as the hero draws it: "about 1.43 NVDA" reads "~1.43 NVDA". */
+function approx(sub: string | null): string | null {
+  return sub?.replace(/^about\s+(?=[\d$])/u, "~") ?? null;
+}
+
 function WarningIcon({ icon }: { readonly icon: "key" | "alert" | "shield" }) {
   const Icon = icon === "key" ? KeyRound : icon === "alert" ? TriangleAlert : ShieldCheck;
   return <Icon aria-hidden className="size-3.5 flex-none text-ink-2" />;
 }
 
-function Details({ rows }: { readonly rows: readonly DetailRow[] }) {
+/**
+ * A sheet's details, in one layout: a wash stage of rows, each label on the left and its value on
+ * the right in one column of figures, hairlines between them; then anything said in words (a
+ * warning, what it leaves, its fine print), each one quiet line led by what it is, so nothing
+ * waits behind a second tap.
+ */
+function Details({
+  rows,
+  context,
+  lead,
+}: {
+  readonly rows: readonly DetailRow[];
+  /** Where it runs, atop the rows. */
+  readonly context: string | null;
+  readonly lead: ReactNode;
+}) {
+  const figures = rows.filter((row) => !reads(row));
+  const words = rows.filter(reads);
+  if (!lead && !context && rows.length === 0) return null;
   return (
-    <dl className="flex flex-col">
-      {rows.map((row, index) =>
-        row.prose ? (
-          <div key={index} className="py-1.5">
-            <dt className="text-caption text-ink-2">{row.label}</dt>
-            <dd
+    <div className="rounded-stage bg-wash px-4 pb-1">
+      {lead}
+      {context ? <p className="pt-3 text-caption text-ink-2">{context}</p> : null}
+      {figures.length > 0 ? (
+        <dl className="flex flex-col">
+          {figures.map((row, index) => (
+            <div
+              key={index}
               className={cn(
-                "mt-0.5 text-caption text-pretty break-words",
-                row.strong ? "font-medium text-ink" : "text-ink/80",
+                "flex min-h-10 justify-between gap-4 py-2.5 text-ui not-first:border-t not-first:border-hairline",
+                row.address ? "items-start" : "items-center",
               )}
             >
+              <dt className="flex flex-none items-center gap-2 text-ink-2">
+                {row.mark ? <SheetMarkFace mark={row.mark} size={16} /> : null}
+                {row.label}
+              </dt>
+              <dd
+                className={cn(
+                  "min-w-0 text-right font-medium break-words text-ink tabular-nums",
+                  row.address && "max-w-[17em] font-mono font-normal",
+                )}
+              >
+                {row.address ? <Address value={row.value} className="justify-end" /> : row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {words.length > 0 ? (
+        <div
+          className={cn(
+            "flex flex-col gap-2 py-3",
+            figures.length > 0 && "border-t border-hairline",
+          )}
+        >
+          {words.map((row, index) => (
+            <p
+              key={index}
+              className={cn(
+                "text-caption text-pretty break-words",
+                row.strong ? "font-medium text-ink" : "text-ink-2",
+              )}
+            >
+              {/* The card's own fine print needs no name; anything else is led by what it is. */}
+              {row.label === "Note" ? null : (
+                <span className="font-medium text-ink">{row.label}: </span>
+              )}
               {row.value}
-            </dd>
-          </div>
-        ) : (
-          <div
-            key={index}
-            className={cn(
-              "flex min-h-[30px] justify-between gap-4 text-caption sm:text-ui",
-              row.address ? "items-start py-1.5" : "items-center",
-            )}
-          >
-            <dt className="flex flex-none items-center gap-1.5 text-ink-2">
-              {row.mark ? <MarkFace mark={row.mark} size={16} /> : null}
-              {row.label}
-            </dt>
-            <dd
-              className={cn(
-                "min-w-0 text-right break-words text-ink tabular-nums",
-                row.address && "max-w-[17em] font-mono text-ui break-words",
-                row.strong && "font-medium",
-              )}
-            >
-              {row.address ? <Address value={row.value} className="justify-end" /> : row.value}
-            </dd>
-          </div>
-        ),
-      )}
-    </dl>
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

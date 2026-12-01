@@ -111,7 +111,7 @@ export function SecretSheet({
         inert={!front || compact}
         data-sheet={model.id}
         data-secret=""
-        className="relative origin-top px-4 pt-6 pb-[46px] text-center"
+        className="relative origin-top px-5 pt-6 pb-[46px] text-center sm:px-8"
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           event.preventDefault();
@@ -124,7 +124,11 @@ export function SecretSheet({
             the box's top edge, where the dock is clipped, so the surface stops 26px up. */}
         <div
           aria-hidden
-          className="absolute inset-x-0 top-0 bottom-[26px] rounded-sheet bg-sheet shadow-float"
+          className={cn(
+            "absolute inset-x-0 top-0 bottom-[26px] rounded-sheet shadow-float transition-colors duration-200",
+            // Waiting behind the front, its edge is the wash: another card.
+            edge ? "bg-wash" : "bg-sheet",
+          )}
         />
         <div ref={top} className="relative">
           <button
@@ -140,7 +144,7 @@ export function SecretSheet({
               aria-hidden
               strokeWidth={2.25}
               className={cn(
-                "size-3.5 flex-none text-ink-2 transition-transform duration-150 group-hover/face:text-ink",
+                "size-3.5 flex-none text-ink-3 transition-transform duration-150 group-hover/face:text-ink",
                 open && "rotate-180",
               )}
             />
@@ -148,7 +152,7 @@ export function SecretSheet({
           <div
             id={detailsId}
             hidden={!open}
-            className="mx-auto mt-2 w-full max-w-[456px] text-caption text-pretty text-ink-2"
+            className="mt-2 w-full text-caption text-pretty text-ink-2"
           >
             {model.context ? <p>{model.context}</p> : null}
             {link ? (
@@ -163,7 +167,7 @@ export function SecretSheet({
               </a>
             ) : null}
           </div>
-          <div className="mx-auto mt-4 w-full max-w-[456px] text-left">
+          <div className="mt-4 w-full text-left">
             {loaded.kind === "ready" ? (
               <PrivateInput
                 named
@@ -210,12 +214,12 @@ export function SecretSheet({
           compact ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
-        <Marks marks={model.marks} size={22} />
+        <Marks marks={model.marks} size={22} on="sheet" />
         <span className="min-w-0 flex-1 truncate">{model.caption}</span>
         <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
-      {/* Behind the front: a 6px edge to see, a button to bring it forward. */}
+      {/* Behind the front: its edge to see, a button to bring it forward. */}
       {edge ? (
         <button
           type="button"

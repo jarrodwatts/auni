@@ -1,6 +1,3 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/sidebar.tsx
-// and ui/collapsible-section-header.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3
-// Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import { ChevronDown } from "lucide-react";
@@ -13,11 +10,19 @@ import { PlaceLink } from "./open-place";
 import { useStoredFlag } from "./stored-state";
 
 /**
- * T3's small square sidebar button (the New take pen, the footer's icons): 28px, or 32px in the
- * footer, a grey glyph that turns ink on a hover fill; a current one sits on the open row's fill.
+ * A quiet round icon button in the shell (the sidebar's hide, its search): a 16px glyph in ink-3
+ * that turns ink on the hover fill.
  */
 export const ICON_BUTTON_CLASS_NAME =
-  "auni-touch-target inline-grid size-7 flex-none place-items-center rounded-inner text-ink-3 hover:bg-hover hover:text-ink focus-ring-inset data-[state=open]:bg-hover data-[state=open]:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink [&_svg]:size-4";
+  "auni-touch-target inline-grid size-8 flex-none place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring [&_svg]:size-4";
+
+/**
+ * One row of the sidebar, Halo's: 36px (a title too long for one line takes a second, never an
+ * ellipsis), its words 14px in ink-2 until it is pointed at or open, when it sits on paper out of
+ * the wash, its words ink at 500. On a phone a row is 44px with 16px words.
+ */
+export const SIDE_ROW_CLASS_NAME =
+  "group/side flex min-h-9 w-full min-w-0 items-center gap-2 rounded-inner px-3 py-2 text-left text-ui text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring-inset aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-ink max-md:min-h-11 max-md:text-body";
 
 /** The shortcut's own words on this computer: "⌘K" on a Mac, "Ctrl+K" elsewhere. */
 export function shortcut(keys: {
@@ -32,7 +37,7 @@ export function shortcut(keys: {
     .join("+");
 }
 
-/** A control's name, and its key, in T3's light tooltip after the pointer rests. */
+/** A control's name, and its key, in Halo's ink tooltip after the pointer rests. */
 export function Hint({
   label,
   keys,
@@ -49,25 +54,26 @@ export function Hint({
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side={side}>
         {label}
-        {keys ? <span className="text-ink-2">{keys}</span> : null}
+        {keys ? <span className="opacity-60">{keys}</span> : null}
       </TooltipContent>
     </Tooltip>
   );
 }
 
 /**
- * T3's nav row (`SidebarMenuButton`): Money, with its total at the end. Grey until pointed at;
- * the open place sits on the white row fill with its hairline ring.
+ * A place the sidebar's foot leads to (Apps, Settings, Money): a glyph or nothing, its name, and
+ * what it ends with (Money's total). The open place is lifted.
  */
 export function NavRow({
   active,
   icon,
   title,
   end,
+  className,
   ...link
 }: Omit<ComponentProps<typeof PlaceLink>, "title"> & {
   readonly active: boolean;
-  readonly icon: ReactNode;
+  readonly icon?: ReactNode;
   readonly title: string;
   readonly end?: ReactNode;
 }) {
@@ -75,17 +81,11 @@ export function NavRow({
     <PlaceLink
       {...link}
       aria-current={active ? "page" : undefined}
-      className="group/nav flex h-8 w-full items-center gap-2 rounded-inner px-2.5 text-ui font-medium text-ink-2 hover:bg-hover hover:text-ink focus-ring-inset aria-[current=page]:bg-raised aria-[current=page]:text-ink max-md:h-11 max-md:text-body"
+      className={cn(SIDE_ROW_CLASS_NAME, className)}
     >
-      <span className="flex text-ink-3 group-hover/nav:text-ink group-aria-[current=page]/nav:text-ink [&_svg]:size-4">
-        {icon}
-      </span>
+      {icon ? <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">{icon}</span> : null}
       <span className="min-w-0 flex-1 truncate">{title}</span>
-      {end ? (
-        <span className="flex-none text-caption font-normal text-ink-2 tabular-nums lining-nums">
-          {end}
-        </span>
-      ) : null}
+      {end ? <span className="flex-none tabular-nums">{end}</span> : null}
     </PlaceLink>
   );
 }
@@ -96,74 +96,51 @@ export function useSection(id: string, fallback = true) {
 }
 
 /**
- * A group's heading (T3's `CollapsibleSectionHeader`): its name and how many, in grey, with a
- * chevron when it folds. `emphasis` is Needs you: its name in ink and its count in amber.
+ * A group's label, Halo's: 12px, 500, ink-2, standing over its rows' words, and nothing else. One
+ * that folds says so with a chevron only while it is pointed at or shut. `page` is a phone's
+ * list, where it stands 16px in over a wash stage.
  */
 export function SectionHeader({
   label,
-  count,
   open,
   onToggle,
-  emphasis = false,
-  className,
+  page = false,
 }: {
   readonly label: string;
-  readonly count: number;
   /** Undefined when it doesn't fold. */
   readonly open?: boolean;
   readonly onToggle?: () => void;
-  readonly emphasis?: boolean;
-  readonly className?: string;
+  readonly page?: boolean;
 }) {
-  const inner = (
-    <>
-      <span className="truncate">{label}</span>
-      <span
-        className={cn("ml-auto tabular-nums", emphasis ? "font-medium text-ink" : "font-normal")}
-      >
-        {count}
-      </span>
-      {onToggle ? (
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "size-3 flex-none transition-transform duration-150 ease-standard motion-reduce:transition-none",
-            !open && "-rotate-90",
-          )}
-        />
-      ) : null}
-    </>
-  );
   const look = cn(
-    "flex h-8 w-full items-center gap-2 rounded-inner px-2 text-left text-caption font-medium max-md:h-10 max-md:text-ui",
-    emphasis ? "text-ink" : "text-ink-2",
+    "group/head flex h-7 w-full min-w-0 items-center gap-1.5 rounded-inner text-left text-caption font-medium text-ink-2 transition-colors duration-150 ease-standard focus-ring-inset",
+    page ? "px-4" : "px-3 max-md:h-9",
   );
   return (
-    <li className={cn("mx-0.5 list-none", className)}>
+    <li className="list-none">
       {onToggle ? (
         <button
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className={cn(look, "hover:text-ink focus-ring-inset")}
+          className={cn(look, "hover:text-ink")}
         >
-          {inner}
+          <span className="truncate">{label}</span>
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "size-3 flex-none transition-[opacity,rotate] duration-150 ease-standard motion-reduce:transition-none",
+              open
+                ? "opacity-0 group-hover/head:opacity-100 group-focus-visible/head:opacity-100"
+                : "-rotate-90",
+            )}
+          />
         </button>
       ) : (
-        <h2 className={look}>{inner}</h2>
+        <h2 className={look}>
+          <span className="truncate">{label}</span>
+        </h2>
       )}
     </li>
   );
-}
-
-/**
- * How long since a thread last moved, in T3's words: "now", "12m", "2h", "3d"; days never roll
- * into weeks, so the newest reads first down the list.
- */
-export function chatAge(at: string, now: number): string {
-  const minutes = Math.floor((now - Date.parse(at)) / 60_000);
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes}m`;
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`;
-  return `${Math.floor(minutes / (24 * 60))}d`;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { renderScene, SCENE_ROWS, SCENE_WIDTH, standingX, type SceneState } from "./scene.ts";
-import { facePixels, spritePixels, SPRITE_H, SPRITE_W } from "./sprite.ts";
+import { spritePixels, SPRITE_H, SPRITE_W, STEM, type Pose } from "./sprite.ts";
 
 const stones = (brain: SceneState["stones"][number]["state"]): SceneState["stones"] => [
   { label: "memory", state: "ready" },
@@ -11,7 +11,7 @@ const stones = (brain: SceneState["stones"][number]["state"]): SceneState["stone
 
 const at = (over: Partial<SceneState> = {}): SceneState => ({
   stones: stones("working"),
-  auni: { x: standingX(1), lift: 0, face: "open", look: 0, squash: 0 },
+  auni: { x: standingX(1), lift: 0, pose: "idle", look: 0, squash: 0 },
   bubble: { text: "Looking for my brain", shown: 20 },
   notes: [],
   tick: 0,
@@ -81,16 +81,17 @@ describe("the terminal's scene", () => {
     expect(lines).not.toContain("38;2;");
   });
 
-  // A bubble that blanked its whole rows cut a bar across Auni's face as it rose past them.
-  it("covers only its own box with what Auni says, never the rest of Auni", () => {
+  // A bubble that blanked its whole rows cut a bar across the scene as Auni rose past them.
+  it("covers only its own box with what Auni says, never the rest of its rows", () => {
     const high = at({
-      // Lifted so its widest rows are where the bubble is.
-      auni: { x: standingX(1), lift: 20, face: "open", look: 0, squash: 0 },
+      auni: { x: standingX(1), lift: 20, pose: "idle", look: 0, squash: 0 },
       bubble: { text: "Hi", shown: 2 },
     });
     const top = renderScene(high, "none").slice(0, 3).map(plain);
-    // The box is twelve wide over Auni's eighteen, so Auni shows on both sides of it.
-    for (const row of top) expect(row).toMatch(/[▀▄█] *[╭│╰].*[╮│╯] *[▀▄█]/u);
+    // The box is twelve wide, centred over Auni; the rows either side of it are left as they were.
+    for (const row of top) expect(row).toMatch(/^ +[╭│╰].{10}[╮│╯]$/u);
+    // Auni's body, under the box, still shows.
+    expect(renderScene(high, "none").slice(3, 8).map(plain).join("")).toMatch(/[▀▄█]/u);
   });
 
   it("leaves the sky empty once Auni has leapt into the browser", () => {
@@ -100,16 +101,51 @@ describe("the terminal's scene", () => {
 });
 
 describe("Auni's sprite", () => {
-  it("is the mascot's size, its face drawn inside it", () => {
-    const pixels = spritePixels({ face: "open" });
-    expect(pixels).toHaveLength(SPRITE_H);
-    for (const row of pixels) expect(row).toHaveLength(SPRITE_W);
-    for (const face of ["open", "shut", "joy", "worry"] as const)
-      for (const [x, y] of facePixels(face)) expect(spritePixels({ face })[y]![x]).not.toBeNull();
+  it("is Tittle at 16px: a head and a body, two shapes in every pose", () => {
+    for (const pose of ["idle", "bob", "done", "needs-you"] satisfies Pose[]) {
+      const pixels = spritePixels({ pose });
+      expect(pixels).toHaveLength(SPRITE_H);
+      for (const row of pixels) expect(row).toHaveLength(SPRITE_W);
+      expect(shapes(pixels), pose).toBe(2);
+      // The body in the terminal's own colour, the head in Auni's.
+      expect(new Set(pixels.flat().filter(Boolean)), pose).toEqual(new Set([STEM, "2e60fe"]));
+    }
+  });
+
+  it("draws the body in the terminal's own text colour, so it shows on any terminal", () => {
+    const sky = renderScene(at({ bubble: null }), "truecolor")
+      .slice(0, 14)
+      .join("");
+    // The only colour Auni sets is its head's cobalt: the body's glyphs keep the terminal's own.
+    const set = sky.match(/[34]8;2;\d+;\d+;\d+/gu) ?? [];
+    expect(set.length).toBeGreaterThan(0);
+    expect(new Set(set.map((code) => code.slice(2)))).toEqual(new Set([";2;46;96;254"]));
+    expect(plain(sky)).toMatch(/█/u);
   });
 
   it("squashes shorter as it lands and stretches taller as it leaps", () => {
-    expect(spritePixels({ face: "open", squash: 0.4 }).length).toBeLessThan(SPRITE_H);
-    expect(spritePixels({ face: "open", squash: -0.3 }).length).toBeGreaterThan(SPRITE_H);
+    expect(spritePixels({ pose: "idle", squash: 0.4 }).length).toBeLessThan(SPRITE_H);
+    expect(spritePixels({ pose: "idle", squash: -0.3 }).length).toBeGreaterThan(SPRITE_H);
   });
 });
+
+/** How many separate shapes the pixels make, counting edge-touching pixels as one. */
+function shapes(pixels: readonly (readonly (string | null)[])[]): number {
+  const seen = new Set<string>();
+  let count = 0;
+  pixels.forEach((row, y) =>
+    row.forEach((pixel, x) => {
+      if (!pixel || seen.has(`${x},${y}`)) return;
+      count++;
+      const stack = [[x, y]];
+      while (stack.length > 0) {
+        const [cx, cy] = stack.pop()!;
+        const key = `${cx},${cy}`;
+        if (seen.has(key) || !pixels[cy!]?.[cx!]) continue;
+        seen.add(key);
+        stack.push([cx! + 1, cy!], [cx! - 1, cy!], [cx!, cy! + 1], [cx!, cy! - 1]);
+      }
+    }),
+  );
+  return count;
+}

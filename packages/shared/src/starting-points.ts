@@ -13,18 +13,19 @@ const factSourceSchema = z.object({
 export type FactSource = z.infer<typeof factSourceSchema>;
 
 /**
- * How wide a starting point's line may be, in pixels, as a phone 360 wide draws the rows: the
- * room the web's layout leaves there (274), less 6 to spare. The web's starting-points.test.ts
- * holds its layout to it.
+ * How wide a starting point's line may be, in pixels at PHONE_TEXT_PX, as a phone 360 wide draws
+ * the rows. The web draws them at 14px, a little narrower, in the room its layout leaves there
+ * (266), and its starting-points.test.ts holds that layout to it with 6 to spare.
  */
 export const LINE_WIDTH_PX = 268;
 /** The rows' text size on a phone, where room is shortest. */
 export const PHONE_TEXT_PX = 15;
 /**
  * How many starting points a new chat shows: always this many, so the rows drawn while they're
- * written are as many as come, and nothing on the page moves when they arrive.
+ * written are as many as come, and nothing on the page moves when they arrive. Three: a fourth
+ * under the box was one more line to read before the owner's own take.
  */
-export const STARTING_POINTS = 4;
+export const STARTING_POINTS = 3;
 /** The most characters an action may have ("Put it to work"), so it stays a few words. */
 export const ACTION_MAX = 14;
 /** SF Pro, which an iPhone draws, runs about 6% wider than the Helvetica metrics measured. */

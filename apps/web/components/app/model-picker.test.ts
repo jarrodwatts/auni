@@ -1,7 +1,13 @@
 import type { BrainRowWire } from "@auni/shared";
 import { describe, expect, it } from "vitest";
 
-import { effortLabel, resolveSelection, shortModelName, shownModels } from "./model-picker";
+import {
+  effortLabel,
+  listedModelNames,
+  resolveSelection,
+  shortModelName,
+  shownModels,
+} from "./model-picker";
 
 type Usable = Extract<BrainRowWire, { readonly state: "ready" | "resting" }>;
 
@@ -53,6 +59,23 @@ describe("the picker's list", () => {
     expect(names(shownModels([claude, codex], "haiku"))).toEqual(["haiku"]);
     // A search finds a model by its brain's name too.
     expect(names(shownModels([claude, codex], "codex"))).toEqual(["gpt"]);
+  });
+  it("says a family word every model of an AI shares once, in the chip, not on each row", () => {
+    // The demo's brain has no mark, so its models keep their family in the chip.
+    expect(listedModelNames(["Claude Opus", "Claude Sonnet"], "Scripted AI")).toEqual([
+      "Opus",
+      "Sonnet",
+    ]);
+    expect(listedModelNames(["Claude Opus 5.5", "Claude Haiku 5.5"], "Claude Code")).toEqual([
+      "Opus 5.5",
+      "Haiku 5.5",
+    ]);
+    // A lone model, or names that share no word, are said whole.
+    expect(listedModelNames(["Claude Opus"], "Scripted AI")).toEqual(["Claude Opus"]);
+    expect(listedModelNames(["GPT-5.5", "GPT-5.5 mini"], "Codex")).toEqual([
+      "GPT-5.5",
+      "GPT-5.5 mini",
+    ]);
   });
 });
 

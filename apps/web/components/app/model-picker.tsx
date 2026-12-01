@@ -59,6 +59,20 @@ export function shortModelName(model: string, brain: string): string {
     : model;
 }
 
+/**
+ * The models' names as the sheet lists them: each as `shortModelName` says it, less a first word
+ * every one of them shares ("Claude Opus", "Claude Sonnet" read "Opus", "Sonnet"), which the
+ * chip the sheet opened from already says.
+ */
+export function listedModelNames(models: readonly string[], brain: string): string[] {
+  const names = models.map((model) => shortModelName(model, brain));
+  const family = names[0]?.split(" ")[0] ?? "";
+  const shared =
+    names.length > 1 &&
+    names.every((name) => name.startsWith(`${family} `) && name.length > family.length + 1);
+  return shared ? names.map((name) => name.slice(family.length + 1)) : names;
+}
+
 function defaultModelFor(brain: UsableBrain): BrainModelWire | undefined {
   return brain.models.find((model) => model.isDefault) ?? brain.models[0];
 }
@@ -115,14 +129,14 @@ export function shownModels(brains: readonly UsableBrain[], query: string): Entr
 
 /**
  * Which AI answers and how hard it thinks. The chip, by Send, is the AI's mark and the model in
- * quiet ink. Its sheet (where `box` says, tucked to the chip's end) is the models, the picked one
- * ticked in Auni's cobalt and a search only once there are many, then Effort as a slider, filled
- * in ink to the level picked, the level named over its end.
+ * quiet ink. Its sheet (where `box` says, hung from the box's end) is the models, the picked one
+ * ticked in Auni's cobalt and a search only once there are many, then Effort as a meter of one
+ * stop a level (EffortScale).
  *
  *   * Opus                      v     <- picked
  *   * Sonnet
- *   Effort                   High
- *   ====.====(o)--.---.--
+ *   Effort  High
+ *   [====][====][====][    ][    ]
  */
 export function ModelPicker({
   value,
@@ -212,7 +226,7 @@ export function ModelPicker({
           event.currentTarget.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         }}
         align="end"
-        className="rounded-stage p-2 sm:w-72"
+        className="w-(--radix-popover-trigger-width) rounded-stage p-2 sm:w-72"
       >
         <PickerBody
           brains={usable}
@@ -246,6 +260,13 @@ function PickerBody({
   const efforts = active.model.efforts;
   // A heading for each AI only when there are two: one's own mark and models say whose they are.
   const headed = brains.length > 1;
+  const listed = ({ brain, model }: Entry) => {
+    const names = listedModelNames(
+      brain.models.map(({ name }) => name),
+      brain.name,
+    );
+    return names[brain.models.indexOf(model)] ?? model.name;
+  };
 
   const pickModel = ({ brain, model }: Entry) => {
     const effort =
@@ -256,10 +277,9 @@ function PickerBody({
     setQuery("");
   };
 
-  const pickEffort = (effort: string) => {
+  // The sheet stays open, as for a model: the meter steps by keys, each step a pick.
+  const pickEffort = (effort: string) =>
     onChange({ brain: active.brain.id, model: active.model.id, effort });
-    onClose();
-  };
 
   const picked = rows.findIndex(
     ({ brain, model }) => brain.id === active.brain.id && model.id === active.model.id,
@@ -312,7 +332,7 @@ function PickerBody({
                 >
                   {hasMark(entry.brain.id) ? <AppMark id={entry.brain.id} size={16} /> : null}
                   <span className={cn("min-w-0 truncate", resting && "text-ink-2")}>
-                    {shortModelName(entry.model.name, entry.brain.name)}
+                    {listed(entry)}
                     {headed ? null : <span className="sr-only">, {entry.brain.name}</span>}
                   </span>
                   {resting ? (
@@ -356,12 +376,15 @@ function PickerBody({
 }
 
 /**
- * How hard the model thinks, as a slider rather than a list of words: a small stop for each
- * level along one track, filled in ink to the level picked, where a white knob sits. Each level
- * is an equal stretch of the track to tap; the level's one word stands over the track's end, and
- * names each as it is pointed at.
+ * How hard the model thinks, as Auni's own meter rather than a stock slider: a track cut into one
+ * stop a level, filled in ink up to the level it is on, whose name stands right beside "Effort".
+ * A tap on a stop picks its level; pointing at one shows its name and fill first; the arrow keys
+ * step it, each step a pick. The sheet stays open, as it does for a model.
+ *
+ *   Effort  High
+ *   [====][====][====][    ][    ]
  */
-function EffortScale({
+export function EffortScale({
   efforts,
   value,
   onPick,
@@ -370,40 +393,50 @@ function EffortScale({
   readonly value: string | undefined;
   readonly onPick: (effort: string) => void;
 }) {
+  const at = Math.max(0, value ? efforts.indexOf(value) : 0);
+  // The stop a mouse points at, shown before it is picked.
   const [pointed, setPointed] = useState<number | null>(null);
   const named = useId();
-  const at = Math.max(0, value ? efforts.indexOf(value) : 0);
-  const stops = efforts.length;
-  // The track runs between the first level's centre and the last's.
-  const inset = `${50 / stops}%`;
-  const filled = `${(at / (stops - 1)) * (100 - 100 / stops)}%`;
+  const shown = pointed ?? at;
+  const pick = (index: number) => {
+    if (index !== at) onPick(efforts[index]!);
+  };
+  const onKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const last = efforts.length - 1;
+    const to = {
+      ArrowLeft: at - 1,
+      ArrowDown: at - 1,
+      ArrowRight: at + 1,
+      ArrowUp: at + 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const index = Math.max(0, Math.min(last, to));
+    pick(index);
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[index]?.focus();
+  };
   return (
-    <div className="flex flex-col gap-1 px-2.5 pt-3 pb-1">
-      <p className="flex items-baseline justify-between text-caption font-medium">
+    // Last in the sheet, its stops' own room stands in for part of the sheet's padding under
+    // them, so the space under the track is the space over the first model's words (whose rows
+    // are taller on a phone).
+    <div className="flex flex-col px-2.5 pt-3 last:-mb-0.5 sm:last:-mb-1">
+      <p className="flex items-baseline gap-1.5 text-caption font-medium">
         <span id={named} className="text-ink-2">
           Effort
         </span>
         <span aria-hidden className="text-ink">
-          {effortLabel(efforts[pointed ?? at]!)}
+          {effortLabel(efforts[shown]!)}
         </span>
       </p>
       <div
         role="radiogroup"
         aria-labelledby={named}
-        onKeyDown={moveAlong("ArrowLeft", "ArrowRight")}
+        onKeyDown={onKey}
         onPointerLeave={() => setPointed(null)}
-        className="relative -mx-2.5 flex"
+        className="flex gap-1"
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-hairline"
-          style={{ left: inset, right: inset }}
-        />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-ink transition-[width] duration-200 ease-standard"
-          style={{ left: inset, width: filled }}
-        />
         {efforts.map((effort, index) => (
           <button
             key={effort}
@@ -412,22 +445,18 @@ function EffortScale({
             aria-checked={index === at}
             aria-label={effortLabel(effort)}
             tabIndex={index === at ? 0 : -1}
-            onPointerEnter={() => setPointed(index)}
-            onClick={() => onPick(effort)}
-            className="group/stop auni-touch-target relative flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full focus-ring-inset"
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setPointed(index);
+            }}
+            onClick={() => pick(index)}
+            className="auni-touch-target flex h-10 min-w-0 flex-1 cursor-pointer items-center rounded-inner focus-ring-inset"
           >
-            {index === at ? (
-              <span aria-hidden className="size-5 rounded-full bg-raised shadow-knob" />
-            ) : (
-              // Each level a small stop on the track: paper on the ink it has passed.
-              <span
-                aria-hidden
-                className={cn(
-                  "size-1 rounded-full transition-transform duration-150 ease-standard group-hover/stop:scale-150",
-                  index < at ? "bg-paper" : "bg-ink-3",
-                )}
-              />
-            )}
+            <span
+              className={cn(
+                "h-1.5 w-full rounded-full transition-colors duration-150 ease-standard",
+                index <= shown ? "bg-ink" : "bg-hairline",
+              )}
+            />
           </button>
         ))}
       </div>

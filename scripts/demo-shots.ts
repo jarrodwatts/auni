@@ -451,21 +451,55 @@ const AI_PICKER: Opener = {
   shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"]')`,
 };
 
-/** What a take may spend, open from its chip, and with `auto` showing Auto's budget. */
-const SPENDING = (auto: boolean): Opener => ({
-  does: `(async () => {
-  const chip = document.querySelector('[data-slot="composer"] [data-testid="autonomy-picker"]');
+/** What a take may spend, open from the box's chip: on Ask first, Auto's budget to hold for. */
+const SPENDING_CHIP = `document.querySelector('[data-slot="composer"] [data-testid="autonomy-picker"]')`;
+const SPENDING_SHEET = `document.querySelector('[role="dialog"][aria-label="Spending"]')`;
+const SPENDING: Opener = {
+  does: `(() => {
+  const chip = ${SPENDING_CHIP};
   chip?.click();
-  if (${auto}) {
-    await new Promise((done) => setTimeout(done, 200));
-    document.querySelector('[role="dialog"][aria-label="Spending"] [data-mode="within_limits"]')?.click();
-  }
   return chip !== null;
 })()`,
-  shows: auto
-    ? `document.querySelector('[role="dialog"][aria-label="Spending"] form')`
-    : `document.querySelector('[role="dialog"][aria-label="Spending"]')`,
-});
+  shows: SPENDING_SHEET,
+};
+
+/**
+ * Auto turned on as an owner does, by holding its sheet's pill past full once the pill has been
+ * there long enough for a press to count: the sheet gone, and the box's chip on Auto. Events made
+ * here aren't a pointer the browser saw, so the focus the sheet hands back to the chip would wear
+ * the keyboard's ring, which a real press never shows: it is let go.
+ */
+const AUTO_ON: Opener = {
+  does: `(async () => {
+  const chip = ${SPENDING_CHIP};
+  chip?.click();
+  await new Promise((done) => setTimeout(done, 800));
+  const pill = document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]');
+  if (!pill) return false;
+  const box = pill.getBoundingClientRect();
+  const at = { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", button: 0, isPrimary: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+  pill.dispatchEvent(new PointerEvent("pointerdown", at));
+  await new Promise((done) => setTimeout(done, 700));
+  pill.dispatchEvent(new PointerEvent("pointerup", at));
+  await new Promise((done) => setTimeout(done, 300));
+  document.activeElement?.blur();
+  return true;
+})()`,
+  shows: `${SPENDING_CHIP}?.dataset.mode === "auto" && !${SPENDING_SHEET}`,
+};
+
+/** A chat on Auto, its budget raised a step: what it has spent, and the hold that would grant it. */
+const AUTO_RAISED: Opener = {
+  does: `(async () => {
+  const chip = ${SPENDING_CHIP};
+  chip?.click();
+  await new Promise((done) => setTimeout(done, 200));
+  const raise = document.querySelector('[role="dialog"][aria-label="Spending"] [aria-label="Raise the budget"]');
+  raise?.click();
+  return chip !== null && raise !== null;
+})()`,
+  shows: `document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]')?.textContent === "Hold to update"`,
+};
 
 /**
  * A first take whose start is asked for twice and both answers are lost (neither reaches core
@@ -743,11 +777,11 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         "top",
       );
     await take(page, out, "new-chat", `${origin}/app/new`, "top");
-    // Its box's AI picker, and what the take may spend: Ask first, then Auto's budget.
+    // Its box's AI picker, and what the take may spend: Auto's budget, then Auto held on.
     const fresh = `${origin}/app/new`;
     await take(page, out, "new-chat-picker", fresh, "top", AI_PICKER, { once: true });
-    await take(page, out, "new-chat-spending", fresh, "top", SPENDING(false), { once: true });
-    await take(page, out, "new-chat-auto", fresh, "top", SPENDING(true), { once: true });
+    await take(page, out, "new-chat-spending", fresh, "top", SPENDING, { once: true });
+    await take(page, out, "new-chat-auto", fresh, "top", AUTO_ON, { once: true });
     // Settings: a phone's list of its panes, then each pane.
     await take(page, out, "settings", `${origin}/app?settings=open`, "top", undefined, {
       only: "phone",
@@ -772,13 +806,13 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       threads.find((thread) => /long bitcoin/iu.test(thread.title ?? "")) ?? threads[0];
     await take(page, out, "search", `${origin}/app`, "top", SEARCH, { once: true });
     await take(page, out, "search-typed", `${origin}/app`, "top", SEARCH_TYPED, { once: true });
-    // A chat's box: its AI picker, and what a chat on Auto may still spend.
+    // A chat's box: its AI picker, and a chat on Auto offered a bigger budget.
     const chat = (thread: { id: string }) => `${origin}/app/chat/${thread.id}`;
     if (busiest)
       await take(page, out, "composer-picker", chat(busiest), "end", AI_PICKER, { once: true });
     const auto = threads.find((thread) => thread.actMode === "within_limits");
     if (auto)
-      await take(page, out, "composer-auto", chat(auto), "end", SPENDING(true), { once: true });
+      await take(page, out, "composer-auto", chat(auto), "end", AUTO_RAISED, { once: true });
     await take(page, out, "needs-you", `${origin}/app/needs-you`, "top");
     await take(page, out, "chats", `${origin}/app/chats`, "top", undefined, { only: "phone" });
     const more: Opener = {

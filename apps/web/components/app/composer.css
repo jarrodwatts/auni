@@ -1,14 +1,16 @@
 /*
- * While a sheet a chip in the reply box opened stands over a chat (composer-popover.tsx), the
- * conversation behind it steps back, so the sheet never cuts across words still drawn at full
- * strength; it comes back as the sheet closes. A new take's starting points step aside the same
- * way (TakeHero).
+ * Where a chat's thread meets its reply box.
+ *
+ * A sheet a chip in the box opens (composer-popover.tsx) stands over the chat on its float
+ * shadow alone: the conversation behind it stays as it is, as every view's does under a sheet.
+ * A veil over the thread alone, with the header and details still sharp, read as a chat half
+ * loaded (2026-12-02 council).
+ *
+ * At rest the thread's foot fades clear over the last 16px above the box, so a line scrolled to
+ * that edge melts into it rather than being cut in half. At the thread's end that is only its own
+ * 16px of room under the last row, so nothing there fades (ai-elements/conversation.css draws
+ * the fade; the jump control's wider one wins while it shows).
  */
-[data-slot="conversation-content"] {
-  transition: opacity var(--motion-duration-quick) var(--motion-standard);
-}
-
-:root:has([data-slot="composer-box"] [data-slot="composer-control"][aria-expanded="true"])
-  [data-slot="conversation-content"] {
-  opacity: 0.35;
+.auni-transcript {
+  --auni-transcript-fade: 1rem;
 }

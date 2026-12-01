@@ -117,7 +117,8 @@ function Checks() {
           }
           size={56}
         />
-        <h2 className="mt-2 max-w-full text-title text-balance text-ink" aria-live="polite">
+        {/* Tittle stands on its box's floor, so the gap to the title is all margin. */}
+        <h2 className="mt-4 max-w-full text-title text-balance text-ink" aria-live="polite">
           {title}
           {one ? <span className="sr-only">. {sentence(one.says)}</span> : null}
         </h2>

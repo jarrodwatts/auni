@@ -75,11 +75,14 @@ function useRiseFromLast(group: RefObject<HTMLDivElement | null>): void {
 }
 
 /**
- * Auni at the head of a page before the app, at 96px. Its art leaves room inside its box above
- * and below the body (auni-art.tsx: 15.7 of its 100 units at each end), so the box is trimmed by
- * that room above, and below too when it stands alone: the group then centres on what's drawn,
- * and the room under it, with words below, is their gap. A new drawing retunes the trim.
+ * The room under Auni at the head of a page before the app. Tittle stands on its box's floor
+ * (y 97 of 100, auni-art.tsx) and its tallest poses reach the top, so the box is trimmed nowhere;
+ * with words below, 12px more under it make their gap 15px from where it stands. A new drawing
+ * retunes this.
  */
+const GATE_AUNI_ROOM = "not-last:mb-3";
+
+/** Auni at the head of a page before the app, at 96px. */
 export function GateAuni({
   state,
   follows = false,
@@ -90,7 +93,7 @@ export function GateAuni({
   readonly className?: string;
 }) {
   return (
-    <Auni size={96} state={state} follows={follows} className={cn("-mt-4 last:-mb-4", className)} />
+    <Auni size={96} state={state} follows={follows} className={cn(GATE_AUNI_ROOM, className)} />
   );
 }
 
@@ -154,8 +157,8 @@ export function BootShell({
     <GateFrame role="status" aria-label={label}>
       <div className="flex flex-col items-center auni-appear-late">
         {pose === "opening" ? (
-          // Tittle ends at 8/7 of the word's size: 96px, GateAuni's, in a box trimmed as its is.
-          <span className="-mt-4 flex last:-mb-4">
+          // Tittle ends at 8/7 of the word's size: 96px, GateAuni's, with the room under it.
+          <span className={cn("flex", GATE_AUNI_ROOM)}>
             <Opening size={84} />
           </span>
         ) : (

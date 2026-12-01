@@ -17,6 +17,9 @@
   /* The figure's top is 0.97k above the baseline, which sits 0.85em into a 1em line. */
   padding-top: 0.2586em;
   line-height: 1;
+  /* Every length here is from the box's left edge: a centred page's text-align would move the
+     figure off it. */
+  text-align: left;
   animation: auni-opening-centre 1.8s 0.35s both;
 }
 

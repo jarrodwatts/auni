@@ -362,6 +362,20 @@ const answerCore = (answer: (typeof CORE_ANSWERS)[string]) => `(() => {
   };
 })()`;
 
+/**
+ * The opening played out: the wordmark has become Auni, which stands where every gate's does.
+ * Pictured sooner, it is caught mid-step, off the page's middle.
+ */
+const OPENED: Opener = {
+  does: "true",
+  shows: `(() => {
+  const opening = document.querySelector(".auni-opening");
+  return opening !== null && opening.getAnimations({ subtree: true }).every(
+    (played) => played.playState === "finished" || played.effect?.getTiming().iterations === Infinity,
+  );
+})()`,
+};
+
 /** Opens the search palette, as its shortcut does. */
 const SEARCH: Opener = {
   does: `void window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }))`,
@@ -588,7 +602,12 @@ const AUTO_RAISED: Opener = {
   raise?.click();
   return chip !== null && raise !== null;
 })()`,
-  shows: `document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]')?.textContent === "Hold to update"`,
+  // The pill's words as they are said: it also draws the words of its other moments, hidden.
+  shows: `(() => {
+  const pill = document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]')?.cloneNode(true);
+  pill?.querySelectorAll("[aria-hidden]").forEach((hidden) => hidden.remove());
+  return pill?.textContent === "Hold to update";
+})()`,
 };
 
 /**
@@ -819,7 +838,14 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     for (const [name, answer] of Object.entries(CORE_ANSWERS)) {
       await withBrowser(look, async (waiting) => {
         await waiting.beforeEachPage(answerCore(answer));
-        await take(waiting, out, name, `${origin}/app`, "top");
+        await take(
+          waiting,
+          out,
+          name,
+          `${origin}/app`,
+          "top",
+          name === "gate-opening" ? OPENED : undefined,
+        );
       });
     }
     const core = <T>(path: string) =>
@@ -933,6 +959,10 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const auto = threads.find((thread) => thread.actMode === "within_limits");
     if (auto)
       await take(page, out, "composer-auto", chat(auto), "end", AUTO_RAISED, { once: true });
+    // A chat's AI is picked in its details, which stay open on this device once opened (both
+    // pictures above show them so): shut them again, so every chat pictured after these opens as
+    // an owner's first does.
+    await page.evaluate(`localStorage.removeItem("auni:details-open")`);
     await take(page, out, "needs-you", `${origin}/app/needs-you`, "top");
     await take(page, out, "chats", `${origin}/app/chats`, "top", undefined, { only: "phone" });
     const more: Opener = {

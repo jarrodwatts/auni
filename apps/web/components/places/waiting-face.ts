@@ -8,6 +8,8 @@ import type { Thread } from "@/lib/data/views";
  */
 export interface WaitingFace {
   readonly marks: readonly SheetMark[];
+  /** What it does, to what, as its sheet's caption says it: "Buy Nvidia". */
+  readonly caption: string;
   /** Said before the figure, as the sheet says it: "about". A row draws it as "~". */
   readonly qualifier: string | null;
   readonly figure: string;
@@ -20,10 +22,46 @@ export interface WaitingFace {
 
 export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFace {
   const { says, card } = waiting;
-  if (!card) return { marks: [], qualifier: null, figure: says, says, money: false, secret: false };
-  const { marks, hero } = sheetOf(card);
+  if (!card)
+    return {
+      marks: [],
+      caption: says,
+      qualifier: null,
+      figure: says,
+      says,
+      money: false,
+      secret: false,
+    };
+  const { marks, caption, hero } = sheetOf(card);
   const secret = card.kind === "ask" && card.ask === "request_secret";
-  return { marks, qualifier: hero.qualifier, figure: hero.value, says, money: hero.money, secret };
+  return {
+    marks,
+    caption,
+    qualifier: hero.qualifier,
+    figure: hero.value,
+    says,
+    money: hero.money,
+    secret,
+  };
+}
+
+/**
+ * A chat's row in a list where its figure shows (Needs you, search): its name, and the line
+ * under it. A chat whose title says the sum its figure shows ("Buy $250 of Nvidia") is named by
+ * its card's caption ("Buy Nvidia"), so the sum is said once, in the figures' column where every
+ * other row's is. A key it asks for is the line ("Add Elfa key"), the whole row the way to it.
+ */
+export function waitingRow(thread: Pick<Thread, "title" | "waiting">): {
+  readonly title: string;
+  readonly line: string | null;
+} {
+  if (!thread.waiting) return { title: thread.title, line: null };
+  const face = waitingFace(thread.waiting);
+  const says = face.money && titleSays(thread.title, face.figure);
+  return {
+    title: says && face.caption ? face.caption : thread.title,
+    line: face.secret ? `Add ${face.figure}` : null,
+  };
 }
 
 /** A sum as people write it: "$250", "$1,200.50". */

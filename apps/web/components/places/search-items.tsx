@@ -14,9 +14,8 @@ import { useAppDialogs } from "@/components/app/app-dialogs";
 import { appHref, chatHref } from "@/lib/app-links";
 import { searchThreads } from "@/lib/data/threads";
 import type { ThreadSearchResult } from "@/lib/data/views";
-import { formatUsdcBalance } from "@/lib/money";
 
-import { hasMarks, ListMoney, PlaceMarks, WaitingFigure } from "./place-marks";
+import { hasMarks, PlaceMarks } from "./place-marks";
 import { matchScore } from "./search-match";
 import { useSearchActions } from "./search-pages";
 import { SettingMark } from "./search-setting-marks";
@@ -25,8 +24,7 @@ import { type ChatPlace, usePlaces } from "./use-places";
 
 /**
  * One result, as a palette row: a mark, its title (a second line rather than an ellipsis when it
- * must), the words around a match for words said, and what ends it: a take's worth, what a card
- * waits on, a value.
+ * must), the words around a match for words said, and, for an archived chat, that it is.
  */
 export type SearchItem = {
   readonly key: string;
@@ -118,8 +116,11 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
   const pathname = usePathname();
 
   return useMemo(() => {
+    // A chat by its name alone, typed or not: the palette finds and opens, and what a card
+    // waits on or a take is worth is Needs you's, Chats' and Money's to show (figures on some
+    // states and not others read as two rules, 2026-12-02 council).
     const chatItem = (place: ChatPlace): SearchItem => {
-      const { thread, take } = place;
+      const { thread } = place;
       return {
         key: thread.id,
         // A chat that holds nothing and asks nothing wears the Chats tab's glyph: among apps,
@@ -130,14 +131,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
           <MessageCircle aria-hidden strokeWidth={1.75} />
         ),
         title: highlight(thread.title, needle),
-        // What it waits on, or what it's worth; a recent chat is only its name.
-        end: !needle ? undefined : place.waiting ? (
-          <WaitingFigure thread={thread} />
-        ) : take ? (
-          <ListMoney value={formatUsdcBalance(take.value)} />
-        ) : thread.archived ? (
-          "Archived"
-        ) : undefined,
+        end: needle && thread.archived ? "Archived" : undefined,
         href: chatHref(thread.id),
         thread: thread.id,
       };
@@ -272,7 +266,6 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
               key: `holding:${holding.id}`,
               mark: <AssetLogo holding={holding} size={20} />,
               title: highlight(holding.name, needle),
-              end: <ListMoney value={formatUsdcBalance(BigInt(holding.value.baseUnits))} />,
               href: "/app",
             } satisfies SearchItem,
             score: matchScore(needle, [holding.name, holding.detail]),

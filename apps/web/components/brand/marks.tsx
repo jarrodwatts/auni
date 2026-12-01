@@ -73,17 +73,15 @@ export function LogoImage({
 }
 
 /** The letter a thing without a logo wears: the first letter or digit of its name. */
-function markLetter(name: string | undefined): string | null {
+function markLetter(name: string | null | undefined): string | null {
   const letter = name ? /[\p{L}\p{N}]/u.exec(name)?.[0] : undefined;
   return letter ? letter.toLocaleUpperCase() : null;
 }
 
 /**
- * What stands where a logo would when there is none: the first letter of its `name` knocked out
- * of an ink plate, drawn as a mark of its own (as a starting point with no picture wears its
- * glyph), so it sits among real logos as one of them. A pale disc with a small letter in a ring
- * read as a picture that failed to load (2026-12-02 council). With no name to take a letter
- * from, a neutral coin on the same plate.
+ * What stands where a logo would when there is none: the first letter of its `name` on a wash
+ * disc, in ink (Halo's audit: a missing mark is a lettered disc, never a placeholder glyph). With
+ * no name to take a letter from, a neutral coin.
  */
 export function NoMark({
   size,
@@ -91,7 +89,7 @@ export function NoMark({
   className,
 }: {
   readonly size: number;
-  readonly name?: string;
+  readonly name?: string | null;
   readonly className?: string;
 }) {
   const letter = markLetter(name);
@@ -99,16 +97,16 @@ export function NoMark({
     <span
       aria-hidden
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-ink leading-none font-semibold text-paper",
+        "inline-flex flex-none items-center justify-center rounded-full bg-wash leading-none font-medium text-ink ring-1 ring-mark-line ring-inset",
         className,
       )}
       style={{
         width: size,
         height: size,
-        ...(letter ? { fontSize: Math.round(size * 0.5) } : {}),
+        ...(letter ? { fontSize: Math.round(size * 0.45) } : {}),
       }}
     >
-      {letter ?? <Coins style={{ width: size * 0.55, height: size * 0.55 }} strokeWidth={2} />}
+      {letter ?? <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />}
     </span>
   );
 }
@@ -119,7 +117,7 @@ export function AssetLogo({
   size = 40,
   className,
 }: {
-  readonly holding: Pick<Holding, "logoUrl"> & Partial<Pick<Holding, "name">>;
+  readonly holding: Pick<Holding, "logoUrl"> & { readonly name?: string | null };
   readonly size?: number;
   readonly className?: string;
 }) {

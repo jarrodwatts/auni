@@ -8,15 +8,22 @@ import { PlaceLink } from "./open-place";
 import { PlaceHeader } from "./place-header";
 import { PlaceMarks, slotFor, WaitingFigure } from "./place-marks";
 import { usePlaces } from "./use-places";
+import { waitingRow } from "./waiting-face";
 
 /**
- * Everything waiting on the owner, as rows on the paper in a reading column, centred in the page
- * as Money's is (a list left-aligned inside it), so each figure sits near its title: each card's
- * logos as its sheet wears them, the chat it waits in, and at the row's end its one figure as
- * the sheet says it (none when the title says it), or the key it asks for, quietly; core's whole
- * sentence a hover away. A tap opens the chat with its card docked; allowing happens there,
- * beside Auni's reasons. With nothing waiting, Auni rests. On a phone the list runs under the
- * tab bar and ends clear of it.
+ * Everything waiting on the owner, as rows on the paper in a reading column centred in the page,
+ * so each figure sits near its title, and the page's title on the column's own edge (one axis:
+ * a title at the pane's edge over a centred list was two). Each row: the card's logos, the chat
+ * it waits in (named without the sum its figure says, waitingRow), and at its end its one figure
+ * as the sheet says it, every row's in one column; a key it asks for is a quiet line under the
+ * title. Core's whole sentence is a hover away. A tap opens the chat with its card docked;
+ * allowing happens there, beside Auni's reasons. With nothing waiting, Auni rests. On a phone
+ * the list runs under the tab bar and ends clear of it.
+ *
+ *          Needs you
+ *          (E) What's the story with SOL this week?
+ *              Add Elfa key
+ *          (N) Buy Nvidia                          $250.00
  */
 export function NeedsYouPlace() {
   const { pinned, needsYou } = usePlaces();
@@ -24,7 +31,13 @@ export function NeedsYouPlace() {
   const slot = slotFor(waiting);
   return (
     <section className="flex h-full min-h-0 min-w-0 flex-col">
-      <PlaceHeader root title="Needs you" />
+      {/* The title stands where the rows' marks start: the column's 576px centred in the pane,
+          less the scroller's 24px and the rows' own 8px in. */}
+      <PlaceHeader
+        root
+        title="Needs you"
+        className="md:pl-[max(var(--header-start,20px),calc((100%-36rem)/2+8px))]"
+      />
       {waiting.length === 0 ? (
         <NothingWaits />
       ) : (
@@ -44,9 +57,7 @@ export function NeedsYouPlace() {
                   className="flex min-h-16 w-full items-center gap-3 rounded-field px-2 py-3 text-left text-body text-ink transition-colors duration-150 ease-standard [--mark-ring:var(--paper)] hover:bg-hover focus-ring-inset md:text-ui"
                 >
                   <PlaceMarks place={place} size={32} slot={slot} />
-                  <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
-                    {place.thread.title}
-                  </span>
+                  <RowWords {...waitingRow(place.thread)} />
                   <WaitingFigure thread={place.thread} className="flex-none justify-end pl-2" />
                 </PlaceLink>
               </li>
@@ -55,6 +66,16 @@ export function NeedsYouPlace() {
         </div>
       )}
     </section>
+  );
+}
+
+/** A row's name, and the quiet line under it when there is one. */
+function RowWords({ title, line }: { readonly title: string; readonly line: string | null }) {
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="line-clamp-2 text-pretty">{title}</span>
+      {line ? <span className="text-ui text-ink-2 md:text-caption">{line}</span> : null}
+    </span>
   );
 }
 

@@ -11,37 +11,20 @@ import { cn } from "@/lib/utils";
 import { ChatRow } from "./chat-row";
 import { PlaceLink } from "./open-place";
 import { slotFor } from "./place-marks";
-import { matchScore } from "./search-match";
 import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection } from "./sidebar-rows";
 import { type ChatPlace, usePlaceRoute, usePlaces } from "./use-places";
 
 /** Chats shown before "Show more"; one that is open always shows. */
 const RECENT_CHATS = 10;
 
-/** What a chat answers to in the list's own search: its title, what it holds, what it asks. */
-function placeNames({ thread, take }: ChatPlace): readonly (string | null)[] {
-  return [
-    thread.title,
-    thread.waiting?.says ?? null,
-    ...(take?.holds.map(({ name }) => name) ?? []),
-  ];
-}
-
 /**
  * Every chat, in the one place it belongs: Takes while it holds something, Chats for the rest
  * (a pinned one leading its group), and the archived on a folded shelf at the foot. What waits on the owner is on
  * Needs you, not here: in the sidebar the one row over the list leading there; on a phone, the
  * tab bar's. In the sidebar each group is a label over its lines; `page` is a phone's
- * Chats, each group a wash stage of rows. While `query` has words the list is what answers them
- * instead, waiting chats among them.
+ * Chats, its rows on the paper. Search is the palette's (search-palette.tsx).
  */
-export function PlaceList({
-  page = false,
-  query = "",
-}: {
-  readonly page?: boolean;
-  readonly query?: string;
-}) {
+export function PlaceList({ page = false }: { readonly page?: boolean }) {
   const route = usePlaceRoute();
   const { failed, loaded, refreshThreads } = useThreads();
   const places = usePlaces();
@@ -69,9 +52,8 @@ export function PlaceList({
   const nothing =
     places.chats.length === 0 && places.archived.length === 0 && places.pinned.length === 0;
 
-  // The first read of the chats: their rows' shapes, not "No chats yet" (nor, to a search,
-  // "No chats found"). A first read that failed says so, with the way on, rather than loading
-  // for good.
+  // The first read of the chats: their rows' shapes, not "No chats yet". A first read that
+  // failed says so, with the way on, rather than loading for good.
   if (nothing && !loaded)
     return failed ? (
       <p
@@ -86,22 +68,6 @@ export function PlaceList({
     ) : (
       <PlaceRowsSkeleton />
     );
-
-  const needle = query.trim();
-  if (needle) {
-    const found = [...places.chats, ...places.archived]
-      .map((place) => ({ place, score: matchScore(needle, placeNames(place)) }))
-      .filter(({ score }) => score > 0)
-      .toSorted((a, b) => b.score - a.score)
-      .map(({ place }) => place);
-    return found.length > 0 ? (
-      <ul aria-label="Chats found" className={cn("flex flex-col", !page && "gap-px")}>
-        {rows(found)}
-      </ul>
-    ) : (
-      <p className="px-4 py-10 text-center text-body text-ink-2 md:text-ui">No chats found</p>
-    );
-  }
 
   // A pinned chat leads its own group: a take's, or the other chats'.
   const takes = [...places.pinned.filter(({ take }) => take), ...places.takes];
@@ -131,8 +97,8 @@ export function PlaceList({
       {others.length > 0 ? (
         <Section
           page={page}
-          // Under a page called Chats, the rest are its other chats.
-          label={page && takes.length > 0 ? "Other chats" : "Chats"}
+          // One name for them wherever they show: the sidebar's, under the page called Chats too.
+          label="Chats"
           open={chatsOpen}
           onToggle={() => setChatsOpen(!chatsOpen)}
         >
@@ -168,7 +134,14 @@ export function PlaceList({
                     aria-current={isOpen({ thread }) ? "page" : undefined}
                     className={page ? PAGE_QUIET_ROW : SIDE_ROW_CLASS_NAME}
                   >
-                    <span className={cn("min-w-0 flex-1", "line-clamp-2")}>{thread.title}</span>
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1",
+                        page ? "line-clamp-2" : "overflow-hidden whitespace-nowrap auni-fade-end",
+                      )}
+                    >
+                      {thread.title}
+                    </span>
                   </PlaceLink>
                 </li>
               ))

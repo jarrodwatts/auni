@@ -137,7 +137,7 @@ describe("Spending in a chat's box", () => {
     );
     await openAuto(host);
     const words = [...document.querySelectorAll("p")].find((p) =>
-      /still ask/u.test(p.textContent ?? ""),
+      /Auto budget/u.test(p.textContent ?? ""),
     )!;
     await act(async () => words.click());
     expect(document.activeElement).not.toBe(host.querySelector("textarea"));

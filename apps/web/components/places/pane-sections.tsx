@@ -37,14 +37,16 @@ export function RowMark({ children }: { readonly children: ReactNode }) {
 /** What a row opens to: quiet words, lined up under its name. */
 const MORE_CLASS_NAME = "ps-[52px] pe-3 pb-3 text-caption text-ink-2";
 
-/** A row that opens what's under it: `mark`, `label`, and a turning chevron. */
-function FoldRow({
+/** A row that opens what's under it: `mark`, `label`, `end` (its figure), and a turning chevron. */
+export function FoldRow({
   mark,
   label,
+  end,
   children,
 }: {
   readonly mark: ReactNode;
   readonly label: ReactNode;
+  readonly end?: ReactNode;
   readonly children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -60,6 +62,9 @@ function FoldRow({
       >
         <RowMark>{mark}</RowMark>
         <span className="min-w-0 flex-1 truncate">{label}</span>
+        {end !== undefined ? (
+          <span className="flex-none text-ink-2 tabular-nums">{end}</span>
+        ) : null}
         <ChevronDown
           aria-hidden
           className={cn(

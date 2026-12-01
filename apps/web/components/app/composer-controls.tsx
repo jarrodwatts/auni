@@ -1,14 +1,15 @@
 "use client";
 
 import type { ThreadId } from "@auni/shared";
+import { Brain } from "lucide-react";
 import type { ComponentProps } from "react";
 import { toast } from "sonner";
 
 import { AutonomyPicker } from "@/components/app/autonomy-picker";
 import { Composer } from "@/components/app/composer";
-import { ModelPicker } from "@/components/app/model-picker";
+import { ModelChoices, useModelName } from "@/components/app/model-picker";
 import { useChangeThread, useSpendingUnsaved, useThreads } from "@/components/app/use-threads";
-import type { BoxSheet } from "@/components/app/composer-popover";
+import { FoldRow } from "@/components/places/pane-sections";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 
 /**
@@ -87,29 +88,35 @@ export function ChatSpending({
 }
 
 /**
- * Which AI answers in a chat and how hard it thinks, from its details: picked once, it saves to
- * the chat. Its sheet opens under it.
+ * Which AI answers in a chat and how hard it thinks, as a row of its details: "AI" and the
+ * model's name, folding open in place to the same choices a new take's sheet has, as the
+ * details' other rows open (FoldRow), never a second sheet over them. A pick saves to the chat.
+ *
+ *   (b) AI                    Opus  v
+ *       Opus                        ✓
+ *       Sonnet
+ *       Effort  High
+ *       .-----.----(o)----.-----.
  */
-export function ChatModel({
-  threadId,
-  box = "under",
-}: {
-  readonly threadId: ThreadId;
-  readonly box?: BoxSheet;
-}) {
+export function ChatModel({ threadId }: { readonly threadId: ThreadId }) {
   const { threads } = useThreads();
   const thread = threads.find(({ id }) => id === threadId);
   const changeThread = useChangeThread();
+  const name = useModelName(thread?.modelSelection);
+  if (!name) return null;
   return (
-    <ModelPicker
-      shortcut
-      box={box}
-      value={thread?.modelSelection}
-      onChange={(modelSelection) =>
-        void changeThread(threadId, { modelSelection }).catch(() =>
-          toast.error("Couldn't save that model choice. Try again."),
-        )
-      }
-    />
+    <FoldRow mark={<Brain />} label="AI" end={name}>
+      {/* The choices' words under the row's own ("AI"), their tick under its chevron. */}
+      <div className="ps-[42px] pe-1 pb-2">
+        <ModelChoices
+          value={thread?.modelSelection}
+          onChange={(modelSelection) =>
+            void changeThread(threadId, { modelSelection }).catch(() =>
+              toast.error("Couldn't save that model choice. Try again."),
+            )
+          }
+        />
+      </div>
+    </FoldRow>
   );
 }

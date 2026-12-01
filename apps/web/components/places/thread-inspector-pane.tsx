@@ -58,11 +58,11 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         <PaneWatches threadId={thread.id} />
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
+        <ChatModel threadId={thread.id} />
       </section>
       {/* Its chips' ends on the rows' chevrons, their marks on the rows' marks. */}
       <div className="flex min-h-11 items-center gap-1 ps-1 pe-0.5 pt-1">
         {auto || thread.archived ? null : <ChatSpending threadId={thread.id} side="bottom" />}
-        <ChatModel threadId={thread.id} />
       </div>
     </div>
   );
@@ -88,7 +88,8 @@ function AutoLeft({
   const left = state ? Number(state.freeBudgetUsd) : null;
   const spent = left !== null && budget > 0 ? Math.max(0, Math.min(1, 1 - left / budget)) : 0;
   return (
-    <div className={DETAIL_ROW} role="group" aria-label={autoLabel(state)}>
+    // Steps out while Spending's sheet, the same budget, is open (composer.css).
+    <div data-auto-left="" className={DETAIL_ROW} role="group" aria-label={autoLabel(state)}>
       <RowMark>
         <SpendingIcon auto />
       </RowMark>

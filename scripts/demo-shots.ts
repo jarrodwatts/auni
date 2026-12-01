@@ -498,19 +498,27 @@ const BRING_WALLET: Opener = {
   shows: `document.querySelector('[role="dialog"]')`,
 };
 
-/** The AI picker, open from its chip: a new take's in its box, a chat's in its details. */
+/**
+ * Which AI answers, opened: a new take's sheet from its chip in the box; a chat's choices folded
+ * open in place under the AI row of its details.
+ */
 const AI_PICKER: Opener = {
   does: `(async () => {
-  const chip = () => [...document.querySelectorAll('[aria-label$="Change the AI."]')].find((el) => el.getClientRects().length > 0);
-  if (!chip()) {
-    [...document.querySelectorAll('[aria-label="Show details"]')].find((el) => el.getClientRects().length > 0)?.click();
-    await new Promise((done) => setTimeout(done, 600));
+  const shown = (el) => el.getClientRects().length > 0;
+  const chip = [...document.querySelectorAll('[aria-label$="Change the AI."]')].find(shown);
+  if (chip) {
+    chip.click();
+    return true;
   }
-  const found = chip();
-  found?.click();
-  return found !== undefined;
+  [...document.querySelectorAll('[aria-label="Show details"]')].find(shown)?.click();
+  await new Promise((done) => setTimeout(done, 600));
+  const row = [...document.querySelectorAll("button[aria-expanded]")].find(
+    (el) => shown(el) && el.textContent.trim().startsWith("AI"),
+  );
+  row?.click();
+  return row !== undefined;
 })()`,
-  shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"]')`,
+  shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"], [role="radiogroup"][aria-label="Models"]')`,
 };
 
 /** What a take may spend, open from the box's chip: on Ask first, Auto's budget to hold for. */
@@ -550,9 +558,15 @@ const AUTO_ON: Opener = {
   shows: `${SPENDING_CHIP}?.dataset.mode === "auto" && !${SPENDING_SHEET}`,
 };
 
-/** A chat on Auto, its budget raised a step: what it has spent, and the hold that would grant it. */
+/**
+ * A chat on Auto, read to its end, its budget raised a step: what it has spent, and the hold that
+ * would grant it. The picture's own scroll to the end can't reach the chat once a sheet is open.
+ */
 const AUTO_RAISED: Opener = {
   does: `(async () => {
+  const thread = document.querySelector(".auni-transcript");
+  if (thread) thread.scrollTop = thread.scrollHeight;
+  await new Promise((done) => setTimeout(done, 300));
   const chip = ${SPENDING_CHIP};
   chip?.click();
   await new Promise((done) => setTimeout(done, 200));

@@ -2,7 +2,7 @@
 
 import type { BrainModelWire, BrainRowWire, ModelSelectionWire } from "@auni/shared";
 import { Check, ChevronDown, Plus } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Popover, Slider } from "radix-ui";
 import {
   Fragment,
   useEffect,
@@ -57,6 +57,20 @@ export function shortModelName(model: string, brain: string): string {
   return family && model.toLowerCase().startsWith(`${family.toLowerCase()} `) && rest
     ? rest
     : model;
+}
+
+/**
+ * The models' names as the sheet lists them: each as `shortModelName` says it, less a first word
+ * every one of them shares ("Claude Opus", "Claude Sonnet" read "Opus", "Sonnet"), which the
+ * chip the sheet opened from already says.
+ */
+export function listedModelNames(models: readonly string[], brain: string): string[] {
+  const names = models.map((model) => shortModelName(model, brain));
+  const family = names[0]?.split(" ")[0] ?? "";
+  const shared =
+    names.length > 1 &&
+    names.every((name) => name.startsWith(`${family} `) && name.length > family.length + 1);
+  return shared ? names.map((name) => name.slice(family.length + 1)) : names;
 }
 
 function defaultModelFor(brain: UsableBrain): BrainModelWire | undefined {
@@ -116,13 +130,14 @@ export function shownModels(brains: readonly UsableBrain[], query: string): Entr
 /**
  * Which AI answers and how hard it thinks. The chip, by Send, is the AI's mark and the model in
  * quiet ink. Its sheet (where `box` says, tucked to the chip's end) is the models, the picked one
- * ticked in Auni's cobalt and a search only once there are many, then Effort as a slider, filled
- * in ink to the level picked, the level named over its end.
+ * ticked in Auni's cobalt and a search only once there are many, then Effort as a slider: one
+ * plain track, ink up to the knob, which snaps from level to level, the level it is on named
+ * beside "Effort" as it moves.
  *
  *   * Opus                      v     <- picked
  *   * Sonnet
  *   Effort                   High
- *   ====.====(o)--.---.--
+ *   =========(o)--------------
  */
 export function ModelPicker({
   value,
@@ -212,7 +227,7 @@ export function ModelPicker({
           event.currentTarget.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         }}
         align="end"
-        className="rounded-stage p-2 sm:w-72"
+        className="w-(--radix-popover-trigger-width) rounded-stage p-2 sm:w-72"
       >
         <PickerBody
           brains={usable}
@@ -246,6 +261,13 @@ function PickerBody({
   const efforts = active.model.efforts;
   // A heading for each AI only when there are two: one's own mark and models say whose they are.
   const headed = brains.length > 1;
+  const listed = ({ brain, model }: Entry) => {
+    const names = listedModelNames(
+      brain.models.map(({ name }) => name),
+      brain.name,
+    );
+    return names[brain.models.indexOf(model)] ?? model.name;
+  };
 
   const pickModel = ({ brain, model }: Entry) => {
     const effort =
@@ -256,10 +278,9 @@ function PickerBody({
     setQuery("");
   };
 
-  const pickEffort = (effort: string) => {
+  // The sheet stays open, as for a model: the slider steps by keys, each step a pick.
+  const pickEffort = (effort: string) =>
     onChange({ brain: active.brain.id, model: active.model.id, effort });
-    onClose();
-  };
 
   const picked = rows.findIndex(
     ({ brain, model }) => brain.id === active.brain.id && model.id === active.model.id,
@@ -312,7 +333,7 @@ function PickerBody({
                 >
                   {hasMark(entry.brain.id) ? <AppMark id={entry.brain.id} size={16} /> : null}
                   <span className={cn("min-w-0 truncate", resting && "text-ink-2")}>
-                    {shortModelName(entry.model.name, entry.brain.name)}
+                    {listed(entry)}
                     {headed ? null : <span className="sr-only">, {entry.brain.name}</span>}
                   </span>
                   {resting ? (
@@ -356,10 +377,10 @@ function PickerBody({
 }
 
 /**
- * How hard the model thinks, as a slider rather than a list of words: a small stop for each
- * level along one track, filled in ink to the level picked, where a white knob sits. Each level
- * is an equal stretch of the track to tap; the level's one word stands over the track's end, and
- * names each as it is pointed at.
+ * How hard the model thinks, as a slider rather than a list of words: one plain track, filled in
+ * ink to a white knob that snaps from level to level as it is dragged, tapped or stepped by the
+ * arrow keys, with no marks drawn along it. The level's word stands beside "Effort" and follows
+ * the knob as it moves; letting go keeps it.
  */
 function EffortScale({
   efforts,
@@ -370,13 +391,11 @@ function EffortScale({
   readonly value: string | undefined;
   readonly onPick: (effort: string) => void;
 }) {
-  const [pointed, setPointed] = useState<number | null>(null);
-  const named = useId();
   const at = Math.max(0, value ? efforts.indexOf(value) : 0);
-  const stops = efforts.length;
-  // The track runs between the first level's centre and the last's.
-  const inset = `${50 / stops}%`;
-  const filled = `${(at / (stops - 1)) * (100 - 100 / stops)}%`;
+  // Where the knob is while it moves, before it is let go.
+  const [moving, setMoving] = useState<number | null>(null);
+  const named = useId();
+  const shown = efforts[moving ?? at]!;
   return (
     <div className="flex flex-col gap-1 px-2.5 pt-3 pb-1">
       <p className="flex items-baseline justify-between text-caption font-medium">
@@ -384,53 +403,31 @@ function EffortScale({
           Effort
         </span>
         <span aria-hidden className="text-ink">
-          {effortLabel(efforts[pointed ?? at]!)}
+          {effortLabel(shown)}
         </span>
       </p>
-      <div
-        role="radiogroup"
+      <Slider.Root
         aria-labelledby={named}
-        onKeyDown={moveAlong("ArrowLeft", "ArrowRight")}
-        onPointerLeave={() => setPointed(null)}
-        className="relative -mx-2.5 flex"
+        min={0}
+        max={efforts.length - 1}
+        step={1}
+        value={[moving ?? at]}
+        onValueChange={([index]) => setMoving(index ?? null)}
+        onValueCommit={([index]) => {
+          setMoving(null);
+          const effort = index === undefined ? undefined : efforts[index];
+          if (effort && index !== at) onPick(effort);
+        }}
+        className="relative flex h-10 w-full cursor-pointer touch-none items-center select-none"
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-hairline"
-          style={{ left: inset, right: inset }}
+        <Slider.Track className="relative h-1 grow overflow-hidden rounded-full bg-hairline">
+          <Slider.Range className="absolute h-full rounded-full bg-ink" />
+        </Slider.Track>
+        <Slider.Thumb
+          aria-valuetext={effortLabel(shown)}
+          className="block size-5 rounded-full bg-raised shadow-knob outline-none focus-ring"
         />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-ink transition-[width] duration-200 ease-standard"
-          style={{ left: inset, width: filled }}
-        />
-        {efforts.map((effort, index) => (
-          <button
-            key={effort}
-            type="button"
-            role="radio"
-            aria-checked={index === at}
-            aria-label={effortLabel(effort)}
-            tabIndex={index === at ? 0 : -1}
-            onPointerEnter={() => setPointed(index)}
-            onClick={() => onPick(effort)}
-            className="group/stop auni-touch-target relative flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full focus-ring-inset"
-          >
-            {index === at ? (
-              <span aria-hidden className="size-5 rounded-full bg-raised shadow-knob" />
-            ) : (
-              // Each level a small stop on the track: paper on the ink it has passed.
-              <span
-                aria-hidden
-                className={cn(
-                  "size-1 rounded-full transition-transform duration-150 ease-standard group-hover/stop:scale-150",
-                  index < at ? "bg-paper" : "bg-ink-3",
-                )}
-              />
-            )}
-          </button>
-        ))}
-      </div>
+      </Slider.Root>
     </div>
   );
 }

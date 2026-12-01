@@ -1,4 +1,4 @@
-import { lineFits, type StartingPoint } from "@auni/shared";
+import { lineFits, STARTING_POINTS, type StartingPoint } from "@auni/shared";
 import { describe, expect, it } from "vitest";
 
 import type { Fact } from "../facts.ts";
@@ -37,29 +37,26 @@ describe("fromAnswer", () => {
       "AI chips holds NVIDIA. Still right?",
       "$310.50 is in cash. Put it to work",
       "Bitcoin at $74K: 8%. Agree?",
-      "ENA fell 3.8% today. Why?",
     ]);
     expect(points[0]!.sources).toEqual([sources[2], sources[1]]);
-    expect(points[3]!.sources).toEqual([sources[5]]);
+    expect(points[2]!.sources).toEqual([sources[4]]);
     expect(points.map(({ image }) => image)).toEqual([
       told[2]!.image,
       // Their money is Auni's own, which wears Auni's mascot.
       null,
       told[4]!.image,
-      told[5]!.image,
     ]);
     for (const point of points)
       for (const source of point.sources) expect(sources).toContainEqual(source);
   });
 
-  it("drops a point that says an address or a link, or names no fact there is, and tops up to four", () => {
+  it("drops a point that says an address or a link, or names no fact there is, and tops up to three", () => {
     const points = fromAnswer(hostile, told);
     expect(points.map(line)).toEqual([
       "You have $1,240.18. Look it over",
       // From the facts: their money's first start says what the brain did, so the next source's.
       "ENA is down 3.8% today. Why?",
       "Your AI chips specialist. Check in",
-      "Your NVDA is down 0.2%. What next?",
     ]);
     expect(points[0]!.prompt).toBe("Look over my $1,240.18 and tell me what stands out.");
     for (const point of points) {
@@ -70,7 +67,7 @@ describe("fromAnswer", () => {
 
   it("writes them all from the facts when the answer doesn't read", () => {
     expect(fromAnswer({ points: "four" }, told)).toEqual(fromFacts(told));
-    expect(fromAnswer(null, told)).toHaveLength(4);
+    expect(fromAnswer(null, told)).toHaveLength(STARTING_POINTS);
   });
 
   it("drops a line too wide for one row, or with a blank in it, and tops up from the facts", () => {
@@ -105,7 +102,6 @@ describe("fromAnswer", () => {
       "Bitcoin's November odds. Why?",
       "$9,839 sits in cash. Put it to work",
       "You have $1,240.18. Look it over",
-      "ENA is down 3.8% today. Why?",
     ]);
   });
 
@@ -128,10 +124,10 @@ describe("fromAnswer", () => {
 });
 
 describe("fromFacts", () => {
-  it("gives four from the owner's money alone, with nothing else to see", () => {
+  it("gives as many as a new chat shows from the owner's money alone, with nothing else to see", () => {
     for (const only of [emptyWallet, theirMoney]) {
       const points = fromFacts(only);
-      expect(points).toHaveLength(4);
+      expect(points).toHaveLength(STARTING_POINTS);
       for (const point of points) expect(point.sources).toEqual([only[0]!.source]);
     }
     expect(fromFacts(emptyWallet).map(line)[0]).toBe("Your wallet is empty. Get started");
@@ -144,7 +140,6 @@ describe("fromFacts", () => {
       // Polymarket's questions are too long for one row whole, so they offer none.
       ["prices", "ENA is down 3.8% today. Why?", told[5]!.image],
       ["auni", "Your AI chips specialist. Check in", null],
-      ["prices", "Your NVDA is down 0.2%. What next?", told[6]!.image],
     ]);
     for (const point of points)
       for (const source of point.sources) expect(sources).toContainEqual(source);

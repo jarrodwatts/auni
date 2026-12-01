@@ -271,7 +271,7 @@ describe("auni demo", () => {
     const began = said.length;
 
     // A new chat's first starting point is the tour, and its prompt starts it. Another wears
-    // the picture of the market it is about, as Polymarket publishes it.
+    // Polymarket's mark, for the market it is about.
     const { points } = await vi.waitFor(
       async () => {
         const read = await ask<{ points: StartingPoint[] }>("/starting-points");
@@ -281,9 +281,7 @@ describe("auni demo", () => {
       { timeout: 30_000, interval: 250 },
     );
     expect(points[0]).toMatchObject({ action: "Take the tour", image: null });
-    expect(points.map(({ image }) => image)).toContainEqual(
-      expect.stringMatching(/^https:\/\/polymarket-upload\./u),
-    );
+    expect(points.map(({ image }) => image)).toContain("/logos/polymarket.svg");
     const tour = await type(points[0]!.prompt);
     await says(tour, stop(1));
 

@@ -41,8 +41,9 @@ export function useSearch(): SearchContextValue {
 const PLACE_PATH = /^\/app(?:\/apps|\/needs-you|\/chat\/[^/]+)?$/u;
 
 /**
- * Search lives in one palette over everything, a Halo sheet opened by ⌘K (Ctrl+K) anywhere, by
- * the sidebar's search, or from More on a phone. It remembers where the person goes so an empty
+ * Search lives in one sheet over everything, opened by ⌘K (Ctrl+K) anywhere, by the sidebar's
+ * search, or from More on a phone: it rises from the foot of the page it searches from, centred
+ * on that page rather than the window (sidebar.css), where the composer sits. It remembers where the person goes so an empty
  * search can offer it back.
  */
 export function SearchProvider({ children }: { readonly children: ReactNode }) {
@@ -90,10 +91,10 @@ export function SearchProvider({ children }: { readonly children: ReactNode }) {
       <DialogPrimitive.Root open={palette.open} onOpenChange={setOpen}>
         <DialogPrimitive.Portal>
           {/* A lighter veil than a dialog's: the palette is a glance, not a stop. */}
-          <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "opacity-40")} />
+          <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "opacity-30")} />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            className="fixed top-[max(8px,env(safe-area-inset-top))] left-1/2 z-50 flex max-h-[min(600px,calc(100dvh-16px))] w-[calc(100vw-16px)] max-w-[560px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-in-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:top-[max(min(20vh,calc(92vh-600px)),8vh)] motion-reduce:animate-none"
+            className="auni-palette fixed bottom-[max(8px,env(safe-area-inset-bottom))] left-1/2 z-50 flex max-h-[min(560px,calc(100dvh-16px))] w-[calc(100vw-16px)] max-w-[560px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-drawer data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 sm:bottom-6 motion-reduce:animate-none"
           >
             <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
             <SearchPanel key={palette.session} onDone={close} />

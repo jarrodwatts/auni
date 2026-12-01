@@ -16,7 +16,7 @@ import { searchThreads } from "@/lib/data/threads";
 import type { ThreadSearchResult } from "@/lib/data/views";
 import { formatUsdcBalance } from "@/lib/money";
 
-import { ListMoney, PlaceMarks, WaitingFigure } from "./place-marks";
+import { hasMarks, ListMoney, PlaceMarks, WaitingFigure } from "./place-marks";
 import { matchScore } from "./search-match";
 import { useSearchActions } from "./search-pages";
 import { useRecentPlaces } from "./stored-state";
@@ -98,9 +98,10 @@ function best<T>(
 }
 
 /**
- * Everything the palette offers, grouped. With nothing typed: the chats opened last, by name. Typed: Takes, Chats, the places and actions that
- * answer to it, Apps, Settings, Holdings and words In messages, in that order, each best match
- * first, so Enter opens a chat before a page. Ask Auni is the panel's own, always last.
+ * Everything the palette offers, grouped. With nothing typed: the chats opened last, by name.
+ * Typed: what Needs you, Takes, Chats, the places and actions that answer to it, Apps, Settings
+ * and Holdings, in that order, each best match first, so Enter opens a chat before a page; words
+ * said In messages only when nothing else answers. Ask Auni is the panel's own, always last.
  */
 export function useSearchGroups(query: string, withdraw: () => void): readonly SearchGroup[] {
   const needle = query.trim();
@@ -117,7 +118,11 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
       const { thread, take } = place;
       return {
         key: thread.id,
-        mark: <PlaceMarks place={place} size={20} slot />,
+        mark: hasMarks(place) ? (
+          <PlaceMarks place={place} size={20} slot />
+        ) : (
+          <MessageCircle aria-hidden />
+        ),
         title: highlight(thread.title, needle),
         // What it waits on, or what it's worth; a recent chat is only its name.
         end: !needle ? undefined : place.waiting ? (
@@ -147,9 +152,25 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
     }
 
     const holdsNames = ({ take }: ChatPlace) => take?.holds.map(({ name }) => name) ?? [];
-    const takes = [...places.pinned, ...places.takes].filter(({ take }) => take !== null);
-    const chats = [...places.chats, ...places.archived].filter((place) => !takes.includes(place));
+    // What waits on the owner answers first, under its own name; then takes, then other chats.
+    const waiting = [...places.pinned, ...places.needsYou].filter((place) => place.waiting);
+    const takes = [...places.pinned, ...places.takes].filter(
+      (place) => place.take !== null && !place.waiting,
+    );
+    const chats = [...places.chats, ...places.archived].filter(
+      (place) => !takes.includes(place) && !waiting.includes(place),
+    );
 
+    const waitingItems = best(
+      waiting.map((place) => ({
+        item: chatItem(place),
+        score: matchScore(needle, [
+          place.thread.title,
+          place.thread.waiting?.says ?? null,
+          ...holdsNames(place),
+        ]),
+      })),
+    );
     const takeItems = best(
       takes.map((place) => ({
         item: chatItem(place),
@@ -186,6 +207,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
             }));
 
     const groups = [
+      { label: "Needs you", items: waitingItems },
       { label: "Takes", items: takeItems },
       { label: "Chats", items: chatItems },
       {

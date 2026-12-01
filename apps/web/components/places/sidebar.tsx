@@ -48,14 +48,14 @@ export function sidebarWidthFor(stored: string | null, viewport: number): number
 }
 
 /**
- * The sidebar's glyph, Halo's own: its slim rail and the page beside it, as two soft tiles, no
- * outline. The sidebar's hide, and its show while it is hidden.
+ * The sidebar's glyph, Halo's own: its narrow rail and the wide page beside it, as two soft
+ * tiles, no outline. The sidebar's hide, and its show while it is hidden.
  */
 export function SidebarGlyph() {
   return (
     <svg aria-hidden viewBox="0 0 20 20" fill="currentColor" className="size-5">
-      <rect x="2.5" y="3.5" width="5" height="13" rx="2" />
-      <rect x="9" y="3.5" width="8.5" height="13" rx="2" opacity="0.35" />
+      <rect x="2" y="3.5" width="4.5" height="13" rx="1.75" />
+      <rect x="8" y="3.5" width="10" height="13" rx="2.5" opacity="0.3" />
     </svg>
   );
 }
@@ -137,12 +137,12 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="flex-none px-3 pt-2">
+      <div className="flex-none px-3 pt-1">
         <PlaceLink
           href="/app/new"
           onClick={startNew}
           aria-keyshortcuts="Shift+Meta+O Shift+Control+O"
-          className="flex h-10 items-center gap-2 rounded-inner bg-raised px-3 text-ui font-medium text-ink transition-colors duration-150 ease-standard hover:text-ink focus-ring-inset"
+          className={cn(SIDE_ROW_CLASS_NAME, "font-medium text-ink")}
         >
           <Plus aria-hidden className="size-4 flex-none" />
           New take

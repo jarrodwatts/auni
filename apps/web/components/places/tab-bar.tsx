@@ -207,7 +207,7 @@ export function MoreMenu({
           onInteractOutside={(event) => {
             if ((event.target as Element | null)?.closest("[data-more]")) event.preventDefault();
           }}
-          className="fixed right-[max(86px,calc((100vw-458px)/2+74px))] bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 w-48 origin-bottom-right rounded-field bg-sheet p-1.5 text-ink shadow-float outline-none duration-200 ease-standard data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 md:hidden motion-reduce:animate-none"
+          className="fixed right-[max(86px,calc((100vw-458px)/2+74px))] bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 w-40 origin-bottom-right rounded-field bg-sheet p-1.5 text-ink shadow-float outline-none duration-200 ease-standard data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 md:hidden motion-reduce:animate-none"
         >
           <DialogPrimitive.Title className="sr-only">More</DialogPrimitive.Title>
           <button type="button" onClick={run(openSearch)} className={MORE_ROW}>

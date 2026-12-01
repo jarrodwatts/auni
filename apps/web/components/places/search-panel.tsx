@@ -1,21 +1,23 @@
 "use client";
 
 import { ArrowUp, Search } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useStartConversation } from "@/components/app/use-start-conversation";
-import { Auni } from "@/components/brand/auni";
+import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
 import { type SearchItem, useSearchGroups } from "./search-items";
 import { useSearch } from "./search-palette";
+import { Hint } from "./sidebar-rows";
 
 /**
- * Search, on Halo's sheet: a wash field to type in, and under it what answers. Nothing typed,
- * the chats opened last; typed, takes, chats, actions, apps, settings and holdings, grouped (and
- * words said, when nothing else answers); and under them, never scrolled away, Auni's own bar to
- * ask it instead, the composer's wash and send, so a search never dead-ends. Arrows move, Enter
- * opens, Mod+Enter asks from anywhere, Escape closes.
+ * Search, as Auni's own bar: a sheet that rises from the foot of the page, its field at the
+ * bottom where the composer sits, and what answers above it. Nothing typed, the chats opened
+ * last; typed, what needs the owner, takes, chats, actions, apps, settings and holdings, best
+ * first, each one line (and words said, when nothing else answers). The field's ink send asks
+ * Auni instead, as the composer's does, so a search never dead-ends. Arrows move, Enter opens
+ * (or asks, when nothing answers), Mod+Enter asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
@@ -27,7 +29,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const groups = useSearchGroups(query, withdraw);
   const needle = query.trim();
   const items = groups.flatMap((group) => group.items);
-  const count = items.length + (needle ? 1 : 0);
+  const count = items.length;
   const current = Math.min(active, Math.max(0, count - 1));
   const optionId = (index: number) => `${id}-option-${index}`;
   // Where each group's rows start in the one list the arrows walk.
@@ -49,19 +51,21 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   }, [current]);
 
   const ask = () => {
+    if (!needle) return;
     onDone();
     void start(needle);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing || count === 0) return;
+    if (event.nativeEvent.isComposing) return;
     const move = ({ ArrowDown: 1, ArrowUp: -1 } as Readonly<Record<string, number>>)[event.key];
-    if (move) {
+    if (move && count > 0) {
       event.preventDefault();
       setActive((current + move + count) % count);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      if ((event.metaKey || event.ctrlKey) && needle) return ask();
+      // Asked for, or nothing answers: Auni is asked instead.
+      if (event.metaKey || event.ctrlKey || count === 0) return ask();
       // The row does what a click on it would, modifier keys and all.
       listRef.current
         ?.querySelector<HTMLElement>(`[id="${CSS.escape(optionId(current))}"]`)
@@ -69,9 +73,53 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
     }
   };
 
+  const open = count > 0 || needle.length > 0;
   return (
-    <div className="flex min-h-0 flex-col p-3">
-      <label className="flex h-12 flex-none cursor-text items-center gap-3 rounded-stage bg-wash px-4">
+    <div className="flex min-h-0 flex-col">
+      <div
+        ref={listRef}
+        id={`${id}-list`}
+        role="listbox"
+        aria-label="Results"
+        className={cn(
+          "auni-list-fade auni-scrollbar-none min-h-0 scroll-py-2 overflow-y-auto overscroll-contain px-2 pt-2 pb-1",
+          !open && "hidden",
+        )}
+      >
+        {needle && count === 0 ? (
+          <p className="px-3 py-3 text-body text-ink-2 sm:text-ui">Nothing here. Ask Auni.</p>
+        ) : null}
+        {groups.map((group, groupAt) => (
+          <div
+            key={group.label}
+            role="group"
+            aria-label={group.label}
+            className="flex flex-col [&+&]:mt-1.5 [&+&]:border-t [&+&]:border-hairline [&+&]:pt-1.5"
+          >
+            {group.items.map((item, itemAt) => {
+              const at = (starts[groupAt] ?? 0) + itemAt;
+              return (
+                <Option
+                  key={item.key}
+                  id={optionId(at)}
+                  item={item}
+                  active={at === current}
+                  onPoint={() => setActive(at)}
+                  onDone={onDone}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      {/* The field, at the sheet's foot where the composer sits; its send asks Auni. */}
+      <label
+        className={cn(
+          "flex h-14 flex-none cursor-text items-center gap-3 pr-2.5 pl-5",
+          open && "border-t border-hairline",
+        )}
+      >
         <Search aria-hidden className="size-[18px] flex-none text-ink-3" />
         <input
           value={query}
@@ -90,82 +138,24 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
           placeholder="Search or ask Auni"
           className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2"
         />
-      </label>
-
-      <div
-        ref={listRef}
-        id={`${id}-list`}
-        role="listbox"
-        aria-label="Results"
-        className="flex min-h-0 flex-col"
-      >
-        <div className="auni-list-fade auni-scrollbar-none -mx-3 min-h-0 scroll-py-3 overflow-y-auto overscroll-contain px-3 pt-3 pb-1">
-          {needle && items.length === 0 ? (
-            <p className="px-3 pt-1 pb-3 text-body text-ink-2 sm:text-ui">
-              Nothing here for &ldquo;{needle}&rdquo;
-            </p>
-          ) : null}
-          {groups.map((group, groupAt) => {
-            const rows = group.items.map((item, itemAt) => {
-              const at = (starts[groupAt] ?? 0) + itemAt;
-              return (
-                <Option
-                  key={item.key}
-                  id={optionId(at)}
-                  item={item}
-                  active={at === current}
-                  onPoint={() => setActive(at)}
-                  onDone={onDone}
-                />
-              );
-            });
-            return (
-              <Group key={group.label} label={group.label}>
-                {rows}
-              </Group>
-            );
-          })}
-        </div>
-        {/* Asking Auni stays in sight under whatever the search found, never scrolled away:
-            Auni's own bar, the composer's wash and its ink send. */}
-        {needle ? (
+        <Hint label="Ask Auni" side="top">
           <button
-            id={optionId(items.length)}
             type="button"
-            role="option"
-            aria-selected={current === items.length}
-            tabIndex={-1}
-            onPointerMove={current === items.length ? undefined : () => setActive(items.length)}
+            aria-label="Ask Auni"
+            aria-keyshortcuts="Meta+Enter Control+Enter"
+            disabled={!needle}
             onClick={ask}
-            className="mt-2 flex h-12 flex-none items-center gap-3 rounded-full bg-wash pr-1.5 pl-4 text-left text-body font-medium text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-ink/8 sm:text-ui"
+            className="grid size-9 flex-none place-items-center rounded-full bg-ink text-paper transition-opacity duration-150 ease-standard focus-ring disabled:opacity-0"
           >
-            <Auni state="idle" size={20} />
-            <span className="min-w-0 flex-1">Ask Auni</span>
-            <span
-              aria-hidden
-              className="grid size-9 flex-none place-items-center rounded-full bg-ink text-paper"
-            >
-              <ArrowUp className="size-4" strokeWidth={2.25} />
-            </span>
+            <ArrowUp aria-hidden className="size-4" strokeWidth={2.25} />
           </button>
-        ) : null}
-      </div>
+        </Hint>
+      </label>
     </div>
   );
 }
 
-function Group({ label, children }: { readonly label: string; readonly children: ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="pb-2">
-      <p aria-hidden className="px-3 pt-1 pb-1.5 text-caption font-medium text-ink-2">
-        {label}
-      </p>
-      {children}
-    </div>
-  );
-}
-
-/** A palette row: the pointer and the arrow keys light it alike, on the wash; nothing else does. */
+/** A result: the pointer and the arrow keys light it alike, on the wash; nothing else does. */
 const ROW_CLASS_NAME =
   "flex min-h-11 w-full items-center gap-3 rounded-field px-3 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-wash sm:min-h-10 sm:text-ui";
 

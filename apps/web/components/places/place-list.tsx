@@ -29,8 +29,8 @@ function placeNames({ thread, take }: ChatPlace): readonly (string | null)[] {
 }
 
 /**
- * Every chat, in the one place it belongs: pinned on top, Takes while it holds something, Chats
- * for the rest, and the archived on a folded shelf at the foot. What waits on the owner is on
+ * Every chat, in the one place it belongs: Takes while it holds something, Chats for the rest
+ * (a pinned one leading its group), and the archived on a folded shelf at the foot. What waits on the owner is on
  * Needs you, not here: in the sidebar one row leading there, Auni asking and how many; on a
  * phone, the tab bar's. In the sidebar each group is a label over its lines; `page` is a phone's
  * Chats, each group a wash stage of rows. While `query` has words the list is what answers them
@@ -105,10 +105,13 @@ export function PlaceList({
     );
   }
 
+  // A pinned chat leads its own group: a take's, or the other chats'.
+  const takes = [...places.pinned.filter(({ take }) => take), ...places.takes];
+  const others = [...places.pinned.filter(({ take }) => !take), ...places.others];
   const shownChats = allChats
-    ? places.others
-    : places.others.filter((place, at) => at < RECENT_CHATS || isOpen(place));
-  const hiddenChats = places.others.length - shownChats.length;
+    ? others
+    : others.filter((place, at) => at < RECENT_CHATS || isOpen(place));
+  const hiddenChats = others.length - shownChats.length;
 
   return (
     <div className={cn("flex min-h-full flex-col", page ? "gap-6 pt-2" : "gap-6")}>
@@ -131,32 +134,27 @@ export function PlaceList({
         </ul>
       ) : null}
 
-      {places.pinned.length > 0 ? (
-        <Section page={page} label="Pinned">
-          {rows(places.pinned)}
-        </Section>
-      ) : null}
-
-      {places.takes.length > 0 ? (
+      {takes.length > 0 ? (
         <Section
           page={page}
           label="Takes"
           open={takesOpen}
           onToggle={() => setTakesOpen(!takesOpen)}
         >
-          {takesOpen ? rows(places.takes) : null}
+          {takesOpen ? rows(takes) : null}
         </Section>
       ) : null}
 
-      {places.others.length > 0 ? (
+      {others.length > 0 ? (
         <Section
           page={page}
-          label="Chats"
+          // Under a page called Chats, the rest are its other chats.
+          label={page && takes.length > 0 ? "Other chats" : "Chats"}
           open={chatsOpen}
           onToggle={() => setChatsOpen(!chatsOpen)}
         >
           {chatsOpen ? rows(shownChats) : null}
-          {chatsOpen && (allChats ? places.others.length > RECENT_CHATS : hiddenChats > 0) ? (
+          {chatsOpen && (allChats ? others.length > RECENT_CHATS : hiddenChats > 0) ? (
             <li className="list-none">
               <button
                 type="button"
@@ -176,7 +174,6 @@ export function PlaceList({
           label="Archived"
           open={archivedOpen}
           onToggle={() => setArchivedOpen(!archivedOpen)}
-          className="mt-auto pt-4"
         >
           {archivedOpen
             ? places.archived.map(({ thread }) => (

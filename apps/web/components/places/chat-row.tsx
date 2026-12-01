@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive } from "lucide-react";
+import { Archive, Pin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -20,7 +20,7 @@ import type { ChatPlace } from "./use-places";
 /**
  * One chat, as a line. In the sidebar (`side`): its marks (what waits in it, else what it holds)
  * in a pair's slot when the list wears marks, its title (a second line rather than an ellipsis
- * when it must), and at its end only what is happening now: Auni at work, or a move that failed.
+ * when it must; a small pin when pinned), and at its end only Auni at work.
  * On a phone's Chats (`page`): a row of a wash stage, and a take's worth at its end. A chat Auni
  * answered since the owner looked reads in ink, the rest in ink-2. Pointed at, a sidebar row
  * offers Archive; a right click or a long press opens its menu.
@@ -103,7 +103,16 @@ export function ChatRow({
           )}
         >
           <PlaceMarks place={place} size={page ? 28 : 20} slot={slot} />
-          <span className="line-clamp-2 min-w-0 flex-1 text-pretty">{thread.title}</span>
+          <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
+            {thread.title}
+            {thread.pinned ? (
+              <Pin
+                aria-label="Pinned"
+                className="ml-1.5 inline size-3 -translate-y-px text-ink-3"
+                strokeWidth={2}
+              />
+            ) : null}
+          </span>
           {end ? (
             <span
               className={cn(
@@ -155,20 +164,18 @@ function shownStatus(status: RowStatus | null): status is RowStatus {
   return status !== null && SHOWN.has(status.kind);
 }
 
-const SHOWN: ReadonlySet<RowStatus["kind"]> = new Set(["working", "failed", "waiting"]);
+const SHOWN: ReadonlySet<RowStatus["kind"]> = new Set(["working", "waiting"]);
 
 /**
  * What is happening in a chat now, in the place a row ends: Auni at work (its 16px working
- * mark), money that didn't go through (one quiet word), or a card waiting outside Needs you
- * (Auni asking). Anything else is said by the title's ink. Its words are its tooltip and what a
+ * mark), or a card waiting outside Needs you (Auni asking). Anything else is said by the title's
+ * ink, and inside the chat. Its words are its tooltip and what a
  * screen reader hears.
  */
 function StatusEnd({ status }: { readonly status: RowStatus }) {
   const shown =
     status.kind === "working" ? (
       <Auni state="working" size={16} />
-    ) : status.kind === "failed" ? (
-      <span className="text-caption font-medium text-ink-2">Failed</span>
     ) : (
       <Auni state="needs-you" size={16} />
     );

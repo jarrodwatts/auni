@@ -34,10 +34,9 @@ export function moneyProgress(moving: Thread["moving"]): MoneyProgress | null {
 
 /**
  * What is happening in a chat, most pressing first, its words for anyone who can't see the row
- * (and in its tooltip). A row draws only some at its end (chat-row.tsx): Auni at work (writing,
- * or money still moving) as its working mark, money that didn't go through as one quiet word, and
- * a card waiting outside Needs you as Auni asking. Money that went through and a reply not yet
- * read are said by the title's ink.
+ * (and in its tooltip). A row draws only two at its end (chat-row.tsx): Auni at work (writing, or
+ * money still moving) as its working mark, and a card waiting outside Needs you as Auni asking.
+ * The rest (money that went or didn't, a reply not yet read) the title's ink says, and the chat.
  */
 type RowStatusKind = "waiting" | "working" | "landed" | "failed" | "done";
 

@@ -192,6 +192,8 @@
        heading      16/24   600: a bar's title, a sheet's caption, a group's heading
        title        20/28   600: a page's, a dialog's, an empty state's or a gate's title
        question     32/36   400: the new take's question
+       code         20/28   500, Geist Mono: a one-time code the owner types on another device
+                            (an AI's sign-in), the one mono set bigger than ui
        money        44/48   300: the amount on a card, a sheet or a receipt
        money-hero   64/64   300: a page's total, an amount being typed
 
@@ -213,6 +215,9 @@
   --text-title--line-height: 28px;
   --text-title--font-weight: 600;
   --text-title--letter-spacing: -0.01em;
+  --text-code: 20px;
+  --text-code--line-height: 28px;
+  --text-code--font-weight: 500;
   --text-question: 32px;
   --text-question--line-height: 36px;
   --text-question--font-weight: 400;
@@ -226,7 +231,8 @@
   --text-money-hero--font-weight: 300;
   --text-money-hero--letter-spacing: -0.015em;
 
-  /* Geist for every word and figure, Geist Mono for addresses, keys and hashes only (app/fonts.ts). */
+  /* Geist for every word and figure, Geist Mono for addresses, keys, hashes and one-time codes
+     only (app/fonts.ts). */
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 

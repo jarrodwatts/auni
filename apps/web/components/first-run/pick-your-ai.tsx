@@ -5,16 +5,9 @@ import { useState } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { actionFor, brainNotes, useBrainAction } from "@/components/brains/brain-row";
-import {
-  OpeningSignIn,
-  OpenSignInPage,
-  PromptReply,
-  SignInCode,
-} from "@/components/brains/brain-sign-in";
-import { signInPage } from "@/components/brains/sign-in-page";
+import { BrainSignIn } from "@/components/brains/brain-sign-in";
 import { hasMark } from "@/components/integrations/integration-mark";
 import { Button } from "@/components/ui/button";
-import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 
 import { BackButton, FirstRunStage } from "./stage";
 
@@ -23,15 +16,15 @@ type Item = BrainsWire["rows"][number];
 /**
  * First run when no AI can think yet, the one thing that stops it, and the first thing the owner
  * sees then (so nothing to go back to). Auni sleeps until one is lent. One AI is no choice, so
- * its screen is its sign-in from the start: "Sign in to Codex" and the one ink pill that begins
- * it, then, on the same screen under the same title, the code and the page (`SigningIn`). Several
- * are a choice: a pill each, its logo and what it does, and nothing else. The moment an AI can
- * think, first run moves on to the take, Auni awake over the question. A take the owner began
- * before is kept in its box all the while.
+ * its screen is its sign-in from the start: the AI itself as the title (its logo and name) and
+ * the one ink pill that begins it, then, on the same screen under the same title, the code and
+ * the page (`SigningIn`). Several are a choice: a pill each, its logo and what it does, and
+ * nothing else. The moment an AI can think, first run moves on to the take, Auni awake over the
+ * question. A take the owner began before is kept in its box all the while.
  *
  *              (asleep)                              (asleep)
- *          Sign in to Codex                       Connect your AI
- *   (         [O] Sign in          )    (  [C] Sign in to Claude Code  )
+ *              [O] Codex                          Connect your AI
+ *   (           Sign in            )    (  [C] Sign in to Claude Code  )
  *                                       (      [O] Install Codex       )
  */
 export function PickYourAi({
@@ -72,19 +65,27 @@ function PillMark({ item }: { readonly item: Item }) {
   return hasMark(item.row.id) ? <AppMark id={item.row.id} size={20} /> : null;
 }
 
-/** The one AI's screen, named for what it needs: installing, or (most often) signing in. */
-function oneAiTitle({ row, task, canInstall }: Item): string {
-  if (canInstall || task?.kind === "installing" || row.state === "not-installed")
-    return `Install ${row.name}`;
-  if (row.state === "broken") return `Connect ${row.name}`;
-  return `Sign in to ${row.name}`;
+/**
+ * The one AI, as its steps' title: its logo and name, so the page shows who the owner signs in
+ * to and the pill under it says only what to do ("Sign in", "Install"). One with no logo is its
+ * name.
+ */
+function AiTitle({ item }: { readonly item: Item }) {
+  const { id, name } = item.row;
+  if (!hasMark(id)) return name;
+  return (
+    <span className="inline-flex items-center gap-2.5">
+      <AppMark id={id} size={24} />
+      {name}
+    </span>
+  );
 }
 
 /**
  * The owner's one AI: no list of one to pick from, only the one thing to do about it, as the
  * page's ink pill, and under the title only what it must say (why a try stopped, or a command
- * only the owner can run). Its title is the sign-in's own, so starting it changes only what's
- * under the title.
+ * only the owner can run). Its title is the AI, as its sign-in's is, so starting it changes only
+ * what's under the title.
  */
 function OneAi({ item, machine }: { readonly item: Item; readonly machine: string }) {
   const { row, task } = item;
@@ -94,7 +95,7 @@ function OneAi({ item, machine }: { readonly item: Item; readonly machine: strin
   return (
     <FirstRunStage
       mascot={task?.kind === "failed" || error ? "oops" : installing ? "working" : "asleep"}
-      title={oneAiTitle(item)}
+      title={<AiTitle item={item} />}
       action={
         action || installing ? (
           <Button
@@ -104,7 +105,6 @@ function OneAi({ item, machine }: { readonly item: Item; readonly machine: strin
             aria-busy={asking || installing}
             onClick={() => action && run(action.kind)}
           >
-            <PillMark item={item} />
             {installing ? "Installing" : action!.label}
           </Button>
         ) : null
@@ -170,69 +170,47 @@ function AiChoice({ item, machine }: { readonly item: Item; readonly machine: st
 /**
  * One AI's sign-in, as the whole page: Auni works while the CLI starts or checks what the owner
  * did, waits on them (needs-you) while the code and page are theirs to use, and once they've
- * taken the code or opened the page, thinks, waiting on the sign-in. The code is a field that
- * copies itself at a tap; the pill names where it goes ("Open Codex") and copies the code on its
- * way, at a phone's foot. Back, in the page's corner, stops it and puts the AIs back.
+ * taken the code or opened the page, thinks, waiting on the sign-in. The code and the page are
+ * the step's way on together (`BrainSignIn`), one under the other in the order they're used, so
+ * on a phone both sit at the thumb. Back, in the page's corner, stops it and puts the AIs back.
  *
  *   <
  *                 (!)
- *         Sign in to Scripted AI
- *   [          AUNI-DEMO          ⧉ ]
- *   (     Open Scripted AI  ->      )
+ *               [O] Codex
+ *   [          AUNI-DEMO           Copy ]
+ *   (         Open sign-in page         )
  */
 function SigningIn({ item, machine }: { readonly item: Item; readonly machine: string }) {
   const { row, task } = item;
   const { run, asking, error } = useBrainAction(row.id);
-  const clipboard = useClipboardCopy();
   const [acted, setActed] = useState(false);
   const view = task?.kind === "signing-in" ? task.view : null;
-  const page = view?.kind === "code" ? view.url : view ? signInPage(view.output) : null;
-  const copy = (code: string) => {
-    clipboard.copy(code);
-    setActed(true);
-  };
-  const body =
-    task?.kind === "checking" ? (
-      <p aria-live="polite" className="text-center text-ui text-ink-2">
-        Checking your sign-in
-      </p>
-    ) : view?.kind === "code" ? (
-      <SignInCode
-        code={view.code}
-        copied={clipboard.copiedValue === view.code}
-        onCopy={() => copy(view.code)}
-      />
-    ) : view?.kind === "terminal" ? (
-      <PromptReply view={view} name={row.name} machine={machine} />
-    ) : null;
   return (
     <FirstRunStage
       mascot={!view ? "working" : acted ? "thinking" : "needs-you"}
-      title={`Sign in to ${row.name}`}
+      title={<AiTitle item={item} />}
       back={<BackButton label="Cancel" disabled={asking} onClick={() => run("stop")} />}
       action={
-        task?.kind !== "signing-in" ? null : page ? (
-          <OpenSignInPage
-            url={page}
-            name={row.name}
-            mark={<PillMark item={item} />}
-            onOpen={() => (view?.kind === "code" ? copy(view.code) : setActed(true))}
-          />
-        ) : (
-          <OpeningSignIn />
-        )
-      }
-    >
-      {body || error ? (
         <>
-          {body}
+          {task?.kind === "checking" ? (
+            <p aria-live="polite" className="text-center text-ui text-ink-2">
+              Checking your sign-in
+            </p>
+          ) : (
+            <BrainSignIn
+              view={view}
+              name={row.name}
+              machine={machine}
+              onAct={() => setActed(true)}
+            />
+          )}
           {error ? (
             <p role="alert" className="mt-3 text-center text-caption text-danger">
               {error}
             </p>
           ) : null}
         </>
-      ) : null}
-    </FirstRunStage>
+      }
+    />
   );
 }

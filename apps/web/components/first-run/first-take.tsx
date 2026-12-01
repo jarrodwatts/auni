@@ -1,6 +1,5 @@
 "use client";
 
-import { STARTING_POINTS } from "@auni/shared";
 import { useCallback, useRef } from "react";
 
 import { ASK_FIRST } from "@/components/app/autonomy-picker";
@@ -44,19 +43,18 @@ const FIRST_TAKE_PLACEHOLDER = "I think…";
  * answers is the owner's default, picked in any chat later), growing as they write. The starting
  * points are a list: one block, its pictures in one column, centred as a whole under the box (over
  * it on a phone). While the owner may bring a wallet they have, that way in is not a take, so it
- * stands apart from them, quieter, last; and two points leave it the third's place.
+ * stands out of it, in the page's corner, and the take stays as it is.
  *
- * A start that fails gives the words back to the box. Then Auni winces and asks for them again,
- * and nothing else is offered: the words over Send are the one way on. Auni, the question and the
- * box stay where they were. (A screen reader hears why, in core's words.)
+ * A start that fails gives the words back to the box. Then Auni winces and says so, and nothing
+ * else is offered: the words over Send are the one way on, the box and what's over it the whole
+ * page. (A screen reader hears why, in core's words.)
  *
+ *                                (Bring wallet)
  *                     (o)                                    (><)
- *              What's your take?                        Send it again?
+ *              What’s your take?                       Didn’t go through
  *   ( I think…                           (^) )   ( Gold keeps climbing                (^) )
  *          (B) BTC fell 1.7% today. Why?
- *          (P) A December cut at 66%. Test it
- *
- *                (w) Bring your wallet
+ *          (P) A December rate cut at 66%. Test it
  */
 function Question() {
   const auni = useRef<AuniHandle>(null);
@@ -71,7 +69,7 @@ function Question() {
       <TakeStage
         auni={auni}
         mascot={error ? "oops" : "idle"}
-        question={error ? "Send it again?" : "What's your take?"}
+        question={error ? "Didn’t go through" : "What’s your take?"}
         box={
           <div data-slot="welcome-composer">
             <Composer
@@ -95,11 +93,11 @@ function Question() {
         points={
           error ? null : (
             <div className="mx-auto w-fit max-w-full">
-              <StartingPoints count={bring.way ? STARTING_POINTS - 1 : STARTING_POINTS} />
+              <StartingPoints />
             </div>
           )
         }
-        aside={error ? null : bring.way}
+        corner={error ? null : bring.way}
       />
       {bring.page}
     </>

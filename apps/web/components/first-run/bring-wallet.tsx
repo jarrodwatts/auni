@@ -8,7 +8,7 @@ import {
   type PrivateFieldWire,
 } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { LockKeyhole, Plus, Wallet } from "lucide-react";
+import { Check, LockKeyhole, Plus, Wallet } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -19,7 +19,6 @@ import { Address } from "@/components/ui/address";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, focusDialogTitle } from "@/components/ui/dialog";
 import { acceptPrivate, checkPrivate } from "@/lib/data/private";
-import { cn } from "@/lib/utils";
 import { useSetup } from "@/lib/data/setup";
 import { Tip } from "@/components/page/page";
 
@@ -35,12 +34,11 @@ const EVM_MARKS: readonly NetworkKey[] = ["monad", "base", "ethereum"];
 /**
  * First run's wallet, while core offers to take one the owner already has (before the first
  * take, with no wallet yet): a way in to that step (`way`), and the step (`page`). The way in is
- * not a take, so it is not drawn as a starting point: one quiet line of its own, apart from them.
+ * not a take, so it is not drawn among the starting points: a quiet wash pill in the page's top
+ * end corner, as "I have one already" is anywhere, mirroring the step's way back at the other.
  * Without it the take makes them one, which needs no saying.
  *
- *   (B) BTC fell 1.7% today. Why?
- *
- *         (w) Bring your wallet
+ *                                         ( (w) Bring your wallet )
  */
 export function useBringWallet(): { readonly way?: ReactNode; readonly page: ReactNode } {
   const wallet = useSetup().data?.wallet;
@@ -48,14 +46,10 @@ export function useBringWallet(): { readonly way?: ReactNode; readonly page: Rea
   if (!wallet?.bring || wallet.addresses) return { page: null };
   return {
     way: (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mx-auto flex min-h-11 w-fit items-center gap-2 rounded-full px-3 text-ui text-ink-2 transition-colors duration-150 ease-standard hover:bg-wash hover:text-ink focus-ring sm:min-h-10"
-      >
-        <Wallet aria-hidden className="size-4 flex-none" />
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+        <Wallet aria-hidden />
         Bring your wallet
-      </button>
+      </Button>
     ),
     page: <BringWallet field={wallet.bring} open={open} onOpenChange={setOpen} />,
   };
@@ -64,21 +58,21 @@ export function useBringWallet(): { readonly way?: ReactNode; readonly page: Rea
 /**
  * For an owner who already has a wallet: its keys, into the wallet's private field, as a
  * first-run step of its own, the whole page, with a way back. Pasting is all there is to do, so
- * the field offers Paste itself, and the way on is there from the start: a quiet wash pill until
- * a key is read, then the ink one. What keys it takes is shown once one is read, not said before:
- * under the field the networks' marks and the whole address it signs for, which is the field's
- * tick (a tick in the field too crowded its end beside the eye). Where the key goes is the lock
- * line under the field (Halo's board), core's words one hover away. Auni winces at a key core
- * won't take.
+ * the field offers Paste itself, and the way on is there from the start: the ink pill, faint
+ * until a key is read. What keys it takes is shown once one is read, not said before: under the
+ * field the networks' marks and the whole address it signs for, with a tick for a key whose
+ * format matched (a tick in the field crowded its end beside the eye). Where the key goes is one
+ * line just over the way on (Halo's board), core's words one hover away. Auni winces at a key
+ * core won't take.
  *
  *   <
  *                  (o)
  *           Bring your wallet
  *   [ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬    (eye) ]    Paste, in the eye's place, while it's empty
- *       (lock) Stays on this computer
- *   [ (M)(B)(E)  0x8Ae2 41C9 07fD 3b6e 95A0  (i) ]    a wash card; core's notes behind the (i)
- *   [            c1d7 2f84 e63B 0059 8A08        ]
- *   (          Use this wallet           )    on a phone, at the foot of the screen
+ *   [ (M)(B)(E)  0x8Ae2 41C9 07fD 3b6e 95A0   ✓ ]    a wash card
+ *   [            c1d7 2f84 e63B 0059 8A08    (i) ]    core's notes behind the (i)
+ *       (lock) Stays on this computer               on a phone, these two at the foot
+ *   (          Use this wallet           )
  *              + Add a Solana key              while the key has no Solana one
  */
 function BringWallet({
@@ -180,13 +174,11 @@ function BringKeys({
         </DialogPrimitive.Close>
       }
       action={
-        <div className="flex flex-col items-center gap-1">
-          {/* Not ready, it is the wash pill with faint words, so the field leads; the ink pill
-              faint was a grey slab, the loudest thing on the page while it did nothing. */}
+        <div className="flex flex-col items-center">
+          <KeyStays machine={whereAuniRuns(me.reach)} says={field.goes} />
           <Button
             size="lg"
-            variant={checked ? "primary" : "secondary"}
-            className={cn("w-full", !checked && "disabled:text-ink-3 disabled:opacity-100")}
+            className="mt-3 w-full"
             disabled={!checked || bringing}
             aria-busy={bringing}
             onClick={() => void bring()}
@@ -195,7 +187,11 @@ function BringKeys({
           </Button>
           {/* A Solana key of its own, beside an EVM key that has none: the quiet other way. */}
           {checked && solanaToo && !addingSolana ? (
-            <Button variant="ghost" className="text-ink-2" onClick={() => setAddingSolana(true)}>
+            <Button
+              variant="ghost"
+              className="mt-1 text-ink-2"
+              onClick={() => setAddingSolana(true)}
+            >
               <Plus aria-hidden />
               Add a Solana key
             </Button>
@@ -232,7 +228,6 @@ function BringKeys({
             onEnter={() => void bring()}
           />
         ) : null}
-        <KeyStays machine={whereAuniRuns(me.reach)} says={field.goes} />
         {error ? (
           <p role="alert" className="px-4 text-center text-ui text-pretty text-danger">
             {error}
@@ -247,13 +242,14 @@ function BringKeys({
 
 /**
  * The wallet a read key is: for each network it signs on, its marks and, beside them, the
- * address it signs for there, whole, in groups of four, as money is about to go to it. What core
- * says is worth knowing before bringing it is behind the (i) at the end. One quiet wash card:
+ * address it signs for there, whole, in groups of four, as money is about to go to it, and at
+ * its end the tick its format earned (Halo's secrets: the service's logo and a tick). What core
+ * says is worth knowing before bringing it is behind the (i) under the tick. One quiet wash card:
  * what the owner checks.
  *
  *   +----------------------------------------------+
- *   | (M)(B)(E)  0x8Ae2 41C9 07fD 3b6e 95A0    (i) |
- *   |            c1d7 2f84 e63B 0059 8A08          |
+ *   | (M)(B)(E)  0x8Ae2 41C9 07fD 3b6e 95A0     ✓  |
+ *   |            c1d7 2f84 e63B 0059 8A08      (i) |
  *   +----------------------------------------------+
  */
 function WalletRead({
@@ -288,7 +284,14 @@ function WalletRead({
         <div key={address} className="flex items-start gap-3">
           <NetworkMarks keys={networks} size={20} />
           <Address value={address} className="flex-1" />
-          {index === 0 && tip ? <span className="-my-0.5 flex-none">{tip}</span> : null}
+          {/* The end column: a tick for each format that matched, core's notes under the first. */}
+          <span className="-my-0.5 flex w-6 flex-none flex-col items-center">
+            <span className="grid size-6 place-items-center">
+              <Check aria-hidden className="size-4 text-ink" />
+              <span className="sr-only">Read</span>
+            </span>
+            {index === 0 ? tip : null}
+          </span>
         </div>
       ))}
     </div>
@@ -296,8 +299,9 @@ function WalletRead({
 }
 
 /**
- * Where a pasted key goes, once, under its field: a lock and the machine Auni runs on, which is
- * not the phone in hand when the owner is reaching Auni from one; core's own words one hover away.
+ * Where a pasted key goes, once, just over the button that sends it there: a lock and the
+ * machine Auni runs on, which is not the phone in hand when the owner is reaching Auni from one;
+ * core's own words one hover away.
  */
 function KeyStays({ machine, says }: { readonly machine: string; readonly says: string }) {
   return (

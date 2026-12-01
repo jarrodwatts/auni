@@ -40,16 +40,18 @@ function draw(rows: readonly Item[]) {
   unmount = () => act(() => root.unmount());
   return {
     title: host.querySelector("h1")?.textContent,
-    buttons: [...host.querySelectorAll("button")].map((button) => button.textContent?.trim()),
+    buttons: [...host.querySelectorAll("button")].map(
+      (button) => button.getAttribute("aria-label") ?? button.textContent?.trim(),
+    ),
     links: [...host.querySelectorAll("a")].map((link) => link.textContent?.trim()),
   };
 }
 
 // One AI offered as a choice ("Connect your AI") added a screen before its sign-in, and promised a
-// pick that wasn't there (2026-12-02 council).
+// pick that wasn't there; "Sign in to Codex" over "Sign in" said it twice (2026-12-02 council).
 it("is the one AI's sign-in from the start, under the title its code will have", () => {
   const before = draw([signedOut("codex", "Codex")]);
-  expect(before.title).toBe("Sign in to Codex");
+  expect(before.title).toBe("Codex");
   expect(before.buttons).toEqual(["Sign in"]);
 
   const during = draw([
@@ -58,9 +60,9 @@ it("is the one AI's sign-in from the start, under the title its code will have",
       view: { kind: "code", url: "https://example.com/device", code: "AB12-CD34" },
     }),
   ]);
-  expect(during.title).toBe("Sign in to Codex");
+  expect(during.title).toBe("Codex");
   expect(during.buttons).toContain("Copy the code AB12-CD34");
-  expect(during.links).toEqual(["Open Codex"]);
+  expect(during.links).toEqual(["Open sign-in page"]);
 });
 
 it("offers several AIs as a pill each, saying what each does", () => {

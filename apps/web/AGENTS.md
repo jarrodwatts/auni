@@ -22,10 +22,10 @@ network on purpose, as a later `-H` wins.
   by itself until the app can open: T3's boot shell or standalone page (`gate-screen.tsx`).
 - First run is the owner's first take (`components/first-run/first-take.tsx`, at `/app/new`):
   the question, a one-line box (the words and Send), the starting points as one centred block,
-  and Bring your wallet apart from them while core offers it. Only an AI that can't think stops
-  it (`pick-your-ai.tsx`; one AI's screen is its sign-in). Each step is a stage (`stage.tsx`):
-  centred on a computer, the way on at a phone's foot; the take's (`TakeStage`) keeps Auni, the
-  question and the box still, as `TakeHero` does. The take's chat finishes it (core's
+  and Bring your wallet in the page's corner while core offers it. Only an AI that can't think
+  stops it (`pick-your-ai.tsx`; one AI's screen is its sign-in). Each step is a stage
+  (`stage.tsx`): centred on a computer, the way on at a phone's foot; the take's (`TakeStage`)
+  keeps Auni, the question and the box where `TakeHero` does. The take's chat finishes it (core's
   `POST /places/chat`, which makes the wallet, else the first move; `finish.ts` mirrors it); one
   the owner already has comes in before that (`bring-wallet.tsx`). Chat fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
 - Settings (`components/settings/`): one Halo sheet (`settings-dialog.tsx`), its nav and search a

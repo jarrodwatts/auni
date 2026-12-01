@@ -35,18 +35,17 @@ const ROW =
 
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
- * wearing a picture of what it's about, `count` of them (all core gives, STARTING_POINTS, unless
- * a page keeps a row for a way in of its own). Rows each centred on their own put their pictures
- * at three places (2026-12-02 council), so they are one block. Picking one puts its words in the
+ * wearing a picture of what it's about. Rows each centred on their own put their pictures at
+ * three places (2026-12-02 council), so they are one block. Picking one puts its words in the
  * box (pickStartingPoint).
  */
-export function StartingPoints({ count = STARTING_POINTS }: { readonly count?: number }) {
+export function StartingPoints() {
   const { points, observedAt, waiting } = useStartingPoints();
 
   if (waiting)
     return (
       <div aria-busy aria-label="Finding places to start" className={LIST}>
-        {WAITING_WIDTHS.slice(0, count).map((width) => (
+        {WAITING_WIDTHS.map((width) => (
           <div key={width} className={ROW}>
             <span className="flex h-5 flex-none items-center">
               <Skeleton className="size-5 rounded-full" />
@@ -62,7 +61,7 @@ export function StartingPoints({ count = STARTING_POINTS }: { readonly count?: n
   return (
     <TooltipProvider>
       <ul aria-label="Starting points" className={LIST}>
-        {points.slice(0, count).map((point) => {
+        {points.map((point) => {
           const source = seenOn(point.sources, observedAt);
           const row = (
             <button

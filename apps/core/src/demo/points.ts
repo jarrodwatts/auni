@@ -48,7 +48,7 @@ const SPOKEN: readonly ((told: Told) => Written | null)[] = [
     const chance = /"Will the Fed cut rates in December\?" is at (\d+%)/u.exec(fact)?.[1];
     if (from !== "polymarket" || !chance) return null;
     return {
-      statement: `A December cut at ${chance}.`,
+      statement: `A December rate cut at ${chance}.`,
       action: "Test it",
       prompt: `Polymarket puts a December Fed cut at ${chance}. Test that for me: is it too high or too low, and what would you do about it?`,
       facts: [number],

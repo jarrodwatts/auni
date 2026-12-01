@@ -67,8 +67,16 @@ function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">)
   );
 }
 
+/**
+ * A question's words set as a typographer would: a straight apostrophe between letters becomes
+ * ’, so a chat's own title ("I'm going...") sits right inside the question's curly quotes.
+ */
+const typeset = (words: React.ReactNode) =>
+  typeof words === "string" ? words.replace(/(\p{L})'(\p{L})/gu, "$1\u2019$2") : words;
+
 function AlertDialogTitle({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
   return (
@@ -76,7 +84,9 @@ function AlertDialogTitle({
       data-slot="alert-dialog-title"
       className={cn("text-title text-balance text-ink outline-none", className)}
       {...props}
-    />
+    >
+      {typeset(children)}
+    </AlertDialogPrimitive.Title>
   );
 }
 

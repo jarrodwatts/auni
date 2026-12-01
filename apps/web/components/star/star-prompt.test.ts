@@ -119,8 +119,7 @@ describe("the ask for a star", () => {
     await asked;
     expect(shown()).toMatchObject({
       id: "star-prompt",
-      title: "Enjoying Auni?",
-      description: "A star on GitHub helps other people find me.",
+      title: "Star Auni on GitHub?",
       duration: Number.POSITIVE_INFINITY,
     });
   });
@@ -177,7 +176,7 @@ describe("the ask for a star", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(shown()).toMatchObject({
       id: "star-prompt",
-      description: "That helps more people find me.",
+      title: "Thanks for the star",
       duration: 5_000,
       action: undefined,
     });

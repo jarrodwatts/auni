@@ -1,7 +1,7 @@
 "use client";
 
 import { AUNI_REPO_URL } from "@auni/shared";
-import { CircleCheckIcon, StarIcon } from "lucide-react";
+import { StarIcon } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
@@ -18,7 +18,9 @@ import { watchThreadRows } from "@/lib/data/threads";
 // when it can't, GitHub opens in a new tab.
 
 const ID = "star-prompt";
-const ASK = "Enjoying Auni?";
+/** The toast's look as an ask: Auni before the words, the answers at its end (sonner.css). */
+const ASK_CLASS = "auni-ask-toast";
+const ASK = "Star Auni on GitHub?";
 const IDLE_MS = 30_000;
 const THANKS_MS = 5_000;
 /** Kept while the tab lives, so a reload doesn't ask again. */
@@ -72,13 +74,12 @@ export async function askForStarOnce(): Promise<void> {
   if (starred !== false && starred !== null) return;
   await waitForIdle();
   if ((await getMe().catch(() => null))?.starPrompt !== "ask") return;
-  // T3's stacked toast: Auni's mark on the title's line, the choices on a row under the words.
+  // One pill: Auni asking, the question, and its two answers (sonner.css's `auni-ask-toast`).
   toast(ASK, {
     id: ID,
     duration: Number.POSITIVE_INFINITY,
-    className: "auni-stacked-toast",
-    icon: <Auni size={16} />,
-    description: "A star on GitHub helps other people find me.",
+    className: ASK_CLASS,
+    icon: <Auni size={24} />,
     action: <StarActions onStar={() => void star()} />,
     // Not now, a swipe and opening GitHub all close it through here, and each is an answer.
     onDismiss: () => void answerStarPrompt().catch(() => undefined),
@@ -98,34 +99,34 @@ function openGitHub() {
   toast.dismiss(ID);
 }
 
-/** Thanks them in the same card, as a done thing, which closes itself a moment later. */
+/** Thanks them in the same pill, Auni still beside the words, which closes itself a moment later. */
 function thank() {
-  toast("Thanks for the star!", {
+  toast("Thanks for the star", {
     id: ID,
     duration: THANKS_MS,
-    className: undefined,
-    icon: <CircleCheckIcon aria-hidden className="text-ink" />,
-    description: "That helps more people find me.",
     action: undefined,
   });
 }
 
-/** Not now, then the star itself as the strong action: a row of its own, to the right. */
+/**
+ * Not now, then the star itself as the main action, at the pill's end; on a phone a row of their
+ * own under the question, as equal halves.
+ */
 function StarActions({
   onStar,
   starring = false,
-  label = "Star on GitHub",
+  label = "Star",
 }: {
   readonly onStar?: () => void;
   readonly starring?: boolean;
   readonly label?: string;
 }) {
   return (
-    <div className="flex basis-full justify-end gap-1.5">
-      <Button variant="secondary" size="xs" onClick={() => toast.dismiss(ID)}>
+    <div className="ms-2 flex flex-none gap-1.5 max-[600px]:ms-0 max-[600px]:grid max-[600px]:basis-full max-[600px]:grid-cols-2">
+      <Button variant="secondary" size="sm" onClick={() => toast.dismiss(ID)}>
         Not now
       </Button>
-      <Button size="xs" disabled={starring} onClick={onStar}>
+      <Button size="sm" disabled={starring} onClick={onStar}>
         <StarIcon aria-hidden />
         {starring ? "Starring" : label}
       </Button>

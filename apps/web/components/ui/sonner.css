@@ -1,14 +1,23 @@
 /* Toasts, Halo's look (components/ui/sonner.tsx). Sonner injects unlayered CSS, which outranks
    Tailwind's layered utilities whatever their specificity, so its classNames props can't restyle
-   it; the look lives here instead, one class deeper than Sonner's own. */
+   it; the look lives here instead, one class deeper than Sonner's own.
+
+   A toast is a pill: paper on the float shadow, as wide as its words, 44px tall, its words 16px
+   in from the round end and its action an ink pill nested 6px inside the other, so the two
+   curves run together.
+
+     (  Chat archived   ( Undo ) )
+*/
 
 .auni-toaster [data-sonner-toast][data-styled="true"] {
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
   min-height: 44px;
-  padding: 8px 8px 8px 12px;
+  padding: 6px 18px;
   border: 0;
-  border-radius: var(--radius-field);
+  border-radius: 999px;
   background: var(--sheet);
   box-shadow: var(--shadow-float);
   color: var(--ink);
@@ -16,6 +25,16 @@
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   user-select: none;
+}
+
+/* With an action at its end (or an ask's answers) the pill hugs it: 6px all round, the action's
+   curve inside its own. */
+.auni-toaster
+  [data-sonner-toast][data-styled="true"]:is(
+    :has([data-button]),
+    .auni-ask-toast:has(> [data-content] + *)
+  ) {
+  padding-right: 6px;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"]:focus-visible {
@@ -40,33 +59,51 @@
   opacity: 0;
 }
 
-/* In the bar where the title stands: at the main column's start (`--auni-main`, the shell's
-   <main>), 8px in, so its words (12px into it) fall where the title's (20px in) were. Without
-   anchor positioning it is the window's centre, as Sonner places it; on a phone (Sonner's 600px)
-   it spans the screen's top, as Sonner sets. */
+/* Where the bar's title stands: at the main column's start (`--auni-main`, the shell's <main>),
+   4px in, so its words (16px into the pill) fall where the title's (20px in) were, and the pill
+   sits in the 52px bar with 4px over and under it. Without anchor positioning it is the window's
+   centre, as Sonner places it. */
 @supports (anchor-name: --auni-main) {
   @media (min-width: 601px) {
     .auni-toaster[data-sonner-toaster][data-x-position="center"] {
       position-anchor: --auni-main;
-      left: calc(anchor(--auni-main left, 12px) + 8px);
+      left: calc(anchor(--auni-main left, 12px) + 4px);
       transform: none;
     }
   }
 }
 
-/* No icon before the words: what happened is said, not badged. Only something under way shows
-   Auni at work, 20px, on the title's line. */
-.auni-toaster [data-sonner-toast][data-styled="true"]:not([data-type="loading"]) [data-icon] {
+/* On a phone (Sonner's 600px) the pill is centred at the top of the screen, clear of the bar's
+   way back on its left. */
+@media (max-width: 600px) {
+  .auni-toaster[data-sonner-toaster] {
+    width: auto;
+  }
+
+  .auni-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: fit-content;
+    max-width: 100%;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+}
+
+/* No icon before the words: what happened is said, not badged. Only Auni stands before them:
+   at work while something is under way, or asking (components/star). */
+.auni-toaster
+  [data-sonner-toast][data-styled="true"]:not([data-type="loading"], .auni-ask-toast)
+  [data-icon] {
   display: none;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] {
-  width: 20px;
-  min-width: 20px;
-  height: 20px;
+  width: auto;
+  height: auto;
   margin: 0;
   justify-content: center;
-  align-self: flex-start;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > svg {
@@ -74,39 +111,38 @@
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-content] {
-  flex: 1;
   min-width: 0;
   gap: 0;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-title] {
   font-weight: 500;
-  line-height: var(--text-ui--line-height);
+  line-height: inherit;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-description] {
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
+  font-size: inherit;
+  line-height: inherit;
   color: var(--ink-2);
   overflow-wrap: anywhere;
   user-select: text;
 }
 
-/* An action: a small ink pill at the end (components/ui/button.tsx's `primary`, `xs`); a cancel
-   beside it is a wash one. */
+/* An action: an ink pill at the end, 32px, 6px inside the toast's own curve; a cancel beside it
+   is a wash one. */
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button] {
   position: relative;
   flex: none;
-  height: 28px;
-  margin: 0 0 0 auto;
-  padding: 0 12px;
+  height: 32px;
+  margin: 0 0 0 4px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
-  font-size: var(--text-caption);
+  font-size: var(--text-ui);
   font-weight: 500;
   transition: scale 150ms var(--motion-standard);
 }
@@ -144,20 +180,22 @@
   cursor: default;
 }
 
-@media (max-width: 639px) {
-  .auni-toaster [data-sonner-toast][data-styled="true"] [data-button] {
-    height: 32px;
-    padding: 0 14px;
-    font-size: var(--text-ui);
+/* An ask (components/star): Auni, the question, and its two answers as the toast's own
+   buttons. One pill on a wide screen, Auni as far from its round end as from its top; on a phone
+   the answers take a row of their own, as a sheet's equal halves, and the pill becomes a small
+   sheet, everything in it 14px from its edge. */
+.auni-toaster [data-sonner-toast][data-styled="true"]:is(.auni-ask-toast, [data-type="loading"]) {
+  gap: 10px;
+  padding-left: 10px;
+}
+
+@media (max-width: 600px) {
+  .auni-toaster[data-sonner-toaster]
+    [data-sonner-toast][data-styled="true"].auni-ask-toast:has(> [data-content] + *) {
+    flex-wrap: wrap;
+    row-gap: 14px;
+    width: 100%;
+    padding: 14px;
+    border-radius: var(--radius-sheet);
   }
-}
-
-/* A toast whose choices sit on a row of their own, under its words (components/star). */
-.auni-toaster [data-sonner-toast][data-styled="true"].auni-stacked-toast {
-  flex-wrap: wrap;
-  row-gap: 10px;
-}
-
-.auni-toaster [data-sonner-toast][data-styled="true"].auni-stacked-toast [data-content] {
-  padding-right: 6px;
 }

@@ -8,7 +8,7 @@ import { useThreads } from "@/components/app/use-threads";
 import { NotFoundView } from "@/components/feedback/not-found-view";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TitleLoading } from "@/components/ui/skeleton";
 import type { Thread, ThreadState } from "@/lib/data/views";
 import { formatUsd } from "@/lib/money";
 
@@ -72,7 +72,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
       {thread ? <title>{`${thread.title} | auni`}</title> : null}
       <PlaceHeader
         icon={take ? <RowMarks holds={take.holds} size={16} /> : null}
-        title={thread ? <TitleMenu thread={thread} /> : <Skeleton className="h-4 w-40" />}
+        title={thread ? <TitleMenu thread={thread} /> : <TitleLoading label="Loading this chat" />}
         money={
           thread ? <HeaderFigures thread={thread} state={state.data} onShow={showDetails} /> : null
         }

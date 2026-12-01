@@ -10,18 +10,20 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { Auni } from "@/components/brand/auni";
 
 /**
- * Toasts, Halo's: one at a time, a paper sheet on the float shadow, one line, 44px tall, in the
- * page's bar where its title stands (the main column's start, beside the sidebar: `sonner.css`),
- * its words where the title's were. The title gives way while it shows (globals.css), so no words
- * are ever half under it, and nothing in the page is covered. 360px wide (the window's width
- * less 16px each side on a phone), it drops in from above and closes after five seconds unless
- * it's pointed at, or swiped up. No close button: it goes by itself, or by its action.
+ * Toasts, Halo's: one at a time, a paper pill on the float shadow, as wide as its words and 44px
+ * tall, in the page's bar where its title stands (the main column's start, beside the sidebar;
+ * centred at the top on a phone: `sonner.css`). The title gives way while it shows (globals.css),
+ * so no words are ever half under it, and nothing in the page is covered. It drops in from
+ * above and closes after five seconds unless it's pointed at, or swiped up. No close button: it
+ * goes by itself, or by its action.
  *
- *   ( Chat archived                      (Undo) )
+ *   (  Chat archived   ( Undo ) )
  *
  * Its words say what happened, with no icon in front of them (a status icon before words is
- * not Halo's); only something under way shows Auni working. An action sits at its end as a
- * small ink pill, 44px to tap on a phone: on a failure it's the fix ("Try again").
+ * not Halo's); only something under way shows Auni working. An action sits at its end as an ink
+ * pill nested inside the toast's own curve, 44px to tap on a phone: on a failure it's the fix
+ * ("Try again"). An ask (`auni-ask-toast`, components/star) leads with Auni and ends with its two
+ * answers.
  */
 const Toaster = ({ ...props }: ToasterProps) => (
   <Sonner
@@ -35,11 +37,10 @@ const Toaster = ({ ...props }: ToasterProps) => (
     duration={5_000}
     swipeDirections={["top"]}
     containerAriaLabel="Notifications"
-    icons={{ loading: <Auni state="working" size={20} /> }}
+    icons={{ loading: <Auni state="working" size={24} /> }}
     style={
       {
-        "--width": "360px",
-        "--border-radius": "var(--radius-field)",
+        "--width": "440px",
         "--normal-bg": "var(--sheet)",
         "--normal-text": "var(--ink)",
         "--normal-border": "transparent",

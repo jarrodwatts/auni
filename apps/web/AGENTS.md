@@ -114,12 +114,12 @@ network on purpose, as a later `-H` wins.
   colour, size, radius, shadow or weight written in, a retired name, and a pair under AA.
   Motion (`lib/motion.ts`): what the owner can grab rides `springTo` (`settle`, `quick`).
 - Primitives (`components/ui/`), every button a pill: `Button` (`primary` ink, `secondary`
-  wash, `ghost`, `destructive`, `link` cobalt; `xs` to `lg` 52px, a 44px hit area on touch),
+  wash, `ghost`, `destructive` red words on wash, `link` cobalt; `xs` to `lg` 52px, a 44px hit area on touch),
   `Input`/`inputClass`, `Badge`, `Card`, `Row`/`Rows`, `Section`, `Tooltip`, `DropdownMenu`,
   `Dialog` (a paper sheet; `DialogFooter` is equal halves or one full width; a confirm opens
   focused on its question, no answer ringed), `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton`, `Empty`, `CopyLine`, `Address` (groups
   of four, none standing out; `shortAddress` in lists only), `Money` (half-size cents) and the
-  toaster (`sonner.tsx`: one at a time, one line, no icon, under the bar over the main column). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
+  toaster (`sonner.tsx`: one at a time, a pill as wide as its words where the bar's title stands, no icon; an ask leads with Auni). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
   its art only in `auni-art.tsx`), never on money; then `Wordmark`, the owner's `OwnerInitial`,
   and `NoMark`/`AppMark` for a logo with no mark, never initials.
 - The look: light, unless the owner picks another in Settings (Dark, or

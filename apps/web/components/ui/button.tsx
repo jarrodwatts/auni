@@ -16,7 +16,8 @@ import { cn } from "@/lib/utils";
  *                other way
  *   secondary    the other way: a wash pill with ink words (Cancel, Not now, Edit)
  *   ghost        words or an icon alone until pointed at: toolbars and a row's actions
- *   destructive  red with paper words: a confirm that can't be taken back (Delete, Disconnect)
+ *   destructive  red words on a wash pill: a confirm that can't be taken back (Delete,
+ *                Disconnect). Red is for words only, as little of it as says "stop"
  *   link         cobalt words, underlined while pointed at
  *
  * Sizes, each a step bigger on a phone: `lg` 52px, a sheet's or a form's main action; `md` 40;
@@ -32,7 +33,7 @@ const buttonVariants = cva(
         primary: "bg-ink text-paper hover:bg-ink/88",
         secondary: "bg-wash text-ink hover:bg-ink/8 data-[state=open]:bg-ink/8",
         ghost: "text-ink hover:bg-hover data-[state=open]:bg-hover",
-        destructive: "bg-danger text-paper hover:bg-danger/88",
+        destructive: "bg-wash text-danger hover:bg-ink/8",
         link: "h-auto px-0 text-auni underline-offset-4 hover:underline",
       },
       size: {

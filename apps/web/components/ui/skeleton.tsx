@@ -3,6 +3,7 @@
 // THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
 import type { CSSProperties } from "react";
 
+import { Auni } from "@/components/brand/auni";
 import { cn } from "@/lib/utils";
 
 const SHAPE = {
@@ -32,38 +33,57 @@ function Skeleton({
   );
 }
 
+/**
+ * Where a place's name will stand while it first loads: nothing drawn, since the name lands in a
+ * blink and a grey bar shaped like words would only flicker before it; a screen reader hears it.
+ */
+function TitleLoading({ label }: { readonly label: string }) {
+  return <span className="sr-only">{label}</span>;
+}
+
 const bar = (width: string, height: number): CSSProperties => ({ width, height });
 
-/** The widths of a few rows' words, so a list of them never reads as one block. */
+/**
+ * How a waiting list fades: each row a step fainter than the one above, so the shape says
+ * "a list is coming" without standing as a block of grey.
+ */
+const FADE = [1, 0.75, 0.55, 0.38, 0.24, 0.12] as const;
+
+/** The widths of a few rows' names and figures, so the rows never read as one block. */
 const ROWS = [
-  ["44%", "62%", "48%"],
-  ["30%", "84%", "40%"],
-  ["36%", "70%", "58%"],
-  ["26%", "80%", "36%"],
-  ["40%", "66%", "52%"],
+  ["62%", "28%"],
+  ["78%", "22%"],
+  ["54%", "32%"],
+  ["70%", "24%"],
+  ["58%", "30%"],
+  ["66%", "20%"],
 ] as const;
 
 /**
- * A list of places while it first loads, shaped like the sidebar's rows: a mark, a title and its
- * time, then two lines; a section's label above them. It shows only once the wait is real.
+ * A list of places while it first loads, shaped like the sidebar's rows (a mark and a name, its
+ * figure under the name) and fading away down the list. It shows only once the wait is real.
  */
-function PlaceRowsSkeleton({ rows = 5 }: { readonly rows?: number }) {
+function PlaceRowsSkeleton() {
   return (
-    <div role="status" aria-label="Loading your chats" className="auni-appear-late">
-      <div className="flex h-8 items-center px-2.5">
-        <Skeleton style={bar("72px", 10)} />
-      </div>
-      {Array.from({ length: rows }, (_, index) => {
-        const [title, first, second] = ROWS[index % ROWS.length]!;
+    <div role="status" aria-label="Loading your chats" className="auni-appear-late pt-2">
+      {FADE.map((opacity, index) => {
+        const [name, figure] = ROWS[index]!;
+        // The breath runs down the list, a row at a time.
+        const animationDelay = `${index * 160}ms`;
         return (
-          <div key={index} className="flex min-h-[78px] flex-col gap-[9px] px-2.5 pt-[11px] pb-3">
-            <div className="flex items-center gap-1.5">
-              <Skeleton style={bar("16px", 16)} />
-              <Skeleton style={bar(title, 10)} />
-              <Skeleton className="ms-auto" style={bar("22px", 10)} />
-            </div>
-            <Skeleton style={bar(first, 12)} />
-            <Skeleton style={bar(second, 10)} />
+          <div
+            key={index}
+            aria-hidden
+            style={{ opacity }}
+            className="grid grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 px-2.5 py-2.5"
+          >
+            <Skeleton className="size-4" style={{ animationDelay }} />
+            <span className="flex h-6 items-center md:h-5">
+              <Skeleton style={{ ...bar(name, 10), animationDelay }} />
+            </span>
+            <span className="col-start-2 flex h-5 items-center md:h-4">
+              <Skeleton style={{ ...bar(figure, 8), animationDelay }} />
+            </span>
           </div>
         );
       })}
@@ -72,26 +92,19 @@ function PlaceRowsSkeleton({ rows = 5 }: { readonly rows?: number }) {
 }
 
 /**
- * A chat while its messages first load, shaped like one: the day, the owner's bubble, Auni's
- * answer and a card under it. It shows only once the wait is real.
+ * A chat while its messages first load: Auni, thinking, a little above the middle of the space
+ * the chat will fill. It shows only once the wait is real.
  */
 function TimelineSkeleton({ className }: { readonly className?: string }) {
   return (
     <div
       role="status"
       aria-label="Loading this chat"
-      className={cn("auni-appear-late flex flex-col gap-2.5 pt-2", className)}
+      className={cn("auni-appear-late flex min-h-[60vh] items-center justify-center", className)}
     >
-      <Skeleton className="self-center" style={bar("72px", 10)} />
-      <Skeleton shape="card" className="mb-3.5 h-12 w-[min(46%,22rem)] self-end rounded-stage" />
-      <Skeleton style={bar("104px", 12)} />
-      <span className="h-1.5" />
-      <Skeleton style={bar("100%", 12)} />
-      <Skeleton style={bar("91%", 12)} />
-      <Skeleton style={bar("54%", 12)} />
-      <Skeleton shape="card" className="mt-1.5 h-14 w-full" />
+      <Auni state="thinking" size={48} />
     </div>
   );
 }
 
-export { PlaceRowsSkeleton, Skeleton, TimelineSkeleton };
+export { PlaceRowsSkeleton, Skeleton, TimelineSkeleton, TitleLoading };

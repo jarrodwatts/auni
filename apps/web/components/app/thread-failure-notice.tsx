@@ -30,7 +30,7 @@ function WayOn({
 }: {
   readonly failure: ThreadFailure;
   readonly onRetry: () => void;
-  /** Beside the owner's own words, a wash pill: their message is the thing, not the button. */
+  /** Small, beside a line of words rather than in a row of its own. */
   readonly quiet?: boolean;
 }): ReactNode {
   if (!failure.action) return null;
@@ -40,7 +40,7 @@ function WayOn({
       onClick={onRetry}
       size={quiet ? "xs" : "sm"}
       type="button"
-      variant={quiet ? "secondary" : "primary"}
+      variant="primary"
     >
       {FAILURE_ACTIONS[failure.action]}
     </Button>

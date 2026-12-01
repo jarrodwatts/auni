@@ -43,7 +43,7 @@ export function WorkToggle({
           <button
             aria-expanded={open}
             aria-label={said}
-            className="auni-touch-target relative -ms-1.5 flex h-7 flex-none cursor-pointer items-center gap-1.5 rounded-full ps-1.5 pe-1 text-ink-3 transition-colors select-none hover:bg-hover hover:text-ink-2 focus-ring aria-expanded:bg-hover"
+            className="auni-touch-target relative -ms-1.5 flex h-7 flex-none cursor-pointer items-center gap-1.5 rounded-full ps-1.5 pe-1 text-ink-3 transition-colors select-none hover:bg-hover hover:text-ink-2 focus-ring aria-expanded:hover:bg-transparent"
             data-slot="turn-fold"
             onClick={() => onOpenChange(!open)}
             type="button"

@@ -42,7 +42,7 @@ export function dayLabel(
  * with no rules either side.
  */
 export const TIMELINE_RULE_CLASS_NAME =
-  "flex min-w-0 items-center justify-center gap-1.5 pb-4 text-caption font-medium text-ink-2";
+  "flex min-w-0 items-center justify-center gap-1.5 pb-3 text-caption font-medium text-ink-2";
 
 /** A day's caption over the turns it holds. */
 export function DayRule({ label }: { readonly label: string | null }) {

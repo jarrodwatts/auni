@@ -126,9 +126,7 @@ export function PlaceMarks({
   const sheet = thread.waiting ? waitingFace(thread.waiting).marks : [];
   const marks =
     sheet.length > 0
-      ? sheet
-          .slice(0, limit)
-          .map((mark, at) => <SheetMarkFace key={at} mark={mark} size={size} />)
+      ? sheet.slice(0, limit).map((mark, at) => <SheetMarkFace key={at} mark={mark} size={size} />)
       : (take?.holds ?? [])
           .slice(0, limit)
           .map((holding) => <AssetLogo key={holding.id} holding={holding} size={size} />);
@@ -191,7 +189,7 @@ export function WaitingFigure({
           {face.money ? (
             <ListMoney value={face.figure} />
           ) : (
-            <span className="truncate font-normal text-ink-2">
+            <span className={cn("truncate", face.secret ? "text-ink" : "font-normal text-ink-2")}>
               {face.secret ? "Add key" : face.figure}
             </span>
           )}

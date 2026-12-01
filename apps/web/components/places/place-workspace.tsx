@@ -179,7 +179,7 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
                   !open && "md:inline-grid",
                 )}
               >
-                <SidebarGlyph />
+                <SidebarGlyph shown={false} />
               </button>
             </Hint>
           </>

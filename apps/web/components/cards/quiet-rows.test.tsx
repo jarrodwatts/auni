@@ -78,7 +78,10 @@ describe("what only reports is a quiet row", () => {
   // Halo sets a loss in ink with its sign: red is only for something that failed.
   it("says what a venue locked in as a loss, by its sign, and why one tap away", () => {
     const html = renderToStaticMarkup(<VenueEventCard card={stop} />);
-    expect(text(html)).toBe("Your stop-loss closed your ETH short −$76.51 realized loss");
+    // The cents are set apart in a span of their own: read as one figure.
+    expect(text(html.replace(/<\/?span[^>]*>/gu, ""))).toBe(
+      "Your stop-loss closed your ETH short −$76.51 realized loss",
+    );
     expect(html).not.toContain("text-danger");
     expect(html).not.toContain("It filled at");
   });
@@ -90,17 +93,15 @@ describe("what only reports is a quiet row", () => {
   });
 });
 
-// No card in the thread peeks over its edge any more: Auni is the one speaking above it. On a
-// card it shows only as its 16px working mark beside words that say it's at work ("Waiting",
-// "Arriving"), never by a money figure and never as a reaction to one (Halo's mascot rules).
-it("draws Auni on a card only as its working mark", () => {
+// No card in the thread peeks over its edge any more: Auni is the one speaking above it. Nor does
+// a card wear Auni at all, not even as a mark beside "Waiting": a card is money, and Halo keeps
+// the mascot off money (the council, 2026-12-02).
+it("draws no mascot on any card", () => {
   const files = readdirSync(import.meta.dirname, { recursive: true, encoding: "utf8" }).filter(
     (name) => /\.tsx?$/u.test(name) && !name.includes(".test."),
   );
-  for (const name of files) {
-    const source = readFileSync(join(import.meta.dirname, name), "utf8");
-    expect(source, name).not.toMatch(/brand\/(?:mascot|edge-mascot)/u);
-    for (const use of source.match(/<Auni\b[^>]*>/gu) ?? [])
-      expect(use, name).toBe('<Auni state="working" size={16} />');
-  }
+  for (const name of files)
+    expect(readFileSync(join(import.meta.dirname, name), "utf8"), name).not.toMatch(
+      /brand\/(?:mascot|edge-mascot|auni)\b|<Auni\b/u,
+    );
 });

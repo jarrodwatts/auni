@@ -52,6 +52,21 @@ describe("where a move stands", () => {
     expect(price).toMatchObject({ reason: "The price moved past your limit.", retry: false });
   });
 
+  it("says a refusal's own words when they read as words, else its kind's", () => {
+    const refused = (error: string) =>
+      standingOf(move({ status: "failed", failureKind: "rule", error }));
+    expect(
+      refused('A simulation showed it would fail ("the pool is paused"), so Auni didn\'t send it.'),
+    ).toMatchObject({ reason: "The pool is paused." });
+    for (const code of ["STF", "Pausable: paused", "ERC20: transfer amount exceeds balance"])
+      expect(
+        refused(`A simulation showed it would fail ("${code}"), so Auni didn't send it.`),
+      ).toMatchObject({ reason: "The venue wouldn't take it as it was." });
+    expect(refused("The swap reverted.")).toMatchObject({
+      reason: "The venue wouldn't take it as it was.",
+    });
+  });
+
   it("keeps every short reason to one line on a phone (45 characters)", () => {
     for (const kind of [
       "funds",
@@ -253,6 +268,7 @@ describe("the fold: what a card leaves in the thread", () => {
       tone: "quiet",
       reason: null,
       amount: "$250",
+      faint: false,
       muted: false,
       auto: false,
       action: null,
@@ -268,18 +284,20 @@ describe("the fold: what a card leaves in the thread", () => {
     });
   });
 
-  it("leaves a declined or failed one quiet, with no amount, since nothing moved", () => {
+  it("leaves a declined or failed one with what was asked, faint, since nothing moved", () => {
     expect(rowOf(sheet, { kind: "gone", how: "declined" })).toMatchObject({
       title: "Buy Nvidia",
       status: "Declined",
-      amount: null,
+      amount: "$250",
+      faint: true,
       muted: true,
     });
     expect(rowOf(sheet, { kind: "failed", reason: "x", retry: false })).toMatchObject({
       status: "Not sent",
       tone: "failed",
       reason: "x",
-      amount: null,
+      amount: "$250",
+      faint: true,
     });
   });
 

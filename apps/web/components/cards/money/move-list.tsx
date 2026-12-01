@@ -224,9 +224,7 @@ function Row({
           {row.result ? (
             <>
               {", "}
-              <span className="text-ink">
-                {row.result.text}
-              </span>
+              <span className="text-ink">{row.result.text}</span>
             </>
           ) : null}
         </span>
@@ -392,7 +390,10 @@ export function FailedActions({
             data-check-status={action === "check" ? "" : undefined}
             className={cn(
               onlyWhileNewest(action) && styles.whileNewest,
-              buttonVariants({ size: "sm", variant: lead && index === 0 ? "primary" : "secondary" }),
+              buttonVariants({
+                size: "sm",
+                variant: lead && index === 0 ? "primary" : "secondary",
+              }),
               // Inside a receipt's wash, the other way is lifted out of it rather than lost in it.
               !(lead && index === 0) && "bg-raised",
               "disabled:opacity-60",

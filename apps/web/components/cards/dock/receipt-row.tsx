@@ -13,8 +13,8 @@ import { useId, useState, type ReactNode } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
-import { Auni } from "@/components/brand/auni";
 import { Button } from "@/components/ui/button";
+import { splitCents } from "@/components/ui/money";
 import { actionKey, retryAction, RUNNING_POLL_MS, useLiveAction } from "@/lib/data/actions";
 import { getProposal } from "@/lib/data/proposals";
 import { cn } from "@/lib/utils";
@@ -232,9 +232,15 @@ function auto(card: ActionCardWire | AskCardWire): boolean {
 /**
  * A move as its receipt names it, which has the room a sheet's caption doesn't: a bet by its
  * whole market ("Sell Fed cut rates in December, Yes", where the sheet cuts it to "Sell Fed
- * cut…, Yes"), and a plan of one move by that move's own words ("Opened a long on BTC").
+ * cut…, Yes"), and a plan of one move by that move's own words ("Opened a long on BTC"). Cash
+ * carried between the owner's own places (a venue's cash brought home, a withdrawal) ends in the
+ * amount the owner allowed to move, as its sheet did, though its card's receipt names none
+ * because a fee takes a little on the way; what landed is in its details.
  */
-function named(card: ActionCardWire | ActionPlanCardWire | AskCardWire, model: SheetModel) {
+function named(
+  card: ActionCardWire | ActionPlanCardWire | AskCardWire,
+  model: SheetModel,
+): SheetModel {
   if (card.kind === "action_plan") {
     const only = card.legs.length === 1 ? card.legs[0] : undefined;
     if (!only) return model;
@@ -244,8 +250,12 @@ function named(card: ActionCardWire | ActionPlanCardWire | AskCardWire, model: S
       receipt: { ...model.receipt, title: only.card.receipt.title },
     };
   }
-  if (card.kind !== "action" || !card.card.pick) return model;
+  if (card.kind !== "action") return model;
   const { pick, title } = card.card;
+  if (!pick)
+    return card.flow === "move" && model.hero.money && model.receipt.amount === null
+      ? { ...model, receipt: { ...model.receipt, amount: model.hero.value } }
+      : model;
   const market = `${marketName(pick.name)}${pick.tag ? `, ${pick.tag}` : ""}`;
   const verb = captionOf(title).split(" ")[0] ?? "";
   return {
@@ -260,7 +270,7 @@ function ReceiptRow({
   model,
   spec,
   ...row
-}: Omit<QuietRowProps, "mark" | "title" | "status" | "amount" | "muted" | "auto"> & {
+}: Omit<QuietRowProps, "mark" | "title" | "status" | "amount" | "faint" | "muted" | "auto"> & {
   readonly model: SheetModel;
   readonly spec: RowSpec;
 }) {
@@ -272,8 +282,8 @@ function ReceiptRow({
       status={
         spec.status === null ? null : (
           <>
-            {spec.tone === "working" ? <Working /> : null}
-            <span className={cn(spec.tone === "failed" && "text-danger")}>
+            {/* What didn't go leads in ink, a step heavier than why: never red, never an icon. */}
+            <span className={cn(spec.tone === "failed" && "font-medium text-ink")}>
               {spec.status}
               {spec.reason ? "." : null}
             </span>
@@ -282,6 +292,7 @@ function ReceiptRow({
         )
       }
       amount={spec.amount}
+      faint={spec.faint}
       muted={spec.muted}
       auto={spec.auto}
     />
@@ -331,6 +342,8 @@ interface QuietRowProps {
   /** Where it stands, said under its title: "Arriving", "Declined". Nothing once it's done. */
   readonly status?: ReactNode;
   readonly amount?: ReactNode;
+  /** Its amount is only what was asked, none of it moved: faint, the title still in ink. */
+  readonly faint?: boolean;
   /** Quiet: it ended without moving anything. */
   readonly muted?: boolean;
   /** Auto ran it within the take's budget. */
@@ -366,6 +379,7 @@ export function QuietRow({
   title,
   status = null,
   amount = null,
+  faint = false,
   muted = false,
   auto = false,
   more,
@@ -398,7 +412,7 @@ export function QuietRow({
         className={cn(
           "rounded-field bg-wash transition-colors duration-150 ease-standard",
           opens &&
-            "has-[[data-toggle]:hover]:bg-ink/8 has-[[data-toggle]:focus-visible]:outline-2 has-[[data-toggle]:focus-visible]:outline-offset-1 has-[[data-toggle]:focus-visible]:outline-auni",
+            "pointer-fine:has-[[data-toggle]:hover]:bg-ink/8 has-[[data-toggle]:focus-visible]:outline-2 has-[[data-toggle]:focus-visible]:outline-offset-1 has-[[data-toggle]:focus-visible]:outline-auni",
         )}
       >
         <div className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 px-4 py-3.5">
@@ -434,11 +448,11 @@ export function QuietRow({
                 data-part="amount"
                 className={cn(
                   "inline-block font-medium tabular-nums",
-                  muted ? "text-ink-2" : "text-ink",
+                  muted || faint ? "text-ink-2" : "text-ink",
                   landing && "invisible",
                 )}
               >
-                {amount}
+                {typeof amount === "string" ? <Amount value={amount} /> : amount}
               </span>
             </span>
           ) : null}
@@ -465,12 +479,20 @@ export function QuietRow({
   );
 }
 
-/** Auni at work, as a receipt says something is still going: its 16px mark, set in the line. */
-export function Working() {
+/**
+ * A receipt's money as Halo sets money, at a row's size: the dollars and the `$` as digits, the
+ * cents a step down and lighter ("$529" then ".40"), so the eye reads the dollars first, as on
+ * the sheet it folded from.
+ */
+export function Amount({ value }: { readonly value: string }) {
+  const [whole, cents] = splitCents(value);
   return (
-    <span className="me-1.5 inline-flex align-[-3px]">
-      <Auni state="working" size={16} />
-    </span>
+    <>
+      {whole}
+      {cents ? (
+        <span className="text-caption font-normal tracking-normal text-ink-2">{cents}</span>
+      ) : null}
+    </>
   );
 }
 

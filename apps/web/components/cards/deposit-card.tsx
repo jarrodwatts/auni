@@ -23,12 +23,12 @@ import { Address } from "@/components/ui/address";
 import { cn } from "@/lib/utils";
 
 import { movedLine } from "./arrival-card";
-import { QuietRow, Working } from "./dock/receipt-row";
+import { QuietRow } from "./dock/receipt-row";
 import { EventMark } from "./event-mark";
 
 /**
  * Where to send money in, as wait_for_deposit shows it: a stub in the thread, the network's logo,
- * "Add money on Base" and Auni at work beside "Waiting", open while it waits on the owner's own
+ * "Add money on Base" and "Waiting for it to land" under it, open while it waits on the owner's own
  * address as they send to it: its code, the address whole in groups of four, and Copy. On several
  * networks, a row for each address. Once core lands it, the same stub is its receipt ("$750
  * arrived"), and Auni's reply under it says what's next. A day on, its wait is over (core tells
@@ -107,19 +107,16 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
       <>
         <section
           aria-label={title}
-          className="my-1 grid min-w-0 gap-x-6 gap-y-5 rounded-field bg-wash p-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+          className="my-1 grid min-w-0 gap-x-10 gap-y-4 rounded-field bg-wash p-4 sm:w-fit sm:grid-cols-[auto_auto] sm:gap-y-5 sm:pe-5"
         >
-          {/* A phone centres it all, the address being the one thing here; wider, it reads as a
-              receipt does, its code beside it. */}
+          {/* A phone centres it all, the address being the one thing here; wider, it is as wide
+              as what it holds, the words and the code side by side like a boarding pass. */}
           <div className="flex min-w-0 flex-col items-center gap-0.5 sm:items-start">
             <p className="flex items-center gap-3 text-body text-ink">
               <span className="flex h-7 flex-none items-center">{mark}</span>
               {title}
             </p>
-            <p className="text-ui text-ink-2 sm:ps-10">
-              <Working />
-              Waiting
-            </p>
+            <p className="text-ui text-ink-2 sm:ps-10">Waiting for it to land</p>
           </div>
           <QrCodeCanvas
             className="justify-self-center bg-plate sm:col-start-2 sm:row-span-2 sm:row-start-1"
@@ -144,14 +141,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
       <QuietRow
         mark={mark}
         title={title}
-        status={
-          watching ? (
-            <>
-              <Working />
-              Waiting
-            </>
-          ) : null
-        }
+        status={watching ? "Waiting for it to land" : null}
         startOpen={watching}
         wide={!one}
         more={

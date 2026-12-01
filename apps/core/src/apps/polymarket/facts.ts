@@ -1,5 +1,8 @@
+import { appListing } from "@auni/shared";
+
 import { roughDollars } from "../../money/summaries.ts";
 import { startFrom, type AppFact } from "../contract.ts";
+import about from "./about.ts";
 import { GAMMA, getJson } from "./http.ts";
 import type { GammaMarket } from "./markets.ts";
 
@@ -12,14 +15,17 @@ const FACTS = 5;
 const SPORTS_TAG = "1";
 /** A market priced past this either way is all but settled, so it makes no question to start from. */
 const SETTLED = 0.97;
+/**
+ * What a starting point about a question wears: Polymarket's own mark, as a bet on it does in
+ * the owner's list. A market's own picture is most often a face, which at a row's 20px reads as
+ * someone the owner knows.
+ */
+const MARK = appListing(about.id)?.logo ?? null;
 
 interface TopEvent {
   readonly title: string;
   readonly slug: string;
   readonly volume24hr?: number;
-  /** Its picture, as Polymarket shows it beside the question. */
-  readonly icon?: string;
-  readonly image?: string;
   readonly markets?: readonly GammaMarket[];
 }
 
@@ -72,7 +78,7 @@ function eventFact(event: TopEvent): AppFact | null {
     text: `On Polymarket, "${question}" ${odds}${traded}.`,
     label: question,
     link: `https://polymarket.com/event/${encodeURIComponent(event.slug)}`,
-    image: event.icon ?? event.image ?? null,
+    image: MARK,
     // A question asked whole, or not at all: most are too long for one row, and offer none.
     starts: startFrom(
       `Polymarket's "${question}" ${odds}. Do you think that's right, and is there a position in it for me?`,

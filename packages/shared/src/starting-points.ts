@@ -22,9 +22,10 @@ export const LINE_WIDTH_PX = 268;
 export const PHONE_TEXT_PX = 15;
 /**
  * How many starting points a new chat shows: always this many, so the rows drawn while they're
- * written are as many as come, and nothing on the page moves when they arrive.
+ * written are as many as come, and nothing on the page moves when they arrive. Three: a fourth
+ * under the box was one more line to read before the owner's own take.
  */
-export const STARTING_POINTS = 4;
+export const STARTING_POINTS = 3;
 /** The most characters an action may have ("Put it to work"), so it stays a few words. */
 export const ACTION_MAX = 14;
 /** SF Pro, which an iPhone draws, runs about 6% wider than the Helvetica metrics measured. */

@@ -25,11 +25,11 @@ export function PlaceMark({
   const badge = Math.round(size * 0.45);
   return (
     <span className="relative flex-none" style={{ width: size, height: size }}>
-      <span className="grid size-full place-items-center rounded-full border border-hairline bg-wash text-ink">
+      <span className="grid size-full place-items-center rounded-full bg-well text-ink">
         <Glyph aria-hidden size={Math.round(size * 0.45)} />
       </span>
       <NetworkMark
-        className="absolute -right-1 -bottom-1 ring-[1.5px] ring-paper"
+        className="absolute -right-1 -bottom-1 ring-2 ring-sheet"
         network={{ key: network, logo: NETWORKS[network].logo }}
         size={badge}
       />

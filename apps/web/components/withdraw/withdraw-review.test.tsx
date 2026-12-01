@@ -18,7 +18,10 @@ vi.mock("@/components/auth/pair-again", () => ({
   mustPairAgain: () => false,
 }));
 vi.mock("@/components/brand/marks", () => ({ AssetLogo: () => null }));
-vi.mock("@/components/money/portal/network-mark", () => ({ NetworkMark: () => null }));
+vi.mock("@/components/money/portal/network-mark", () => ({
+  NetworkMark: () => null,
+  CoinOnNetwork: () => null,
+}));
 vi.mock("./place-mark", () => ({ PlaceMark: () => null }));
 vi.mock("@/components/page/page", () => ({
   IconTile: ({ children }: { readonly children: unknown }) => <span>{children as never}</span>,
@@ -62,7 +65,7 @@ function show(withdrawal: Withdrawal = WITHDRAWAL) {
     root.render(
       <div>
         <input aria-label="Amount" />
-        <WithdrawReview withdrawal={withdrawal} onSent={sent} onBack={() => undefined} />
+        <WithdrawReview withdrawal={withdrawal} onSent={sent} />
       </div>,
     ),
   );

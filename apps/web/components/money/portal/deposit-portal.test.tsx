@@ -60,7 +60,9 @@ it("holds money for a card to the card's network, with other money a separate wa
   );
   const words = sheet.replaceAll(/<[^>]*>/gu, "");
   expect(words).toContain("Send $50 USDC on Base");
-  expect(words).toContain("Send on Base");
+  // The line over the code says what it takes: USDC, on the card's network.
+  expect(words).toContain("USDC on Base");
+  expect(sheet).toContain('data-networks="base"');
   expect(words).toContain("Getting ready to watch for your transfer on Base");
   expect(sheet).not.toContain('role="radiogroup"');
   expect(words).toContain("Add other money");

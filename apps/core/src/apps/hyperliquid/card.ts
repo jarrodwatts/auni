@@ -109,12 +109,14 @@ export function orderFace(order: OrderWords): CardFace {
     receipt: limit
       ? {
           // An order that rests has opened nothing yet, so its receipt says only that it is placed.
-          title: `Placed an order to go ${side} ${coin}`,
+          title: `Placed an order to go ${side} ${coin} at ${leverage}`,
           detail: `${size} at ${leverage} on ${about.name}, once ${coin} trades at ${limit} or better${withStops}`,
           amount: null,
         }
       : {
-          title: `Opened a ${side} on ${coin}`,
+          // A receipt names a position as one thing, in one way, the same on every one of its
+          // receipts: its leverage, its coin and its side ("3x BTC long").
+          title: `Opened ${leverage} ${coin} ${side}`,
           detail: `${size} at ${leverage} on ${about.name}${withStops}`,
           amount: "spent",
         },
@@ -176,7 +178,7 @@ export function closeFace(close: CloseWords): CardFace {
         ? "Any stop-loss or take-profit on it stays, for the order still waiting to open more."
         : null,
     receipt: {
-      title: `Closed ${closed}`,
+      title: `Closed ${all ? "" : `${percent}% of `}${coin} ${side}`,
       detail: `${close.size} ${coin} at the market on ${about.name}`,
       amount: "back",
     },
@@ -207,12 +209,26 @@ export function stopsFace(stops: StopsWords): CardFace {
   const removes = each.filter(({ price }) => price === null).map(({ name }) => name);
   const capital = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
   const position = `your ${coin} ${stops.side}`;
-  const [verb, done, doing, what] =
+  // Its receipt names the position as every receipt does ("ETH short" by its coin), and a stop
+  // set by its price, which is its figure: "Set ETH take-profit at $3,100".
+  // Whole dollars read without their cents, as a figure in a line: "$3,050".
+  const priced = each.map(({ name, price }) => `${name} at ${price?.replace(/\.00$/u, "")}`);
+  const [verb, doing, what, done] =
     removes.length === 0
-      ? ["Set", "Set", "Setting", `a ${sets.join(" and ")} on ${position}`]
+      ? [
+          "Set",
+          "Setting",
+          `a ${sets.join(" and ")} on ${position}`,
+          `Set ${coin} ${listed(priced)}`,
+        ]
       : sets.length === 0
-        ? ["Remove", "Removed", "Removing", `the ${removes.join(" and ")} from ${position}`]
-        : ["Change", "Changed", "Changing", `the stops on ${position}`];
+        ? [
+            "Remove",
+            "Removing",
+            `the ${removes.join(" and ")} from ${position}`,
+            `Removed ${coin} ${listed(removes)}`,
+          ]
+        : ["Change", "Changing", `the stops on ${position}`, `Changed ${coin} stops`];
   return {
     title: `${verb} ${what}`,
     action: `${verb} ${each.length === 1 ? each[0]!.name : "stops"}`,
@@ -229,7 +245,7 @@ export function stopsFace(stops: StopsWords): CardFace {
       ? `${about.name} closes the whole position at the market once its price reaches ${sets.length === 1 ? "it" : "either"}, however much the position has grown by then. Nothing moves until then.`
       : "Nothing moves now. The position stays open without it.",
     receipt: {
-      title: `${done} ${what}`,
+      title: done,
       detail: capital(
         each
           .map(({ name, price }) => (price === null ? `${name} removed` : `${name} at ${price}`))
@@ -406,7 +422,7 @@ export function withdrawFace(withdraw: WithdrawWords): CardFace {
     ),
     finePrint: `${withdraw.all ? "That is all the cash free there now. " : ""}What your open positions hold as margin stays with them.`,
     receipt: {
-      title: `Brought cash back from ${about.name}`,
+      title: `Brought back from ${about.name}`,
       detail: `${arrives} to your wallet on ${to}, after ${about.name}'s ${fee} fee`,
       amount: null,
     },

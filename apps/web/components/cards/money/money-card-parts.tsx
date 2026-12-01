@@ -11,7 +11,7 @@ export function MarkFace({ mark, size }: { readonly mark: MoneyCardMark; readonl
     case "integration":
       return <IntegrationMark integration={mark.integration} size={size} />;
     case "initials":
-      return <NoMark size={size} />;
+      return <NoMark size={size} label={mark.name} />;
     case "image":
       return (
         <LogoImage

@@ -48,3 +48,51 @@
     color: var(--color-ink);
   }
 }
+
+/* A mark that waits for money to land on it: a ring of ink breathes out from it, slowly, until
+   the money comes. With reduced motion the ring stands still, a step out from the mark. */
+.listening {
+  position: relative;
+  display: flex;
+  border-radius: 999px;
+}
+
+.listening::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1px var(--color-ink);
+  opacity: 0;
+  animation: money-card-listening 2.4s var(--motion-settle) infinite;
+  pointer-events: none;
+}
+
+@keyframes money-card-listening {
+  0% {
+    transform: scale(1);
+    opacity: 0.28;
+  }
+  70%,
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listening::after {
+    animation: none;
+    transform: scale(1.3);
+    opacity: 0.14;
+  }
+}
+
+/* A turn that holds nothing but an offer drawn in a receipt above it (app-wishes.ts) takes no
+   room of its own: no gap left under the receipt before the box. Nothing else means no words,
+   control or receipt but the hover row's copy and time. */
+:global([data-slot="conversation-turn"]):has(.heldWish):global(
+    :not(:has(:is(p, button, [data-receipt]):not([data-slot="message-actions"] *)))
+  ) {
+  display: none;
+}

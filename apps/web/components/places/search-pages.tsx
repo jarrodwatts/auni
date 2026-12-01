@@ -2,7 +2,7 @@
 
 import {
   ArrowDownToLine,
-  ArrowUpFromLine,
+  ArrowUpRight,
   ChartPie,
   LayoutGrid,
   Plus,
@@ -21,14 +21,11 @@ interface Action {
   readonly item: SearchItem;
   /** The other words people reach for when they mean it. */
   readonly names: readonly string[];
-  /** One of the three the palette offers before anything is typed. */
-  readonly quick?: boolean;
 }
 
 /**
  * What search can do besides find: a new take, money in and out, and the app's own places, each
- * with the names it answers to. Nothing typed, the first three lead the palette as tiles; the
- * places are found by name.
+ * found by its name or the names it answers to.
  */
 export function useSearchActions(withdraw: () => void): readonly Action[] {
   const { openAddMoney, openSettings } = useAppDialogs();
@@ -44,7 +41,6 @@ export function useSearchActions(withdraw: () => void): readonly Action[] {
           onClick: startNew,
         },
         names: ["start", "chat", "thread", "ask", "idea", "new"],
-        quick: true,
       },
       {
         item: {
@@ -54,17 +50,15 @@ export function useSearchActions(withdraw: () => void): readonly Action[] {
           run: () => openAddMoney(),
         },
         names: ["deposit", "fund", "top up", "buy"],
-        quick: true,
       },
       {
         item: {
           key: "action:withdraw",
           title: "Withdraw",
-          mark: <ArrowUpFromLine aria-hidden />,
+          mark: <ArrowUpRight aria-hidden />,
           run: withdraw,
         },
         names: ["cash out", "take out", "send", "move money out"],
-        quick: true,
       },
       {
         item: {

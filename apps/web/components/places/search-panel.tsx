@@ -5,7 +5,6 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 
 import { useStartConversation } from "@/components/app/use-start-conversation";
 import { Auni } from "@/components/brand/auni";
-import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
 import { type SearchItem, useSearchGroups } from "./search-items";
@@ -13,10 +12,10 @@ import { useSearch } from "./search-palette";
 
 /**
  * Search, on Halo's sheet: a wash field to type in, and under it what answers. Nothing typed,
- * three pills (a new take, money in, money out) and the chats opened last; typed, takes, chats,
- * actions, apps, settings, holdings and words said, grouped; and under them, never scrolled
- * away, a row that asks Auni instead, so a search never dead-ends. Arrows move (and across the
- * pills, left and right), Enter opens, Mod+Enter asks from anywhere, Escape closes.
+ * the chats opened last; typed, takes, chats, actions, apps, settings and holdings, grouped (and
+ * words said, when nothing else answers); and under them, never scrolled away, Auni's own bar to
+ * ask it instead, the composer's wash and send, so a search never dead-ends. Arrows move, Enter
+ * opens, Mod+Enter asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
@@ -56,11 +55,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || count === 0) return;
-    // Left and right walk the pills, which only show while nothing is typed: no caret to move.
-    const steps: Readonly<Record<string, number>> = needle
-      ? { ArrowDown: 1, ArrowUp: -1 }
-      : { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 };
-    const move = steps[event.key];
+    const move = ({ ArrowDown: 1, ArrowUp: -1 } as Readonly<Record<string, number>>)[event.key];
     if (move) {
       event.preventDefault();
       setActive((current + move + count) % count);
@@ -118,25 +113,21 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
                   key={item.key}
                   id={optionId(at)}
                   item={item}
-                  pill={group.pills ?? false}
                   active={at === current}
                   onPoint={() => setActive(at)}
                   onDone={onDone}
                 />
               );
             });
-            return group.pills ? (
-              <div key="pills" role="group" aria-label="Do" className="grid grid-cols-3 gap-2 pb-4">
-                {rows}
-              </div>
-            ) : (
+            return (
               <Group key={group.label} label={group.label}>
                 {rows}
               </Group>
             );
           })}
         </div>
-        {/* Asking Auni stays in sight under whatever the search found, never scrolled away. */}
+        {/* Asking Auni stays in sight under whatever the search found, never scrolled away:
+            Auni's own bar, the composer's wash and its ink send. */}
         {needle ? (
           <button
             id={optionId(items.length)}
@@ -146,16 +137,13 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             tabIndex={-1}
             onPointerMove={current === items.length ? undefined : () => setActive(items.length)}
             onClick={ask}
-            className={cn(ROW_CLASS_NAME, "group/ask mt-1 flex-none")}
+            className="mt-2 flex h-12 flex-none items-center gap-3 rounded-full bg-wash pr-1.5 pl-4 text-left text-body font-medium text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-ink/8 sm:text-ui"
           >
-            <span aria-hidden className={MARK_CLASS_NAME}>
-              <Auni state="idle" size={20} />
-            </span>
-            {/* What it asks is in the field already. */}
-            <span className="min-w-0 flex-1 font-medium">Ask Auni</span>
+            <Auni state="idle" size={20} />
+            <span className="min-w-0 flex-1">Ask Auni</span>
             <span
               aria-hidden
-              className="grid size-7 flex-none place-items-center rounded-full bg-ink text-paper opacity-0 transition-opacity duration-150 ease-standard group-aria-selected/ask:opacity-100"
+              className="grid size-9 flex-none place-items-center rounded-full bg-ink text-paper"
             >
               <ArrowUp className="size-4" strokeWidth={2.25} />
             </span>
@@ -181,10 +169,6 @@ function Group({ label, children }: { readonly label: string; readonly children:
 const ROW_CLASS_NAME =
   "flex min-h-11 w-full items-center gap-3 rounded-field px-3 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-wash sm:min-h-10 sm:text-ui";
 
-/** One of the pills that lead an empty search: a glyph and its name, on the wash. */
-const PILL_CLASS_NAME =
-  "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full bg-wash px-2 text-ui font-medium whitespace-nowrap text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-ink/8 [&_svg]:size-4";
-
 /** A mark's slot, as wide as a pair of 20px logos, so every title lines up. */
 const MARK_CLASS_NAME =
   "flex h-5 w-[34px] flex-none items-center justify-center text-ink-2 [&>svg]:size-[18px]";
@@ -192,33 +176,31 @@ const MARK_CLASS_NAME =
 function Option({
   id,
   item,
-  pill,
   active,
   onPoint,
   onDone,
 }: {
   readonly id: string;
   readonly item: SearchItem;
-  readonly pill: boolean;
   readonly active: boolean;
   readonly onPoint: () => void;
   readonly onDone: () => void;
 }) {
-  const body = pill ? (
-    <>
-      <span aria-hidden className="flex text-ink">
-        {item.mark}
-      </span>
-      {item.title}
-    </>
-  ) : (
+  const body = (
     <>
       <span aria-hidden className={MARK_CLASS_NAME}>
         {item.mark}
       </span>
-      <span className="line-clamp-2 min-w-0 flex-1 text-pretty">{item.title}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="line-clamp-2 text-pretty">{item.title}</span>
+        {item.sub ? (
+          <span className="auni-fade-end overflow-hidden text-caption whitespace-nowrap text-ink-2">
+            {item.sub}
+          </span>
+        ) : null}
+      </span>
       {item.end ? (
-        <span className="ml-auto flex flex-none items-center pl-3 text-ui whitespace-nowrap text-ink-2 tabular-nums sm:text-caption">
+        <span className="ml-auto flex flex-none items-center pl-3 text-ui whitespace-nowrap text-ink tabular-nums">
           {item.end}
         </span>
       ) : null}
@@ -230,7 +212,7 @@ function Option({
     "aria-selected": active,
     tabIndex: -1,
     onPointerMove: active ? undefined : onPoint,
-    className: pill ? PILL_CLASS_NAME : ROW_CLASS_NAME,
+    className: ROW_CLASS_NAME,
   } as const;
   return "href" in item ? (
     <PlaceLink

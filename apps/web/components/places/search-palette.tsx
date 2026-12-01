@@ -90,7 +90,7 @@ export function SearchProvider({ children }: { readonly children: ReactNode }) {
       <DialogPrimitive.Root open={palette.open} onOpenChange={setOpen}>
         <DialogPrimitive.Portal>
           {/* A lighter veil than a dialog's: the palette is a glance, not a stop. */}
-          <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "opacity-50")} />
+          <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "opacity-40")} />
           <DialogPrimitive.Content
             aria-describedby={undefined}
             className="fixed top-[max(8px,env(safe-area-inset-top))] left-1/2 z-50 flex max-h-[min(600px,calc(100dvh-16px))] w-[calc(100vw-16px)] max-w-[560px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-in-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:top-[max(min(20vh,calc(92vh-600px)),8vh)] motion-reduce:animate-none"

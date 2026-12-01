@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { DETAILS_ROOM, detailsMode } from "./details-card";
-import { highlight } from "./search-items";
+import { aroundMatch, highlight } from "./search-items";
 import { clampSidebarWidth, sidebarWidthFor } from "./sidebar";
 
 describe("clampSidebarWidth", () => {
@@ -57,5 +57,21 @@ describe("highlight", () => {
 
   it("leaves the words alone with nothing typed", () => {
     expect(html("AI buildout", "")).toBe("<span>AI buildout</span>");
+  });
+});
+
+describe("aroundMatch", () => {
+  // Words said showed from the start of Auni's answer, and faded before the words that matched
+  // (2026-12-02 council).
+  it("starts words said at the sentence that holds the match", () => {
+    const said =
+      "Here's where you stand. That's Nvidia and Tesla from your AI buildout take, and a bitcoin long.";
+    expect(aroundMatch(said, "ai")).toBe(
+      "That's Nvidia and Tesla from your AI buildout take, and a bitcoin long.",
+    );
+  });
+
+  it("keeps the whole snippet when no word in it starts with what was typed", () => {
+    expect(aroundMatch("It earns while it waits.", "ai")).toBe("It earns while it waits.");
   });
 });

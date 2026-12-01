@@ -189,7 +189,7 @@ export function WaitingFigure({
           {face.money ? (
             <ListMoney value={face.figure} />
           ) : (
-            <span className="truncate">{face.figure}</span>
+            <span className="truncate font-normal text-ink-2">{face.figure}</span>
           )}
         </span>
         <span className="sr-only">{face.says}</span>

@@ -16,7 +16,7 @@ import { searchThreads } from "@/lib/data/threads";
 import type { ThreadSearchResult } from "@/lib/data/views";
 import { formatUsdcBalance } from "@/lib/money";
 
-import { PlaceMarks, WaitingFigure } from "./place-marks";
+import { ListMoney, PlaceMarks, WaitingFigure } from "./place-marks";
 import { matchScore } from "./search-match";
 import { useSearchActions } from "./search-pages";
 import { useRecentPlaces } from "./stored-state";
@@ -24,12 +24,14 @@ import { type ChatPlace, usePlaces } from "./use-places";
 
 /**
  * One result, as a palette row: a mark, its title (a second line rather than an ellipsis when it
- * must), and what ends it: a take's worth, what a card waits on, a value.
+ * must), the words around a match for words said, and what ends it: a take's worth, what a card
+ * waits on, a value.
  */
 export type SearchItem = {
   readonly key: string;
   readonly mark: ReactNode;
   readonly title: ReactNode;
+  readonly sub?: ReactNode;
   readonly end?: ReactNode;
 } & (
   | {
@@ -41,11 +43,8 @@ export type SearchItem = {
 );
 
 export interface SearchGroup {
-  /** Its label; none for the pills that lead an empty search. */
   readonly label: string;
   readonly items: readonly SearchItem[];
-  /** Drawn as a row of pills rather than a list. */
-  readonly pills?: boolean;
 }
 
 const LIMIT = 5;
@@ -68,6 +67,22 @@ export function highlight(text: string, needle: string): ReactNode {
 }
 
 /**
+ * The sentence of `snippet` that holds the first word starting with what was typed, from its
+ * start: "…Tesla from your AI buildout take, your idle cash…". The row fades it out at its end.
+ */
+export function aroundMatch(snippet: string, needle: string): string {
+  const text = snippet.trim().replace(/\s+/gu, " ");
+  const escaped = needle.trim().replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  if (!escaped) return text;
+  const at = new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}`, "iu").exec(text)?.index;
+  if (at === undefined) return text;
+  const sentence = Math.max(text.lastIndexOf(". ", at), text.lastIndexOf("? ", at));
+  if (sentence >= 0) return text.slice(sentence + 2);
+  const word = text.lastIndexOf(" ", Math.max(0, at - 24));
+  return word > 0 ? `…${text.slice(word + 1)}` : text;
+}
+
+/**
  * The best `limit` of what scored, best first. `least` 2 keeps only names a typed word starts
  * (matchScore), for groups whose other words would match by accident ("ai" in "chains").
  */
@@ -83,8 +98,7 @@ function best<T>(
 }
 
 /**
- * Everything the palette offers, grouped. With nothing typed: three actions (a new take, money
- * in, money out), then the chats opened last. Typed: Takes, Chats, the places and actions that
+ * Everything the palette offers, grouped. With nothing typed: the chats opened last, by name. Typed: Takes, Chats, the places and actions that
  * answer to it, Apps, Settings, Holdings and words In messages, in that order, each best match
  * first, so Enter opens a chat before a page. Ask Auni is the panel's own, always last.
  */
@@ -105,10 +119,11 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         key: thread.id,
         mark: <PlaceMarks place={place} size={20} slot />,
         title: highlight(thread.title, needle),
-        end: place.waiting ? (
-          <WaitingFigure thread={thread} className="tabular-nums" />
+        // What it waits on, or what it's worth; a recent chat is only its name.
+        end: !needle ? undefined : place.waiting ? (
+          <WaitingFigure thread={thread} />
         ) : take ? (
-          formatUsdcBalance(take.value)
+          <ListMoney value={formatUsdcBalance(take.value)} />
         ) : thread.archived ? (
           "Archived"
         ) : undefined,
@@ -126,14 +141,9 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
       const shown = [...visited, ...places.chats.filter((place) => !visited.includes(place))]
         .filter((place) => chatHref(place.thread.id) !== pathname)
         .slice(0, LIMIT);
-      return [
-        {
-          label: "",
-          pills: true,
-          items: actions.filter(({ quick }) => quick).map(({ item }) => item),
-        },
-        { label: "Recent", items: shown.map(chatItem) },
-      ].filter(({ items }) => items.length > 0);
+      return [{ label: "Recent", items: shown.map(chatItem) }].filter(
+        ({ items }) => items.length > 0,
+      );
     }
 
     const holdsNames = ({ take }: ChatPlace) => take?.holds.map(({ name }) => name) ?? [];
@@ -153,27 +163,29 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
       })),
     );
 
-    // A chat whose words answer, by its name, once: a word said in it starts with what was typed
-    // (core finds "ai" inside "waits" too), and it isn't listed above already.
-    const listed = new Set([...takeItems, ...chatItems].map(({ key }) => key));
-    const messages = said
-      .filter(
-        (result) =>
-          result.source === "message" &&
-          !listed.has(result.thread.id) &&
-          matchScore(needle, [result.snippet ?? null]) >= 2,
-      )
-      .filter((result, at, all) => all.findIndex((r) => r.thread.id === result.thread.id) === at)
-      .slice(0, 3)
-      .map((result): SearchItem => ({
-        key: `said:${result.thread.id}`,
-        mark: <MessageCircle aria-hidden />,
-        title: result.thread.title,
-        href: chatHref(result.thread.id),
-        thread: result.thread.id,
-      }));
+    // Words said are the last resort: a chat is listed for them only when nothing else answered,
+    // once, by its name and the words around the match (a word in them starts with what was
+    // typed; core finds "ai" inside "waits" too).
+    const messages = (found: number) =>
+      found > 0
+        ? []
+        : said
+            .filter(
+              (result) =>
+                result.source === "message" && matchScore(needle, [result.snippet ?? null]) >= 2,
+            )
+            .filter((result, at, all) => all.findIndex((r) => r.thread.id === result.thread.id) === at)
+            .slice(0, 3)
+            .map((result): SearchItem => ({
+              key: `said:${result.thread.id}`,
+              mark: <MessageCircle aria-hidden />,
+              title: result.thread.title,
+              sub: highlight(aroundMatch(result.snippet ?? "", needle), needle),
+              href: chatHref(result.thread.id),
+              thread: result.thread.id,
+            }));
 
-    return [
+    const groups = [
       { label: "Takes", items: takeItems },
       { label: "Chats", items: chatItems },
       {
@@ -225,7 +237,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
               key: `holding:${holding.id}`,
               mark: <AssetLogo holding={holding} size={20} />,
               title: highlight(holding.name, needle),
-              end: formatUsdcBalance(BigInt(holding.value.baseUnits)),
+              end: <ListMoney value={formatUsdcBalance(BigInt(holding.value.baseUnits))} />,
               href: "/app",
             } satisfies SearchItem,
             score: matchScore(needle, [holding.name, holding.detail]),
@@ -233,8 +245,9 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
           { limit: 3 },
         ),
       },
-      { label: "In messages", items: messages },
     ].filter(({ items }) => items.length > 0);
+    const words = messages(groups.reduce((sum, { items }) => sum + items.length, 0));
+    return words.length > 0 ? [...groups, { label: "In messages", items: words }] : groups;
   }, [actions, needle, openSettings, pathname, places, portfolio, recent, said]);
 }
 

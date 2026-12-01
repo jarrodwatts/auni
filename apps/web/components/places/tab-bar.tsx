@@ -8,7 +8,6 @@ import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useThreads } from "@/components/app/use-threads";
 import { useStartNew } from "@/components/app/use-start-conversation";
 import { Auni } from "@/components/brand/auni";
-import { dialogOverlayClass } from "@/components/ui/dialog";
 import { APPS_HREF, CHATS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import { reducedMotion, springs, springTo } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -26,7 +25,7 @@ import { usePlaceRoute, usePlaces } from "./use-places";
 const FLOAT = "bg-sheet shadow-float";
 
 const TAB =
-  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full text-caption font-medium text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] aria-[current=page]:bg-wash aria-[current=page]:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
+  "relative flex [--tab-bg:var(--sheet)] aria-[current=page]:[--tab-bg:var(--wash)] min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full text-caption font-medium text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] aria-[current=page]:bg-wash aria-[current=page]:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
 
 /**
  * A phone's way around, at the thumb: a floating pill of Chats, Money, Needs you and More, with
@@ -123,7 +122,7 @@ export function TabBar({
 }
 
 /**
- * How many wait on the owner, on a small ink badge beside Auni. Each time it changes it
+ * How many wait on the owner, on a small ink badge tucked at Auni's upper right. Each time it changes it
  * springs up once from a little smaller (`quick`), so a new card is noticed, not announced.
  */
 function WaitingCount({ count }: { readonly count: number }) {
@@ -142,7 +141,7 @@ function WaitingCount({ count }: { readonly count: number }) {
       <span
         ref={ref}
         aria-hidden
-        className="absolute -top-1 left-[25px] grid h-[18px] min-w-[18px] origin-bottom-left place-items-center rounded-full bg-ink px-[5px] text-caption leading-none font-medium text-paper tabular-nums"
+        className="absolute -top-2 left-[15px] grid h-[18px] min-w-[18px] origin-bottom-left place-items-center rounded-full bg-ink px-[5px] text-caption leading-none font-medium text-paper tabular-nums ring-2 ring-(--tab-bg)"
       >
         {count}
       </span>
@@ -173,8 +172,8 @@ const MORE_ROW =
   "flex h-12 w-full items-center gap-3 rounded-inner px-3 text-left text-body font-medium text-ink outline-none transition-colors duration-150 ease-standard hover:bg-hover focus-visible:bg-hover active:bg-hover [-webkit-tap-highlight-color:transparent] [&>svg]:size-5 [&>svg]:text-ink-2";
 
 /**
- * More: what the tab bar has no room for, as a small menu rising from the bar, its right edge
- * over More's, the bar still in sight under it (More shows as the open tab): Search (the
+ * More: what the tab bar has no room for, as a small menu floating up from the bar on its one
+ * shadow, no veil, its right edge over the bar's (More shows as the open tab): Search (the
  * palette, which a phone has no keys to open), Apps and Settings. Money in and out live on Money,
  * one tap away. A tap anywhere else closes it; a tap on More again too.
  */
@@ -196,7 +195,6 @@ export function MoreMenu({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "opacity-50 md:hidden")} />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           // Focus lands on the menu itself, not its first row, which would look picked.
@@ -209,7 +207,7 @@ export function MoreMenu({
           onInteractOutside={(event) => {
             if ((event.target as Element | null)?.closest("[data-more]")) event.preventDefault();
           }}
-          className="fixed right-[max(86px,calc((100vw-458px)/2+74px))] bottom-[calc(82px+env(safe-area-inset-bottom))] z-50 w-56 origin-bottom-right rounded-field bg-sheet p-1.5 text-ink shadow-float outline-none duration-200 ease-standard data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 md:hidden motion-reduce:animate-none"
+          className="fixed right-[max(86px,calc((100vw-458px)/2+74px))] bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 w-48 origin-bottom-right rounded-field bg-sheet p-1.5 text-ink shadow-float outline-none duration-200 ease-standard data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 md:hidden motion-reduce:animate-none"
         >
           <DialogPrimitive.Title className="sr-only">More</DialogPrimitive.Title>
           <button type="button" onClick={run(openSearch)} className={MORE_ROW}>

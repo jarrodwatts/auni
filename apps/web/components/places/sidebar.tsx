@@ -48,22 +48,22 @@ export function sidebarWidthFor(stored: string | null, viewport: number): number
 }
 
 /**
- * The sidebar's glyph, Halo's own: a soft frame with its slim left panel filled, the sidebar's
- * hide, and its show while it is hidden.
+ * The sidebar's glyph, Halo's own: its slim rail and the page beside it, as two soft tiles, no
+ * outline. The sidebar's hide, and its show while it is hidden.
  */
 export function SidebarGlyph() {
   return (
-    <svg aria-hidden viewBox="0 0 20 20" fill="none" className="size-5">
-      <rect x="2.75" y="4" width="14.5" height="12" rx="3.25" stroke="currentColor" strokeWidth={1.5} />
-      <rect x="5" y="6.25" width="3.5" height="7.5" rx="1.25" fill="currentColor" />
+    <svg aria-hidden viewBox="0 0 20 20" fill="currentColor" className="size-5">
+      <rect x="2.5" y="3.5" width="5" height="13" rx="2" />
+      <rect x="9" y="3.5" width="8.5" height="13" rx="2" opacity="0.35" />
     </svg>
   );
 }
 
 /**
- * A wide screen's way around, Halo's sidebar on the wash: the wordmark; New take, with search
- * at its end (the palette, Mod+K); then every chat (PlaceList); and at the foot Apps, Settings
- * and Money with its total. The hide sits quietly beside the wordmark. Its edge drags to resize, double-clicks back to its width, and dragged nearly
+ * A wide screen's way around, Halo's sidebar on the wash: the wordmark, with search (the
+ * palette, Mod+K) and the hide quietly at its end; New take; then every chat (PlaceList); and at
+ * the foot Apps, Settings and Money with its total. Its edge drags to resize, double-clicks back to its width, and dragged nearly
  * shut hides it.
  */
 export function Sidebar({
@@ -100,7 +100,7 @@ export function Sidebar({
         !open && "ml-[calc(var(--sidebar-width)*-1)]",
       )}
     >
-      <div className="flex h-[60px] flex-none items-center justify-between pr-3 pl-6">
+      <div className="flex h-[60px] flex-none items-center justify-between pr-2 pl-6">
         <PlaceLink
           href="/app/new"
           onClick={startNew}
@@ -109,44 +109,44 @@ export function Sidebar({
         >
           <Wordmark size={24} />
         </PlaceLink>
-        <Hint label="Hide sidebar" keys={shortcut({ mod: true, key: "B" })}>
-          <button
-            ref={hideRef}
-            type="button"
-            aria-label="Hide sidebar"
-            aria-expanded={open}
-            aria-keyshortcuts="Meta+B Control+B"
-            onClick={onHide}
-            className={cn(ICON_BUTTON_CLASS_NAME, "size-9 text-ink-2 [&_svg]:size-5")}
-          >
-            <SidebarGlyph />
-          </button>
-        </Hint>
-      </div>
-
-      <div className="flex-none px-3 pt-2">
-        <div className="flex h-10 items-center rounded-inner bg-raised pr-1">
-          <PlaceLink
-            href="/app/new"
-            onClick={startNew}
-            aria-keyshortcuts="Shift+Meta+O Shift+Control+O"
-            className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-l-inner pl-3 text-ui font-medium text-ink focus-ring-inset"
-          >
-            <Plus aria-hidden className="size-4 flex-none" />
-            New take
-          </PlaceLink>
+        <div className="flex items-center gap-1">
           <Hint label="Search" keys={shortcut({ mod: true, key: "K" })}>
             <button
               type="button"
               aria-label="Search"
               aria-keyshortcuts="Meta+K Control+K"
               onClick={openSearch}
-              className="grid size-8 flex-none place-items-center rounded-full text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring-inset"
+              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink-2 [&_svg]:size-[18px]")}
             >
-              <Search aria-hidden className="size-4" />
+              <Search aria-hidden />
+            </button>
+          </Hint>
+          <Hint label="Hide sidebar" keys={shortcut({ mod: true, key: "B" })}>
+            <button
+              ref={hideRef}
+              type="button"
+              aria-label="Hide sidebar"
+              aria-expanded={open}
+              aria-keyshortcuts="Meta+B Control+B"
+              onClick={onHide}
+              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink-2 [&_svg]:size-5")}
+            >
+              <SidebarGlyph />
             </button>
           </Hint>
         </div>
+      </div>
+
+      <div className="flex-none px-3 pt-2">
+        <PlaceLink
+          href="/app/new"
+          onClick={startNew}
+          aria-keyshortcuts="Shift+Meta+O Shift+Control+O"
+          className="flex h-10 items-center gap-2 rounded-inner bg-raised px-3 text-ui font-medium text-ink transition-colors duration-150 ease-standard hover:text-ink focus-ring-inset"
+        >
+          <Plus aria-hidden className="size-4 flex-none" />
+          New take
+        </PlaceLink>
       </div>
 
       <nav

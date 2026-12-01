@@ -10,8 +10,8 @@ import { markCount, PlaceMarks, WaitingFigure } from "./place-marks";
 import { usePlaces } from "./use-places";
 
 /**
- * Everything waiting on the owner, as one wash stage of rows standing on the title's edge, no
- * wider than a figure can be read beside its title: each card's logos as its sheet wears them,
+ * Everything waiting on the owner, as one wash stage of rows centred in the page, no wider than a
+ * figure can be read beside its title: each card's logos as its sheet wears them,
  * the chat it waits in, and at the row's end its one figure as the sheet says it, core's whole
  * sentence a hover away. A tap opens the chat
  * with its card docked; allowing happens there, beside Auni's reasons. With nothing waiting,
@@ -27,10 +27,10 @@ export function NeedsYouPlace() {
       {waiting.length === 0 ? (
         <NothingWaits />
       ) : (
-        <div className="auni-under-tabs min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pt-1 pb-12 md:pt-4 md:pr-6 md:pl-(--header-start,20px)">
+        <div className="auni-under-tabs min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pt-1 pb-12 md:px-6 md:pt-4">
           <ul
             aria-label="Waiting on you"
-            className="max-w-[736px] overflow-hidden rounded-stage py-1 wash-surface [--mark-ring:var(--wash)] [&>li]:list-none"
+            className="mx-auto max-w-[736px] overflow-hidden rounded-stage py-1 wash-surface [--mark-ring:var(--wash)] [&>li]:list-none"
           >
             {waiting.map((place) => (
               <li key={place.thread.id}>

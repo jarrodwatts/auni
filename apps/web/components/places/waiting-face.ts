@@ -14,11 +14,14 @@ export interface WaitingFace {
   readonly says: string;
   /** The figure is a sum of money (set tabular), not words: a key's name, a routine's. */
   readonly money: boolean;
+  /** It asks for a secret, typed into its sheet's private field. */
+  readonly secret: boolean;
 }
 
 export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFace {
   const { says, card } = waiting;
-  if (!card) return { marks: [], qualifier: null, figure: says, says, money: false };
+  if (!card) return { marks: [], qualifier: null, figure: says, says, money: false, secret: false };
   const { marks, hero } = sheetOf(card);
-  return { marks, qualifier: hero.qualifier, figure: hero.value, says, money: hero.money };
+  const secret = card.kind === "ask" && card.ask === "request_secret";
+  return { marks, qualifier: hero.qualifier, figure: hero.value, says, money: hero.money, secret };
 }

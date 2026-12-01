@@ -7,9 +7,10 @@ import { useRef, type PointerEvent, type Ref } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useStartNew } from "@/components/app/use-start-conversation";
+import { Auni } from "@/components/brand/auni";
 import { Wordmark } from "@/components/brand/wordmark";
 import { useMoney } from "@/components/money/money-provider";
-import { APPS_HREF } from "@/lib/app-links";
+import { APPS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ import {
   shortcut,
   SIDE_ROW_CLASS_NAME,
 } from "./sidebar-rows";
-import { usePlaceRoute } from "./use-places";
+import { usePlaceRoute, usePlaces } from "./use-places";
 
 /** 264px unless dragged, never under 208px, always leaving the page 640px. */
 const SIDEBAR_WIDTH = { default: 264, min: 208, page: 640 } as const;
@@ -55,15 +56,15 @@ export function SidebarGlyph() {
   return (
     <svg aria-hidden viewBox="0 0 20 20" fill="currentColor" className="size-5">
       <rect x="2" y="3.5" width="4.5" height="13" rx="1.75" />
-      <rect x="8" y="3.5" width="10" height="13" rx="2.5" opacity="0.28" />
+      <rect x="8" y="3.5" width="10" height="13" rx="2.5" opacity="0.4" />
     </svg>
   );
 }
 
 /**
  * A wide screen's way around, Halo's sidebar on the wash: the wordmark, with search (the
- * palette, Mod+K) and the hide quietly at its end; New take; then every chat (PlaceList); and at
- * the foot Apps, Settings and Money with its total. Its edge drags to resize, double-clicks back to its width, and dragged nearly
+ * palette, Mod+K) and the hide quietly at its end; New take and Needs you (Auni asking, and how
+ * many); then every chat (PlaceList); and at the foot Apps, Settings and Money with its total. Its edge drags to resize, double-clicks back to its width, and dragged nearly
  * shut hides it.
  */
 export function Sidebar({
@@ -89,6 +90,7 @@ export function Sidebar({
   const { portfolio } = useMoney();
   const { openSettings } = useAppDialogs();
   const { openSearch } = useSearch();
+  const { waitingCount } = usePlaces();
   const onMoney = route.kind === "portfolio" || route.kind === "activity";
 
   return (
@@ -137,7 +139,7 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="flex-none px-3 pt-1">
+      <div className="flex flex-none flex-col gap-px px-3 pt-1">
         <PlaceLink
           href="/app/new"
           onClick={startNew}
@@ -147,6 +149,17 @@ export function Sidebar({
           <Plus aria-hidden className="size-4 flex-none" />
           New take
         </PlaceLink>
+        {/* Everything that waits, as one counted way to it; the page holds each. */}
+        {waitingCount > 0 ? (
+          <NavRow
+            href={NEEDS_YOU_HREF}
+            active={route.kind === "needs-you"}
+            icon={<Auni state="needs-you" size={16} />}
+            title="Needs you"
+            end={<span className="font-medium text-ink">{waitingCount}</span>}
+            className="text-ink"
+          />
+        ) : null}
       </div>
 
       <nav

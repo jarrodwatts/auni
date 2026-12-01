@@ -3,17 +3,16 @@
 import { useState, type ReactNode } from "react";
 
 import { useThreads } from "@/components/app/use-threads";
-import { Auni } from "@/components/brand/auni";
 import { Button } from "@/components/ui/button";
 import { PlaceRowsSkeleton } from "@/components/ui/skeleton";
-import { chatHref, NEEDS_YOU_HREF } from "@/lib/app-links";
+import { chatHref } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
 
 import { ChatRow } from "./chat-row";
 import { PlaceLink } from "./open-place";
 import { hasMarks, markCount } from "./place-marks";
 import { matchScore } from "./search-match";
-import { NavRow, SectionHeader, SIDE_ROW_CLASS_NAME, useSection } from "./sidebar-rows";
+import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection } from "./sidebar-rows";
 import { type ChatPlace, usePlaceRoute, usePlaces } from "./use-places";
 
 /** Chats shown before "Show more"; one that is open always shows. */
@@ -31,8 +30,8 @@ function placeNames({ thread, take }: ChatPlace): readonly (string | null)[] {
 /**
  * Every chat, in the one place it belongs: Takes while it holds something, Chats for the rest
  * (a pinned one leading its group), and the archived on a folded shelf at the foot. What waits on the owner is on
- * Needs you, not here: in the sidebar one row leading there, Auni asking and how many; on a
- * phone, the tab bar's. In the sidebar each group is a label over its lines; `page` is a phone's
+ * Needs you, not here: in the sidebar the one row over the list leading there; on a phone, the
+ * tab bar's. In the sidebar each group is a label over its lines; `page` is a phone's
  * Chats, each group a wash stage of rows. While `query` has words the list is what answers them
  * instead, waiting chats among them.
  */
@@ -117,21 +116,6 @@ export function PlaceList({
     <div className={cn("flex min-h-full flex-col", page ? "gap-6 pt-2" : "gap-6")}>
       {nothing ? (
         <p className="px-4 py-10 text-center text-body text-ink-2 md:text-ui">No chats yet</p>
-      ) : null}
-
-      {!page && places.waitingCount > 0 ? (
-        <ul aria-label="Needs you">
-          <li className="list-none">
-            <NavRow
-              href={NEEDS_YOU_HREF}
-              active={route.kind === "needs-you"}
-              icon={<Auni state="needs-you" size={16} />}
-              title="Needs you"
-              end={<span className="font-medium text-ink">{places.waitingCount}</span>}
-              className="text-ink"
-            />
-          </li>
-        </ul>
       ) : null}
 
       {takes.length > 0 ? (

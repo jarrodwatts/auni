@@ -14,7 +14,6 @@ vi.mock("./use-places", () => ({
 }));
 vi.mock("./place-marks", () => ({ hasMarks: () => false, markCount: () => 0 }));
 vi.mock("./sidebar-rows", () => ({
-  NavRow: () => null,
   SectionHeader: () => null,
   SIDE_ROW_CLASS_NAME: "",
   useSection: () => [true, () => undefined],

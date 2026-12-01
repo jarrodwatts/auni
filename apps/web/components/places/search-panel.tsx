@@ -100,6 +100,12 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             aria-label={group.label}
             className="flex flex-col [&+&]:mt-3"
           >
+            {/* What waits on the owner says so; every other group is plain from its marks. */}
+            {group.label === "Needs you" ? (
+              <p aria-hidden className="px-3 pt-1 pb-1 text-caption font-medium text-ink-2">
+                Needs you
+              </p>
+            ) : null}
             {group.items.map((item, itemAt) => {
               const at = (starts[groupAt] ?? 0) + itemAt;
               return (
@@ -117,50 +123,48 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
         ))}
       </div>
 
-      {/* The field, at the sheet's foot where the composer sits; its send asks Auni. */}
-      <label
-        className={cn(
-          "flex h-14 flex-none cursor-text items-center gap-3 pr-2.5 pl-5",
-          open && "border-t border-hairline",
-        )}
-      >
-        <span aria-hidden className={MARK_CLASS_NAME}>
-          <Search className="text-ink-3" />
-        </span>
-        <input
-          value={query}
-          onChange={(event) => type(event.target.value)}
-          onKeyDown={onKeyDown}
-          autoFocus
-          role="combobox"
-          aria-label="Search or ask Auni"
-          aria-expanded={count > 0}
-          aria-controls={`${id}-list`}
-          aria-activedescendant={current >= 0 ? optionId(current) : undefined}
-          aria-autocomplete="list"
-          autoComplete="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          placeholder="Search or ask Auni"
-          className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2"
-        />
-        <Hint label="Ask Auni" side="top">
-          <button
-            type="button"
-            aria-label="Ask Auni"
-            aria-keyshortcuts="Meta+Enter Control+Enter"
-            disabled={!needle}
-            onClick={ask}
-            className={cn(
-              "grid size-9 flex-none place-items-center rounded-full transition-[opacity,background-color,color] duration-150 ease-standard focus-ring disabled:opacity-0",
-              // Ink only while it is what Enter does: when nothing else answers.
-              count === 0 ? "bg-ink text-paper" : "bg-wash text-ink-2 hover:text-ink",
-            )}
-          >
-            <ArrowUp aria-hidden className="size-4" strokeWidth={2.25} />
-          </button>
-        </Hint>
-      </label>
+      {/* The field, at the sheet's foot where the composer sits, a wash pill as the composer is;
+          its send asks Auni. */}
+      <div className="flex-none p-2">
+        <label className="flex h-12 cursor-text items-center gap-3 rounded-full bg-wash pr-1.5 pl-3">
+          <span aria-hidden className={MARK_CLASS_NAME}>
+            <Search className="text-ink-3" />
+          </span>
+          <input
+            value={query}
+            onChange={(event) => type(event.target.value)}
+            onKeyDown={onKeyDown}
+            autoFocus
+            role="combobox"
+            aria-label="Search or ask Auni"
+            aria-expanded={count > 0}
+            aria-controls={`${id}-list`}
+            aria-activedescendant={current >= 0 ? optionId(current) : undefined}
+            aria-autocomplete="list"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            placeholder="Search or ask Auni"
+            className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2"
+          />
+          <Hint label="Ask Auni" side="top">
+            <button
+              type="button"
+              aria-label="Ask Auni"
+              aria-keyshortcuts="Meta+Enter Control+Enter"
+              disabled={!needle}
+              onClick={ask}
+              className={cn(
+                "grid size-9 flex-none place-items-center rounded-full transition-[opacity,background-color,color] duration-150 ease-standard focus-ring disabled:opacity-0",
+                // Ink only while it is what Enter does: when nothing else answers.
+                count === 0 ? "bg-ink text-paper" : "bg-raised text-ink-2 hover:text-ink",
+              )}
+            >
+              <ArrowUp aria-hidden className="size-4" strokeWidth={2.25} />
+            </button>
+          </Hint>
+        </label>
+      </div>
     </div>
   );
 }

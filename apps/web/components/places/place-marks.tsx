@@ -148,8 +148,9 @@ export function hasMarks({ thread, take }: ChatPlace): boolean {
 }
 
 /**
- * A sum of money at a list's size, in Halo's money voice: light, tabular, its cents half size,
- * 400, at 60% ink (`cents`), so a column of figures reads by its dollars.
+ * A sum of money at a list's size, in Halo's money voice: light, tabular, its cents half size and
+ * 400 (`cents`), so a column of figures reads by its dollars. At this size cents at 60% ink can't
+ * be read, so they keep most of the figure's ink.
  */
 export function ListMoney({
   value,
@@ -162,15 +163,16 @@ export function ListMoney({
   return (
     <span className={cn("font-light whitespace-nowrap text-ink tabular-nums", className)}>
       {whole}
-      {cents ? <span className="cents">{cents}</span> : null}
+      {cents ? <span className="cents opacity-85!">{cents}</span> : null}
     </span>
   );
 }
 
 /**
  * What a chat waits on the owner for, as one figure: the waiting card's big number as its sheet
- * says it (an estimate's "about" is the sheet's to say), or the one thing it names (a key, a
- * routine); a question with no card, "Asks you". Core's whole sentence is its tooltip, and what
+ * says it (an estimate's "about" is the sheet's to say), what to do for a key it asks for ("Add
+ * key", by its app's mark), or the one thing it names (a routine); a question with no card,
+ * "Asks you". Core's whole sentence is its tooltip, and what
  * a screen reader hears.
  */
 export function WaitingFigure({
@@ -189,7 +191,9 @@ export function WaitingFigure({
           {face.money ? (
             <ListMoney value={face.figure} />
           ) : (
-            <span className="truncate font-normal text-ink-2">{face.figure}</span>
+            <span className="truncate font-normal text-ink-2">
+              {face.secret ? "Add key" : face.figure}
+            </span>
           )}
         </span>
         <span className="sr-only">{face.says}</span>

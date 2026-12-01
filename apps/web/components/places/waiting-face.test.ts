@@ -26,6 +26,7 @@ describe("a waiting card as its chat's row says it", () => {
       figure: "$191.68",
       says: SAYS,
       money: true,
+      secret: false,
     });
     expect(face.marks).toEqual([expect.objectContaining({ kind: "image", src: "/logos/bets.svg" })]);
   });
@@ -46,7 +47,7 @@ describe("a waiting card as its chat's row says it", () => {
       { kind: "app", app: "elfa", name: "Elfa" },
     ]);
     // A key's name is words, not money.
-    expect(waitingFace({ says: "", card: SECRET }).money).toBe(false);
+    expect(waitingFace({ says: "", card: SECRET })).toMatchObject({ money: false, secret: true });
     expect(waitingFace({ says: "", card: CLOSE }).money).toBe(true);
   });
 
@@ -61,6 +62,7 @@ describe("a waiting card as its chat's row says it", () => {
       figure: "Buy $250",
       says: "Buy $250",
       money: false,
+      secret: false,
     });
   });
 });

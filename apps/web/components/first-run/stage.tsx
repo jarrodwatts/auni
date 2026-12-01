@@ -89,7 +89,7 @@ export function BackButton({
  * span, not a button: a tap on words toggles a tip (page.tsx's TapTip), where one on a button
  * would only press it.
  */
-export function InfoTip({ tip, label = "About this" }: { readonly tip: string; readonly label?: string }) {
+function InfoTip({ tip, label = "About this" }: { readonly tip: string; readonly label?: string }) {
   return (
     <Tip tip={tip}>
       <span

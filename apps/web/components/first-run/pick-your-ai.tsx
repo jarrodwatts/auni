@@ -72,9 +72,7 @@ function SigningIn({ item, machine }: { readonly item: Item; readonly machine: s
     <FirstRunStage
       mascot={waiting ? "needs-you" : "working"}
       title={`Sign in to ${row.name}`}
-      back={
-        <BackButton label="Cancel" disabled={asking} onClick={() => run("stop")} />
-      }
+      back={<BackButton label="Cancel" disabled={asking} onClick={() => run("stop")} />}
     >
       {task?.kind === "signing-in" ? (
         <BrainSignIn view={task.view} name={row.name} machine={machine} />

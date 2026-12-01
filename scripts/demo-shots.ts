@@ -437,7 +437,7 @@ const TURN_FAILS: Opener = {
 
 /** First run's step for a wallet the owner already has, from its starting point under the box. */
 const BRING_WALLET: Opener = {
-  does: PRESS("Have a wallet?"),
+  does: PRESS("Bring your wallet"),
   shows: `document.querySelector('[role="dialog"]')`,
 };
 

@@ -20,7 +20,7 @@ import { signInPage } from "./sign-in-page";
  * CLI says where its page is, its place holds still.
  *
  *     +---------------------------+
- *     |        AUNI-DEMO      [c] |      the code, and a copy for a page opened elsewhere
+ *     |      AUNI-DEMO  [c]       |      the code, copied by a tap, for a page opened elsewhere
  *     +---------------------------+
  *     (    Open example.com  ->    )     the main action, which copies the code on its way
  */
@@ -64,29 +64,31 @@ function host(url: string): string {
 
 /**
  * Codex's device sign-in: the code to enter, and its page. Open copies the code as it goes, so
- * pasting it there is all that's left; the copy at the code's end is for a page opened elsewhere.
+ * pasting it there is all that's left; a tap on the code copies it again, for a page opened on
+ * another device.
  */
 function CodeSignIn({ view }: { readonly view: Extract<SignInView, { kind: "code" }> }) {
   const clipboard = useClipboardCopy();
   const copied = clipboard.copiedValue === view.code;
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative flex h-18 items-center justify-center rounded-field bg-well px-14">
+      {/* The code and its copy, one centred group: a tap anywhere on the stage copies it. */}
+      <button
+        type="button"
+        onClick={() => clipboard.copy(view.code)}
+        className="flex h-18 items-center justify-center gap-3 rounded-field bg-well px-4 transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
+      >
         <span className="sr-only">Code to enter: </span>
-        <code className="font-mono text-title font-medium tracking-[0.14em] text-ink select-all">
+        <code className="font-mono text-title font-medium tracking-[0.14em] text-ink">
           {view.code}
         </code>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={copied ? "Code copied" : "Copy code"}
-          onClick={() => clipboard.copy(view.code)}
-          className="absolute end-3 text-ink-2 hover:text-ink"
-        >
-          {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-        </Button>
-      </div>
+        {copied ? (
+          <Check aria-hidden className="size-4 text-ink" />
+        ) : (
+          <Copy aria-hidden className="size-4 text-ink-3" />
+        )}
+        <span className="sr-only">{copied ? "Copied" : "Copy"}</span>
+      </button>
       <a
         href={view.url}
         target="_blank"

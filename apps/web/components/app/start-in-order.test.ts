@@ -36,9 +36,6 @@ describe("starting a chat from the owner's words", () => {
   it("gives the words back with why when the chat didn't start", async () => {
     const { done, steps: all } = steps(new CoreApiError({ message: "", status: 400 }));
     await startInOrder(all);
-    expect(done).toEqual([
-      "create",
-      "give back: Auni couldn't start your take.",
-    ]);
+    expect(done).toEqual(["create", "give back: Auni couldn't start your take."]);
   });
 });

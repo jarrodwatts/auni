@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
  *
  * Halo's secret field: a wash field, 56px on a phone and 48 at sm, radius 16, with the service's
  * logo at its start (`mark`), and at its end a tick once what's pasted has the service's shape
- * (`format`, checked here and nowhere else, or `checked` by whoever read it) and the eye that
- * shows it, 44px to tap. No paragraph under it: where it goes is one tap away on `SecretNote`.
+ * (`format`, checked here and nowhere else, or `checked` by whoever read it) and, once something
+ * is typed, the eye that shows it, 44px to tap. No paragraph under it: where it goes is one tap away on `SecretNote`.
  *
  *   +-------------------------------------------+
  *   | (logo)  ••••••••••••••••••          ✓  👁  |
@@ -118,19 +118,25 @@ export function SecretInput({
             <span className="sr-only">Looks right</span>
           </span>
         ) : null}
-        <button
-          type="button"
-          aria-label={visible ? `Hide ${label}` : `Show ${label}`}
-          aria-controls={id}
-          onClick={() => setVisible((shown) => !shown)}
-          className="grid size-11 flex-none place-items-center rounded-full text-ink-3 transition-colors hover:bg-hover hover:text-ink focus-ring-inset sm:size-10"
-        >
-          {visible ? (
-            <EyeOff aria-hidden className="size-4.5" />
-          ) : (
-            <Eye aria-hidden className="size-4.5" />
-          )}
-        </button>
+        {/* Nothing typed, nothing to show: the eye comes with the first character, into a
+            place kept for it so the field never shifts. */}
+        {value ? (
+          <button
+            type="button"
+            aria-label={visible ? `Hide ${label}` : `Show ${label}`}
+            aria-controls={id}
+            onClick={() => setVisible((shown) => !shown)}
+            className="grid size-11 flex-none place-items-center rounded-full text-ink-3 transition-colors hover:bg-hover hover:text-ink focus-ring-inset sm:size-10"
+          >
+            {visible ? (
+              <EyeOff aria-hidden className="size-4.5" />
+            ) : (
+              <Eye aria-hidden className="size-4.5" />
+            )}
+          </button>
+        ) : (
+          <span aria-hidden className="size-11 flex-none sm:size-10" />
+        )}
       </span>
     </label>
   );

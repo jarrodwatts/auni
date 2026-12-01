@@ -54,7 +54,7 @@ const FIRST_TAKE_PLACEHOLDER = "I think…";
  *   |                                  (^) |   |                                  (^) |
  *   +--------------------------------------+   +--------------------------------------+
  *     (B) BTC fell 1.7% today. Why?
- *     (w) Have a wallet? Bring it
+ *     (w) Bring your wallet
  */
 function Question() {
   const auni = useRef<AuniHandle>(null);
@@ -66,9 +66,7 @@ function Question() {
   return (
     <TakeHero
       title={error ? "Send it again?" : "What's your take?"}
-      above={
-        <Auni ref={auni} follows size={56} state={error ? "oops" : "idle"} className="mb-6" />
-      }
+      above={<Auni ref={auni} follows size={56} state={error ? "oops" : "idle"} className="mb-6" />}
       below={
         error ? null : (
           <>

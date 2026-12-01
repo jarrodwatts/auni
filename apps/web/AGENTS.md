@@ -62,12 +62,13 @@ network on purpose, as a later `-H` wins.
   the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
   as quiet words under it; once sent the pill goes back to ink with its tick). Allowing is a hold
   (`hold.ts`, every no-accidental-allow rule, tested); a tap asks only for an ask that can't
-  move money. Once answered it folds into its row (`receipt-row.tsx`, `settle.ts`), whose Try
+  move money. Once answered it folds into its receipt, a wash stub: logos, past tense, amount,
+  and a second line only when it didn't simply go (`receipt-row.tsx`, `settle.ts`); its Try
   again is the same hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
   `dock-board.tsx` keeps a card in exactly one of the two.
   Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for docks too,
-  as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act, an
-  offer to post feedback) is a quiet row in the thread (`QuietRow`, `receipt-row.tsx`). What
+  as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act) is
+  a receipt too (`QuietRow`, `receipt-row.tsx`); an offer to post feedback is one wash pill. What
   the owner can post to Auni's GitHub: `components/feedback/` (`feedback-body.tsx`, shared by
   `feedback-card.tsx` and the report a failed card or an app's sheet opens).
 - Tool names the web knows: `packages/shared/src/tools.ts` (an app's from `apps.generated.ts`).

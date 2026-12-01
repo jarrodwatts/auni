@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AssetLogo } from "@/components/brand/marks";
@@ -8,17 +7,18 @@ import { Tip } from "@/components/page/page";
 import { cn } from "@/lib/utils";
 
 /**
- * Money's one list, as Halo draws it: rows straight on the paper, no stage and no rules, each a
- * mark column, a name, and a figure at the end with its change under it. A row that holds more
- * opens in place into a wash card, its lines inside on the same axes as the row:
+ * Money's one list, as Halo draws it: rows straight on the paper, no stage, no rules and no
+ * chevrons, each a mark column, a name, and a figure at the end. A row that holds more opens in
+ * place into a wash card; its own marks step aside and each line inside carries its own, under
+ * where they stood, so no logo shows twice:
  *
- *   (logo)  AI buildout                $2,932.30     row: 32px marks centred in 52px
- *                                         +8.6%
+ *   (nv)(t)  AI buildout                $2,932.30     shut: 32px marks centred in 52px
+ *
  *  +-------------------------------------------+
- *  | (nv)(t) AI buildout          $2,932.30    |    open: one wash card
- *  |   (nv)  Nvidia               $1,984.62    |    lines: 24px marks under the row's,
- *  |         11.36 shares            +10.3%    |    names under its name
- *  |  Oct 21 Bought Nvidia and Tesla  $2,700   |    a move: its day in the mark column
+ *  |         AI buildout          $2,932.30    |     open: one wash card; the name and its
+ *  |   (nv)  Nvidia               $1,984.62    |     total in 500, each line in 400, its
+ *  |   (t)   Tesla                  $947.68    |     24px mark under the row's
+ *  |         Open chat                         |
  *  +-------------------------------------------+
  */
 
@@ -32,15 +32,12 @@ const ROW =
 /** A row's name: whole, on two lines if it must, never cut short. */
 const NAME = "line-clamp-2 text-ui font-medium text-pretty text-ink";
 
-/** A row's figure and its change under it, at the row's end. */
-function Figure({ value, note }: { readonly value?: ReactNode; readonly note?: ReactNode }) {
-  if (value === undefined && !note) return null;
+/** A row's figure at its end, in 500: the strongest figure on its line. */
+function Figure({ value }: { readonly value?: ReactNode }) {
+  if (value === undefined) return null;
   return (
-    <span className="flex flex-none flex-col items-end text-right tabular-nums">
-      {value === undefined ? null : (
-        <span className="text-ui font-medium whitespace-nowrap text-ink">{value}</span>
-      )}
-      {note ? <span className="text-caption text-ink-2">{note}</span> : null}
+    <span className="flex-none text-right text-ui font-medium whitespace-nowrap text-ink tabular-nums">
+      {value}
     </span>
   );
 }
@@ -51,13 +48,11 @@ export function MoneyRow({
   name,
   tip,
   value,
-  note,
 }: {
   readonly mark: ReactNode;
   readonly name: string;
   readonly tip?: string;
   readonly value?: ReactNode;
-  readonly note?: ReactNode;
 }) {
   return (
     <div className={ROW}>
@@ -70,14 +65,15 @@ export function MoneyRow({
           </span>
         </Tip>
       </span>
-      <Figure value={value} note={note} />
+      <Figure value={value} />
     </div>
   );
 }
 
 /**
  * A row that opens in place: pressed, it becomes a wash card holding what's inside it (`children`,
- * drawn only once it has first opened), which eases open under it.
+ * drawn only once it has first opened), which eases open under it, and its marks fade out for the
+ * lines inside to carry.
  */
 export function FoldingRow({
   id,
@@ -85,9 +81,7 @@ export function FoldingRow({
   onOpenChange,
   mark,
   name,
-  openSub,
   value,
-  note,
   children,
 }: {
   /** The id of what it opens to. */
@@ -96,10 +90,7 @@ export function FoldingRow({
   readonly onOpenChange: (open: boolean) => void;
   readonly mark: ReactNode;
   readonly name: string;
-  /** A line under its name while it's open: what a take of one holding holds. */
-  readonly openSub?: ReactNode;
   readonly value?: ReactNode;
-  readonly note?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
@@ -117,21 +108,16 @@ export function FoldingRow({
           "cursor-pointer transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
         )}
       >
-        <span className={MARK}>{mark}</span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className={NAME}>
-            {name}
-            {/* That it opens, down, after its last word however the name wraps; open, turned up. */}
-            <ChevronDown
-              aria-hidden
-              className="ms-1 inline size-3.5 align-[-2px] text-ink-3 transition-[rotate] duration-150 ease-standard group-data-open/row:rotate-180 motion-reduce:transition-none"
-            />
-          </span>
-          {open && openSub ? (
-            <span className="truncate text-caption text-ink-2">{openSub}</span>
-          ) : null}
+        <span
+          className={cn(
+            MARK,
+            "transition-[opacity,scale] duration-200 ease-standard group-data-open/row:scale-90 group-data-open/row:opacity-0 motion-reduce:transition-none",
+          )}
+        >
+          {mark}
         </span>
-        <Figure value={value} note={note} />
+        <span className={cn(NAME, "min-w-0 flex-1")}>{name}</span>
+        <Figure value={value} />
       </button>
       <div
         id={id}
@@ -141,7 +127,10 @@ export function FoldingRow({
         )}
       >
         <div className="min-h-0 overflow-hidden" inert={!open}>
-          <div className="flex flex-col px-1 pb-2 sm:px-1.5">{children}</div>
+          {/* Marks cut from the wash they sit on, where a pair overlaps. */}
+          <div className="flex flex-col px-1 pb-2 [--mark-ring:var(--wash)] sm:px-1.5">
+            {children}
+          </div>
         </div>
       </div>
     </div>
@@ -150,15 +139,14 @@ export function FoldingRow({
 
 /**
  * One line inside an opened row: a mark (a 24px logo, a glyph), a name with maybe a line under
- * it, and maybe a figure with a note under it. Given `onClick` it presses, its fill hugging it,
- * a chevron at its end.
+ * it, and maybe a figure, a step lighter than the row's. Given `onClick` the whole line presses,
+ * its fill hugging it.
  */
 export function Line({
   mark,
   name,
   sub,
   value,
-  note,
   quiet = false,
   onClick,
 }: {
@@ -166,7 +154,6 @@ export function Line({
   readonly name: ReactNode;
   readonly sub?: ReactNode;
   readonly value?: ReactNode;
-  readonly note?: ReactNode;
   /** Words that lead somewhere rather than name a thing: "2 earlier moves". */
   readonly quiet?: boolean;
   readonly onClick?: () => void;
@@ -175,20 +162,21 @@ export function Line({
     <>
       <span className={MARK}>{mark}</span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-center gap-1">
-          <span
-            className={cn(
-              "line-clamp-2 text-ui text-pretty",
-              quiet ? "font-medium text-ink-2" : "text-ink",
-            )}
-          >
-            {name}
-          </span>
+        <span
+          className={cn(
+            "line-clamp-2 text-ui text-pretty",
+            quiet ? "font-medium text-ink-2" : "text-ink",
+          )}
+        >
+          {name}
         </span>
         {sub ? <span className="truncate text-caption text-ink-2">{sub}</span> : null}
       </span>
-      <Figure value={value} note={note} />
-      {onClick ? <Opens /> : null}
+      {value === undefined ? null : (
+        <span className="flex-none text-right text-ui whitespace-nowrap text-ink tabular-nums">
+          {value}
+        </span>
+      )}
     </>
   );
   return onClick ? (
@@ -200,16 +188,12 @@ export function Line({
   );
 }
 
-/** What says a line opens something: a chevron at its end. */
-export function Opens() {
-  return <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />;
-}
-
+/** A line inside an opened row: as tall as a touch, its sides inside the row's. */
 const LINE =
   "flex min-h-11 w-full min-w-0 items-center gap-3 rounded-field px-1 py-1.5 text-left sm:px-1.5";
 
 /** What a line that presses adds: a fill on the wash while pointed at, the keyboard's ring inside. */
-export const PRESSES =
+const PRESSES =
   "cursor-pointer transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover";
 
 /** A line's mark that is a glyph rather than a logo: a plain outline in ink-2, a logo's size. */
@@ -225,17 +209,19 @@ export function Glyph({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * Up to two holdings' logos, the largest in front, the second tucked behind it, rimmed in what
- * they sit on (`on`): the paper, or an opened row's wash.
+ * Up to two holdings' logos, the largest in front, the second tucked behind it, rimmed in the
+ * paper they sit on.
  */
 export function LogoStack({
   holdings,
   size = 32,
-  on = "paper",
 }: {
-  readonly holdings: readonly { readonly id: string; readonly logoUrl: string | null }[];
+  readonly holdings: readonly {
+    readonly id: string;
+    readonly logoUrl: string | null;
+    readonly name?: string | null;
+  }[];
   readonly size?: number;
-  readonly on?: "paper" | "wash";
 }) {
   const shown = holdings.slice(0, 2);
   return (
@@ -243,11 +229,7 @@ export function LogoStack({
       {shown.map((holding, index) => (
         <span
           key={holding.id}
-          className={cn(
-            "flex rounded-full",
-            index > 0 && "-ml-3 ring-2",
-            index > 0 && (on === "wash" ? "ring-wash" : "ring-paper"),
-          )}
+          className={cn("flex rounded-full", index > 0 && "-ml-3 ring-2 ring-paper")}
           style={{ zIndex: shown.length - index }}
         >
           <AssetLogo holding={holding} size={size} />

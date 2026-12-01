@@ -10,7 +10,14 @@ import { cn } from "@/lib/utils";
 
 import { chartPoints } from "./chart-points";
 import type { ChartRange } from "./chart-ranges";
-import { nearestWithin, smoothPath, stampAt, valueBounds } from "./value-chart-scale";
+import {
+  calmLine,
+  nearestWithin,
+  smoothPath,
+  stampAt,
+  valueAlong,
+  valueBounds,
+} from "./value-chart-scale";
 
 /** The drawing's own units: the SVG stretches to its box, its stroke kept 2px. */
 const VIEW_WIDTH = 1000;
@@ -18,9 +25,10 @@ const VIEW_HEIGHT = 224;
 
 /**
  * Account value over the period, as one ink line and nothing else: no axis, no grid, the line
- * smoothed through every reading and filling its box, and now as a dot at its end. Pointing along it shows when and how much on a
- * small floating card; near a move it snaps to it, its bead shows, and a press opens its
- * receipt. The beads wait unseen until then (and for a keyboard, each one as it's reached), so
+ * calm (`calmLine`: hour-to-hour jitter averaged away, the money's turns kept) and filling its
+ * box, and now as a dot at its end, at the figure the page shows. Pointing along it shows each
+ * reading's when and how much on a small floating card; near a move it snaps to it, its bead
+ * shows, and a press opens its receipt. The beads wait unseen until then (and for a keyboard, each one as it's reached), so
  * the line at rest carries no marks to explain.
  */
 export function ValueChart({
@@ -49,21 +57,18 @@ export function ValueChart({
     const values = drawn.map(({ baseUnits }) => Number(baseUnits) / 1e6);
     const start = times[0]!;
     const span = times.at(-1)! - start || 1;
-    const { lo, hi } = valueBounds(Math.min(...values), Math.max(...values));
+    // What is drawn is the calm line; what the hover reads is each reading itself.
+    const calm = calmLine(times.map((at, index) => [at, values[index]!] as const));
+    const shown = calm.map(([, value]) => value);
+    const { lo, hi } = valueBounds(Math.min(...shown), Math.max(...shown));
     const x = (at: number) => ((at - start) / span) * VIEW_WIDTH;
     const y = (value: number) => (1 - (value - lo) / (hi - lo || 1)) * VIEW_HEIGHT;
-    const line = smoothPath(times.map((at, index) => [x(at), y(values[index]!)] as const));
-    // The value at a moment between two readings, along the straight line between them.
-    const valueAt = (at: number) => {
-      const after = times.findIndex((time) => time >= at);
-      if (after <= 0) return values[after === 0 ? 0 : values.length - 1]!;
-      const share = (at - times[after - 1]!) / (times[after]! - times[after - 1]! || 1);
-      return values[after - 1]! + (values[after]! - values[after - 1]!) * share;
-    };
+    const line = smoothPath(calm.map(([at, value]) => [x(at), y(value)] as const));
+    // A bead sits on the line as drawn.
     const beads = moves
       .map((item) => ({ item, at: Date.parse(item.at) }))
       .filter(({ at }) => at >= start && at <= times.at(-1)!)
-      .map(({ item, at }) => ({ item, at, x: x(at), y: y(valueAt(at)) }));
+      .map(({ item, at }) => ({ item, at, x: x(at), y: y(valueAlong(calm, at)) }));
     return { times, values, x, y, line, beads, start, span };
   }, [drawn, moves]);
 

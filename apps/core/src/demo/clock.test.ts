@@ -105,7 +105,7 @@ describe("auni demo --at a moment", () => {
 
   it("dates the owner's past from that moment, in the time zone it runs in", async () => {
     const { items } = await ask<{ items: { title: string; at: string }[] }>("/activity");
-    const stop = items.find(({ title }) => title === "Closed your ETH short");
+    const stop = items.find(({ title }) => title === "Closed ETH short");
     // Yesterday's short was closed at 09:15 (seed.ts), which in Tokyo is 00:15 UTC.
     expect(stop?.at).toBe("2026-11-10T00:15:00.000Z");
   });

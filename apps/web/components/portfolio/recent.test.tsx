@@ -68,9 +68,11 @@ describe("a move the owner closed while it was held", () => {
   });
 
   // A card whose several closed legs are each named made a long label, which sat in the row's
-  // unshrinking, unwrapping end and pushed the move's name and date out on a phone (codex on #31).
-  // jsdom has no layout, so the classes are what this can see.
-  it("wraps a long label within its end of the row, the amount kept whole", () => {
+  // end and pushed the move's name and date out on a phone (codex on #31); in the amount's column
+  // it wrapped to lines of its own (council, 2026-12-02). It stands under the name, where the day
+  // would, and the amount keeps the end whole. jsdom has no layout, so the markup is what this
+  // can see.
+  it("says what isn't confirmed under the move's name, the amount kept whole at its end", () => {
     document.body.innerHTML = recent([
       move({
         title: "Bought Nvidia",
@@ -78,16 +80,15 @@ describe("a move the owner closed while it was held", () => {
         unconfirmed: "Tesla, Apple and Microsoft not confirmed",
       }),
     ]);
-    const words = [...document.querySelectorAll("span")].find(
+    const spans = [...document.querySelectorAll("span")];
+    const words = spans.find(
       (span) => span.textContent === "Tesla, Apple and Microsoft not confirmed",
     )!;
-    expect(words.className).toContain("whitespace-normal");
-    expect(words.parentElement!.className).toMatch(/max-w-/u);
-    expect(words.parentElement!.className).not.toContain("whitespace-nowrap");
-    const amount = [...document.querySelectorAll("span")].find(
-      (span) => span.textContent === "$1,800",
-    )!;
+    const name = spans.find((span) => span.textContent === "Bought Nvidia")!;
+    expect(words.parentElement).toBe(name.parentElement);
+    const amount = spans.find((span) => span.textContent === "$1,800")!;
     expect(amount.className).toContain("whitespace-nowrap");
+    expect(amount.parentElement!.tagName).toBe("BUTTON");
   });
 
   it("says so on its receipt", () => {

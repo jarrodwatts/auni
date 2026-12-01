@@ -5,7 +5,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
-import { ItemMark, ItemValue } from "@/components/activity/activity-receipt";
+import { ItemAmount, ItemMark } from "@/components/activity/activity-receipt";
 import { useSeeActivity } from "@/components/activity/use-activity";
 import {
   DropdownMenu,
@@ -101,7 +101,8 @@ export function Recent({
             <button
               type="button"
               onClick={() => setCount(count + PAGE * 2)}
-              className="ms-[72px] mt-1 self-start rounded-full text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink sm:ms-[76px]"
+              // On the label's edge, so the list's words begin and end on one line.
+              className="ms-2 inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink sm:ms-3"
             >
               Show more
             </button>
@@ -152,6 +153,8 @@ function RecentRow({
   readonly fresh: boolean;
   readonly onOpen: () => void;
 }) {
+  // What nothing confirmed of a move stands under its name, where its day would, never beside it.
+  const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
   return (
     <button
       type="button"
@@ -166,9 +169,13 @@ function RecentRow({
           {fresh ? <span className="sr-only">New: </span> : null}
           {item.title}
         </span>
-        <span className="text-caption text-ink-2">{stampAt(Date.parse(item.at), "day")}</span>
+        {unconfirmed ? (
+          <span className="text-caption text-pretty text-ink">{unconfirmed}</span>
+        ) : (
+          <span className="text-caption text-ink-2">{stampAt(Date.parse(item.at), "day")}</span>
+        )}
       </span>
-      <ItemValue item={item} className="max-w-28 text-ui font-medium tabular-nums sm:max-w-48" />
+      <ItemAmount item={item} className="flex-none text-ui font-medium tabular-nums" />
     </button>
   );
 }

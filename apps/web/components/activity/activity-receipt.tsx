@@ -1,16 +1,17 @@
 "use client";
 
 import type { ActivityItemWire, ActivityStoryWire } from "@auni/shared";
-import { ArrowUpRight, ChevronRight, Globe, MessageSquare } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 
 import { useStartNew } from "@/components/app/use-start-conversation";
 import { AssetLogo, LogoImage, NoMark } from "@/components/brand/marks";
-import { Group } from "@/components/page/page";
+import { Group, Tip } from "@/components/page/page";
 import { PlaceLink } from "@/components/places/open-place";
 import { buttonVariants } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle, focusDialogTitle } from "@/components/ui/dialog";
+import { dialogOverlayClass, focusDialogTitle } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
 import { chatHref } from "@/lib/app-links";
 import type { Thread } from "@/lib/data/views";
@@ -21,15 +22,41 @@ import { sameFigure } from "@/components/portfolio/money-groups";
 import { stampAt } from "@/components/portfolio/value-chart-scale";
 
 import { amountText, TONE_CLASS_NAME } from "./activity-groups";
+import "./receipt-sheet.css";
 
 type ThreadRef = Pick<Thread, "id" | "title"> | undefined;
 
 const OUTSIDE_RING = "flex rounded-full ring-2 ring-danger/70 ring-offset-1";
 
 /**
- * What an item is about: its asset's logo, else for a move of cash alone the logo of where the
- * cash went (the venue's, for cash taken out of it), else a neutral glyph. One a venue did
- * that leaves the owner something to decide wears a ring in the loss colour.
+ * What an item shows as its mark: the things a move of several picks bought, sold or opened (each
+ * step its title's verb names, as "Bought Nvidia and Tesla" names "Bought Nvidia" and "Bought
+ * Tesla"), up to two; else its asset; else for a move of cash alone the mark of where the cash
+ * went (the venue's, for cash taken out of it).
+ */
+function marksOf(item: ActivityItemWire): readonly { src: string | null; name: string | null }[] {
+  if (item.kind === "move") {
+    const verb = item.title.split(" ")[0];
+    const picked = item.receipt.steps.filter(
+      (step) => step.logoUrl && verb && step.text.split(" ")[0] === verb,
+    );
+    const srcs = [...new Set(picked.map((step) => step.logoUrl))];
+    if (srcs.length > 1) return srcs.slice(0, 2).map((src) => ({ src, name: null }));
+  }
+  const src =
+    item.logo?.src ??
+    (item.kind === "move"
+      ? (item.receipt.steps.find((step) => step.logoUrl)?.logoUrl ?? null)
+      : null);
+  return [{ src, name: item.logo?.name ?? null }];
+}
+
+/**
+ * What an item is about, as its mark: its asset's logo, or the two things a move of several
+ * picks dealt in, the second tucked behind the first and cut out of the surface they sit on
+ * (`--mark-ring`, the paper unless a row says otherwise); without a logo, the first letter of
+ * its name. One a venue did that leaves the owner something to decide wears a ring in the loss
+ * colour.
  */
 export function ItemMark({
   item,
@@ -38,12 +65,29 @@ export function ItemMark({
   readonly item: ActivityItemWire;
   readonly size: number;
 }) {
-  const src =
-    item.logo?.src ??
-    (item.kind === "move"
-      ? (item.receipt.steps.find((step) => step.logoUrl)?.logoUrl ?? null)
-      : null);
-  const logo = <AssetLogo holding={{ logoUrl: src }} size={size} />;
+  const marks = marksOf(item);
+  const logo =
+    marks.length > 1 ? (
+      <span className="flex flex-none items-center">
+        {marks.map((mark, index) => (
+          <span
+            key={mark.src}
+            className={cn(
+              "flex rounded-full",
+              index > 0 && "ring-2 ring-(--mark-ring,var(--paper))",
+            )}
+            style={{
+              zIndex: marks.length - index,
+              marginLeft: index > 0 ? -Math.round(size * 0.375) : undefined,
+            }}
+          >
+            <AssetLogo holding={{ logoUrl: mark.src }} size={size} />
+          </span>
+        ))}
+      </span>
+    ) : (
+      <AssetLogo holding={{ logoUrl: marks[0]!.src, name: marks[0]!.name }} size={size} />
+    );
   return item.kind === "outside" && item.decision ? (
     <span className={OUTSIDE_RING}>{logo}</span>
   ) : (
@@ -52,7 +96,7 @@ export function ItemMark({
 }
 
 /**
- * Whether an item's name already says what it moved ("Saved $4,000"), so its figure isn't said a
+ * Whether an item's name already says what it moved ("Withdrew $40"), so its figure isn't said a
  * second time beside it: the same dollars, not a figure that merely starts with them ($4 in $40).
  */
 function saysAmount(item: ActivityItemWire): boolean {
@@ -61,12 +105,26 @@ function saysAmount(item: ActivityItemWire): boolean {
   return new RegExp(`${figure}(?![\\d]|[.,]\\d)`, "u").test(item.title);
 }
 
+/** What an item moved, unless its name says it already: "$30", "+$29.53", "−$76.51". */
+export function ItemAmount({
+  item,
+  className,
+}: {
+  readonly item: ActivityItemWire;
+  readonly className?: string;
+}) {
+  const amount = item.amount && !saysAmount(item) ? item.amount : null;
+  return amount ? (
+    <span className={cn("whitespace-nowrap", TONE_CLASS_NAME[amount.tone], className)}>
+      {amountText(amount)}
+    </span>
+  ) : null;
+}
+
 /**
- * What an item moved, where its row ends: the amount (unless its name says it already), and
- * beside it, quietly, what of a move nothing confirmed, as core says it ("Closed, not confirmed":
- * the owner closed it while it was held). Every place that lists a move says both, so none reads
- * one as gone through. A long one wraps within its end of the row, never pushing the row's name
- * out; the amount stays whole.
+ * What an item moved and, beside it, quietly, what of a move nothing confirmed, as core says it
+ * ("Closed, not confirmed": the owner closed it while it was held), for a place with room for
+ * one line only (a chart's hover card). A long one wraps within its end, the amount kept whole.
  */
 export function ItemValue({
   item,
@@ -76,8 +134,8 @@ export function ItemValue({
   readonly className?: string;
 }) {
   const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
-  const amount = item.amount && !saysAmount(item) ? item.amount : null;
-  if (!amount && !unconfirmed) return null;
+  const amount = <ItemAmount item={item} />;
+  if (!unconfirmed && !(item.amount && !saysAmount(item))) return null;
   return (
     <span
       className={cn(
@@ -88,18 +146,15 @@ export function ItemValue({
       {unconfirmed ? (
         <span className="font-normal whitespace-normal text-pretty text-ink-2">{unconfirmed}</span>
       ) : null}
-      {amount ? (
-        <span className={cn("whitespace-nowrap", TONE_CLASS_NAME[amount.tone])}>
-          {amountText(amount)}
-        </span>
-      ) : null}
+      {amount}
     </span>
   );
 }
 
 /**
- * A move's receipt as a sheet: centred over the page on a computer, up from the bottom on a
- * phone, as tall as what it says.
+ * A move's receipt as Halo's own sheet: paper on the one float shadow, rising from the page's
+ * foot over the page beside the sidebar (centred on it, as search is), on a phone from the
+ * screen's foot. No corner cross: a grabber at its top, a press outside it or Escape put it away.
  */
 export function ReceiptSheet({
   item,
@@ -113,35 +168,41 @@ export function ReceiptSheet({
   readonly onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        sheetOnPhone
-        aria-describedby={undefined}
-        onOpenAutoFocus={focusDialogTitle}
-        className="block sm:max-w-md"
-      >
-        <ActivityReceipt item={item} thread={thread} Title={DialogTitle} />
-      </DialogContent>
-    </Dialog>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "opacity-60")} />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={focusDialogTitle}
+          className="auni-receipt fixed bottom-[max(8px,env(safe-area-inset-bottom))] left-1/2 z-50 flex max-h-[calc(100dvh-16px)] w-[calc(100vw-16px)] max-w-md -translate-x-1/2 flex-col overflow-y-auto rounded-sheet bg-sheet px-5 pb-5 text-ink shadow-float outline-none duration-200 ease-drawer data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 sm:bottom-6 sm:px-6 sm:pb-6 motion-reduce:animate-none"
+        >
+          <DialogPrimitive.Close className="group/grab mx-auto grid h-7 w-16 flex-none cursor-pointer place-items-center rounded-full focus-ring">
+            <span
+              aria-hidden
+              className="h-1 w-9 rounded-full bg-ink/15 transition-colors duration-150 group-hover/grab:bg-ink/30"
+            />
+            <span className="sr-only">Close</span>
+          </DialogPrimitive.Close>
+          <ActivityReceipt item={item} thread={thread} Title={DialogPrimitive.Title} />
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
 
 /**
- * A move's receipt, on one centred axis then a list: its mark, what it was, the amount and when;
- * then its facts on a wash stage (what it became, its prices, where it went through), never a
- * figure the head already says; then where it leads, straight on the sheet: the take's chat and
- * the chain's own record.
- * What of a move nothing confirmed is said under its head.
+ * A move's receipt, on one centred axis: its mark, what it was, the amount, what it became (the
+ * side the amount doesn't say), the prices a position turned at, and when; then where it leads,
+ * as two quiet pills: the take's chat and the chain's own record. Its price is a tip on what it
+ * became, and the services it went through are the record's to say. What of a move nothing
+ * confirmed is said under its head.
  *
- *           (logo)
- *     Bought Tether Gold
- *            $30
- *       Nov 10, 4:30pm
- *   +-----------------------------+
- *   | You got     0.007738 XAUt0  |
- *   | Price  $3,876.97 per XAUt0  |
- *     o  Open chat               >
- *     o  See it on Monadscan     ^
+ *              (logo)
+ *        Bought Tether Gold
+ *               $30
+ *      You got 0.007738 XAUt0
+ *          Nov 10, 4:30pm
+ *   ( Open chat )( View on Monadscan ^ )
  */
 export function ActivityReceipt({
   item,
@@ -157,9 +218,10 @@ export function ActivityReceipt({
   const said = (text: string) => item.amount !== null && sameFigure(text, Number(item.amount.usd));
   const toChat = thread && !(item.kind === "outside" && item.decision) ? thread : null;
   const links = item.kind === "move" ? (item.receipt.story?.links ?? []) : [];
+  const story = item.kind === "move" ? item.receipt.story : null;
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col items-center px-8 pt-2 text-center">
+      <header className="flex flex-col items-center px-4 pt-2 text-center">
         <ItemMark item={item} size={48} />
         <Title className="mt-4 text-heading text-balance text-ink">{item.title}</Title>
         {shown ? (
@@ -167,17 +229,14 @@ export function ActivityReceipt({
             <Money value={amountText(shown)} className={TONE_CLASS_NAME[shown.tone]} />
           </p>
         ) : null}
-        <p className={cn("text-caption text-ink-2", shown ? "mt-1" : "mt-0.5")}>
-          {stampAt(Date.parse(item.at), "day-time")}
-        </p>
+        {story ? <Told story={story} said={said} /> : null}
+        <p className="mt-1 text-caption text-ink-2">{stampAt(Date.parse(item.at), "day-time")}</p>
         {item.kind === "move" && item.unconfirmed ? (
           <p className="mt-3 text-ui font-medium text-ink">{item.unconfirmed}</p>
         ) : null}
       </header>
       {item.kind === "move" ? (
-        item.receipt.story ? (
-          <Story story={item.receipt.story} said={said} />
-        ) : (
+        story ? null : (
           <Steps steps={item.receipt.steps} />
         )
       ) : item.kind === "outside" ? (
@@ -208,20 +267,32 @@ export function ActivityReceipt({
         />
       )}
       {toChat || links.length > 0 ? (
-        <nav aria-label="Where it leads" className="-mx-2 -mt-2 flex flex-col">
+        // Never cut short: on a computer each pill as wide as its words, the pair centred under
+        // the head; on a phone, where the two don't fit one line, each the sheet's width.
+        <nav
+          aria-label="Where it leads"
+          className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center"
+        >
           {toChat ? (
-            <PlaceLink href={chatHref(toChat.id)} thread={toChat.id} className={LEADS}>
-              <MessageSquare aria-hidden className="size-4 flex-none text-ink-2" />
-              <span className="min-w-0 flex-1 truncate">Open chat</span>
+            <PlaceLink
+              href={chatHref(toChat.id)}
+              thread={toChat.id}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              Open chat
               <span className="sr-only">: {toChat.title}</span>
-              <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
             </PlaceLink>
           ) : null}
           {links.map(({ label, url }) => (
-            <a key={url} className={LEADS} href={url} rel="noreferrer" target="_blank">
-              <Globe aria-hidden className="size-4 flex-none text-ink-2" />
-              <span className="min-w-0 flex-1 truncate">{label}</span>
-              <ArrowUpRight aria-hidden className="size-4 flex-none text-ink-3" />
+            <a
+              key={url}
+              className={buttonVariants({ variant: "secondary" })}
+              href={url}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {label}
+              <ArrowUpRight aria-hidden className="text-ink-3" />
             </a>
           ))}
         </nav>
@@ -230,15 +301,16 @@ export function ActivityReceipt({
   );
 }
 
-/** A place a receipt leads: a row straight on the sheet, pressed as a whole. */
-const LEADS =
-  "flex min-h-12 w-full min-w-0 items-center gap-3 rounded-field px-2 py-3 text-body font-medium text-ink transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover sm:text-ui";
+/** What the head adds of a move of one step, each a short centred line of its own. */
+const TOLD_LINE = "mt-1 text-ui text-pretty text-ink-2";
 
 /**
- * A move of one step, told whole: what it became (the side its head doesn't already say, and
- * where, when the two sides are in different places), its prices, and its facts.
+ * What a move of one step became, told in the head under its amount, each fact a line: the side
+ * the amount doesn't already say (and where, when its two sides are in different places), with
+ * its price one hover or tap away; the prices a position opened and closed at; what it changed of
+ * a position's stops. The services it went through are left to its record.
  */
-function Story({
+function Told({
   story,
   said,
 }: {
@@ -247,17 +319,36 @@ function Story({
 }) {
   const sides = [story.gave, story.got].filter((side) => side !== null);
   const apart = new Set(sides.map(({ place }) => place)).size > 1;
+  const price = story.facts.find(({ label }) => label === "Price")?.value;
+  const rest = story.facts.filter(({ label }) => label !== "Price" && label !== "Through");
   const lines = [
     ...sides
       .filter(({ value }) => !said(value))
-      .map(
-        ({ label, value, place }) =>
-          [label, apart && place ? `${value} on ${place}` : value] as const,
-      ),
-    ...story.levels.map(({ label, price }) => [label, price] as const),
-    ...story.facts.map(({ label, value }) => [label, value] as const),
+      .map(({ label, value, place }) => ({
+        label,
+        value: apart && place ? `${value} on ${place}` : value,
+      })),
+    ...story.levels.map(({ label, price: at }) => ({ label, value: at })),
+    ...rest,
   ];
-  return lines.length > 0 ? <Lines lines={lines} /> : null;
+  return lines.map(({ label, value }, index) => {
+    const figure = <span className="font-medium text-ink tabular-nums">{value}</span>;
+    return (
+      <p key={label} className={TOLD_LINE}>
+        {label}{" "}
+        {index === 0 && price ? (
+          <Tip tip={`At ${price}`}>
+            <span tabIndex={0} className="rounded-inner focus-ring">
+              {figure}
+              <span className="sr-only">, at {price}</span>
+            </span>
+          </Tip>
+        ) : (
+          figure
+        )}
+      </p>
+    );
+  });
 }
 
 /** Label and value lines on a wash stage, spaced rather than ruled: the label in ink-2, the value at the end. */
@@ -299,7 +390,11 @@ function Steps({
             {index > 0 ? (
               <span aria-hidden className="absolute -top-2 left-[27.5px] h-4 w-px bg-ink/15" />
             ) : null}
-            <LogoImage src={step.logoUrl} size={24} fallback={<NoMark size={24} />} />
+            <LogoImage
+              src={step.logoUrl}
+              size={24}
+              fallback={<NoMark size={24} name={step.text.split(" ").slice(1).join(" ")} />}
+            />
             <span className="min-w-0 flex-1 text-body text-ink sm:text-ui">{step.text}</span>
             {step.amountUsd ? (
               <span className="flex-none text-body font-medium text-ink tabular-nums sm:text-ui">

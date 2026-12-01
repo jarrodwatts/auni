@@ -24,12 +24,7 @@ export const APP_ABOUTS = {
         moves: true,
       },
     ],
-    mark: {
-      background: "rgb(255 255 255 / 0.8)",
-      ring: "rgb(147 145 247 / 0.15)",
-      fit: "contain",
-      size: 0.76,
-    },
+    mark: { background: "#efeffe", ring: "rgb(147 145 247 / 0.15)", fit: "contain", size: 0.76 },
     tools: {
       aave_supply: {
         kind: "money",

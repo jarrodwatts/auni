@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { clockTime, nearestWithin, smoothPath, stampAt, valueBounds } from "./value-chart-scale";
+import {
+  calmLine,
+  clockTime,
+  nearestWithin,
+  smoothPath,
+  stampAt,
+  valueAlong,
+  valueBounds,
+} from "./value-chart-scale";
 
 describe("valueBounds", () => {
   it("fills the height with the line, a little air above and below it", () => {
@@ -101,5 +109,51 @@ describe("smoothPath", () => {
         [5, 2],
       ]),
     ).toBe("M0.0 1.0L5.0 2.0");
+  });
+});
+
+// The week's line drew every hourly reading, so a market's hour-to-hour jitter read as a run of
+// even, nervous ripples (council, 2026-12-02): it is drawn calm, ending on the figure shown.
+describe("calmLine", () => {
+  const hour = 3_600_000;
+  // A week of hourly readings: a slow rise with a 9-hour ripple on it, as the demo's market has.
+  const week = Array.from({ length: 169 }, (_, index) => {
+    const value = 19_000 + index * 0.8 + 30 * Math.sin((index / 9) * 2 * Math.PI);
+    return [index * hour, value] as const;
+  });
+
+  it("draws a long history through a few dozen points, ending on its last reading", () => {
+    const line = calmLine(week);
+    expect(line.length).toBeLessThanOrEqual(49);
+    expect(line.at(-1)).toEqual(week.at(-1));
+    expect(line[0]![0]).toBe(0);
+  });
+
+  it("averages the ripple away and keeps the rise", () => {
+    const line = calmLine(week).slice(0, -1);
+    // Between neighbouring drawn points the line moves far less than the ripple's 60.
+    const steps = line.slice(1).map(([, value], index) => Math.abs(value - line[index]![1]));
+    expect(Math.max(...steps)).toBeLessThan(15);
+    expect(line.at(-1)![1] - line[1]![1]).toBeGreaterThan(100);
+  });
+
+  it("leaves a short history as it is", () => {
+    const few = week.slice(0, 12);
+    expect(calmLine(few)).toBe(few);
+  });
+});
+
+describe("valueAlong", () => {
+  const line = [
+    [0, 10],
+    [10, 20],
+    [20, 0],
+  ] as const;
+
+  it("reads the line straight between its points, and its ends past them", () => {
+    expect(valueAlong(line, 5)).toBe(15);
+    expect(valueAlong(line, 15)).toBe(10);
+    expect(valueAlong(line, -4)).toBe(10);
+    expect(valueAlong(line, 40)).toBe(0);
   });
 });

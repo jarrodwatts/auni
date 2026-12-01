@@ -97,7 +97,9 @@ function Overview({
   const unread = balances.isError && !balances.data;
 
   return (
-    <PageScroll>
+    // On a phone the list dissolves over its last 24px above the tab bar, so a row the window
+    // cuts reads as more below rather than sliced off.
+    <PageScroll className="max-sm:mask-b-from-[calc(100%-24px)]">
       <div className={COLUMN}>
         {unread ? (
           <ReadFailure onRetry={() => void balances.refetch()} />
@@ -113,7 +115,7 @@ function Overview({
             onOpenMove={open}
           />
         )}
-        <section aria-label="Where your money is" className="mt-4 flex min-w-0 flex-col">
+        <section aria-label="Where your money is" className="mt-1 flex min-w-0 flex-col sm:mt-4">
           <TakeRows
             takes={takes.data?.takes ?? null}
             failed={takes.isError && !takes.data}

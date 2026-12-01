@@ -54,6 +54,51 @@ export function nearestWithin<T extends { readonly at: number }>(
   return near;
 }
 
+/** How many points a line is drawn through when it has more readings than that. */
+const CALM_POINTS = 48;
+/** How far either side of a drawn point its readings count, as a share of the line's length. */
+const CALM_REACH = 1 / 50;
+
+/**
+ * The points a line is drawn through, as (time, value): at most `CALM_POINTS` + 1, evenly spaced,
+ * each the readings around it averaged with weights that fall away with distance (a Gaussian, its
+ * width a 50th of the period), so readings that jitter hour to hour draw as one calm line that
+ * still turns where the money turned. The last point is the last reading exactly, so the line ends
+ * at the figure the page shows. A line of few readings is drawn through each one.
+ */
+export function calmLine(
+  readings: readonly (readonly [number, number])[],
+): readonly (readonly [number, number])[] {
+  const last = readings.at(-1);
+  if (readings.length <= CALM_POINTS + 1 || !last) return readings;
+  const start = readings[0]![0];
+  const span = last[0] - start;
+  if (span <= 0) return readings;
+  const spread = 2 * (span * CALM_REACH) ** 2;
+  const points = Array.from({ length: CALM_POINTS }, (_, index) => {
+    const at = start + (span * index) / CALM_POINTS;
+    let weights = 0;
+    let sum = 0;
+    for (const [time, value] of readings) {
+      const weight = Math.exp(-((time - at) ** 2) / spread);
+      weights += weight;
+      sum += weight * value;
+    }
+    return [at, sum / weights] as const;
+  });
+  return [...points, last];
+}
+
+/** The value along a drawn line at `at`, straight between the points either side of it. */
+export function valueAlong(points: readonly (readonly [number, number])[], at: number): number {
+  const after = points.findIndex(([time]) => time >= at);
+  if (after === 0) return points[0]![1];
+  if (after === -1) return points.at(-1)![1];
+  const [fromAt, from] = points[after - 1]!;
+  const [toAt, to] = points[after]!;
+  return from + ((to - from) * (at - fromAt)) / (toAt - fromAt || 1);
+}
+
 /**
  * A line through `points` (x, y), as an SVG path: smooth between them, yet through every one and
  * never past one (a monotone cubic, Fritsch and Carlson's), so no peak or dip is drawn that the

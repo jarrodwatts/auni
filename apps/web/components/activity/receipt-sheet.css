@@ -1,0 +1,11 @@
+/* A receipt rises over the page beside the sidebar (`--auni-main`, the shell's <main>), centred
+   on it as search is, not on the whole window. Without anchor positioning it is the window's
+   centre. */
+@supports (anchor-name: --auni-main) {
+  @media (width >= 48rem) {
+    .auni-receipt {
+      position-anchor: --auni-main;
+      left: anchor(--auni-main center, 50%);
+    }
+  }
+}

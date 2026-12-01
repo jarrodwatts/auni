@@ -72,6 +72,17 @@ export function logoInset(src: string): number | null {
   return mark?.fit === "contain" && !mark.ink ? (1 - mark.size) / 2 : null;
 }
 
+/**
+ * What fills the round frame behind an app's logo set in from its edge (see logoInset): its own
+ * tile's colour, so its frame is its mark, not a blank disc with a small logo on it. Null for any
+ * other picture.
+ */
+export function logoPlate(src: string): string | null {
+  return logoInset(src) === null
+    ? null
+    : (Object.values(APP_MARKS).find((one) => one.src === src)?.background ?? null);
+}
+
 /** Whether `id` (an app's, or one of Auni's own) has a mark of its own to draw. */
 export function hasMark(id: string): boolean {
   return id === "auni" || Object.hasOwn(MARKS, id);

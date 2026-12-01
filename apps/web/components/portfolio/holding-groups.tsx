@@ -114,7 +114,7 @@ export function OtherRow({ loose }: { readonly loose: readonly Holding[] }) {
         onOpenChange={setOpen}
         mark={
           loose.length > 0 ? (
-            <LogoStack holdings={loose} on={open ? "wash" : "paper"} />
+            <LogoStack holdings={loose} />
           ) : (
             <OtherTokensMark size={32} />
           )

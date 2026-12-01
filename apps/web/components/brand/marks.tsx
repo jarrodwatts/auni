@@ -3,7 +3,12 @@ import { Coins } from "lucide-react";
 import Image, { getImageProps } from "next/image";
 import { useState, type ReactNode } from "react";
 
-import { isTradeGlyph, logoInset, TradeGlyph } from "@/components/integrations/integration-mark";
+import {
+  isTradeGlyph,
+  logoInset,
+  logoPlate,
+  TradeGlyph,
+} from "@/components/integrations/integration-mark";
 import type { Holding } from "@/lib/data/views";
 import { formatPercentChange } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -48,11 +53,17 @@ export function LogoImage({
   // A glyph of Auni's own is no logo, so it takes no logo's white plate.
   if (isTradeGlyph(src)) return <TradeGlyph size={size} src={src} />;
   const inset = logoInset(src);
+  const plate = logoPlate(src);
   return (
     <span
       className={cn(CIRCLE, className)}
       // In pixels: a share given as a percentage would be of the row the mark sits in.
-      style={{ width: size, height: size, ...(inset ? { padding: size * inset } : {}) }}
+      style={{
+        width: size,
+        height: size,
+        ...(inset ? { padding: size * inset } : {}),
+        ...(plate ? { background: plate } : {}),
+      }}
     >
       {/* Through the optimizer: the page's CSP admits only same-origin images. */}
       <Image
@@ -60,8 +71,9 @@ export function LogoImage({
         className={cn(
           "size-full",
           inset ? "object-contain" : "object-cover",
-          // xStocks artwork is a tilted square whose dark corners peek past the circle.
-          src.includes("xstocks-metadata") && "scale-[1.22]",
+          // xStocks artwork is a square with a dark notch at the middle of each side, reaching 63%
+          // of the way from its centre to that side: half again its size keeps every notch out.
+          src.includes("xstocks-metadata") && "scale-150",
         )}
         height={logoPixels(size)}
         onError={() => setFailed(src)}
@@ -73,37 +85,42 @@ export function LogoImage({
 }
 
 /**
- * What stands where a logo would when there is none: a neutral coin, the same for every such
- * thing, so the name or ticker beside it does the naming. Never initials, which read as a brand.
+ * What stands where a logo would when there is none: a wash disc with the first letter of its
+ * name in ink, so two such things side by side still read apart ("T" for Tether Gold, "K" for
+ * Kintsu Staked Monad). With no name to letter, a neutral coin.
  */
 export function NoMark({
   size,
+  name,
   className,
 }: {
   readonly size: number;
+  /** What it is, whose first letter or digit it shows. */
+  readonly name?: string | null;
   readonly className?: string;
 }) {
+  const letter = name ? (/[\p{L}\p{N}]/u.exec(name)?.[0]?.toLocaleUpperCase() ?? null) : null;
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-wash text-ink ring-1 ring-mark-line ring-inset",
+        "inline-flex flex-none items-center justify-center rounded-full bg-wash leading-none font-medium text-ink ring-1 ring-mark-line ring-inset select-none",
         className,
       )}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, ...(letter ? { fontSize: Math.round(size * 0.44) } : {}) }}
     >
-      <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />
+      {letter ?? <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />}
     </span>
   );
 }
 
-/** A holding's logo; without one it can serve, a neutral coin. */
+/** A holding's logo; without one it can serve, the first letter of its name on a wash disc. */
 export function AssetLogo({
   holding,
   size = 40,
   className,
 }: {
-  readonly holding: Pick<Holding, "logoUrl">;
+  readonly holding: Pick<Holding, "logoUrl"> & { readonly name?: string | null };
   readonly size?: number;
   readonly className?: string;
 }) {
@@ -111,7 +128,7 @@ export function AssetLogo({
     <LogoImage
       src={holding.logoUrl}
       size={size}
-      fallback={<NoMark size={size} className={className} />}
+      fallback={<NoMark size={size} name={holding.name} className={className} />}
       className={className}
     />
   );

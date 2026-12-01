@@ -94,11 +94,11 @@ network on purpose, as a later `-H` wins.
   `SettingsSection`, `Group`, `SettingRow`, `DefLine`, and `Tip`, an explanation one hover or tap
   away (and read aloud) in place of a line of words.
 - Money (`/app`, `components/portfolio/money-screen.tsx`): one centred column under a bar that
-  only names it. The total, its change, Withdraw and Add money, the value's bare line
-  (`value-chart.tsx`) and its periods (`money-overview.tsx`); one list on the paper of where the
-  money is, each take, Cash and Other a row that opens in place into a wash card
-  (`money-rows.tsx`); Recent, its label the filter; a receipt is a centred sheet
-  (`components/activity/activity-receipt.tsx`).
+  only names it. The total, its change, Withdraw and Add money, the value's calm line
+  (`value-chart.tsx`, `calmLine`) and its periods (`money-overview.tsx`); one list on the paper
+  of where the money is, each take, Cash and Other a row that opens in place into a wash card
+  whose lines carry the marks (`money-rows.tsx`); Recent, its label the filter; a receipt is
+  Halo's sheet rising from the page's foot (`components/activity/activity-receipt.tsx`).
 - Apps (`/app/apps`): `components/apps/`, on core's `GET /apps` (`lib/data/apps.ts`): the list
   (`apps-screen.tsx`) and each app's sheet (`app-sheet.tsx`): what is held there, its keys
   (`app-keys.tsx`, each a `SecretInput` to its private field), its switch, and for one Auni

@@ -823,10 +823,10 @@ function madeBy(filled: readonly FillRow[]): { made?: bigint } {
 function linksOf(row: ActionRow, lands: string | null): Story["links"] {
   const seen = [
     ...row.txs.flatMap(({ chain, hash, setup, buysFees }) =>
-      hash && !setup && !buysFees ? [{ chain, hash, verb: "See it" }] : [],
+      hash && !setup && !buysFees ? [{ chain, hash, verb: "View" }] : [],
     ),
     ...(row.run.delivered && lands
-      ? [{ chain: lands, hash: row.run.delivered, verb: "See it arrive" }]
+      ? [{ chain: lands, hash: row.run.delivered, verb: "View arrival" }]
       : []),
   ];
   return seen
@@ -894,7 +894,7 @@ async function doesOf(
           ),
           money: null,
         };
-      // A position is opened and closed, never bought: "Opened an ETH long", "Closed your BTC long".
+      // A position is opened and closed, never bought: "Opened an ETH long", "Closed BTC long".
       if (subject.opens)
         return {
           ...pick("Opened", `Opened ${name}, ${subject.opens.leverage}x ${subject.opens.side}`),
@@ -915,8 +915,10 @@ async function doesOf(
         ? { ...pick("Withdrew", "Sent to your address", "out"), name: dollars(row.amountUsd) }
         : {
             ...pick("Saved", "Put into savings"),
-            // Its amount stands beside it wherever it's listed, so its name doesn't say it again.
-            name: "",
+            // Named by where it's kept, as its card's receipt is ("Saved on" the app): "Saved"
+            // alone read as a bookmark (council, 2026-12-02). Its amount stands beside it wherever
+            // it's listed, so its name doesn't say it again.
+            name: row.venue ? `on ${venueName(row)}` : "",
             // Savings wear the mark of the app that keeps them.
             logo: row.venue
               ? { src: appListing(row.venue)?.logo ?? null, name: venueName(row) }
@@ -942,9 +944,9 @@ async function doesOf(
   }
 }
 
-/** What closing a position did, before its name: "Closed your" BTC long, or part of it. */
+/** What closing a position did, before its name: "Closed" BTC long, or part of it. */
 function closed(all: boolean): string {
-  return `Closed ${all ? "" : "part of "}your`;
+  return all ? "Closed" : "Closed part of";
 }
 
 /** The leveraged position a recorded move opens, as its recipe says; undefined for one that opens none. */

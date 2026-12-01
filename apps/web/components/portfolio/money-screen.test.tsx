@@ -93,7 +93,20 @@ describe("MoneyScreen", () => {
   });
 
   it("shows a take's own moves, however many newer ones other takes made", () => {
-    reads.takes = [{ threadId: TAKE, title: "AI buildout", value: 0n, change: null, holdings: [] }];
+    // A take of one holding, which opens to the moves that built it.
+    const nvidia = {
+      id: "nvda",
+      name: "Nvidia",
+      detail: null,
+      logoUrl: null,
+      value: { baseUnits: "0", currency: { symbol: "USDC", decimals: 6 } },
+      todayChangeBaseUnits: null,
+      change: null,
+      savings: false,
+    } as unknown as Take["holdings"][number];
+    reads.takes = [
+      { threadId: TAKE, title: "AI buildout", value: 0n, change: null, holdings: [nvidia] },
+    ];
     // The account's latest moves are all another take's; this take's first buy is older.
     reads.everything = Array.from({ length: 200 }, (_, index) =>
       move(`o${index}`, `Bought Solana ${index}`, "other"),

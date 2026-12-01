@@ -2,14 +2,13 @@
 
 import { feedbackBlankUrl, type Feedback } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Copy } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -21,10 +20,10 @@ import { readReport, type ReportAbout } from "@/lib/data/feedback";
 import { FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feedback-body";
 
 /**
- * A problem the owner reports themselves, from a move that failed or from an app's sheet, as a
- * T3 Code dialog: what it is and what goes in, then Copy and Open on GitHub on the footer band.
- * Core says what it would post from its own records; what happened is theirs to say on GitHub's
- * form, which opens with the rest filled in.
+ * A problem the owner reports themselves, from a move that failed or from an app's sheet, as one
+ * Halo sheet: its title, the issue as GitHub will show it, and Open on GitHub the whole width of
+ * its foot, with Copy report as quiet words under it. Core says what it would post from its own records; what
+ * happened is theirs to say on GitHub's form, which opens with the rest filled in.
  */
 export function ReportDialog({
   about,
@@ -53,7 +52,7 @@ export function ReportDialog({
     <Dialog open={about !== null} onOpenChange={onOpenChange}>
       <DialogContent
         sheetOnPhone
-        className="flex flex-col gap-0 overflow-hidden p-0"
+        className="flex flex-col gap-6 sm:max-w-[440px]"
         // Its title first, so no ring shows on a control the owner hasn't reached yet.
         onOpenAutoFocus={focusDialogTitle}
         onCloseAutoFocus={(event) => {
@@ -61,28 +60,28 @@ export function ReportDialog({
           event.preventDefault();
           opener.focus();
         }}
+        aria-describedby={undefined}
       >
-        <DialogHeader className="p-6 pb-3 text-left group-data-[close-button=true]/dialog-content:pr-14 max-sm:px-4 max-sm:pt-5 max-sm:pb-2">
-          <DialogTitle>{report.data?.heading ?? "Report a problem"}</DialogTitle>
-          <DialogDescription>A GitHub issue, with only this added:</DialogDescription>
+        <DialogHeader>
+          {/* Core's heading names the app ("Report a problem with Aave"); the issue's own title
+              under it says so already, so the sheet's says only what it is. */}
+          <DialogTitle>Report a problem</DialogTitle>
         </DialogHeader>
         {report.data ? (
           <Report feedback={report.data} />
         ) : report.isError ? (
           <>
-            <div className="px-6 pt-1 pb-6 max-sm:px-4" data-testid="report-dialog">
-              <p role="alert" className="text-ui text-ink-2">
-                Couldn&apos;t put it together. Nothing was sent.
-              </p>
-            </div>
+            <p role="alert" className="text-body text-ink-2 sm:text-ui" data-testid="report-dialog">
+              Couldn&apos;t put it together. Nothing was sent.
+            </p>
             <DialogFooter>
-              <Button variant="secondary" asChild>
+              <Button variant="secondary" size="lg" asChild>
                 <a href={feedbackBlankUrl("bug")} target="_blank" rel="noreferrer">
-                  Write it on GitHub
+                  Write it
                   <ArrowUpRight aria-hidden />
                 </a>
               </Button>
-              <Button disabled={report.isFetching} onClick={() => void report.refetch()}>
+              <Button size="lg" disabled={report.isFetching} onClick={() => void report.refetch()}>
                 {report.isFetching ? "Trying again" : "Try again"}
               </Button>
             </DialogFooter>
@@ -92,23 +91,15 @@ export function ReportDialog({
             <div
               role="status"
               aria-label="Putting the report together"
-              className="px-6 pt-1 pb-6 max-sm:px-4"
+              className="flex flex-col gap-2 py-1"
               data-testid="report-dialog"
             >
-              <div className="rounded-field border border-hairline/70 p-3">
-                <Skeleton className="h-3.5 w-40" />
-                <Skeleton className="mt-3 h-3 w-full" />
-                <Skeleton className="mt-2 h-3 w-3/4" />
-              </div>
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3.5 w-56" />
             </div>
             <DialogFooter>
-              <Button variant="secondary" disabled>
-                <Copy aria-hidden />
-                Copy
-              </Button>
-              <Button disabled>
+              <Button size="lg" disabled>
                 Open on GitHub
-                <ArrowUpRight aria-hidden />
               </Button>
             </DialogFooter>
           </>
@@ -122,14 +113,11 @@ function Report({ feedback }: { readonly feedback: Feedback }) {
   const draft = useFeedbackDraft(feedback);
   return (
     <>
-      <div
-        className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pt-1 pb-6 max-sm:px-4"
-        data-testid="report-dialog"
-      >
+      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto" data-testid="report-dialog">
         <FeedbackPosted draft={draft} />
       </div>
       <DialogFooter>
-        <FeedbackActions draft={draft} />
+        <FeedbackActions draft={draft} size="lg" stacked />
       </DialogFooter>
     </>
   );

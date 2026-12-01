@@ -11,15 +11,19 @@ import { CoreApiError } from "@/lib/core";
 import { cancelHandover, handedOverTo, offerHandover, useHandover } from "@/lib/data/handover";
 import { cn } from "@/lib/utils";
 
-/** A group of rows in T3's settings language, and a row's parts. */
-const GROUP = "divide-y divide-hairline overflow-hidden rounded-stage wash-surface";
-const ROW = "flex min-h-[56px] items-center gap-4 px-3.5 py-3 sm:px-4";
+/**
+ * The fold's parts: it sits inside a Settings group already, so its rows are fields lifted out
+ * of the wash (`well`), not a group of their own.
+ */
+const LIST = "flex flex-col gap-2";
+const ROW =
+  "flex min-h-14 w-full items-center gap-3 rounded-field bg-well px-4 py-2.5 text-left transition-colors duration-150 focus-ring-inset";
 const ROW_TEXT = "min-w-0 flex-1";
-const ROW_LABEL = "block text-ui font-medium text-ink";
-const ROW_HINT = "block truncate text-caption leading-[18px] text-ink-2";
+const ROW_LABEL = "block truncate text-body font-medium text-ink sm:text-ui";
+const ROW_HINT = "block truncate text-caption text-ink-2";
 
-/** One box of words and controls, the rows' frame without their dividers. */
-const BOX = "rounded-stage border border-ink/[0.08] bg-wash p-4";
+/** One box of words and controls, lifted out of the group's wash. */
+const BOX = "rounded-field bg-well p-4";
 
 /** Where to get Tailscale, for a laptop without it. */
 const TAILSCALE = "https://tailscale.com/download";
@@ -55,15 +59,7 @@ const ENDED: Record<
  * from core as it goes.
  */
 export function KeepRunning() {
-  return (
-    <div>
-      <p className="mb-3 px-1 text-caption leading-[1.5] text-ink-2">
-        Pick a computer on your Tailscale that stays on. Your wallet, chats, and settings move there
-        once, and you can open Auni from any device.
-      </p>
-      <HandOver />
-    </div>
-  );
+  return <HandOver />;
 }
 
 function HandOver() {
@@ -118,19 +114,11 @@ function HandOver() {
 
   if (tailnet.state === "missing")
     return (
-      <div className={GROUP}>
-        <a
-          className={cn(ROW, "hover:bg-ink/[0.025]")}
-          href={TAILSCALE}
-          rel="noreferrer"
-          target="_blank"
-        >
+      <div className={LIST}>
+        <a className={cn(ROW, "hover:bg-hover")} href={TAILSCALE} rel="noreferrer" target="_blank">
           <span className={ROW_TEXT}>
-            <span className={ROW_LABEL}>Get Tailscale (free)</span>
-            <span className={cn(ROW_HINT, "whitespace-normal")}>
-              Install it on this computer and the one Auni will run on, using the same account.
-              That&apos;s how your devices reach Auni privately.
-            </span>
+            <span className={ROW_LABEL}>Get Tailscale</span>
+            <span className={ROW_HINT}>On this computer and the one that stays on</span>
           </span>
           <ArrowUpRight aria-hidden className="size-4 flex-none text-ink-3" />
         </a>
@@ -139,10 +127,10 @@ function HandOver() {
 
   if (tailnet.state === "off")
     return (
-      <div className={GROUP}>
+      <div className={LIST}>
         <button
           type="button"
-          className={cn(ROW, "w-full text-left hover:bg-ink/[0.025]")}
+          className={cn(ROW, "hover:bg-hover")}
           onClick={() => void status.refetch()}
         >
           <span className={ROW_TEXT}>
@@ -161,11 +149,11 @@ function HandOver() {
   return (
     <>
       {said ? (
-        <p role="status" className="mb-3 px-1 text-caption leading-[1.5] text-ink-2">
+        <p role="status" className="mb-3 text-caption text-ink-2">
           {said.replace("{machine}", handover!.machine)}
         </p>
       ) : null}
-      <div className={GROUP}>
+      <div className={LIST}>
         {others.map((machine) => (
           <MachineRow
             key={machine.id}
@@ -175,15 +163,14 @@ function HandOver() {
           />
         ))}
         {others.length === 0 ? (
-          <p className={cn(ROW, ROW_HINT, "whitespace-normal")}>
-            No other computers on your Tailscale yet. Install Tailscale on the computer you want
-            Auni to run on.
+          <p className="py-2 text-body text-ink-2 sm:text-ui">
+            No other computers on your Tailscale yet
           </p>
         ) : null}
       </div>
       {pairAgain ? <PairAgain className="mt-3" then="Then pick the computer again." /> : null}
       {refused ? (
-        <p role="alert" className="mt-3 px-1 text-caption leading-[1.5] text-danger">
+        <p role="alert" className="mt-3 text-caption text-danger">
           {refused}
         </p>
       ) : null}
@@ -213,11 +200,7 @@ function MachineRow({
       type="button"
       disabled={!can || asking}
       onClick={onPick}
-      className={cn(
-        ROW,
-        "w-full text-left transition-colors hover:bg-ink/[0.025] disabled:cursor-not-allowed",
-        !can && "opacity-55",
-      )}
+      className={cn(ROW, "hover:bg-hover disabled:cursor-not-allowed", !can && "opacity-55")}
     >
       <span className={ROW_TEXT}>
         <span className={ROW_LABEL}>{machine.name}</span>
@@ -254,10 +237,7 @@ function Handing({
           <LoaderCircle aria-hidden className="size-4 animate-spin text-ink-2" />
           Moving Auni to {handover.machine}
         </p>
-        <p className="mt-1.5 text-caption leading-[1.5] text-ink-2">
-          Auni is paused here. Once {handover.machine} has everything, Auni will run there and stop
-          here.
-        </p>
+        <p className="mt-1 text-caption text-ink-2">Paused here until it&apos;s there</p>
       </div>
     );
   return (
@@ -279,10 +259,10 @@ function Handing({
           Cancel
         </Button>
       </div>
-      <p className="mt-1 text-caption leading-[1.5] text-ink-2">
+      <p className="mt-1 text-caption text-ink-2">
         {offer
-          ? `Run this in ${handover.machine}'s terminal (or hand it to your coding agent there). It installs Auni and moves everything over. This one-time code expires at ${until}.`
-          : "The command was shown once when you started. Cancel and pick the computer again for a new one."}
+          ? `In its terminal, once, before ${until}`
+          : "Shown once. Cancel and pick it again for a new one."}
       </p>
       {offer ? <CopyLine value={offer.command} command className="mt-3" /> : null}
     </div>
@@ -294,9 +274,8 @@ function HandedOver({ went }: { readonly went: HandedOverWire }) {
   return (
     <div className={BOX}>
       <p className="text-ui font-medium text-ink">Auni is now running on {went.machine}</p>
-      <p className="mt-1 text-caption leading-[1.5] text-ink-2">
-        It may take a minute to start. Your local files weren&apos;t deleted, and Auni is stopped on
-        this computer.
+      <p className="mt-1 text-caption text-ink-2">
+        Stopped here, with your files kept. It may take a minute to start.
       </p>
       <Button className="mt-3 w-full" onClick={() => window.location.assign(went.to)}>
         Open Auni on {went.machine}

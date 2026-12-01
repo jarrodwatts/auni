@@ -26,11 +26,12 @@ network on purpose, as a later `-H` wins.
   welcome page). The take's chat finishes it (core's
   `POST /places/chat`, which makes the wallet, else the first move; `finish.ts` mirrors it); one
   the owner already has comes in before that (`bring-wallet.tsx`). Chat fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
-- Settings (`components/settings/`): one Halo sheet (`settings-dialog.tsx`), its nav and search a
-  wash stage inside it (`settings-nav.tsx`; under 768px the list a pane opens from), five panes over `/me`, `/brains`,
+- Settings (`components/settings/`): one Halo sheet as tall as what it holds (`settings-dialog.tsx`),
+  one thing at a time: its list (`settings-nav.tsx`: search, then each pane with how it stands)
+  or a pane pushed over it, back to the list or closed from its bar. Five panes over `/me`, `/brains`,
   `/apps` and `/system/*` (`lib/data/system.ts`): You, Your AI, Your wallet, Your devices (phone
   through Tailscale, Telegram, service, browsers, handover) and Health (checks; networks, logs
-  folded under For developers); `?settings=<pane>` or `open`. Rows: `settings-layout.tsx`.
+  folded under For developers); `?settings=<pane>` or `open`. Rows and scenes: `settings-layout.tsx`.
 - The owner's AI, made ready from any device: `components/brains/brain-row.tsx`, one row a brain
   on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in (a page
   and code, or its prompt as a terminal, typed into by its private field). First run's ask for a

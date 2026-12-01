@@ -233,7 +233,7 @@ export function Group({
 }
 
 /** Where a search lands: an inset ring in Auni's colour, twice. */
-const LANDING =
+export const LANDING =
   "data-landing:motion-safe:animate-[auni-landing_650ms_ease-in-out_2] data-landing:motion-reduce:outline-2 data-landing:motion-reduce:-outline-offset-2 data-landing:motion-reduce:outline-auni";
 
 /**

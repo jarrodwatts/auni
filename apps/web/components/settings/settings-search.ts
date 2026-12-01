@@ -2,6 +2,7 @@ import {
   HeartPulse,
   Smartphone,
   Sparkles,
+  SquareTerminal,
   UserRound,
   WalletMinimal,
   type LucideIcon,
@@ -14,14 +15,19 @@ export interface SettingsPane {
   readonly id: SettingsSection;
   readonly label: string;
   readonly icon: LucideIcon;
+  /** The pane it opens from, where it isn't the list's own. */
+  readonly parent?: SettingsSection;
+  /** It holds little: the sheet narrows to it on a computer's screen. */
+  readonly compact?: boolean;
 }
 
 export const SETTINGS_PANES: readonly SettingsPane[] = [
   { id: "you", label: "You", icon: UserRound },
-  { id: "ai", label: "Your AI", icon: Sparkles },
+  { id: "ai", label: "Your AI", icon: Sparkles, compact: true },
   { id: "wallet", label: "Your wallet", icon: WalletMinimal },
   { id: "devices", label: "Your devices", icon: Smartphone },
   { id: "health", label: "Health", icon: HeartPulse },
+  { id: "developers", label: "For developers", icon: SquareTerminal, parent: "health" },
 ];
 
 /** One thing a search in Settings finds: where it is, and the words it's found by. */
@@ -115,12 +121,6 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   },
   {
     section: "wallet",
-    target: "setting-wallet-moves",
-    title: "Add money or withdraw",
-    words: ["add money", "deposit", "fund", "withdraw", "send", "cash out"],
-  },
-  {
-    section: "wallet",
     target: "setting-keys",
     title: "Show your keys",
     words: ["keys", "private key", "backup", "export", "seed", "reveal", "solana key", "import"],
@@ -174,19 +174,37 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     words: ["help", "bug", "report", "issue", "github", "source", "security"],
   },
   {
-    section: "health",
+    section: "developers",
     target: "setting-networks",
     title: "Networks",
     words: ["rpc", "alchemy", "api key", "node", "network", "custom rpc", "chain", "developers"],
   },
   {
-    section: "health",
+    section: "developers",
     target: "setting-logs",
     title: "Logs",
     words: ["logs", "debug", "errors", "triage", "developers"],
   },
   {
-    section: "health",
+    section: "developers",
+    target: "setting-every-check",
+    title: "Every check",
+    words: ["checks", "diagnostics", "all", "developers"],
+  },
+  {
+    section: "developers",
+    target: "setting-triage",
+    title: "Ask your AI what's wrong",
+    words: ["triage", "debug", "terminal", "bug report", "developers"],
+  },
+  {
+    section: "developers",
+    target: "setting-files",
+    title: "Files",
+    words: ["data folder", "settings file", "env", "path", "where", "developers"],
+  },
+  {
+    section: "developers",
     target: "setting-backup",
     title: "Back up and restore",
     words: ["export", "import", "backup", "restore", "developers"],

@@ -1,91 +1,110 @@
 "use client";
 
-import type { NetworkKey } from "@auni/shared";
+import { NETWORKS, type NetworkKey } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { KeyRound } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
+import { NetworkMark } from "@/components/money/portal/network-mark";
+import { Fold, FoldChevron } from "@/components/page/page";
 import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
+import { Button } from "@/components/ui/button";
 import { acceptPrivate, clearPrivate } from "@/lib/data/private";
 import { RPCS_KEY, useRpcs } from "@/lib/data/system";
 
-import {
-  Refusal,
-  Setting,
-  SETTINGS_BUTTON,
-  SETTINGS_PRIMARY_BUTTON,
-  SettingsGroup,
-} from "./settings-layout";
+import { Refusal, RowButton, SettingsGroup } from "./settings-layout";
 
-const SOURCE = { own: "Your own URL", alchemy: "Alchemy", public: "Public" } as const;
+/** Where a network reads through, said in its open field until a URL is typed. */
+const SOURCE = { own: "your URL", alchemy: "Alchemy", public: "a public URL" } as const;
+
+/** An address a network is read and sent through. */
+const URL_SHAPE = /^https?:\/\/[^\s/]+\.[^\s]+$/u;
+/** An Alchemy API key: 32 letters, figures, dashes and underscores. */
+const ALCHEMY_SHAPE = /^[\w-]{32}$/u;
 
 /**
  * The networks Auni reads and sends on: one Alchemy key for all of them, or a URL of the owner's
- * own for any one. Each is typed only into core's private field and never shown again; what
- * core says back is which source each network uses now.
+ * own for any one. Each is a row, its mark and name; a tap opens its private field (which says
+ * where it reads through now), which takes the key or URL once and never shows it again. Which
+ * comes first and the file it's saved in are one hover away.
  */
 export function Networks() {
   const rpcs = useRpcs(true);
   if (!rpcs.data) return null;
   const data = rpcs.data;
   return (
-    <SettingsGroup
-      id="setting-networks"
-      title="Networks"
-      note={`Priority: your custom URL, then Alchemy, then public endpoints. Saved in ${data.settingsFile}.`}
-    >
-      <Secret
-        label="Alchemy key"
-        hint={
-          data.alchemy.source === "environment"
-            ? "Set in your environment, so it can't be edited here."
-            : data.alchemy.set
-              ? "Saved. Used for every network without a custom URL."
-              : "Optional. One key for more reliable access across all networks."
-        }
-        field={data.alchemy.field}
-        name="apiKey"
-        set={data.alchemy.set}
-      />
-      {data.chains.map((chain) => (
+    <>
+      <SettingsGroup title="Alchemy" tip="One key for every network without a URL of your own">
         <Secret
-          key={chain.key}
-          label={chain.name}
-          hint={
-            chain.envLocked
-              ? `${SOURCE[chain.source]} (set via ${chain.envVar})`
-              : chain.customHost
-                ? `${SOURCE.own}: ${chain.customHost}`
-                : SOURCE[chain.source]
+          mark={
+            <span className="grid size-6 place-items-center text-ink-2">
+              <KeyRound aria-hidden className="size-5" strokeWidth={1.75} />
+            </span>
           }
-          field={chain.field}
-          name="url"
-          set={Boolean(chain.customHost)}
-          chain={chain.key}
+          label="Alchemy key"
+          now={
+            data.alchemy.source === "environment"
+              ? "From your environment"
+              : data.alchemy.set
+                ? "Saved"
+                : "Add"
+          }
+          field={data.alchemy.field}
+          name="apiKey"
+          set={data.alchemy.set}
         />
-      ))}
-    </SettingsGroup>
+      </SettingsGroup>
+      <SettingsGroup
+        id="setting-networks"
+        title="Networks"
+        tip={`Each network uses your own URL, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
+      >
+        {data.chains.map((chain) => (
+          <Secret
+            key={chain.key}
+            mark={<NetworkMark network={NETWORKS[chain.key]} size={24} />}
+            label={chain.name}
+            now={chain.envLocked ? `From ${chain.envVar}` : ""}
+            was={chain.customHost ?? SOURCE[chain.source]}
+            field={chain.field}
+            name="url"
+            set={Boolean(chain.customHost)}
+            chain={chain.key}
+          />
+        ))}
+      </SettingsGroup>
+    </>
   );
 }
 
-/** One secret a network setting takes: Replace or Add opens its private field. */
+/**
+ * One network setting as a row: a tap opens its private field (with the network's mark, and a
+ * tick once what's pasted has the shape), Save, and Reset or Remove for one that's set.
+ */
 function Secret({
+  mark,
   label,
-  hint,
+  now,
+  was,
   field,
   name,
   set,
   chain,
 }: {
+  readonly mark: ReactNode;
   readonly label: string;
-  readonly hint: string;
+  /** Where it reads from now, at the row's end. */
+  readonly now: string;
+  /** Where it reads through now, said in the open field: a URL's host, never the whole URL. */
+  readonly was?: string;
   readonly field: string | null;
   readonly name: "apiKey" | "url";
   readonly set: boolean;
   readonly chain?: NetworkKey;
 }) {
   const queryClient = useQueryClient();
-  const [typing, setTyping] = useState(false);
+  const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +119,7 @@ function Secret({
       if (value === null) await clearPrivate(field, name);
       else await acceptPrivate(field, { [name]: value });
       await queryClient.invalidateQueries({ queryKey: RPCS_KEY });
-      setTyping(false);
+      setOpen(false);
       setTyped("");
     } catch (caught) {
       if (mustPairAgain(caught)) setPairAgain(true);
@@ -110,55 +129,62 @@ function Secret({
     }
   };
 
+  const row = (
+    <>
+      <span className="flex flex-none">{mark}</span>
+      <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
+        {label}
+      </span>
+      <span className="min-w-0 truncate text-body text-ink-2 sm:text-ui">{now}</span>
+    </>
+  );
+
+  if (!field)
+    return <div className="flex min-h-13 items-center gap-3 px-4 py-3">{row}</div>;
   return (
-    <Setting label={label} hint={hint} stacked={typing}>
-      {typing ? (
-        <div className="flex flex-col gap-2">
-          <SecretInput
-            label={name === "url" ? `${label} URL` : label}
-            labelHidden
-            value={typed}
-            placeholder={name === "url" ? "https://" : "Paste it here"}
-            disabled={saving}
-            onChange={(value) => {
-              setTyped(value);
-              setError(null);
-            }}
-            onEnter={() => void (typed.trim() ? save(typed.trim()) : undefined)}
-          />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={!typed.trim() || saving}
-              onClick={() => void save(typed.trim())}
-              className={SETTINGS_PRIMARY_BUTTON}
-            >
-              Save
-            </button>
-            <button type="button" onClick={() => setTyping(false)} className={SETTINGS_BUTTON}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : field ? (
-        <div className="flex gap-2" data-chain={chain}>
+    <div data-chain={chain}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={now ? `${label}: ${now}` : label}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-13 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+      >
+        {row}
+        <FoldChevron open={open} />
+      </button>
+      <Fold open={open} className="flex flex-col gap-3 px-4 pt-3.5 pb-4">
+        <SecretInput
+          label={name === "url" ? `${label} URL` : label}
+          labelHidden
+          value={typed}
+          mark={mark}
+          format={name === "url" ? URL_SHAPE : ALCHEMY_SHAPE}
+          placeholder={name === "url" ? (was ? `Now ${was}` : "https://") : "Paste your key"}
+          disabled={saving}
+          onChange={(value) => {
+            setTyped(value);
+            setError(null);
+          }}
+          onEnter={() => void (typed.trim() ? save(typed.trim()) : undefined)}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            disabled={!typed.trim() || saving}
+            onClick={() => void save(typed.trim())}
+          >
+            Save
+          </Button>
           {set ? (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void save(null)}
-              className={SETTINGS_BUTTON}
-            >
-              {name === "url" ? "Reset" : "Remove"}
-            </button>
+            <RowButton disabled={saving} onClick={() => void save(null)}>
+              {name === "url" ? "Use Alchemy or public" : "Remove"}
+            </RowButton>
           ) : null}
-          <button type="button" onClick={() => setTyping(true)} className={SETTINGS_BUTTON}>
-            {set ? "Replace" : name === "url" ? "Custom URL" : "Add"}
-          </button>
         </div>
-      ) : null}
-      {error ? <Refusal>{error}</Refusal> : null}
-      {pairAgain ? <PairAgain then="Then save it again." /> : null}
-    </Setting>
+        {error ? <Refusal>{error}</Refusal> : null}
+        {pairAgain ? <PairAgain then="Then save it again." /> : null}
+      </Fold>
+    </div>
   );
 }

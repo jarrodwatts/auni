@@ -124,11 +124,6 @@ export class DockStage {
     const apply = () => {
       this.room = height;
       this.pane?.style.setProperty("--money-dock", `${Math.max(0, Math.round(height))}px`);
-      // Once a sheet docks, a chat shorter than its pane sits at its foot (dock.css): on the
-      // sheet while it waits, its last words just above it rather than adrift at the top over an
-      // empty gap, then riding it down as it folds or sinks, never leaping back to the top. The
-      // pane is the chat's own, so this lasts as long as the chat is open.
-      if (height > 0) this.pane?.setAttribute("data-chat-seated", "");
       change?.();
     };
     if (!viewport || !content) {

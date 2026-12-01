@@ -250,11 +250,11 @@ describe("listThreads", () => {
     // One leg of the plan was sent and never heard back: it waits on the owner alone.
     await db.update(actions).set({ phase: "needs_owner" }).where(eq(actions.id, legs[1]!.id));
     await insertAction({ threadId: unseen.id, status: "awaiting_permission", amountUsd: "40" });
-    const card = cardOf(buy.id, "Nvidia");
-    await say(single.id, "assistant", [cardsPart([card])], 1);
-    // A second card asked after it waits behind it in the dock: the row is the one in front.
+    await say(single.id, "assistant", [cardsPart([cardOf(buy.id, "Nvidia")])], 1);
+    // A second card asked after it comes to the front of the dock: the row is the one in front.
     const later = await insertAction({ threadId: single.id, status: "awaiting_permission" });
-    await say(single.id, "assistant", [cardsPart([cardOf(later.id, "Tesla")])], 2);
+    const card = cardOf(later.id, "Tesla");
+    await say(single.id, "assistant", [cardsPart([card])], 2);
     const plan = {
       id: proposalId,
       kind: "action_plan",

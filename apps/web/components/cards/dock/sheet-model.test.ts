@@ -39,6 +39,7 @@ function wordsAtRest(model: SheetModel): { readonly rest: number; readonly warni
       count(model.caption) +
       1 +
       (legs > 0 ? legs : count(model.sub)) +
+      count(model.gain && `${model.gain.value} ${model.gain.label}`) +
       4 /* Decline, Hold to buy */,
     warning: count(model.warning?.text),
   };
@@ -56,24 +57,30 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect(sheet.aria).toBe("Buy Nvidia, $250, about 1.43 NVDA");
   });
 
-  it("keeps every line the tap agrees to in its details, core's own first", () => {
-    const labels = sheetOf(BUY).details.map((row) => row.label);
-    expect(labels.slice(0, 3)).toEqual(["You give", "You get", "Costs"]);
-    expect(labels).toEqual(expect.arrayContaining(["Price", "Via"]));
-    // The dry run's floor is core's own line, read whole.
-    expect(sheetOf(BUY).details[1]?.value).toContain("at least 1.4154 NVDAx");
+  // A close's details said "You give: your 3x BTC long (0.01627 BTC) ($1,573.10)" over "You get:
+  // about $573.34", which reads as giving $1,573 to get $573 (council r1). Core's line for a side
+  // the face's own figure says, or the sheet at rest says, is said once, by those.
+  it("keeps every term the tap agrees to in its details, each said once", () => {
+    const rows = sheetOf(BUY).details.map((row) => `${row.label}: ${row.value}`);
+    // The floor its dry run holds it to stays, the estimate the sub line says doesn't.
+    expect(rows.slice(0, 3)).toEqual([
+      "At least: 1.4154 NVDAx",
+      "Costs: $0.25 price impact",
+      "Price: $174.69",
+    ]);
+    expect(rows.some((row) => row.startsWith("You give") || row.startsWith("You get"))).toBe(false);
   });
 
-  // "Sell Fed cut…, Yes" cut the very words that say which bet it is to fit its side in (Halo
-  // audit #46): a bet is its side, over the market it is on.
-  it("says what comes back from a sale as about, and a bet as its side over its market", () => {
+  // "Sell Yes" didn't show it sold half (council r1): a bet sold says its shares, as core's own
+  // line does, over the market it is on.
+  it("says what comes back from a sale as about, and a bet sold as its shares over its market", () => {
     const sheet = sheetOf(SELL);
     expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
-    expect(sheet.caption).toBe("Sell Yes");
-    // Which bet, said at rest; its shares, "up to 310", are a bound, which the details keep.
+    expect(sheet.caption).toBe("Sell 310 Yes shares");
     expect(sheet.sub).toBe("Fed cut rates in December");
     expect(sheet.verb).toBe("sell");
-    expect(sheet.details[0]).toMatchObject({ label: "Market" });
+    // The sub line names the market, so the details don't again.
+    expect(sheet.details.some((row) => row.label === "Market")).toBe(false);
     // Its receipt row, which has the room, still names it whole while it settles.
     expect(sheet.asked).toBe("Sell Fed cut…, Yes");
   });
@@ -92,42 +99,48 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
         value: "$191.68 (at least, if all 310 sell)",
       }),
     );
-    // A close's amount is what all of it brings back, which no figure says.
-    expect(sheetOf(CLOSE).details).toContainEqual(
-      expect.objectContaining({ label: "Amount", value: "$573.34 back, if it all closes" }),
-    );
   });
 
-  // Opened, a close said $573.34 three times: big, in core's "You get", and on an Amount row of
-  // the web's own for its note (Halo audit #31). The note goes under the line that says it.
-  it("says the amount's own condition under core's line that already says the amount", () => {
-    const details = sheetOf({
-      ...CLOSE,
-      lines: [...CLOSE.lines, { label: "You get", value: "about $573.34 in your exchange cash" }],
-    }).details;
-    expect(details).toContainEqual({
-      label: "You get",
-      value: "about $573.34 in your exchange cash",
-      note: "back, if it all closes",
-    });
-    expect(details.filter((row) => row.value.includes("$573.34"))).toHaveLength(1);
-  });
-
-  it("says a close's money as about, and what it closes at its leverage", () => {
+  // A close read "0.01627 BTC, 3x" under its money, the least useful fact on a close (council r1):
+  // it says the outcome, where the cash lands and what it made, as the Halo board draws it.
+  it("says a close as its outcome: where the money lands, and what it made", () => {
     const sheet = sheetOf(CLOSE);
-    expect(sheet.hero.qualifier).toBe("about");
-    // Exactly as its details say it: a second number for one thing reads as two things.
-    expect(sheet.sub).toBe("0.01627 BTC, 3x");
+    expect(sheet.caption).toBe("Close 3x BTC long");
+    expect(sheet.hero).toEqual({ value: "$573.34", qualifier: "about", money: true });
+    expect(sheet.sub).toBe("back to your Hyperliquid cash");
+    expect(sheet.gain).toEqual({ value: "+$73.47", label: "gain" });
+    // Its coin wears the venue its cash lands in.
+    expect(sheet.badge).toEqual({ kind: "integration", integration: "hyperliquid" });
     expect([sheet.verb, sheet.done]).toEqual(["close", "Closed"]);
-    expect(sheet.details.find((row) => row.label === "Gain so far")?.tone).toBe("gain");
+    // Opened: short rows, the money said nowhere again, and no position's worth beside it.
+    expect(sheet.details.map((row) => `${row.label}: ${row.value}`)).toEqual([
+      "Size: 0.01627 BTC",
+      "Worst price: $95,720",
+      "Stop-loss, take-profit: Cancelled",
+    ]);
+    expect(sheet.context).toBeNull();
   });
 
-  it("keeps a stake nothing vouches for but its simulation flagged at rest", () => {
+  // The stake read "Stake 60 MON with Kintsu", "$24.30", "60 sMON in simulation": no mark, 60
+  // three times, and an engine's word on its face (council r1).
+  it("draws a stake no app covers as what goes where, checked by running it", () => {
     const sheet = sheetOf(STAKE);
-    // Both sides are coins: a stake says what it puts in, unless its caption already says that
-    // ("Stake 60 MON with Kintsu"), when it says what it gets.
+    expect(sheet.marks).toEqual([
+      { kind: "image", src: "/brand/tokens/mon.png", fallback: { kind: "initials", name: "MON" } },
+      { kind: "initials", name: "Kintsu" },
+    ]);
+    expect(sheet.caption).toBe("Stake with Kintsu");
     expect(sheet.sub).toBe("60 sMON");
+    expect(sheet.seen).toBe(true);
+    // Nothing vouches for it but its simulation: still flagged, for a screen reader too.
     expect(sheet.warning).toEqual({ icon: "shield", text: "Observed in simulation" });
+    expect(sheet.aria).toContain("Observed in simulation");
+    const rows = sheet.details.map((row) => `${row.label}: ${row.value}`);
+    expect(rows).toContain("You send: 60 MON");
+    expect(rows).toContain(
+      "Observed in simulation: No app for Kintsu yet, so Auni simulated it to show what it does.",
+    );
+    expect(rows.filter((row) => row.includes("60 sMON"))).toEqual([]);
     expect(sheet.details.find((row) => row.label === "Contract")?.address).toBe(true);
   });
 
@@ -299,8 +312,8 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
 
   it("keeps each plan leg's own terms in the details, the least a sale may bring back too", () => {
     const rows = sheetOf(MIXED).details.map((row) => `${row.label}: ${row.value}`);
-    expect(rows).toEqual(expect.arrayContaining(["You get: at least $352.80", "You give: 2 TSLA"]));
-    expect(rows.indexOf("You get: at least $352.80")).toBeGreaterThan(
+    expect(rows).toContain("You get, at least: $352.80");
+    expect(rows.indexOf("You get, at least: $352.80")).toBeGreaterThan(
       rows.indexOf("Sell Tesla: +$500, 2 TSLA"),
     );
   });
@@ -368,17 +381,15 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   });
 
   it("says at most 12 words at rest, plus 3 for its one warning (direction.md 7.7)", () => {
-    // A move no app covers is named by the agent's own title ("Stake 60 MON with Kintsu"), which
-    // core sends whole: it says more by just that.
-    const stake = wordsAtRest(sheetOf(STAKE));
-    expect(stake.rest - "60 MON with Kintsu".split(" ").length).toBeLessThanOrEqual(12);
-    expect(stake.warning).toBeLessThanOrEqual(3);
+    // Two say more by what they are: a bet sold names its shares and its market, and money coming
+    // back where it lands and what it made, as the Halo board's close does.
+    for (const sheet of [sheetOf(SELL), sheetOf(CLOSE)])
+      expect(wordsAtRest(sheet).rest, sheet.caption).toBeLessThanOrEqual(16);
     for (const sheet of [
       sheetOf(BUY),
-      sheetOf(SELL),
+      sheetOf(STAKE),
       sheetOf(LOSS),
       sheetOf(MIXED),
-      sheetOf(CLOSE),
       sheetOf(STOPS),
       sheetOf(SEND, NEW_ADDRESS),
       sheetOf(PLAN),
@@ -414,7 +425,7 @@ describe("the words a sheet is made of", () => {
   });
 
   it("says the other side, and nothing for a face with none", () => {
-    expect(subOf([], "$5", "buy")).toBeNull();
+    expect(subOf([], "$5", "in")).toBeNull();
     expect(
       subOf(
         [
@@ -422,16 +433,16 @@ describe("the words a sheet is made of", () => {
           { role: "gets", label: "You open, about", value: "a $800 position" },
         ],
         "$400",
-        "long",
+        "in",
       ),
     ).toBe("about a $800 position");
-    // A swap of one coin for another: a buy names what it gets.
+    // A swap of one coin for another: money going in names what it gets, coming back what it gives.
     const swap = [
       { role: "pays" as const, label: "You pay", value: "0.5 SOL" },
       { role: "gets" as const, label: "You get, about", value: "1,234,567.891 BONK" },
     ];
-    expect(subOf(swap, "$80", "buy")).toBe("about 1,234,568 BONK");
-    expect(subOf(swap, "$80", "swap")).toBe("0.5 SOL");
+    expect(subOf(swap, "$80", "in")).toBe("about 1,234,568 BONK");
+    expect(subOf(swap, "$80", "back")).toBe("0.5 SOL");
   });
 
   // direction.md 5: the sub line is the other side in its own unit, "about 8.28 NVDA", never

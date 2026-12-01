@@ -103,17 +103,17 @@ afterEach(() => {
   host.remove();
 });
 
-// The newer cards' reads finished first, and the dock kept the first read in front once the
-// older one's came in, so the sheet offered a different move from the one Needs you named, and
-// the next forward was the next read rather than the next made (codex on #29).
+// Cards' reads finish in any order, and the dock once kept the first read in front once another
+// came in, so the sheet offered a different move from the one Needs you named, and the next
+// forward was the next read rather than the one made before it (codex on #29).
 describe("several cards waiting in one chat", () => {
-  it("keeps the oldest in front, however their reads finish, and brings the next made forward", async () => {
+  it("keeps the newest in front, however their reads finish, and brings the one before forward", async () => {
     show([BUY, SELL, CLOSE]);
-    await answer(SELL);
-    await answer(CLOSE);
-    expect(front()).toEqual([SELL.id]);
     await answer(BUY);
-    expect(front()).toEqual([BUY.id]);
+    await answer(SELL);
+    expect(front()).toEqual([SELL.id]);
+    await answer(CLOSE);
+    expect(front()).toEqual([CLOSE.id]);
     const decline = [...host.querySelectorAll<HTMLButtonElement>('[data-part="decline"]')].find(
       (button) => !button.closest("[inert]"),
     )!;

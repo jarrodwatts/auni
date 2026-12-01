@@ -1,14 +1,14 @@
 /**
- * Several cards waiting in one chat (direction.md 3): one sheet, oldest in front, in core's
- * creation order. Each waiting behind it shows as a 20px edge in the wash that names it (its marks
- * and caption), each 4% smaller, two at most, and every one is whole behind the front, so
- * whatever reveals it shows its words.
+ * Several cards waiting in one chat (direction.md 3): one sheet, the newest in front, since it
+ * answers the chat's last words. Each waiting behind it shows as a 20px edge in the wash that
+ * says what it is at a glance (its marks and its money), each 4% smaller, two at most, and every
+ * one is whole behind the front, so whatever reveals it shows its words.
  *
- *     ┌──── (C)(N) Buy Coinbase… ────┐   ← third: 40px above the front's top, 92%
- *    ┌───── (C)(N) Buy Coinbase… ─────┐  ← second: 20px above, 96%
- *   ┌──────────────────────────┐ ← the front: at rest, whole size
- *   │        Buy Nvidia        │
- *   │          $1,500          │
+ *     ┌────────── (T) $90 ──────────┐   ← third: 40px above the front's top, 92%
+ *    ┌─────────── (N) $250 ──────────┐  ← second: 20px above, 96%
+ *   ┌──────────────────────────────────┐ ← the front: at rest, whole size
+ *   │      Buy Coinbase and Nvidia     │
+ *   │               $500               │
  */
 
 /** How many waiting cards show behind the front. */
@@ -20,15 +20,15 @@ export const STEP_SCALE = 0.04;
 
 /**
  * The stack's order, front first: the cards the owner brought forward (`brought`, the latest
- * first) while they wait, then the rest in the order core made them (`present`, oldest first).
- * Drawn from those alone, never from the order the cards' reads came back in, so the front is
- * the oldest the owner didn't pass over, the one Needs you names, and the next made comes
- * forward once it is decided.
+ * first) while they wait, then the rest newest first (`present` is in the order core made them,
+ * oldest first). Drawn from those alone, never from the order the cards' reads came back in, so
+ * the front is the newest the owner didn't pass over, the one Needs you names, and the one made
+ * before it comes forward once it is decided.
  */
 export function stackOrder(brought: readonly string[], present: readonly string[]): string[] {
   const here = new Set(present);
   const front = brought.filter((id) => here.has(id));
-  return [...front, ...present.filter((id) => !front.includes(id))];
+  return [...front, ...present.filter((id) => !front.includes(id)).reverse()];
 }
 
 /**

@@ -16,6 +16,7 @@ import {
 } from "@auni/shared";
 
 import { isAddress, shortAddress } from "@/components/ui/address";
+import { coinArt } from "@/lib/coin-art";
 import { networkQuestion, withdrawalDetails } from "@/lib/data/withdrawals";
 
 import { cardMark, planPermissions, type MoneyCardMark } from "../money/action-card-content";
@@ -51,8 +52,6 @@ export interface DetailRow {
   readonly mark?: MoneyCardMark;
   /** A sentence rather than a value: it reads across the whole row. */
   readonly prose?: boolean;
-  /** What the value holds on, said under it: "back, if it all closes". */
-  readonly note?: string;
 }
 
 interface SheetLeg {
@@ -76,6 +75,8 @@ export interface SheetModel {
   /** What a tap allows or declines: the action's id, or the plan's proposal. */
   readonly target: string;
   readonly marks: readonly SheetMark[];
+  /** The venue its money lands back in, worn small on the first mark's corner. */
+  readonly badge: MoneyCardMark | null;
   /** The verb and the thing: "Buy Nvidia". */
   readonly caption: string;
   /** The one big thing: the money at stake, or for a move with none, its one figure. */
@@ -86,8 +87,12 @@ export interface SheetModel {
     /** A sum of money, drawn big; else words, drawn a size down. */
     readonly money: boolean;
   };
-  /** The other side, in its own unit ("about 1.43 NVDA"), or a plan's legs. */
+  /** The other side, in its own unit ("about 1.43 NVDA"), or where money coming back lands. */
   readonly sub: string | null;
+  /** The sub line is what running the move showed, which nothing else vouches for: a check. */
+  readonly seen: boolean;
+  /** What the move has made or lost so far, under the sub line: "+$73.47" and "gain". */
+  readonly gain: { readonly value: string; readonly label: string } | null;
   /**
    * Each address its money leaves to that isn't the owner's own, whole: shown at rest, since one
    * planted to look like it shares its first and last characters. Not words, so outside their
@@ -201,19 +206,36 @@ type Figure = CardFace["figures"][number];
 const sureOf = (figure: Figure) => figure.label.split(",")[1]?.trim() || null;
 
 /**
- * The other side of the move, in its own unit (direction.md 5): what a buy gets ("about 1.43
- * NVDA"), what a sale or a close gives ("310 shares", "0.01627 BTC, 3x"). Only "about" is said
- * before it, since the hero is the estimate the owner weighs; a bound ("up to", "at least") is
- * the details'. A side the caption already says is passed over for the other: "Stake 60 MON with
- * Kintsu" says what it gets, "60 sMON", never "60 MON" twice. A move with no exchange says its
- * first figure ("Take-profit $3,050.00").
+ * The other side of the move, in its own unit (direction.md 5): what money going in gets ("about
+ * 1.43 NVDA", "60 sMON"), what money coming back gives ("310 shares"). Only "about" is said before
+ * it, since the hero is the estimate the owner weighs; a bound ("up to", "at least") is the
+ * details'. A side the caption already says is passed over for the other. A move with no exchange
+ * says its first figure ("Take-profit $3,050.00").
  */
 export function subOf(
   figures: readonly Figure[],
   amount: string,
-  verb: string,
+  flow: ActionCardWire["flow"],
   caption = "",
 ): string | null {
+  const side = sideOf(figures, amount, flow, caption);
+  if (side) {
+    const short = shortQuantity(side.value);
+    return sureOf(side) === "about" ? `about ${short}` : short;
+  }
+  const first = figures.find(
+    (figure) => !figure.role && figure.value !== AMOUNT && !isAddress(figure.value),
+  );
+  return first ? `${first.label} ${first.value.replaceAll(AMOUNT, amount)}` : null;
+}
+
+/** Which side of the exchange the sub line says, with the card's amount in it; null for neither. */
+function sideOf(
+  figures: readonly Figure[],
+  amount: string,
+  flow: ActionCardWire["flow"],
+  caption: string,
+): Figure | null {
   const shown = figures.map((figure) => ({
     ...figure,
     value: figure.value.replaceAll(AMOUNT, amount),
@@ -224,17 +246,9 @@ export function subOf(
     (side): side is NonNullable<typeof side> =>
       side !== undefined && side.value !== amount && !caption.includes(side.value),
   );
-  // Neither side is the dollars: a buy names what it gets, anything else what it gives.
-  const side =
-    other.length === 1 ? other[0] : other.length > 1 ? (verb === "buy" ? gets : pays) : null;
-  if (side) {
-    const short = shortQuantity(side.value);
-    return sureOf(side) === "about" ? `about ${short}` : short;
-  }
-  const first = shown.find(
-    (figure) => !figure.role && figure.value !== amount && !isAddress(figure.value),
-  );
-  return first ? `${first.label} ${first.value}` : null;
+  // Neither side is the dollars: money going in names what it gets, any other what it gives.
+  if (other.length > 1) return (flow === "in" ? gets : pays) ?? null;
+  return other[0] ?? null;
 }
 
 /**
@@ -288,62 +302,116 @@ function warningOf(
   return null;
 }
 
+/** What a sheet already says at rest, so its details never say it again. */
+interface SaidAtRest {
+  /** The caption, sub line and gain, as words. */
+  readonly words: string;
+  /** What the move gives: a bet sold names its shares in the caption. */
+  readonly pays: boolean;
+  /** What it gets: the sub line names it, or where money coming back lands. */
+  readonly gets: boolean;
+  /** Its gain or loss so far. */
+  readonly gain: boolean;
+}
+
+/** A plan's leg row says both sides of its exchange: "Nvidia $1,800, about 10.3 NVDA". */
+const LEG_SAYS: SaidAtRest = { words: "", pays: true, gets: true, gain: false };
+
 /**
- * Everything else the tap agrees to, each whole: core's own lines (what it gives, gets, costs
- * and lets), then every figure the hero and sub line don't already say, and the face's notes.
+ * Everything else the tap agrees to, said once each: core's own lines (what it gives, gets, costs
+ * and lets) where the face's figures don't already say them, then every figure the rest of the
+ * sheet doesn't, and the face's sentences (a warning, what it leaves, its fine print).
  */
-function detailsOf(card: ActionCardWire, amount: string, takesProof: boolean): DetailRow[] {
+function detailsOf(
+  card: ActionCardWire,
+  amount: string,
+  takesProof: boolean,
+  said: SaidAtRest,
+): DetailRow[] {
   const face = card.card;
   // Money moved between networks says both: which network's money it spends, and where it lands.
   const route = face.scene?.kind === "route" ? face.scene : null;
   const rows: DetailRow[] = [
     ...(route ? [{ label: "Route", value: `${route.from} to ${route.to}` }] : []),
-    ...card.lines.map(lineRow),
+    ...linesOf(card.lines, face.figures, said),
   ];
-  rows.push(...figureRows(face, amount, rows));
-  const said = (value: string | null | undefined, label: string, strong = false) => {
+  rows.push(...figureRows(face, amount, rows, said));
+  const sentence = (value: string | null | undefined, label: string, strong = false) => {
     if (value) rows.push({ label, value, prose: true, ...(strong ? { strong: true } : {}) });
   };
-  said(face.warning, "Warning", true);
+  sentence(face.warning, "Warning", true);
   for (const left of face.leaves ?? [])
-    said(left.says, left.order ? "Leaves an order" : "Leaves", !left.order);
-  said(face.buysFirst, "Also buys");
-  said(face.finePrint, "Note");
-  said(face.checks?.why, face.checks?.checked ?? "Checked");
-  if (face.checks?.unchecked) said(face.checks.unchecked.says, face.checks.unchecked.heading);
-  if (takesProof) said(card.proofWhy ?? "Allowing this checks it's you first.", "Proof");
+    sentence(left.says, left.order ? "Leaves an order" : "Leaves", !left.order);
+  sentence(face.buysFirst, "Also buys");
+  sentence(face.checks?.why, face.checks?.checked ?? "Checked");
+  if (face.checks?.unchecked) sentence(face.checks.unchecked.says, face.checks.unchecked.heading);
+  if (takesProof) sentence(card.proofWhy ?? "Allowing this checks it's you first.", "Proof");
+  sentence(face.finePrint, "Note");
   return rows;
 }
 
 /**
- * A face's own figures past what the hero and sub line say (its price, the worst price it is held
- * to, what it costs), and either side whose bound is more than "about" ("You sell, up to 310
- * shares"), which their summary leaves out. The amount's own note, what it holds on ("at least,
- * if all 310 sell"), goes with the figure that says the amount; else under core's line that
- * already says it ("You get: about $573.34 in your cash", then "back, if it all closes"), so the
- * amount isn't said a third time; else on a row of its own. Each said once: one a row before it
- * already says is left out.
+ * Core's lines a sheet's details need: what it gives, when no figure of the face says it (the
+ * face's own figure for it is the venue's words for the same thing, "Size 0.01627 BTC"); what it
+ * gets, when no figure or the sheet at rest says it, or else only the bound it is held to ("at
+ * least 1.4154 NVDAx"), unless a figure of the face says that bound itself; and every other line
+ * whole (what it costs, where it sends, what it lets).
  */
-function figureRows(face: CardFace, amount: string, before: DetailRow[]): DetailRow[] {
+function linesOf(
+  lines: readonly { readonly label: string; readonly value: string }[],
+  figures: readonly Figure[],
+  said: SaidAtRest,
+): DetailRow[] {
+  const getting = figures.find((figure) => figure.role === "gets");
+  const pays = said.pays || figures.some((figure) => figure.role === "pays");
+  const gets = said.gets || getting !== undefined;
+  return lines.flatMap((line): DetailRow[] => {
+    if (line.label === "You give" && pays) return [];
+    if (line.label !== "You get" || !gets) return [lineRow(line)];
+    if (getting && bounded(getting)) return [];
+    const bound = /(?:^|,\s+)(at (?:least|most))\s+(.+)$/u.exec(line.value);
+    if (!bound) return [];
+    const [, words, value] = bound;
+    return [{ label: words!.charAt(0).toUpperCase() + words!.slice(1), value: value! }];
+  });
+}
+
+/** Whether a figure says a bound rather than an estimate: "You sell, up to", "You get, at least". */
+const bounded = (figure: Figure) => (sureOf(figure) ?? "about") !== "about";
+
+/**
+ * A face's own figures past what the sheet at rest and the rows before them say (its price, the
+ * worst price it is held to, what it costs), and either side the sheet doesn't name, with its
+ * bound ("You sell, up to 310 shares"). The amount's own note, what it holds on ("at least, if
+ * all 310 sell"), goes with the figure that says the amount; with none, the hero says it. Each
+ * said once: one a row before it already says is left out.
+ */
+function figureRows(
+  face: CardFace,
+  amount: string,
+  before: readonly DetailRow[],
+  said: SaidAtRest,
+): DetailRow[] {
   const rows: DetailRow[] = [];
-  let note = face.note ?? null;
   for (const figure of face.figures) {
-    if (figure.role && (sureOf(figure) ?? "about") === "about") continue;
+    // A side said at rest is said, but for the bound it is held to ("You sell, up to"), which is
+    // the details'; so is the hero's amount.
+    const side = figure.role === "pays" ? said.pays : figure.role === "gets" ? said.gets : false;
+    if ((figure.tone && said.gain) || (side && !bounded(figure))) continue;
     const value = figure.value.replaceAll(AMOUNT, amount);
+    if (value === amount && !bounded(figure)) continue;
+    if (said.words.includes(value)) continue;
     if ([...before, ...rows].some((row) => saysAlready(row, figure.label, value))) continue;
-    const said = figure.note ?? (figure.value.includes(AMOUNT) ? note : null);
-    if (figure.value.includes(AMOUNT)) note = null;
+    const worth = figure.note && figure.note !== amount ? figure.note : null;
+    const note = figure.value.includes(AMOUNT) ? (face.note ?? null) : null;
+    const besides = [worth, note].filter(Boolean).join(", ");
     rows.push({
       label: figure.label,
-      value: said ? `${value} (${said})` : value,
+      value: besides ? `${value} (${besides})` : value,
       ...(isAddress(value) ? { address: true } : {}),
       ...(figure.tone ? { tone: figure.tone } : {}),
     });
   }
-  if (!note) return rows;
-  const saying = before.findIndex((row) => !row.prose && !row.note && row.value.includes(amount));
-  if (saying < 0) return [{ label: "Amount", value: `${amount} ${note}` }, ...rows];
-  before[saying] = { ...before[saying]!, note };
   return rows;
 }
 
@@ -448,6 +516,40 @@ function sendOf(card: ActionCardWire): {
   };
 }
 
+/** How many words of a bet's market its sheet says at rest, under the bet. */
+const MARKET_WORDS = 6;
+
+/**
+ * Where money coming back lands, from core's own You get line ("about $573.34 in your Hyperliquid
+ * cash"), as the sheet says it under the amount: "back to your Hyperliquid cash". Null for money
+ * that doesn't come back, or a line that doesn't say where.
+ */
+function landsIn(card: ActionCardWire): string | null {
+  if (card.flow !== "back") return null;
+  const gets = card.lines.find(({ label }) => label === "You get")?.value;
+  const where = gets ? /\bin (your \S.*)$/u.exec(gets)?.[1] : undefined;
+  return where ? `back to ${where}` : null;
+}
+
+/** Whether a mark is its venue's own: the venue then needs no badge of its own on it. */
+function venuesOwn(mark: MoneyCardMark): boolean {
+  return (
+    mark.kind === "integration" || (mark.kind === "image" && mark.fallback.kind === "integration")
+  );
+}
+
+/**
+ * A transaction built for an app (its face wears the app's mark) drawn as what goes where: the
+ * coin it gives, then the app, "MON to Kintsu", where Auni has the coin's art. Null otherwise.
+ */
+function coinGiven(face: CardFace): { readonly mark: MoneyCardMark; readonly said: string } | null {
+  const gives = face.figures.find((figure) => figure.role === "pays");
+  if (!face.logo || !gives) return null;
+  const coin = gives.value.trim().split(/\s+/u).at(-1) ?? "";
+  const src = coinArt(coin);
+  return src ? { mark: { kind: "image", src, fallback: { kind: "initials", name: coin } }, said: gives.value } : null;
+}
+
 /** A sheet for one money move. `withdrawal` is a withdrawal's review, once read. */
 function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]): SheetModel {
   const face = card.card;
@@ -463,24 +565,36 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     : { value: lone?.value ?? captionOf(face.title), qualifier: null, money: Boolean(lone) };
   const send = withdrawal || pick ? null : sendOf(card);
   const verbWord = captionOf(face.title).split(" ")[0] ?? "";
-  // A bet is its side, "Sell Yes", over the market it is on, said at rest in place of its shares
-  // (which its details keep): which bet it is matters more than how many shares.
-  const bet = pick?.tag ? `${verbWord} ${pick.tag}` : null;
-  const plain = send ? send.caption : (bet ?? captionOf(face.title));
+  // A bet is its side over the market it is on: which bet it is matters as much as how much of it.
+  // One sold names its shares, as core's own line says what it gives: "Sell 310 Yes shares".
+  const gives = card.lines.find(({ label }) => label === "You give")?.value;
+  const sells = Boolean(pick?.tag && card.flow === "back" && gives);
+  const bet = pick?.tag ? `${verbWord} ${sells ? gives : pick.tag}` : null;
+  // A coin drawn as a mark is said once: "Stake 60 MON with Kintsu" reads "Stake with Kintsu".
+  const coin = send || pick ? null : coinGiven(face);
+  const titled = captionOf(face.title);
+  const plain = send
+    ? send.caption
+    : (bet ?? (coin ? titled.replace(coin.said, "").replace(/\s{2,}/gu, " ").trim() : titled));
+  // Money coming back says where it lands ("back to your Hyperliquid cash"); else the other side.
+  const lands = send || pick ? null : landsIn(card);
+  const side = money && !send && !pick && !lands ? sideOf(face.figures, amount, card.flow, plain) : null;
   let sub =
     send?.sub ??
     (pick && bet
-      ? cutTo(marketName(pick.name), WORDS_AT_REST - BUTTON_WORDS - wordCount(bet) - 1)
-      : money
-        ? subOf(face.figures, amount, verbs.verb, plain)
-        : (lone?.label ?? null));
+      ? cutTo(marketName(pick.name), MARKET_WORDS)
+      : (lands ??
+        (money ? subOf(face.figures, amount, card.flow, plain) : (lone?.label ?? null))));
+  // What it has made or lost so far, under the sub line.
+  const toned = face.figures.find((figure) => figure.tone);
+  const gain = toned ? { value: toned.value, label: toned.label.toLowerCase() } : null;
   // What its receipt row is titled while it settles: the bet whole, as its row has room for.
   const asked = pick
     ? betCaption(
         verbWord,
         marketName(pick.name),
         pick.tag,
-        wordCount(hero.qualifier) + 1 + wordCount(subOf(face.figures, amount, verbs.verb)),
+        wordCount(hero.qualifier) + 1 + wordCount(subOf(face.figures, amount, card.flow)),
       )
     : plain;
   const caption = pick && !bet ? asked : plain;
@@ -493,16 +607,22 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     lookalike: Boolean(withdrawal?.lookalike),
   });
   const takesProof = card.takesProof === true || withdrawal?.newAddress === true;
-  const details = detailsOf(card, amount, takesProof);
+  const said: SaidAtRest = {
+    words: [caption, sub, gain?.value].filter(Boolean).join(" "),
+    pays: sells || side?.role === "pays",
+    gets: Boolean(lands) || side?.role === "gets",
+    gain: gain !== null,
+  };
+  const details = detailsOf(card, amount, takesProof, said);
   if (withdrawal && network) {
     // The network sits at rest: money sent on the wrong one is lost.
     sub = `USDC on ${network}`;
     // Moved between networks, it lands less the bridge's fee, as the bridge quoted it.
-    const { lands } = withdrawalDetails(card);
+    const { lands: landing } = withdrawalDetails(card);
     details.unshift(
       { label: "To", value: withdrawal.address, address: true },
       { label: "Network", value: network },
-      ...(lands ? [{ label: "Lands", value: `About ${lands}` }] : []),
+      ...(landing ? [{ label: "Lands", value: `About ${landing}` }] : []),
     );
     if (withdrawal.lookalike)
       details.unshift({
@@ -512,27 +632,35 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
         strong: true,
       });
   }
+  const named = (words: string) =>
+    said.words.includes(words) || details.some((row) => row.value.includes(words));
   const venue = appListing(card.venue)?.name;
-  if (venue && !details.some((row) => row.value.includes(venue)))
-    details.push({ label: "Via", value: venue });
+  if (venue && !named(venue)) details.push({ label: "Via", value: venue });
+  // A bet's whole question leads its details, unless its sub line already names it.
+  if (pick && !(sub && marketName(pick.name) === sub))
+    details.unshift({ label: "Market", value: pick.name, prose: true });
   const to = once([...sentTo(card.lines), ...(withdrawal ? [withdrawal.address] : [])]);
+  const mark = cardMark(card);
+  // A simulation's check rides what it saw: the sub line, when that is a side of the exchange.
+  const seen = Boolean(face.checks) && side !== null && sub !== null;
   return {
     id: card.id,
     kind: "action",
     target: card.actionReference,
-    marks: [cardMark(card)],
+    marks: coin ? [coin.mark, mark] : [mark],
+    // Money landing back in a venue's own account wears the venue on its mark.
+    badge: lands && !venuesOwn(mark) ? { kind: "integration", integration: card.venue } : null,
     caption,
     hero,
     sub,
+    seen,
+    gain,
     to,
     legs: [],
     warning,
-    // Where it runs, unless a detail already names it ("in your exchange cash").
-    context:
-      pick || details.some((row) => face.context && row.value.includes(face.context))
-        ? null
-        : face.context,
-    details: pick ? [{ label: "Market", value: pick.name, prose: true }, ...details] : details,
+    // Where it runs, unless the sheet already names it ("back to your Hyperliquid cash").
+    context: pick || !face.context || named(face.context) ? null : face.context,
+    details,
     ...verbs,
     commit: "hold",
     tapLabel: face.action.replaceAll(AMOUNT, amount),
@@ -545,6 +673,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
       caption,
       hero.qualifier ? `${hero.qualifier} ${hero.value}` : hero.value,
       sub,
+      gain ? `${gain.value} ${gain.label}` : null,
       ...to.map((address) => `to ${address}`),
       warning?.text,
     ]
@@ -621,9 +750,9 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
   });
   const details: DetailRow[] = [
     ...card.moves.map((move) => ({ label: "First", value: move.name, prose: true })),
-    ...each.flatMap(({ leg, verbs: own }, index) => {
+    ...each.flatMap(({ leg }, index) => {
       const amount = usd(leg.amount.baseUnits, decimals);
-      const other = subOf(leg.card.figures, amount, own.verb);
+      const other = subOf(leg.card.figures, amount, leg.flow);
       const row: DetailRow = {
         label: one ? legName(leg) : `${legs[index]!.verb} ${legName(leg)}`,
         value: [legs[index]!.amount, other].filter(Boolean).join(", "),
@@ -633,9 +762,8 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
       // be only its side, "Buy Yes"), what it gives and gets, the least a sale may bring back
       // and the worst price a bet may fill at (which its run is held to), and what it costs.
       const pick = leg.card.pick;
-      const lines = leg.lines.map(lineRow);
-      // First: a note it takes goes under one of its lines.
-      const figures = figureRows(leg.card, amount, lines);
+      const lines = linesOf(leg.lines, leg.card.figures, LEG_SAYS);
+      const figures = figureRows(leg.card, amount, lines, LEG_SAYS);
       return [
         row,
         ...(pick ? [{ label: "Market", value: pick.name, prose: true }] : []),
@@ -668,9 +796,12 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
     kind: "plan",
     target: card.proposalId,
     marks: legs.slice(0, 3).map((leg) => leg.mark),
+    badge: null,
     caption,
     hero: { value: total, qualifier, money: true },
     sub: null,
+    seen: false,
+    gain: null,
     to,
     legs,
     warning,
@@ -729,9 +860,12 @@ function askSheet(card: AskCardWire): SheetModel {
     kind: "ask",
     target: card.actionReference,
     marks: [mark],
+    badge: null,
     caption,
     hero,
     sub: budget ? "to spend unasked" : null,
+    seen: false,
+    gain: null,
     to: [],
     legs: [],
     warning: null,
@@ -763,9 +897,12 @@ function secretSheet(card: AskCardWire): SheetModel {
     kind: "ask",
     target: card.actionReference,
     marks: card.app ? [{ kind: "app", app: card.app, name: app ?? card.app }] : [],
+    badge: null,
     caption,
     hero: { value: name.charAt(0).toUpperCase() + name.slice(1), qualifier: null, money: false },
     sub: null,
+    seen: false,
+    gain: null,
     to: [],
     legs: [],
     warning: null,

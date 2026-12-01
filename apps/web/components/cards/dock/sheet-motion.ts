@@ -91,8 +91,6 @@ export class SheetMotion implements DockedSheet {
   private readonly details: HTMLElement;
   private readonly detailsIn: HTMLElement;
   private readonly chevron: HTMLElement;
-  /** The sub line, which folds away as the details open when it says `data-folds`. */
-  private readonly sub: HTMLElement;
   private readonly acts: HTMLElement;
   private readonly decline: HTMLElement;
   private readonly hold: HTMLElement;
@@ -126,7 +124,6 @@ export class SheetMotion implements DockedSheet {
     this.details = part(root, "details");
     this.detailsIn = part(root, "details-in");
     this.chevron = part(root, "chevron");
-    this.sub = part(root, "sub");
     this.acts = part(root, "acts");
     this.decline = part(root, "decline");
     this.hold = part(root, "hold");
@@ -201,17 +198,7 @@ export class SheetMotion implements DockedSheet {
       { el: this.details, style: (r) => ({ transform: `translateY(${(1 - r) * height()}px)` }) },
       { el: this.detailsIn, style: (r) => ({ transform: `translateY(${-(1 - r) * height()}px)` }) },
       { el: this.chevron, style: (r) => ({ transform: `rotate(${180 * r}deg)` }) },
-      // Gone by the time the sheet is half open, as the details rise into its place.
-      {
-        el: this.sub,
-        style: (r) => ({ opacity: String(this.folds() ? Math.max(0, 1 - 2 * r) : 1) }),
-      },
     ]);
-  }
-
-  /** Whether the sub line folds away as the details open (its figures are in them). */
-  private folds(): boolean {
-    return this.sub.dataset.folds !== undefined;
   }
 
   /**
@@ -220,10 +207,8 @@ export class SheetMotion implements DockedSheet {
    * thrown back to either end (direction.md 7.2).
    */
   measureDetails(): void {
-    // Its rows 20px under the words (room for a reason line there) and 16px over the pill; where
-    // the sub line folds away, they rise into its place, 20px under the figure.
-    const fold = this.folds() ? this.sub.offsetHeight + 4 : 0;
-    const height = Math.round(this.details.offsetHeight + 12 - fold);
+    // Its rows 20px under the words (room for a reason line there) and 16px over the pill.
+    const height = Math.round(this.details.offsetHeight + 12);
     if (height === this.detailsHeight) return;
     const now = this.review.halt();
     this.detailsHeight = height;

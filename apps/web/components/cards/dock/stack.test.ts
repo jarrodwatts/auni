@@ -3,22 +3,22 @@ import { describe, expect, it } from "vitest";
 import { bringForward, dockHeight, EDGE_PX, placeOf, stackOrder, STEP_SCALE } from "./stack";
 
 describe("several cards in one chat", () => {
-  it("puts the oldest in front, in core's order, and new ones behind", () => {
-    expect(stackOrder([], ["a", "b", "c"])).toEqual(["a", "b", "c"]);
+  it("puts the newest in front, as the chat's last words are about it, and older ones behind", () => {
+    expect(stackOrder([], ["a", "b", "c"])).toEqual(["c", "b", "a"]);
   });
 
-  it("brings the next made forward when the front is decided", () => {
-    expect(stackOrder([], ["b", "c"])).toEqual(["b", "c"]);
+  it("brings the one made before it forward when the front is decided", () => {
+    expect(stackOrder([], ["a", "b"])).toEqual(["b", "a"]);
   });
 
   it("keeps a card the owner brought forward in front while it waits", () => {
-    const forward = bringForward([], "c");
+    const forward = bringForward([], "a");
     // It comes to the front; the old front drops back one slot.
-    expect(stackOrder(forward, ["a", "b", "c"])).toEqual(["c", "a", "b"]);
-    expect(stackOrder(forward, ["a", "b", "c", "d"])).toEqual(["c", "a", "b", "d"]);
-    expect(stackOrder(bringForward(forward, "b"), ["a", "b", "c"])).toEqual(["b", "c", "a"]);
-    // Once it is decided, the rest stand in core's order.
-    expect(stackOrder(forward, ["a", "b"])).toEqual(["a", "b"]);
+    expect(stackOrder(forward, ["a", "b", "c"])).toEqual(["a", "c", "b"]);
+    expect(stackOrder(forward, ["a", "b", "c", "d"])).toEqual(["a", "d", "c", "b"]);
+    expect(stackOrder(bringForward(forward, "b"), ["a", "b", "c"])).toEqual(["b", "a", "c"]);
+    // Once it is decided, the rest stand newest first.
+    expect(stackOrder(forward, ["b", "c"])).toEqual(["c", "b"]);
   });
 
   it("shows two behind the front, each a 20px edge and 4% smaller, and the rest not at all", () => {

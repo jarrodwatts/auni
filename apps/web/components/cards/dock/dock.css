@@ -1,10 +1,3 @@
-/* Once a sheet has docked in a chat (dock-stage.ts), a chat shorter than its pane sits at its foot
-   rather than at the top over an empty gap: on the sheet, which answers its last words, and on the
-   box once the sheet has gone. A chat taller than its pane scrolls as it always does. */
-[data-chat-seated] [data-slot="conversation-content"] {
-  justify-content: flex-end;
-}
-
 /* The money moment's one CSS animation: the spinner's turn, at a steady 800ms (direction.md 7.3).
    Everything else in the moment moves through Web Animations on transform and opacity. */
 @keyframes auni-dock-spin {
@@ -15,4 +8,12 @@
 
 .auni-dock-spin[data-spinning] {
   animation: auni-dock-spin 800ms linear infinite;
+}
+
+/* While the owner holds a sheet's pill, the pill is the one thing alive: Decline, and the box the
+   sheet stands on, step back to 40% until the press lets go. */
+[data-sheet]:has([data-part="hold"][data-pressed]) [data-part="decline"],
+[data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] {
+  opacity: 0.4;
+  transition: opacity 160ms ease-out;
 }

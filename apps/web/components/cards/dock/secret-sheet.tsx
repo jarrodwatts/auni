@@ -111,7 +111,7 @@ export function SecretSheet({
         inert={!front || compact}
         data-sheet={model.id}
         data-secret=""
-        className="relative origin-top px-4 pt-6 pb-[46px] text-center"
+        className="relative origin-top px-5 pt-6 pb-[46px] text-center sm:px-8"
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           event.preventDefault();
@@ -152,7 +152,7 @@ export function SecretSheet({
           <div
             id={detailsId}
             hidden={!open}
-            className="mx-auto mt-2 w-full max-w-[456px] text-caption text-pretty text-ink-2"
+            className="mt-2 w-full text-caption text-pretty text-ink-2"
           >
             {model.context ? <p>{model.context}</p> : null}
             {link ? (
@@ -167,7 +167,7 @@ export function SecretSheet({
               </a>
             ) : null}
           </div>
-          <div className="mx-auto mt-4 w-full max-w-[456px] text-left">
+          <div className="mt-4 w-full text-left">
             {loaded.kind === "ready" ? (
               <PrivateInput
                 named

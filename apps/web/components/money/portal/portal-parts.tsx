@@ -10,6 +10,7 @@ import { shortAddress } from "@/components/ui/address";
 import { LogoImage } from "@/components/brand/marks";
 import type { DepositNetwork } from "@/lib/data/portfolio";
 import { REDUCED_MOTION } from "@/lib/use-viewport";
+import { coinArt } from "@/lib/coin-art";
 import { cn } from "@/lib/utils";
 
 import { networkNames, networksInBrief, type DepositAddress } from "./deposit-addresses";
@@ -41,21 +42,6 @@ export function play(element: HTMLElement | null, keyframes: Keyframe[], duratio
 
 /** The bits that burst out of Auni once the money is in, each its own way. */
 const BURST = Array.from({ length: 12 }, (_, index) => index);
-
-/** The coins Auni has art for, by the symbol that arrived. */
-const COINS: Readonly<Record<string, string>> = {
-  USDC: "/brand/tokens/usdc.svg",
-  MON: "/brand/tokens/mon.png",
-  SOL: "/brand/tokens/sol.png",
-  BTC: "/brand/tokens/btc.svg",
-  POL: "/brand/tokens/pol.png",
-  ETH: "/brand/chains/ethereum.svg",
-};
-
-/** A coin's logo, by the symbol that arrived ("USDC"), where Auni has art for it. */
-export function coinArt(symbol: string): string | null {
-  return COINS[symbol.toUpperCase()] ?? null;
-}
 
 /** The coin, and the fading copies of it that trail behind, drawing its path. */
 const COIN_TRAIL = [0, 1, 2, 3] as const;

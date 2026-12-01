@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
 import type { FundingNeed } from "@/lib/app-links";
+import { coinArt } from "@/lib/coin-art";
 import type { DepositNetwork } from "@/lib/data/portfolio";
 import { dollarsToBaseUnits } from "@/lib/data/usdc";
 import { formatUsd, formatUsdcBalance } from "@/lib/money";
@@ -29,7 +30,6 @@ import {
 import { CoinOnNetwork, NetworkMark } from "./network-mark";
 import {
   ARRIVE_MS,
-  coinArt,
   COUNT_DELAY_MS,
   COUNT_UP_MS,
   NOD,

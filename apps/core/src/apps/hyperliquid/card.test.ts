@@ -160,18 +160,18 @@ describe("a Hyperliquid close's face", () => {
   it("says what it closes, what that has made, and the worst price it sells at", () => {
     const content = fillFace(closeFace(close), usdc("603260000"));
     expect(content).toMatchObject({
-      title: "Close your BTC long",
+      title: "Close your 3x BTC long",
       note: "back, if it all closes",
       action: "Close long",
       working: "Closing your BTC long",
       context: "Hyperliquid",
       figures: [
-        { label: "Closes", value: "0.01627 BTC, 3x", role: "pays" },
-        { label: "Gain so far", value: "+$41.20", tone: "gain" },
-        { label: "Sells at no less than", value: "$97,416" },
+        { label: "Size", value: "0.01627 BTC", role: "pays" },
+        { label: "Gain", value: "+$41.20", tone: "gain" },
+        { label: "Worst price", value: "$97,416" },
+        { label: "Stop-loss, take-profit", value: "Cancelled" },
       ],
-      finePrint:
-        "It closes at the market on Hyperliquid, or not at all if the price is past that by then. Any stop-loss or take-profit on it is cancelled with it.",
+      finePrint: null,
       receipt: {
         title: "Closed your BTC long",
         detail: "0.01627 BTC at the market on Hyperliquid",
@@ -183,25 +183,25 @@ describe("a Hyperliquid close's face", () => {
   it("says a part by its share, a loss as a loss, and a short as bought back", () => {
     const face = closeFace({ ...close, side: "short", percent: 50, pnlUsd: -4.631 });
     expect(face).toMatchObject({
-      title: "Close 50% of your BTC short",
+      title: "Close 50% of your 3x BTC short",
       action: "Close 50%",
       figures: [
-        { label: "Closes", value: "0.01627 BTC, 3x", role: "pays" },
-        { label: "Loss so far", value: "-$4.63", tone: "loss" },
-        { label: "Buys back at no more than", value: "$97,416" },
+        { label: "Size", value: "0.01627 BTC", role: "pays" },
+        { label: "Loss", value: "-$4.63", tone: "loss" },
+        { label: "Worst price", value: "$97,416" },
       ],
-      finePrint:
-        "It closes at the market on Hyperliquid, or not at all if the price is past that by then.",
+      finePrint: null,
       receipt: { title: "Closed 50% of your BTC short" },
     });
     // The position's stops stay while an order still waits to open more of it.
     expect(closeFace({ ...close, orderWaits: true }).finePrint).toBe(
-      "It closes at the market on Hyperliquid, or not at all if the price is past that by then. Any stop-loss or take-profit on it stays, for the order still waiting to open more.",
+      "Any stop-loss or take-profit on it stays, for the order still waiting to open more.",
     );
     // One that has made nothing either way says neither.
     expect(closeFace({ ...close, pnlUsd: 0.001 }).figures.map(({ label }) => label)).toEqual([
-      "Closes",
-      "Sells at no less than",
+      "Size",
+      "Worst price",
+      "Stop-loss, take-profit",
     ]);
     expect(cardFaceSchema.parse(face)).toEqual(face);
   });

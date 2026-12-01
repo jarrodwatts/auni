@@ -289,7 +289,9 @@ describe("what the sheet shows", () => {
         ],
       },
     });
-    const value = [...host.querySelectorAll("dd")].find((dd) => dd.textContent?.includes(token));
+    const value = [...host.querySelectorAll('[data-part="details"] p')].find((line) =>
+      line.textContent?.includes(token),
+    );
     expect(value?.className).toContain("break-words");
   });
 

@@ -89,12 +89,18 @@ export function BackButton({
  * span, not a button: a tap on words toggles a tip (page.tsx's TapTip), where one on a button
  * would only press it.
  */
-function InfoTip({ tip, label = "About this" }: { readonly tip: string; readonly label?: string }) {
+export function InfoTip({
+  tip,
+  label = "About this",
+}: {
+  readonly tip: string;
+  readonly label?: string;
+}) {
   return (
     <Tip tip={tip}>
       <span
         tabIndex={0}
-        className="auni-touch-target relative grid size-6 flex-none cursor-default place-items-center rounded-full text-ink-3 transition-colors hover:text-ink focus-ring"
+        className="auni-touch-target relative grid size-6 flex-none cursor-default place-items-center rounded-full text-ink-2 transition-colors hover:text-ink focus-ring"
       >
         <Info aria-hidden className="size-4" />
         <span className="sr-only">

@@ -8,13 +8,13 @@ import {
   type PrivateFieldWire,
 } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, LockKeyhole, Plus, Wallet } from "lucide-react";
+import { LockKeyhole, Plus, Wallet } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useState } from "react";
 
 import { ROW } from "@/components/app/starting-points";
 import { NetworkMark } from "@/components/money/portal/network-mark";
-import { Fold, Tip } from "@/components/page/page";
+import { Tip } from "@/components/page/page";
 import { useRefreshMe } from "@/components/personalization/use-me";
 import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
 import { Address } from "@/components/ui/address";
@@ -22,9 +22,8 @@ import { Button } from "@/components/ui/button";
 import { DialogDescription, focusDialogTitle } from "@/components/ui/dialog";
 import { acceptPrivate, checkPrivate } from "@/lib/data/private";
 import { useSetup } from "@/lib/data/setup";
-import { cn } from "@/lib/utils";
 
-import { BackButton, FirstRunStage } from "./stage";
+import { BackButton, FirstRunStage, InfoTip } from "./stage";
 
 /** How long after the last change what's pasted is checked. */
 const CHECK_AFTER_MS = 250;
@@ -67,7 +66,7 @@ export function BringWalletPoint() {
  * For an owner who already has a wallet: its keys, into the wallet's private field, as a
  * first-run step of its own, the whole page, with a way back. Auni rests with its eyes shut
  * while a key is in the field. What keys it takes is shown once one is read, not said before:
- * the networks' marks and the address it signs for under the field, and a tick in it. Only then
+ * the networks' marks and the whole address it signs for under the field, and a tick in it. Only then
  * is there a wallet to use, so only then is there a button. Where the key goes is the field's
  * lock, its words one hover away.
  *
@@ -75,9 +74,11 @@ export function BringWalletPoint() {
  *                  (o)
  *           Bring your wallet
  *   [ (lock) ••••••••••••••••   ✓  (eye) ]
- *     (M)(B)(E)  0x8Ae2…8A08            (v)    opens to the whole address and core's notes
- *     (+)        Add a Solana key              while the key has no Solana one
+ *     (M)(B)(E)                         (i)    core's notes
+ *     0x8Ae2 41C9 07fD 3b6e 95A0
+ *     c1d7 2f84 e63B 0059 8A08
  *   (          Use this wallet           )
+ *              + Add a Solana key              while the key has no Solana one
  */
 function BringWallet({
   field,
@@ -228,50 +229,40 @@ function BringKeys({
           {error}
         </p>
       ) : checked ? (
-        <>
-          <WalletRead preview={checked.preview} notes={checked.notes} />
-          {/* A Solana key of its own, beside an EVM key that has none: its place, to fill. */}
-          {solanaToo && !addingSolana ? (
-            <button
-              type="button"
-              onClick={() => setAddingSolana(true)}
-              className="-mt-2 flex min-h-11 items-center gap-3 rounded-field px-4 text-left text-ui text-ink-2 transition-colors hover:text-ink focus-ring"
-            >
-              <span
-                aria-hidden
-                className="grid size-5 flex-none place-items-center rounded-full bg-wash"
-              >
-                <Plus className="size-3" strokeWidth={2.5} />
-              </span>
-              Add a Solana key
-            </button>
-          ) : null}
-        </>
+        <WalletRead preview={checked.preview} notes={checked.notes} />
       ) : null}
       {checked ? (
-        <Button
-          size="lg"
-          className="mt-2 w-full"
-          disabled={bringing}
-          aria-busy={bringing}
-          onClick={() => void bring()}
-        >
-          {bringing ? "Saving wallet" : "Use this wallet"}
-        </Button>
+        <div className="mt-2 flex flex-col items-center gap-1">
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={bringing}
+            aria-busy={bringing}
+            onClick={() => void bring()}
+          >
+            {bringing ? "Saving wallet" : "Use this wallet"}
+          </Button>
+          {/* A Solana key of its own, beside an EVM key that has none: the quiet other way. */}
+          {solanaToo && !addingSolana ? (
+            <Button variant="ghost" className="text-ink-2" onClick={() => setAddingSolana(true)}>
+              <Plus aria-hidden />
+              Add a Solana key
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );
 }
 
 /**
- * The wallet a read key is, in one row: each network's marks and the short address it signs for
- * there, as the owner knows their own. A tap opens it to the whole of each address, in groups of
- * four, and what core says is worth knowing before bringing it.
+ * The wallet a read key is: for each network it signs on, its marks, and the address it signs
+ * for there, whole, in groups of four, as money is about to go to it. What core says is worth
+ * knowing before bringing it is behind the (i) by the marks.
  *
- *   (M)(B)(E)  0x8Ae2…8A08                (v)
- *   ------------------------------------------   open:
- *   0x8Ae2 41C9 07fD 3b6e 95A0 c1d7 2f84 e63B 0059 8A08
- *   auni.io can still use these keys too.
+ *   (M)(B)(E)                              (i)
+ *   0x8Ae2 41C9 07fD 3b6e 95A0
+ *   c1d7 2f84 e63B 0059 8A08
  */
 function WalletRead({
   preview,
@@ -280,53 +271,36 @@ function WalletRead({
   readonly preview: string;
   readonly notes: readonly string[];
 }) {
-  const [open, setOpen] = useState(false);
   const signs = signsFor(preview);
   const lines = [
     ...(signs.evm ? [{ networks: EVM_MARKS, address: signs.evm }] : []),
     ...(signs.solana ? [{ networks: ["solana" as const], address: signs.solana }] : []),
   ];
+  const tip =
+    notes.length > 0 ? <InfoTip tip={notes.join(" ")} label="Before you bring it" /> : null;
   // Core's line, as it said it, when it names no address this can read.
   if (lines.length === 0)
     return (
-      <p aria-live="polite" className="px-4 font-mono text-ui break-all text-ink">
-        {preview}
+      <p
+        aria-live="polite"
+        className="flex items-start gap-2 ps-4 pe-3.5 font-mono text-ui break-all text-ink"
+      >
+        <span className="min-w-0 flex-1">{preview}</span>
+        {tip}
       </p>
     );
   return (
-    <div aria-live="polite">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="bring-wallet-read"
-        onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-3 rounded-field ps-4 pe-3.5 text-left transition-colors hover:bg-hover focus-ring"
-      >
-        <span className="sr-only">Signs for</span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          {lines.map(({ networks, address }) => (
-            <span key={address} className="flex min-h-11 items-center gap-3">
-              <NetworkMarks keys={networks} size={20} />
-              <Address value={address} short />
-            </span>
-          ))}
-        </span>
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "size-4.5 flex-none text-ink-3 transition-transform duration-200 ease-standard",
-            open && "rotate-180",
-          )}
-        />
-      </button>
-      <Fold open={open} id="bring-wallet-read" className="flex flex-col gap-3 px-4 pt-3 pb-1">
-        {lines.map(({ address }) => (
-          <Address key={address} value={address} />
-        ))}
-        {notes.length > 0 ? (
-          <p className="text-caption text-pretty text-ink-2">{notes.join(" ")}</p>
-        ) : null}
-      </Fold>
+    <div aria-live="polite" className="flex flex-col gap-3 ps-4 pe-3.5 pt-1">
+      <span className="sr-only">Signs for</span>
+      {lines.map(({ networks, address }, index) => (
+        <div key={address} className="flex flex-col gap-1.5">
+          <span className="flex min-h-6 items-center justify-between gap-3">
+            <NetworkMarks keys={networks} size={20} />
+            {index === 0 ? tip : null}
+          </span>
+          <Address value={address} />
+        </div>
+      ))}
     </div>
   );
 }

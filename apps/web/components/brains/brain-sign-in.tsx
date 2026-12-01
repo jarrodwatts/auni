@@ -79,7 +79,7 @@ function CodeSignIn({ view }: { readonly view: Extract<SignInView, { kind: "code
         className="flex h-18 items-center justify-center gap-3 rounded-field bg-well px-4 transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
       >
         <span className="sr-only">Code to enter: </span>
-        <code className="font-mono text-title font-medium tracking-[0.14em] text-ink">
+        <code className="font-mono text-title font-medium tracking-[0.08em] text-ink">
           {view.code}
         </code>
         {copied ? (

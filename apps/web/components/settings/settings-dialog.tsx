@@ -150,13 +150,14 @@ export function SettingsDialog({
         <Tips>
           <header className="grid h-14 flex-none grid-cols-[48px_minmax(0,1fr)_48px] items-center px-2 sm:h-16 sm:px-3">
             {listing ? (
+              // A wash disc, as the close opposite it is.
               <Button
-                variant="ghost"
-                size="icon"
+                variant="secondary"
+                size="icon-sm"
                 aria-label="Search settings"
                 aria-expanded={finding}
                 onClick={() => setFinding(!finding)}
-                className="justify-self-start text-ink-2 [&_svg]:size-[18px]"
+                className="justify-self-start text-ink-2"
               >
                 <Search aria-hidden />
               </Button>

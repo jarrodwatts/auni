@@ -114,7 +114,7 @@ function Checks() {
         aria-label="Checks"
         data-landing={lit || undefined}
         className={cn(
-          "flex flex-col items-center gap-2 rounded-stage pt-2 pb-4 text-center outline-none",
+          "flex flex-col items-center gap-2 rounded-stage pt-2 pb-2 text-center outline-none",
           LANDING,
         )}
       >
@@ -130,7 +130,7 @@ function Checks() {
           }
           size={56}
         />
-        <h2 className="mt-2 text-title text-balance text-ink" aria-live="polite">
+        <h2 className="mt-1 text-title text-balance text-ink" aria-live="polite">
           {title}
           {one ? <span className="sr-only">. {sentence(one.says)}</span> : null}
         </h2>

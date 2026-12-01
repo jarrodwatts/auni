@@ -15,14 +15,17 @@ import { Hint } from "./sidebar-rows";
  * Search, as Auni's own bar: a sheet that rises from the foot of the page, its field at the
  * bottom where the composer sits, and what answers above it. Nothing typed, the chats opened
  * last; typed, what needs the owner, takes, chats, actions, apps, settings and holdings, best
- * first, each one line (and words said, when nothing else answers). The field's ink send asks
- * Auni instead, as the composer's does, so a search never dead-ends. Arrows move, Enter opens
+ * first, each one line (and words said, when nothing else answers). The field's send asks Auni
+ * instead, as the composer's does (ink while it is what Enter does), so a search never
+ * dead-ends. Arrows move, Enter opens
  * (or asks, when nothing answers), Mod+Enter asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  // Nothing typed, nothing is picked until the arrows or the pointer pick it: the field is the
+  // one thing waiting. Typed, the best match is, as Enter opens it.
+  const [active, setActive] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
   const { withdraw } = useSearch();
   const { start } = useStartConversation();
@@ -30,7 +33,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const needle = query.trim();
   const items = groups.flatMap((group) => group.items);
   const count = items.length;
-  const current = Math.min(active, Math.max(0, count - 1));
+  const current = Math.min(active, count - 1);
   const optionId = (index: number) => `${id}-option-${index}`;
   // Where each group's rows start in the one list the arrows walk.
   const starts = groups.map((_, at) =>
@@ -40,7 +43,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   // Each new query starts on its best match.
   const type = (next: string) => {
     setQuery(next);
-    setActive(0);
+    setActive(next.trim() ? 0 : -1);
   };
 
   useEffect(() => {
@@ -61,11 +64,12 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
     const move = ({ ArrowDown: 1, ArrowUp: -1 } as Readonly<Record<string, number>>)[event.key];
     if (move && count > 0) {
       event.preventDefault();
-      setActive((current + move + count) % count);
+      setActive(current < 0 ? (move > 0 ? 0 : count - 1) : (current + move + count) % count);
     } else if (event.key === "Enter") {
       event.preventDefault();
       // Asked for, or nothing answers: Auni is asked instead.
       if (event.metaKey || event.ctrlKey || count === 0) return ask();
+      if (current < 0) return;
       // The row does what a click on it would, modifier keys and all.
       listRef.current
         ?.querySelector<HTMLElement>(`[id="${CSS.escape(optionId(current))}"]`)
@@ -94,7 +98,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             key={group.label}
             role="group"
             aria-label={group.label}
-            className="flex flex-col [&+&]:mt-1.5 [&+&]:border-t [&+&]:border-hairline [&+&]:pt-1.5"
+            className="flex flex-col [&+&]:mt-3"
           >
             {group.items.map((item, itemAt) => {
               const at = (starts[groupAt] ?? 0) + itemAt;
@@ -120,7 +124,9 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
           open && "border-t border-hairline",
         )}
       >
-        <Search aria-hidden className="size-[18px] flex-none text-ink-3" />
+        <span aria-hidden className={MARK_CLASS_NAME}>
+          <Search className="text-ink-3" />
+        </span>
         <input
           value={query}
           onChange={(event) => type(event.target.value)}
@@ -130,7 +136,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
           aria-label="Search or ask Auni"
           aria-expanded={count > 0}
           aria-controls={`${id}-list`}
-          aria-activedescendant={count > 0 ? optionId(current) : undefined}
+          aria-activedescendant={current >= 0 ? optionId(current) : undefined}
           aria-autocomplete="list"
           autoComplete="off"
           spellCheck={false}
@@ -145,7 +151,11 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             aria-keyshortcuts="Meta+Enter Control+Enter"
             disabled={!needle}
             onClick={ask}
-            className="grid size-9 flex-none place-items-center rounded-full bg-ink text-paper transition-opacity duration-150 ease-standard focus-ring disabled:opacity-0"
+            className={cn(
+              "grid size-9 flex-none place-items-center rounded-full transition-[opacity,background-color,color] duration-150 ease-standard focus-ring disabled:opacity-0",
+              // Ink only while it is what Enter does: when nothing else answers.
+              count === 0 ? "bg-ink text-paper" : "bg-wash text-ink-2 hover:text-ink",
+            )}
           >
             <ArrowUp aria-hidden className="size-4" strokeWidth={2.25} />
           </button>

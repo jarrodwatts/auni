@@ -72,7 +72,7 @@ export function ChatRow({
   ) : page && place.waiting ? (
     <WaitingFigure thread={thread} className="font-medium text-ink tabular-nums" />
   ) : page && take ? (
-    <ListMoney value={formatUsdcBalance(take.value)} className="font-medium text-ink" />
+    <ListMoney value={formatUsdcBalance(take.value)} />
   ) : null;
 
   return (

@@ -55,7 +55,7 @@ export function SidebarGlyph() {
   return (
     <svg aria-hidden viewBox="0 0 20 20" fill="currentColor" className="size-5">
       <rect x="2" y="3.5" width="4.5" height="13" rx="1.75" />
-      <rect x="8" y="3.5" width="10" height="13" rx="2.5" opacity="0.3" />
+      <rect x="8" y="3.5" width="10" height="13" rx="2.5" opacity="0.28" />
     </svg>
   );
 }
@@ -129,7 +129,7 @@ export function Sidebar({
               aria-expanded={open}
               aria-keyshortcuts="Meta+B Control+B"
               onClick={onHide}
-              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink-2 [&_svg]:size-5")}
+              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink [&_svg]:size-5")}
             >
               <SidebarGlyph />
             </button>
@@ -177,7 +177,10 @@ export function Sidebar({
           title="Money"
           end={
             portfolio && !onMoney ? (
-              <ListMoney value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))} />
+              <ListMoney
+                value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))}
+                className="font-medium"
+              />
             ) : null
           }
           className="font-medium text-ink"

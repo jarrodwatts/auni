@@ -174,6 +174,7 @@ export function PlaceList({
           label="Archived"
           open={archivedOpen}
           onToggle={() => setArchivedOpen(!archivedOpen)}
+          className={page ? undefined : "-mt-3"}
         >
           {archivedOpen
             ? places.archived.map(({ thread }) => (

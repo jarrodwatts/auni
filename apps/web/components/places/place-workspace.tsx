@@ -175,7 +175,7 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
                 onClick={() => toggle(true)}
                 className={cn(
                   ICON_BUTTON_CLASS_NAME,
-                  "fixed top-1.5 left-[calc(env(safe-area-inset-left)+14px)] z-50 hidden size-10 text-ink-2 [&_svg]:size-5",
+                  "fixed top-1.5 left-[calc(env(safe-area-inset-left)+14px)] z-50 hidden size-10 text-ink [&_svg]:size-5",
                   !open && "md:inline-grid",
                 )}
               >

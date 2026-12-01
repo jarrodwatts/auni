@@ -11,7 +11,8 @@ import { markCount, PlaceMarks, WaitingFigure } from "./place-marks";
 import { usePlaces } from "./use-places";
 
 /**
- * Everything waiting on the owner, as one wash stage of rows in the page's own column (Apps'): each card's logos as its sheet wears them,
+ * Everything waiting on the owner, as one wash stage of rows centred in the page, no wider than a
+ * figure can be read beside its title: each card's logos as its sheet wears them,
  * the chat it waits in, and at the row's end its one figure as the sheet says it, core's whole
  * sentence a hover away. A tap opens the chat
  * with its card docked; allowing happens there, beside Auni's reasons. With nothing waiting,
@@ -30,14 +31,14 @@ export function NeedsYouPlace() {
         <PageScroll className="auni-under-tabs pt-1 sm:pt-4">
           <ul
             aria-label="Waiting on you"
-            className="overflow-hidden rounded-stage py-1 wash-surface [--mark-ring:var(--wash)] [&>li]:list-none"
+            className="mx-auto max-w-[720px] overflow-hidden rounded-stage py-1 wash-surface [--mark-ring:var(--wash)] [&>li]:list-none"
           >
             {waiting.map((place) => (
               <li key={place.thread.id}>
                 <PlaceLink
                   href={chatHref(place.thread.id)}
                   thread={place.thread.id}
-                  className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left text-body font-medium text-ink transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset sm:text-ui"
+                  className="flex min-h-16 w-full items-center gap-2.5 px-4 py-3 text-left text-body font-medium text-ink transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset sm:text-ui"
                 >
                   <PlaceMarks place={place} size={28} slot={slot} />
                   <span className="line-clamp-2 min-w-0 flex-1 text-pretty">

@@ -148,8 +148,8 @@ export function hasMarks({ thread, take }: ChatPlace): boolean {
 }
 
 /**
- * A sum of money at a list's size, in Halo's money voice: tabular, its cents a step down
- * (`text-caption`, 400) in ink-2, so a column of figures reads by its dollars.
+ * A sum of money at a list's size, in Halo's money voice: light, tabular, its cents half size,
+ * 400, at 60% ink (`cents`), so a column of figures reads by its dollars.
  */
 export function ListMoney({
   value,
@@ -160,9 +160,9 @@ export function ListMoney({
 }) {
   const [whole, cents] = splitCents(value);
   return (
-    <span className={cn("whitespace-nowrap tabular-nums", className)}>
+    <span className={cn("font-light whitespace-nowrap text-ink tabular-nums", className)}>
       {whole}
-      {cents ? <span className="text-caption font-normal text-ink-2">{cents}</span> : null}
+      {cents ? <span className="cents">{cents}</span> : null}
     </span>
   );
 }

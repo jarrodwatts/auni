@@ -3,50 +3,36 @@
 // See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { Brain, Wrench } from "lucide-react";
+import { Brain } from "lucide-react";
 import { useState } from "react";
 
-import { Auni } from "@/components/brand/auni";
 import { observeVisibleAnimation } from "@/lib/visible-animation";
 
 import { StepRow, type TurnStep } from "./step-row";
-import { runShows, stepsSummary, thoughtPreview } from "./turn-model";
+import type { TurnActivity } from "./turn-body";
+import { runShows, stepsSummary, thoughtPreview, turnBlocks } from "./turn-model";
 import { Shine, WorkLogDetails, WorkLogDisclosure, WorkLogList, WorkLogRow } from "./work-log";
 
-const BRAIN = <Brain className="size-4 stroke-2 text-ink-3" />;
-
 /**
- * One of Auni's thoughts. While Auni is still thinking it, its newest words wrap up to four
- * lines; once the turn moves on it is one quiet line that opens to the whole thought.
+ * Auni's thoughts in a turn, as one quiet row at the foot of its work: "Thoughts", which opens to
+ * each of them whole, in plain words without the marks that format them. Never a line cut short.
  */
-export function ThoughtRow({ live, text }: { readonly live: boolean; readonly text: string }) {
+function ThoughtsRow({ thoughts }: { readonly thoughts: readonly string[] }) {
   const [open, setOpen] = useState(false);
-  const preview = thoughtPreview(text);
-  if (live)
-    return (
-      <WorkLogRow
-        data-slot="thought"
-        icon={BRAIN}
-        label={
-          <span className="line-clamp-4" dir="auto">
-            {preview}
-          </span>
-        }
-        wrap
-      />
-    );
   return (
     <div data-slot="thought">
       <WorkLogDisclosure
-        icon={BRAIN}
-        label={<span dir="auto">{preview}</span>}
+        icon={<Brain className="size-4 stroke-2 text-ink-3" />}
+        label="Thoughts"
         open={open}
         onOpenChange={setOpen}
       >
         <WorkLogDetails>
-          <p className="text-ui whitespace-pre-wrap text-ink" dir="auto">
-            {text.trim()}
-          </p>
+          {thoughts.map((thought, index) => (
+            <p key={index} className="text-ui text-ink" dir="auto">
+              {thoughtPreview(thought)}
+            </p>
+          ))}
         </WorkLogDetails>
       </WorkLogDisclosure>
     </div>
@@ -57,27 +43,30 @@ export function ThoughtRow({ live, text }: { readonly live: boolean; readonly te
  * A run of steps Auni took between its words. While it is the newest thing in a live turn only
  * its latest step shows, the rest a tap away. Once it is over, a finished run of several folds to
  * one line saying what was done ("Checked your money and put your moves together"), worn with
- * the mark of the one service that did them all, and opens to the steps on a tap.
+ * the mark of where it went first, and opens to the steps on a tap. `whole` shows every step at
+ * once, each wrapping rather than cut short, as the work opened under an answer does.
  */
 export function StepRun({
   live,
   steps,
+  whole = false,
 }: {
   /** The newest thing in a turn still under way. */
   readonly live: boolean;
   readonly steps: readonly TurnStep[];
+  readonly whole?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const latest = steps.at(-1);
   if (!latest) return null;
-  const shows = runShows({ statuses: steps.map(({ status }) => status), live });
+  const shows = whole ? "rows" : runShows({ statuses: steps.map(({ status }) => status), live });
 
   if (shows === "single") return <StepRow step={latest} />;
   if (shows === "rows")
     return (
       <WorkLogList>
         {steps.map((step) => (
-          <StepRow key={step.key} step={step} />
+          <StepRow key={step.key} step={step} wrap={whole} />
         ))}
       </WorkLogList>
     );
@@ -100,22 +89,21 @@ export function StepRun({
             onClick={() => setOpen((was) => !was)}
             type="button"
           >
-            <StepRow plain step={latest} />
+            <StepRow plain step={{ ...latest, icon: null }} />
           </button>
         ) : (
-          <StepRow plain step={latest} />
+          // Auni in the margin is the line's one symbol: the step under way says where in words.
+          <StepRow plain step={{ ...latest, icon: null }} />
         )}
       </div>
     );
   }
 
-  // One mark for the run: the service that did it all, or a plain wrench for several.
-  const marks = new Set(steps.map(({ iconKey }) => iconKey));
-  const icon = marks.size === 1 ? latest.icon : <Wrench className="size-4 stroke-2 text-ink-3" />;
+  // The run wears the mark of where it went first; its words say the rest.
   return (
     <div data-slot="steps">
       <WorkLogDisclosure
-        icon={icon}
+        icon={steps[0]!.icon}
         label={stepsSummary(steps.map(({ title }) => title))}
         open={open}
         onOpenChange={setOpen}
@@ -133,16 +121,37 @@ export function StepRun({
 }
 
 /**
- * Auni at work with nothing else to show: its mascot in the icon column, and "Thinking" with the
- * shine across it, where T3 Code shows its brain.
+ * The work of an answer, as the stage the marks under its words open into lists it: each run of
+ * steps in the order they came, each step with what it found, and Auni's thoughts in one row at
+ * its foot.
  */
+export function WorkRows({ activities }: { readonly activities: readonly TurnActivity[] }) {
+  const runs = turnBlocks<TurnActivity, TurnActivity>(
+    activities.flatMap((activity) => (activity.step ? [{ step: activity }] : [])),
+  );
+  const thoughts = activities.flatMap(({ thought }) => (thought ? [thought] : []));
+  return (
+    <>
+      {runs.map((run) =>
+        run.kind === "steps" ? (
+          <StepRun
+            key={run.steps[0]!.key}
+            live={false}
+            steps={run.steps.flatMap(({ step }) => (step ? [step] : []))}
+            whole
+          />
+        ) : null,
+      )}
+      {thoughts.length > 0 ? <ThoughtsRow thoughts={thoughts} /> : null}
+    </>
+  );
+}
+
+/** Auni at work with nothing else to show: "Thinking", with the shine across it. */
 export function ThinkingRow({ label = "Thinking" }: { readonly label?: string }) {
   return (
     <div aria-live="polite" data-slot="thinking-indicator">
-      <WorkLogRow
-        icon={<Auni size={16} state="thinking" />}
-        label={<Shine ref={observeVisibleAnimation}>{label}</Shine>}
-      />
+      <WorkLogRow label={<Shine ref={observeVisibleAnimation}>{label}</Shine>} />
     </div>
   );
 }

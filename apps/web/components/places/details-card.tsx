@@ -17,9 +17,9 @@ import { cn } from "@/lib/utils";
 export type DetailsMode = "inline" | "pop" | "sheet";
 
 /** The card's width, its inset from the chat's edge, and the room kept between it and the chat. */
-const CARD = 280;
+const CARD = 300;
 const INSET = 12;
-const CLEAR = 32;
+const CLEAR = 24;
 const GUTTER = 48;
 const COLUMN = 640;
 
@@ -51,13 +51,15 @@ export function useDetailsMode(canvas: RefObject<HTMLElement | null>): DetailsMo
   return mode;
 }
 
-/** The card itself: T3's dropdown glass, rounded 16px, its sections scrolling inside it. */
-const CARD_CLASS_NAME = "flex w-[280px] flex-col overflow-hidden rounded-sheet bg-sheet text-ink";
+/** The card itself: Halo's floating sheet, its rows scrolling inside it. */
+const CARD_CLASS_NAME =
+  "flex w-[300px] flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float";
 
 /**
- * The details card in its place for `mode`. Inline it floats 12px below the header at the
- * chat's right; as a popover it hangs under the toggle at the window's corner and closes on a
- * click outside or Escape; on a phone it is a sheet from the bottom.
+ * The details card in its place for `mode`, once the owner opens it. Inline it floats 12px under
+ * the header at the chat's right, and the chat steps aside for it; as a popover it hangs under
+ * the toggle at the window's corner and closes on a click outside or Escape; on a phone it is a
+ * sheet from the bottom.
  */
 export function DetailsCard({
   mode,
@@ -77,7 +79,7 @@ export function DetailsCard({
   if (mode === "sheet")
     return (
       <AuniSheet open={open} onOpenChange={onOpenChange} side="bottom" title={title}>
-        <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2 pb-[env(safe-area-inset-bottom)]">
+        <div className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 pb-[env(safe-area-inset-bottom)]">
           {children}
         </div>
       </AuniSheet>
@@ -108,7 +110,7 @@ export function DetailsCard({
             }}
             className={cn(
               CARD_CLASS_NAME,
-              "z-[130] max-h-(--radix-popover-content-available-height) shadow-float outline-none",
+              "z-[130] max-h-(--radix-popover-content-available-height) outline-none",
             )}
           >
             {body}

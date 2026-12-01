@@ -6,12 +6,21 @@
 import { useState, type ReactNode } from "react";
 
 import { MessageResponse } from "@/components/ai-elements/message";
+import { Auni, type AuniState } from "@/components/brand/auni";
 import { useSustained } from "@/lib/use-sustained";
+import { cn } from "@/lib/utils";
 
 import type { TurnStep } from "./step-row";
-import { TurnLine } from "./turn-line";
+import { WorkToggle, type TrailMark } from "./turn-line";
 import { turnBlocks, turnFolds } from "./turn-model";
-import { StepRun, ThinkingRow, ThoughtRow } from "./turn-work";
+import { turnLineWords } from "./turn-time";
+import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
+
+/**
+ * A card in an answer (a receipt, a quiet row) takes the answer's whole width,
+ * from under Auni in the margin: the margin is for Auni's words, and a card is a thing of its own.
+ */
+export const CARD_CLASS_NAME = "-ms-8 min-w-0";
 
 /** Mid-turn quiet, with nothing visibly under way, before a thinking row shows. */
 const MID_TURN_PAUSE_MS = 700;
@@ -28,18 +37,14 @@ export interface TurnActivity {
   readonly cards?: ReactNode;
 }
 
-/** How the turn behind an answer went, for the line at its head. */
+/** How the turn behind an answer went. */
 export interface TurnFacts {
   /** Auni is still at it. */
   readonly live: boolean;
-  /** When it began, as this browser counts it; null when nobody knows. */
-  readonly startedAt: number | null;
   /** How long it worked, once core kept its answer. */
   readonly workedMs?: number;
   readonly stopped?: boolean;
   readonly failed?: boolean;
-  /** When the answer began, for the time its line shows while pointed at. */
-  readonly createdAt?: string;
 }
 
 interface Segment {
@@ -48,14 +53,22 @@ interface Segment {
 }
 
 /**
- * An answer as T3 Code draws a turn. While Auni works, "Working for 12s" heads it, and under it
- * each thing as it happens: a thought, the step under way with a shine across its words, the
- * words as they stream in, and "Thinking" whenever nothing else shows. The moment it ends, the
- * line says "Worked for 41s ›" and the thoughts and steps fold behind it, leaving the words and
- * cards where they were read. A tap puts the work back, each piece in its own place.
+ * An answer, in Halo: Auni at 20px in the margin, its words beside it.
+ *
+ *   (o)  Chips are the surest part of the buildout, so Nvidia
+ *        carries most of it...
+ *        [P] [W] v   (copy, ask again, time: on hover)
+ *
+ * While Auni works, the margin's Auni thinks or works, and beside it one line of what it's doing:
+ * the step under way with a shine across its words, or "Thinking" whenever nothing else shows,
+ * then its words as they stream in. The moment it ends, its steps step out of the way, leaving
+ * the words and cards where they were read, and under the words the marks of the services it
+ * went to open the work again, in one quiet stage, its thoughts at the foot. A turn that ended
+ * short (the owner stopped it, or it failed) says how, right after its words.
  */
 export function TurnBody({
   activities = [],
+  ending,
   meta,
   text,
   trailing,
@@ -63,21 +76,23 @@ export function TurnBody({
 }: {
   readonly text: string;
   readonly turn: TurnFacts;
-  /** Right under its last words: their copy and time. */
+  /** The answer's own actions (copy, ask again, its time), shown while pointed at. */
   readonly meta?: ReactNode;
   /** What it did, in the order it did it, each placed by the words before it. */
   readonly activities?: readonly TurnActivity[];
   /** After everything: the answer's closing cards and notices. */
   readonly trailing?: ReactNode;
+  /** How it ended, when it ended short and there is something to do about it. */
+  readonly ending?: ReactNode;
 }) {
   const { live, stopped, failed } = turn;
   const segments = layOut(activities, text);
   const worked = activities.some(
     ({ step, thought }) => step !== undefined || thought !== undefined,
   );
-  // A turn that folds starts folded; one that ended short starts open, so a tap swaps either.
-  const [swapped, setSwapped] = useState(false);
-  const shut = worked && !live && turnFolds({ live, worked, stopped, failed }) !== swapped;
+  // A turn that has ended keeps its work behind the marks under its words.
+  const folds = turnFolds({ live, worked });
+  const [open, setOpen] = useState(false);
 
   const last = segments.at(-1);
   const endsInWork = last !== undefined && last.words === undefined;
@@ -94,37 +109,90 @@ export function TurnBody({
   const thinking = live && (segments.length === 0 || liveThought || paused);
   const lastWords = segments.findLastIndex(({ words }) => words !== undefined);
 
+  // Under a second is no time an owner would read; it says only how the turn ended.
+  const ms = turn.workedMs !== undefined && turn.workedMs >= 1_000 ? turn.workedMs : null;
+  const said = turnLineWords({ live, ms, stopped, failed });
+  // Auni in the margin, saying where the answer is. A report with nothing to say (money in, a
+  // card alone) has none: its card speaks for itself.
+  const mark: AuniState | null = live
+    ? running
+      ? "working"
+      : "thinking"
+    : failed || ending
+      ? "oops"
+      : text.length > 0 || worked || stopped
+        ? "idle"
+        : null;
+
+  // Opened, the marks head the work they open: the row they sit in becomes one wash stage, the
+  // toggle staying the same element (so the keyboard keeps its place), the actions under it.
+  const trail = folds ? (
+    <>
+      <div
+        className={cn(
+          "flex min-w-0 flex-col",
+          open && "gap-1 rounded-stage bg-wash ps-3 pe-3 pt-1.5 pb-2.5",
+        )}
+        data-slot={open ? "work" : undefined}
+      >
+        <div className={cn("flex min-h-7 items-center gap-1", open && "-ms-1.5")}>
+          <WorkToggle
+            marks={trailMarks(activities)}
+            onOpenChange={setOpen}
+            open={open}
+            said={said}
+          />
+          {open ? null : meta}
+        </div>
+        {open ? <WorkRows activities={activities} /> : null}
+      </div>
+      {open && meta ? <div className="flex min-h-7 items-center">{meta}</div> : null}
+    </>
+  ) : null;
+
   return (
-    <div className="flex min-w-0 flex-col" data-slot="turn-body">
-      {live || worked || stopped || failed ? (
-        <TurnLine
-          createdAt={turn.createdAt}
-          failed={failed}
-          live={live}
-          onOpenChange={worked && !live ? () => setSwapped((was) => !was) : undefined}
-          open={!shut}
-          startedAt={turn.startedAt}
-          stopped={stopped}
-          workedMs={turn.workedMs}
-        />
-      ) : null}
-      <div className="flex min-w-0 flex-col gap-2">
+    <div
+      className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3"
+      data-slot="turn-body"
+    >
+      <div aria-hidden className="flex h-6 items-center">
+        {mark ? <Auni size={20} state={mark} /> : null}
+      </div>
+      <div className="relative flex min-w-0 flex-col gap-2">
+        {live ? <span className="sr-only">{said}</span> : null}
         {segments.map((segment, index) => (
           <SegmentView
             key={index}
-            // The newest thing in a live turn: its thought grows, its run shows its latest step.
+            // The newest thing in a live turn: its run shows its latest step.
             newest={live && index === segments.length - 1 && segment.words === undefined}
             segment={segment}
-            shut={shut}
+            shut={folds}
             streaming={live && index === segments.length - 1}
-            under={index === lastWords ? meta : undefined}
+            under={index === lastWords ? trail : undefined}
           />
         ))}
+        {lastWords === -1 ? trail : null}
         {thinking ? <ThinkingRow /> : null}
+        {!live && (stopped || failed) && !ending ? (
+          <p className="text-ui text-ink-2">{said}</p>
+        ) : null}
+        {ending}
         {trailing}
+        {/* With no marks to stand beside, the actions take no room: they hang under the answer,
+            in the space before the next message. */}
+        {!folds && meta ? <div className="absolute start-0 top-full pt-1">{meta}</div> : null}
       </div>
     </div>
   );
+}
+
+/** The marks of where a turn's steps went, once each, in the order it first went there. */
+function trailMarks(activities: readonly TurnActivity[]): readonly TrailMark[] {
+  const marks = new Map<string, TrailMark>();
+  for (const { step } of activities)
+    if (step && !marks.has(step.iconKey))
+      marks.set(step.iconKey, { key: step.iconKey, icon: step.icon });
+  return [...marks.values()];
 }
 
 /** One run of words and the work that led to it: the work flush, its cards and words after. */
@@ -137,6 +205,7 @@ function SegmentView({
 }: {
   readonly segment: Segment;
   readonly newest: boolean;
+  /** Its work shows behind the marks under the words: only its cards and words show here. */
   readonly shut: boolean;
   readonly streaming: boolean;
   /** Right under its words. */
@@ -161,18 +230,9 @@ function SegmentView({
   };
   blocks.forEach((block, index) => {
     const newestBlock = newest && index === blocks.length - 1;
-    if (block.kind === "thought") {
-      if (!shut)
-        work(
-          block.thought.key,
-          <ThoughtRow
-            key={block.thought.key}
-            live={newestBlock}
-            text={block.thought.thought ?? ""}
-          />,
-        );
-      return;
-    }
+    // A thought never shows in place: while it grows, "Thinking" says so; once the turn ends,
+    // it waits at the foot of the opened work.
+    if (block.kind === "thought") return;
     const steps = block.steps.flatMap(({ step }) => (step ? [step] : []));
     if (!shut && steps.length > 0)
       work(
@@ -192,13 +252,13 @@ function SegmentView({
             {part.nodes}
           </div>
         ) : (
-          <div key={part.key} className="min-w-0">
+          <div key={part.key} className={CARD_CLASS_NAME}>
             {part.node}
           </div>
         ),
       )}
       {segment.words !== undefined ? (
-        <div className="min-w-0 px-1">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <MessageResponse isAnimating={streaming}>{segment.words}</MessageResponse>
           {under}
         </div>

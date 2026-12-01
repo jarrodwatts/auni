@@ -10,15 +10,12 @@ describe("doneTitle", () => {
       "Replaced your routine: Friday check",
     );
     expect(doneTitle("Turn Elfa on")).toBe("Turned Elfa on");
-    expect(doneTitle("Let this take trade on its own up to $500")).toBe(
-      "This take can now trade on its own up to $500",
-    );
+    // Auto, as its control names it, short enough that a phone never cuts its budget.
+    expect(doneTitle("Let this take trade on its own up to $500")).toBe("Auto, up to $500");
     // One recorded while a take was called a thread reads in today's words.
-    expect(doneTitle("Let this thread trade on its own up to $500")).toBe(
-      "This take can now trade on its own up to $500",
-    );
+    expect(doneTitle("Let this thread trade on its own up to $500")).toBe("Auto, up to $500");
     expect(doneTitle("Let Peptides trade on its own up to $1,500")).toBe(
-      "Peptides can now trade on its own up to $1,500",
+      "Peptides on Auto, up to $1,500",
     );
   });
 

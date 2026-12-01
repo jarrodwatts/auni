@@ -37,6 +37,9 @@ export function FieldButton({
       onClick={onClick}
       className={cn(
         buttonVariants({ variant: tone === "quiet" ? "secondary" : "primary", size: "lg" }),
+        // Waiting to be pressed, the main one is the ink pill barely there: never a grey pill
+        // heavier than what's beside it.
+        tone === "primary" && "disabled:opacity-20",
         busy && (tone === "primary" ? "disabled:bg-ink disabled:text-paper" : ""),
         busy && "disabled:opacity-100",
         className,

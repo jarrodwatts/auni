@@ -1,13 +1,16 @@
 "use client";
 
+import { Brain } from "lucide-react";
+
 import { SpendingIcon } from "@/components/app/autonomy-picker";
+import { ChatModel } from "@/components/app/composer-controls";
 import { useThreads } from "@/components/app/use-threads";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Thread, ThreadState } from "@/lib/data/views";
 import { formatUsd } from "@/lib/money";
 
-import { PaneHoldings } from "./pane-holdings";
+import { PaneHoldings, PaneWorth } from "./pane-holdings";
 import { DETAIL_ROW, PaneNotes, PaneRecord, PaneWatches, RowMark } from "./pane-sections";
 
 /**
@@ -21,23 +24,18 @@ export function autoLabel(state: ThreadState | undefined): string {
 }
 
 /**
- * Whether a chat has anything for its details card: something it holds, Auto, a watch, notes or
- * a move. One with none has no card, and no toggle for one.
- */
-export function hasDetails(thread: Thread, state: ThreadState | undefined): boolean {
-  return (
-    (state?.holdings.length ?? 0) > 0 ||
-    thread.actMode === "within_limits" ||
-    thread.watchCount > 0 ||
-    Boolean(thread.notes) ||
-    thread.moveCount > 0
-  );
-}
-
-/**
- * A chat's details, as Auni's card: what its take holds, a row each with its logo and value;
- * what Auto has left, as a meter; what it watches; Auni's notes; its moves. Ask first, the way
- * every chat starts, says nothing here: the box's own chip says it and changes it.
+ * A chat's details: what its take is worth, as its one figure in Halo money (each holding a row
+ * under it when there are several); what Auto has left, as a meter; what it watches; Auni's
+ * notes; its moves; and which AI answers here. Ask first, the way every chat starts, says
+ * nothing here: the box's own chip says it and changes it.
+ *
+ *   (B) BTC 3x long
+ *   $573.34              <- 44/300, cents half size
+ *   -4.6%
+ *   (/) Bitcoin falls below $90,000   >
+ *       Watching
+ *   (h) Moves                      6  v
+ *   (b) AI              [* Claude Opus v]
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
   const { threads } = useThreads();
@@ -53,8 +51,9 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
   return (
     <div className="flex flex-col p-3">
       {holdings.length > 0 ? (
-        <section aria-label="Holdings" className="flex flex-col pb-2">
-          <PaneHoldings holdings={holdings} />
+        <section aria-label="Holdings" className="flex flex-col pb-3">
+          <PaneWorth holdings={holdings} />
+          {holdings.length > 1 ? <PaneHoldings holdings={holdings} /> : null}
         </section>
       ) : null}
       <section aria-label="This take" className="flex flex-col">
@@ -62,17 +61,25 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         <PaneWatches threadId={thread.id} />
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
+        <div className={DETAIL_ROW}>
+          <RowMark>
+            <Brain />
+          </RowMark>
+          <span className="min-w-0 flex-1 font-medium">AI</span>
+          <ChatModel threadId={thread.id} />
+        </div>
       </section>
     </div>
   );
 }
 
 /**
- * What Auto may still spend without asking, shown as what's left of it: the dollars, and an ink
- * meter under its name, a third full for a third left. Changed from the box's own chip.
+ * What Auto may still spend without asking: what's left, over an ink meter of what it has spent,
+ * as the box's chip rings its bolt and Spending's sheet draws its bar. Changed from the box's own
+ * chip.
  *
- *   (z)  Auto                 $1,300
- *        [=====-------------]  of $4,000
+ *   (z)  Auto             $1,300 left
+ *        [===========------]  of $4,000
  */
 function AutoLeft({
   thread,
@@ -84,7 +91,7 @@ function AutoLeft({
   const budget = Number(state?.budgetUsd ?? thread.budgetUsd);
   // What's left only once the state read says; the whole budget would claim none of it spent.
   const left = state ? Number(state.freeBudgetUsd) : null;
-  const share = left !== null && budget > 0 ? Math.max(0, Math.min(1, left / budget)) : 0;
+  const spent = left !== null && budget > 0 ? Math.max(0, Math.min(1, 1 - left / budget)) : 0;
   return (
     <div className={DETAIL_ROW} role="group" aria-label={autoLabel(state)}>
       <RowMark>
@@ -94,14 +101,14 @@ function AutoLeft({
         <span className="flex items-baseline justify-between gap-2">
           <span className="font-medium">Auto</span>
           {left !== null ? (
-            <span className="font-medium tabular-nums">{formatUsd(String(left))}</span>
+            <span className="font-medium tabular-nums">{formatUsd(String(left))} left</span>
           ) : null}
         </span>
         <span className="flex items-center gap-2">
           <span className="relative h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-hairline">
             <span
               className="absolute inset-y-0 start-0 rounded-full bg-ink"
-              style={{ width: `${share * 100}%` }}
+              style={{ width: `${spent * 100}%` }}
             />
           </span>
           <span className="flex-none text-caption text-ink-2 tabular-nums">

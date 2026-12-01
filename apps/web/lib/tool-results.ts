@@ -60,13 +60,30 @@ function portfolioResult(text: string): string | null {
   const portfolio = readJson(text, portfolioSchema, "portfolio");
   if (!portfolio) return null;
   const cash = portfolio.idleCashUsd;
+  // Cash as Money shows it, savings a take holds left out: one figure beside the step. What
+  // waiting cards count on of it is the step's to open (portfolioReading).
   if (cash === undefined || Number(cash) <= 0) return `${formatUsd(portfolio.totalUsd)} in total`;
-  // Cash as Money shows it, savings a take holds left out; and, where the agent was told less is
-  // free for what's waiting on cards, how much those count on, so neither figure reads as the other.
-  const promised = portfolio.cashPromisedToWaitingCardsUsd;
-  return promised !== undefined && Number(promised) > 0
-    ? `${formatUsd(cash)} in cash, ${formatUsd(promised)} for waiting cards`
-    : `${formatUsd(cash)} in cash`;
+  return `${formatUsd(cash)} in cash`;
+}
+
+/** What a read of the owner's money found, for an answer to draw: its total, and what waiting cards count on. */
+export interface PortfolioReading {
+  readonly totalUsd: string;
+  /** Of the cash, what cards still waiting on the owner count on; null when none do. */
+  readonly waitingUsd: string | null;
+}
+
+/** The reading a `get_portfolio` step took, or null for any other tool or a reading it can't read. */
+export function portfolioReading(toolName: string, output: unknown): PortfolioReading | null {
+  if (toolName !== "get_portfolio") return null;
+  const text = outputText(output);
+  const portfolio = text === null ? null : readJson(text, portfolioSchema, "portfolio");
+  if (!portfolio) return null;
+  const waiting = portfolio.cashPromisedToWaitingCardsUsd;
+  return {
+    totalUsd: portfolio.totalUsd,
+    waitingUsd: waiting !== undefined && Number(waiting) > 0 ? waiting : null,
+  };
 }
 
 function counted(count: number, one: string, many: string): string {

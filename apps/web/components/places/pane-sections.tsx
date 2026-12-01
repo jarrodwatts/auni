@@ -79,9 +79,13 @@ function FoldRow({
 }
 
 /**
- * What Auni watches for this chat, a row each with the mark of what it watches (quieter while
- * paused); any opens the watch sheet, where they pause or go. A long watch wraps to two lines rather than
+ * What Auni watches for this chat, a row each: the mark of what it watches, what for, and under
+ * it that it is watching (or paused), so "Bitcoin falls below $90,000" never reads as news. Any
+ * opens the watch sheet, where they pause or go. A long watch wraps to two lines rather than
  * losing its end.
+ *
+ *   (/)  Bitcoin falls below $90,000   >
+ *        Watching
  */
 export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
   const [open, setOpen] = useState(false);
@@ -99,13 +103,16 @@ export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
             aria-haspopup="dialog"
             aria-label={`${on ? "Watching" : "Paused"}: ${watch.description}`}
             onClick={() => setOpen(true)}
-            className={cn(DETAIL_ROW, "font-medium hover:bg-hover focus-ring-inset")}
+            className={cn(DETAIL_ROW, "hover:bg-hover focus-ring-inset")}
           >
             <RowMark>
               <WatchGlyph watch={watch} className={on ? "text-ink-2" : "text-ink-3"} />
             </RowMark>
-            <span className={cn("line-clamp-2 min-w-0 flex-1", !on && "text-ink-2")}>
-              {watch.description}
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className={cn("line-clamp-2 font-medium", !on && "text-ink-2")}>
+                {watch.description}
+              </span>
+              <span className="text-caption text-ink-2">{on ? "Watching" : "Paused"}</span>
             </span>
             <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
           </button>

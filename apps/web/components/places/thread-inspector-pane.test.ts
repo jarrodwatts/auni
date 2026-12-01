@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import type { ThreadState } from "@/lib/data/views";
 
-import { autoLabel } from "./chat-place";
+import { autoLabel } from "./thread-inspector-pane";
 
 // A take with $1,300 of $4,000 left said "Auto: $4,000 left" until its state read landed, and
 // for good when that read failed (2026-11-25).

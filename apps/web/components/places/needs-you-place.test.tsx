@@ -31,12 +31,14 @@ const page = () =>
   );
 
 // Needs you said core's whole sentence under a plain speech glyph, two lines of words a row,
-// where the card's own sheet says one number under its logo (2026-12-01 review).
+// where the card's own sheet says one number under its logo (2026-12-01 review). That a figure
+// is an estimate is the sheet's to say: the row shows no "about" (Halo's audit).
 it("shows a waiting card's logo and its one figure, the sentence only for its tooltip", () => {
   const html = page();
-  const figure = html.match(/<span data-waiting-figure="" [^>]*>(.*?)<\/span><\/span>/u)?.[1];
-  const shown = figure?.match(/<span aria-hidden="true"[^>]*>(.*)$/u)?.[1]?.replace(/<[^>]+>/gu, "");
-  expect(shown).toBe("about$191.68");
+  const shown = html
+    .match(/<span aria-hidden="true" data-figure=""[^>]*>(.*?)<\/span><span class="sr-only">/u)?.[1]
+    ?.replace(/<[^>]+>/gu, "");
+  expect(shown).toBe("$191.68");
   // The sentence is read aloud, never drawn.
   expect(html).toContain(`<span class="sr-only">${SALE}</span>`);
   expect(html.split(SALE)).toHaveLength(2);
@@ -47,3 +49,4 @@ it("shows a waiting card's logo and its one figure, the sentence only for its to
 it("says a question with no card waits on the owner", () => {
   expect(page()).toContain("Asks you");
 });
+

@@ -59,17 +59,13 @@ export function runShows(input: {
 }
 
 /**
- * Whether a turn's work (its thoughts and steps) folds behind its "Worked for 41s" line once it
- * ends. Its words and cards never fold. A turn the owner stopped, or one that failed, stays open,
- * so they see where the work stopped; one that did no work has nothing to fold.
+ * Whether a turn's work (its thoughts and steps) folds behind the marks under its words once it
+ * ends, however it ended: its words, its cards and how it ended (stopped, or failed and what to
+ * do) are what's read; the work, where it stopped too, is a tap away. Its words and cards never
+ * fold; one that did no work has nothing to fold.
  */
-export function turnFolds(input: {
-  readonly live: boolean;
-  readonly worked: boolean;
-  readonly stopped?: boolean;
-  readonly failed?: boolean;
-}): boolean {
-  return !input.live && input.worked && !input.stopped && !input.failed;
+export function turnFolds(input: { readonly live: boolean; readonly worked: boolean }): boolean {
+  return !input.live && input.worked;
 }
 
 /** A line's own marks: a heading, a quote, a bullet or a number. */

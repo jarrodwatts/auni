@@ -9,14 +9,15 @@ function networkLogo(name: string): string | null {
 }
 
 /**
- * What an event's row is about, at a row's size: the coin's own logo (or `logoUrl`, when core
- * sent one), with the network it moved on as a small badge; with no mark, the neutral glyph.
+ * What a receipt is about, at a receipt's size: the coin's own logo (or `logoUrl`, when core
+ * sent one), with the network it moved on as a small badge cut out of the stub's wash; with no
+ * mark, the neutral glyph.
  */
 export function EventMark({
   coin = null,
   logoUrl = null,
   network = null,
-  size = 18,
+  size = 28,
 }: {
   readonly coin?: string | null;
   readonly logoUrl?: string | null;
@@ -31,7 +32,7 @@ export function EventMark({
       <LogoImage fallback={<NoMark size={size} />} size={size} src={src} />
       {badge && badge !== src ? (
         <LogoImage
-          className="absolute -right-1 -bottom-1 rounded-full ring-[1.5px] ring-paper"
+          className="absolute -right-1 -bottom-1 rounded-full ring-2 ring-wash"
           fallback={null}
           size={small}
           src={badge}

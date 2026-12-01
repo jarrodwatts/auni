@@ -3,22 +3,26 @@
 import { Search, X } from "lucide-react";
 import { useState } from "react";
 
+import { inputClass } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
 import { PlaceHeader } from "./place-header";
 import { PlaceList } from "./place-list";
 
 /**
- * A phone's Chats tab: the sidebar's list as a page, on the sidebar's own grey, with its search
- * finding chats in place. What waits on the owner is one row leading to Needs you, and a new
- * take is the round button beside the tab bar. On a wide screen the sidebar holds the same.
+ * A phone's Chats tab: the sidebar's list as a page on paper, each group a wash stage of rows,
+ * under a search field that finds chats in place. What waits on the owner is the Needs you tab's,
+ * and a new take is the round button beside the tab bar. On a wide screen the sidebar holds the
+ * same.
  */
 export function ChatsPlace() {
   const [query, setQuery] = useState("");
   return (
-    <section data-under-tabs className="flex h-full min-h-0 min-w-0 flex-col bg-wash">
-      <PlaceHeader root title="Chats" className="bg-wash" />
+    <section data-under-tabs className="flex h-full min-h-0 min-w-0 flex-col">
+      <PlaceHeader root title="Chats" />
       <div className="mx-auto flex min-h-0 w-full max-w-[680px] flex-1 flex-col">
-        <div className="flex-none px-2 pt-1 pb-1">
-          <label className="flex h-11 cursor-text items-center gap-2.5 rounded-inner px-2.5 text-body font-medium text-ink-2 focus-within:bg-hover focus-within:ring-1 focus-within:ring-auni/70 focus-within:ring-inset hover:bg-hover">
+        <div className="flex-none px-4 pt-1 pb-3">
+          <label className={cn(inputClass, "flex cursor-text items-center gap-2.5 px-3.5")}>
             <Search aria-hidden className="size-[18px] flex-none text-ink-3" />
             <input
               type="search"
@@ -34,14 +38,14 @@ export function ChatsPlace() {
               autoComplete="off"
               spellCheck={false}
               enterKeyHint="search"
-              className="min-w-0 flex-1 bg-transparent p-0 font-medium text-ink outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
+              className="min-w-0 flex-1 bg-transparent p-0 text-ink outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
               <button
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setQuery("")}
-                className="auni-touch-target flex size-6 flex-none items-center justify-center rounded-inner text-ink-2 hover:bg-hover hover:text-ink"
+                className="auni-touch-target grid size-6 flex-none place-items-center rounded-full text-ink-2 hover:bg-hover hover:text-ink"
               >
                 <X aria-hidden className="size-4" />
               </button>
@@ -50,7 +54,7 @@ export function ChatsPlace() {
         </div>
         <nav
           aria-label="Chats"
-          className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-(--tab-bar-room)"
+          className="auni-under-tabs auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-4"
         >
           <PlaceList page query={query} />
         </nav>

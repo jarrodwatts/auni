@@ -27,13 +27,22 @@ import { QuietRow } from "./dock/receipt-row";
 import { EventMark } from "./event-mark";
 
 /**
- * Where to send money in, as wait_for_deposit shows it: a quiet row in the thread, the network's
- * logo and "Add money", waiting until it lands, with the owner's own address (its code, and one
- * tap to copy) open under it while it waits, since that is what they came for. On several
- * networks, a row for each address. Once core lands it, the same row says what came in ("$750
+ * Where to send money in, as wait_for_deposit shows it: a stub in the thread, the network's logo,
+ * "Add money on Base" and "Waiting for it to land" under it, open while it waits on the owner's own
+ * address as they send to it: its code, the address whole in groups of four, and Copy. On several
+ * networks, a row for each address. Once core lands it, the same stub is its receipt ("$750
  * arrived"), and Auni's reply under it says what's next. A day on, its wait is over (core tells
  * later money in their main chat): it still holds their addresses, folded, and watches for
  * nothing.
+ *
+ *   ╭──────────────────────────────────────────────╮
+ *   │ (B)  Add money on Base                       │
+ *   │      ◌ Waiting                               │
+ *   │ ┌────────┐                                   │
+ *   │ │  code  │  0x3dFf BD72 50bf F2cD 4F57       │
+ *   │ │        │  8a31 5cfA 55e8 31c0 cFF3         │
+ *   │ └────────┘  [Copy address]                   │
+ *   ╰──────────────────────────────────────────────╯
  */
 export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   const { depositNetworks, watchDeposits } = useMoney();
@@ -49,7 +58,8 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   // Several addresses: the one whose code is open, as Add money draws it.
   const [opened, setOpened] = useState<string | null>(null);
   const qr = find(opened);
-  // One network is named once, by its logo, and its one address leads with its code.
+  // One network is named once, by its logo and in the title, and its one address leads with its
+  // code.
   const one = network !== null && promised.length === 1 ? (addresses[0] ?? null) : null;
 
   const [shownAt] = useState(Date.now);
@@ -64,10 +74,9 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
     return (
       <>
         <QuietRow
-          icon="check"
           mark={<EventMark coin={landed.moved[0]?.symbol ?? null} network={landed.network} />}
           title={total}
-          more={<p className="text-caption text-ink-2 tabular-nums">{movedLine(landed)}</p>}
+          more={<p className="text-ui text-ink-2 tabular-nums">{movedLine(landed)}</p>}
         />
         <span aria-live="polite" className="sr-only">
           {drawnLanded ? "" : `${total}: ${movedLine(landed)}.`}
@@ -76,35 +85,85 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
     );
   }
 
+  const where = promised[0] && network ? promised[0] : null;
+  const mark = where ? (
+    <LogoImage fallback={<NoMark size={28} />} size={28} src={where.logo} />
+  ) : (
+    <span className="flex size-7 flex-none items-center justify-center rounded-full bg-raised text-ink">
+      <Wallet aria-hidden className="size-3.5" strokeWidth={2.25} />
+    </span>
+  );
+  const title = where ? `${card.title} on ${where.networkName}` : card.title;
+  const said = (
+    <span aria-live="polite" className="sr-only">
+      {copied ? `Copied your ${networkNames(copied.networks)} address.` : ""}
+    </span>
+  );
+  const copy = (address: string) => () => clipboard.copy(address);
+
+  // While it waits, its one address is what the owner came for: open, with nothing to fold.
+  if (one && ready && watching)
+    return (
+      <>
+        <section
+          aria-label={title}
+          className="my-1 grid min-w-0 gap-x-10 gap-y-4 rounded-field bg-wash p-4 sm:w-fit sm:grid-cols-[auto_auto] sm:gap-y-5 sm:pe-5"
+        >
+          {/* A phone centres it all, the address being the one thing here; wider, it is as wide
+              as what it holds, the words and the code side by side like a boarding pass. */}
+          <div className="flex min-w-0 flex-col items-center gap-0.5 sm:items-start">
+            <p className="flex items-center gap-3 text-body text-ink">
+              <span className="flex h-7 flex-none items-center">{mark}</span>
+              {title}
+            </p>
+            <p className="text-ui text-ink-2 sm:ps-10">Waiting for it to land</p>
+          </div>
+          <QrCodeCanvas
+            className="justify-self-center bg-plate sm:col-start-2 sm:row-span-2 sm:row-start-1"
+            label={`QR code for your ${networkNames(one.networks)} address`}
+            size={128}
+            value={one.address}
+          />
+          <SendTo
+            address={one.address}
+            copied={copied === one}
+            names={networkNames(one.networks)}
+            onCopy={copy(one.address)}
+            className="sm:self-end sm:ps-10"
+          />
+        </section>
+        {said}
+      </>
+    );
+
   return (
     <>
       <QuietRow
-        // Waiting says it in a word: no spinner in front of the row.
-        icon="none"
-        mark={
-          promised[0] && network ? (
-            <LogoImage fallback={<NoMark size={18} />} size={18} src={promised[0].logo} />
-          ) : (
-            <span className="flex size-[18px] flex-none items-center justify-center rounded-full bg-wash text-ink">
-              <Wallet aria-hidden className="size-3" strokeWidth={2.25} />
-            </span>
-          )
-        }
-        title={card.title}
-        status={watching ? "Waiting" : null}
+        mark={mark}
+        title={title}
+        status={watching ? "Waiting for it to land" : null}
         startOpen={watching}
+        wide={!one}
         more={
           <div className="flex flex-col gap-3">
             {one && ready ? (
-              <OneAddress
-                address={one.address}
-                copied={copied === one}
-                names={networkNames(one.networks)}
-                onCopy={() => clipboard.copy(one.address)}
-              />
+              <div className="flex flex-col items-start gap-4">
+                <QrCodeCanvas
+                  className="bg-plate"
+                  label={`QR code for your ${networkNames(one.networks)} address`}
+                  size={128}
+                  value={one.address}
+                />
+                <SendTo
+                  address={one.address}
+                  copied={copied === one}
+                  names={networkNames(one.networks)}
+                  onCopy={copy(one.address)}
+                />
+              </div>
             ) : (
               <>
-                <div className={addressRowsClass}>
+                <div className={cn(addressRowsClass, "bg-raised")}>
                   {ready
                     ? addresses.map((entry) => (
                         <AddressRow
@@ -116,7 +175,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
                           onToggleQr={() =>
                             setOpened(opened === entry.address ? null : entry.address)
                           }
-                          onCopy={() => clipboard.copy(entry.address)}
+                          onCopy={copy(entry.address)}
                         />
                       ))
                     : addresses.map((entry) => <RowSkeleton key={entry.address} />)}
@@ -124,13 +183,12 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
                 {qr ? (
                   <div className="flex flex-col items-center gap-3">
                     <QrCodeCanvas
+                      className="bg-plate"
                       label={`QR code for your ${networkNames(qr.networks)} address`}
-                      size={168}
+                      size={160}
                       value={qr.address}
                     />
-                    <p className="max-w-[320px] text-center font-mono text-caption break-all text-ink select-all">
-                      {qr.address}
-                    </p>
+                    <Address value={qr.address} className="max-w-[26ch] text-center select-all" />
                   </div>
                 ) : null}
               </>
@@ -139,61 +197,53 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
               ...watchedTokens(card.tokens),
               ...(promised.length > 1 ? ["Only send on these networks."] : []),
             ].map((line) => (
-              <p key={line} className="text-caption text-pretty text-ink-2">
+              <p key={line} className="text-ui text-pretty text-ink-2">
                 {line}
               </p>
             ))}
             {clipboard.blocked ? (
-              <p role="alert" className="text-caption text-ink-2">
+              <p role="alert" className="text-ui text-ink-2">
                 Copying was blocked. Select the address to copy it.
               </p>
             ) : null}
           </div>
         }
       />
-      <span aria-live="polite" className="sr-only">
-        {copied ? `Copied your ${networkNames(copied.networks)} address.` : ""}
-      </span>
+      {said}
     </>
   );
 }
 
-/** One network's address, as it is sent to: its code beside it in full, and one tap to copy it. */
-function OneAddress({
+/**
+ * One network's address, as it is sent to: whole, five groups a line so it reads as two even
+ * halves, and one tap to copy it (the whole width on a phone, the main thing to do there).
+ */
+function SendTo({
   address,
   copied,
   names,
   onCopy,
+  className,
 }: {
   readonly address: string;
   readonly copied: boolean;
   readonly names: string;
   readonly onCopy: () => void;
+  readonly className?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
-      <QrCodeCanvas
-        className="flex-none"
-        label={`QR code for your ${names} address`}
-        size={128}
-        value={address}
-      />
-      <div className="flex min-w-0 flex-1 basis-56 flex-col items-start gap-3">
-        <div className="min-w-0">
-          <p className="text-caption text-ink-2">Your {names} address</p>
-          <Address value={address} className="mt-1 leading-6 select-all" />
-        </div>
-        <button
-          type="button"
-          onClick={onCopy}
-          aria-label={`Copy your ${names} address`}
-          className={cn(buttonVariants({ size: "sm", variant: "primary" }), "grid")}
-        >
-          {/* Both words share one cell, so the button never changes width. */}
-          <span className={cn("[grid-area:1/1]", copied && "invisible")}>Copy address</span>
-          <span className={cn("[grid-area:1/1]", !copied && "invisible")}>Copied</span>
-        </button>
-      </div>
+    <div className={cn("flex min-w-0 flex-col items-center gap-4 sm:items-start", className)}>
+      <Address value={address} className="max-w-[26ch] text-center select-all sm:text-start" />
+      <button
+        type="button"
+        onClick={onCopy}
+        aria-label={`Copy your ${names} address`}
+        className={cn(buttonVariants({ size: "sm", variant: "primary" }), "grid w-full sm:w-auto")}
+      >
+        {/* Both words share one cell, so the button never changes width. */}
+        <span className={cn("[grid-area:1/1]", copied && "invisible")}>Copy address</span>
+        <span className={cn("[grid-area:1/1]", !copied && "invisible")}>Copied</span>
+      </button>
     </div>
   );
 }

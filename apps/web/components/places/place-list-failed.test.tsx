@@ -12,10 +12,10 @@ vi.mock("./use-places", () => ({
   usePlaces: () => ({ pinned: [], needs: [], takes: [], chats: [], others: [], archived: [] }),
   useMinute: () => 0,
 }));
-vi.mock("./place-marks", () => ({ useBrainLogo: () => null }));
+vi.mock("./place-marks", () => ({ hasMarks: () => false, markCount: () => 0 }));
 vi.mock("./sidebar-rows", () => ({
-  chatAge: () => "",
   SectionHeader: () => null,
+  SIDE_ROW_CLASS_NAME: "",
   useSection: () => [true, () => undefined],
 }));
 

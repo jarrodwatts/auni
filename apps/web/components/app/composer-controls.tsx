@@ -33,9 +33,9 @@ export function ChatComposer({
 }
 
 /**
- * A chat's controls in its box, as T3 sets them before Send: what it may spend on its own (Ask
- * first, or Auto and its budget), then which AI answers and how hard it thinks. Each saves to the
- * chat at once.
+ * A chat's controls in its box, from the row's start: what it may spend on its own (Ask first, or
+ * Auto and its budget), then which AI answers and how hard it thinks. Each saves to the chat at
+ * once.
  */
 function ChatComposerControls({
   threadId,
@@ -54,6 +54,7 @@ function ChatComposerControls({
       {thread ? (
         <AutonomyPicker
           shortcut
+          box="over"
           actMode={thread.actMode}
           budgetUsd={thread.budgetUsd}
           freeBudgetUsd={state.data?.freeBudgetUsd ?? null}

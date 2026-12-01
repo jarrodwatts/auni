@@ -60,8 +60,10 @@ export function LogoImage({
         className={cn(
           "size-full",
           inset ? "object-contain" : "object-cover",
-          // xStocks artwork is a tilted square whose dark corners peek past the circle.
-          src.includes("xstocks-metadata") && "scale-[1.22]",
+          // xStocks artwork sets a dark triangle into the middle of each edge, its tip 31.5% of
+          // the way in: drawn at 1.46 times, the circle stops short of every tip, so none peeks in
+          // as a notch at 12, 3, 6 and 9 o'clock (measured on NVDAx, TSLAx, COINx, LLYx, NVOx).
+          src.includes("xstocks-metadata") && "scale-[1.46]",
         )}
         height={logoPixels(size)}
         onError={() => setFailed(src)}

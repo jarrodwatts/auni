@@ -280,7 +280,6 @@ describe("the fold: what a card leaves in the thread", () => {
       tone: "quiet",
       amount: "$250",
       ended: null,
-      faint: false,
       muted: false,
       auto: false,
       action: null,
@@ -289,29 +288,30 @@ describe("the fold: what a card leaves in the thread", () => {
 
   it("leaves one that lands later arriving, and one nobody can confirm to check again", () => {
     expect(rowOf(sheet, { kind: "later" })).toMatchObject({ tone: "working", status: "Arriving" });
+    // Nobody can say yet that its money moved, so no figure stands where money that moved does.
     expect(rowOf(sheet, { kind: "unsure", held: true })).toMatchObject({
       tone: "quiet",
       status: "Not confirmed",
       action: "check",
+      amount: null,
     });
   });
 
   // Leading with the move, one not made would read at a glance as one that went; leading with
-  // "Not sent", its first line alone didn't say which move (council round 2).
-  it("says in one line what didn't happen, why under it, and what was asked, faint", () => {
+  // "Not sent", its first line alone didn't say which move (council round 2). The $400 asked,
+  // greyed where money that moved stands, still read as money (council round 3): no figure.
+  it("says in one line what didn't happen, why under it, and no figure", () => {
     expect(rowOf(sheet, { kind: "gone", how: "declined" })).toMatchObject({
       title: "Didn't buy Nvidia",
       status: "Declined",
-      amount: "$250",
-      faint: true,
+      amount: null,
       muted: true,
     });
     const failed = { kind: "failed", reason: "The market is paused.", retry: false } as const;
     expect(rowOf(sheet, { ...failed, brief: "Market paused" })).toMatchObject({
       title: "Didn't buy Nvidia",
       status: "Market paused",
-      amount: "$250",
-      faint: true,
+      amount: null,
       muted: false,
     });
     // Nothing more known: one line.

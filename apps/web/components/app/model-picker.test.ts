@@ -46,17 +46,13 @@ describe("the picker's chip", () => {
 });
 
 describe("the picker's list", () => {
-  it("shows the brain on the rail, the starred ones, or a search across every brain", () => {
+  it("shows every brain's models, or those a search finds by model or brain", () => {
     const names = (rows: ReturnType<typeof shownModels>) => rows.map(({ model }) => model.id);
-    expect(names(shownModels([claude, codex], "claude-code", "", []))).toEqual(["opus", "haiku"]);
-    expect(names(shownModels([claude, codex], "favourites", "", ["codex:gpt"]))).toEqual(["gpt"]);
-    expect(names(shownModels([claude, codex], "claude-code", "5.5", []))).toEqual([
-      "opus",
-      "haiku",
-      "gpt",
-    ]);
+    expect(names(shownModels([claude, codex], ""))).toEqual(["opus", "haiku", "gpt"]);
+    expect(names(shownModels([claude, codex], "5.5"))).toEqual(["opus", "haiku", "gpt"]);
+    expect(names(shownModels([claude, codex], "haiku"))).toEqual(["haiku"]);
     // A search finds a model by its brain's name too.
-    expect(names(shownModels([claude, codex], "claude-code", "codex", []))).toEqual(["gpt"]);
+    expect(names(shownModels([claude, codex], "codex"))).toEqual(["gpt"]);
   });
 });
 

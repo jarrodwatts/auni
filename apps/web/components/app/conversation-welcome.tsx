@@ -33,8 +33,10 @@ export function ConversationWelcome({ preview = false }: { readonly preview?: bo
 }
 
 /**
- * A new take under the shell's header, as every place wears one; the hero fills the rest, with
- * Auni over the question reading along as the owner types, as on first run: one hero.
+ * A new take under the shell's header, as every place wears one, though its name there is only
+ * for a screen reader: the question is the page's title, and saying "New take" over it said it
+ * twice. The hero fills the rest, with Auni over the question reading along as the owner types,
+ * as on first run: one hero.
  */
 function NewChat({ preview }: { readonly preview: boolean }) {
   const { name } = useMe();
@@ -44,11 +46,11 @@ function NewChat({ preview }: { readonly preview: boolean }) {
   }, []);
   return (
     <div className="flex h-full min-h-0 flex-col bg-paper">
-      <PlaceHeader root title="New take" preview={preview} />
+      <PlaceHeader root title={<span className="sr-only">New take</span>} preview={preview} />
       <div className="min-h-0 flex-1">
         <TakeHero
-          title={name ? `What's the take, ${name}?` : "What's the take?"}
-          above={<Auni ref={auni} follows={!preview} size={56} className="mb-6" />}
+          title={name ? `What’s the take, ${name}?` : "What’s the take?"}
+          above={<Auni ref={auni} follows={!preview} size={56} className="mb-4" />}
           preview={preview}
           below={<StartingPoints />}
         >
@@ -64,17 +66,18 @@ function NewChat({ preview }: { readonly preview: boolean }) {
 }
 
 /**
- * Where a take begins, as T3 places its new thread: the box's top edge 5rem above the middle of
- * the page (near the foot on a short one), the question just above it and whatever follows just
- * under it, neither in its flow, so the box never moves as either changes.
+ * Where a take begins: the box's top edge 5rem above the middle of the page (near the foot on a
+ * short one), the question just above it and whatever follows just under it, neither in its
+ * flow, so the box never moves as either changes. One axis: all of it centred, in a column of
+ * 40rem, a chat's own width beside its details.
  *
  *                    (o)                     Auni (`above`), 24px over the question
- *            What's the take, Sam?          question: absolute, 16px over the box
- *   +--------------------------------------+   <- 50% - 5rem
- *   | AI power demand keeps climbing       |
- *   |          [Ask first] [Opus High] (^) |
- *   +--------------------------------------+
- *     (B) BTC fell 1.7% today. Why?            ideas: in flow under the box, the page scrolls
+ *            What’s the take, Sam?          question: absolute, 16px over the box
+ *   .--------------------------------------.   <- 50% - 5rem
+ *   | I think...                           |
+ *   | (hand) [Claude Opus]             (^) |
+ *   '--------------------------------------'
+ *          (B) BTC fell 1.7% today. Why?       ideas: in flow under the box, a centred block
  */
 export function TakeHero({
   title,
@@ -99,14 +102,18 @@ export function TakeHero({
       aria-busy={preview || undefined}
     >
       <div className="absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto px-3 before:flex-none before:basis-[max(0px,calc(50%-5rem))] sm:px-12 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]">
-        <div className="relative mx-auto w-full max-w-[46rem]">
+        <div className="group/hero relative mx-auto w-full max-w-[40rem]">
           <div className="absolute inset-x-0 bottom-full flex flex-col items-center pb-4">
             {/* One mascot a view: a dialog that brings its own hides this one (globals.css). */}
             {above ? <div data-hero-mascot="">{above}</div> : null}
             <h1 className="text-center text-question text-balance text-ink">{title}</h1>
           </div>
           {children}
-          <div className="pt-4 pb-8">{below}</div>
+          {/* While a sheet the box opened stands here, what's under the box steps aside: the
+              sheet never cuts across its rows. */}
+          <div className="pt-6 pb-8 transition-opacity duration-150 ease-standard group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:pointer-events-none group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:opacity-0">
+            {below}
+          </div>
         </div>
       </div>
     </section>

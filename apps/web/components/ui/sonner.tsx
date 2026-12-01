@@ -11,11 +11,11 @@ import { Auni } from "@/components/brand/auni";
 
 /**
  * Toasts, Halo's: one at a time, a paper pill on the float shadow, as wide as its words and 44px
- * tall, in the page's bar where its title stands (the main column's start, beside the sidebar;
- * centred at the top on a phone: `sonner.css`). The title gives way while it shows (globals.css),
- * so no words are ever half under it, and nothing in the page is covered. It drops in from
- * above and closes after five seconds unless it's pointed at, or swiped up. No close button: it
- * goes by itself, or by its action.
+ * tall, centred over the column the owner reads (a chat's messages, else the page) 16px under the
+ * window's top, at every width (`sonner.css`). The bar's title gives way while it shows
+ * (globals.css), so no words are ever half under it. It drops in from above and closes after
+ * five seconds unless it's pointed at, or swiped up. No close button: it goes by itself, or by
+ * its action.
  *
  *   (  Chat archived   ( Undo ) )
  *
@@ -23,15 +23,15 @@ import { Auni } from "@/components/brand/auni";
  * not Halo's); only something under way shows Auni working. An action sits at its end as an ink
  * pill nested inside the toast's own curve, 44px to tap on a phone: on a failure it's the fix
  * ("Try again"). An ask (`auni-ask-toast`, components/star) leads with Auni and ends with its two
- * answers.
+ * answers, the same pills.
  */
 const Toaster = ({ ...props }: ToasterProps) => (
   <Sonner
     theme="light"
     className="toaster auni-toaster group"
     position="top-center"
-    offset={{ top: 4 }}
-    mobileOffset={{ top: "calc(env(safe-area-inset-top) + 4px)", right: 16, left: 16 }}
+    offset={{ top: 16 }}
+    mobileOffset={{ top: "calc(env(safe-area-inset-top) + 16px)", right: 16, left: 16 }}
     gap={8}
     visibleToasts={1}
     duration={5_000}

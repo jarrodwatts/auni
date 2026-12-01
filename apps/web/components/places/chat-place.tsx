@@ -50,6 +50,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   const open = mode === "inline" ? kept : asked;
   const setOpen = mode === "inline" ? setKept : setAsked;
   const inline = mode === "inline" && kept && thread !== undefined;
+  const openedArchived = useOpenedArchived(thread);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -83,7 +84,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
         className="flex min-h-0 flex-1 flex-col"
         style={inline ? { paddingRight: DETAILS_ROOM } : undefined}
       >
-        {thread?.archived ? <ArchivedNote thread={thread} /> : null}
+        {openedArchived && thread ? <ArchivedNote thread={thread} /> : null}
         <PlaceConversation threadId={threadId} placeholder={CHAT_PLACEHOLDER} />
       </div>
       {thread && mode ? (
@@ -156,6 +157,17 @@ function HeaderFigures({
       ) : null}
     </>
   );
+}
+
+/**
+ * Whether this chat was archived when the owner opened it (from search), and still is. One they
+ * archive here and now has its toast and Undo instead, so the two never say it twice.
+ */
+function useOpenedArchived(thread: Thread | undefined): boolean {
+  const [opened, setOpened] = useState<{ id: ThreadId; archived: boolean } | null>(null);
+  if (thread && (opened?.id !== thread.id || (opened.archived && !thread.archived)))
+    setOpened({ id: thread.id, archived: thread.archived });
+  return Boolean(thread?.archived && opened?.id === thread.id && opened.archived);
 }
 
 /**

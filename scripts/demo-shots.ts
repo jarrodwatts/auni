@@ -606,20 +606,31 @@ const FROM_CHAT_MENU = (words: string) => `(async () => {
 /**
  * Toasts as a chat raises them, spread as a pointer over them spreads them: a pin that fails, and
  * an archive with its Undo. Neither reaches core (the archive is answered here, the pin refused),
- * so no later picture changes.
+ * so no later picture changes. Every read of the chats on this page then says what the answer
+ * said, as core's would: the archived chat has left the list (the pin's failure reads it again).
  */
 const TOASTS: Opener = {
   does: `(async () => {
   const real = window.fetch;
+  const answered = new Map();
+  const json = (body, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
+    if (url.pathname === "/core/threads" && (init?.method ?? "GET") === "GET") {
+      const { threads, ...rest } = await (await real(input, init)).json();
+      return json({ ...rest, threads: threads.map((row) => ({ ...row, ...answered.get(row.id) })) });
+    }
     const id = /^\\/core\\/threads\\/([^/]+)$/u.exec(url.pathname)?.[1];
     if (!id || init?.method !== "PATCH") return real(input, init);
     const change = JSON.parse(init.body);
-    if ("pinned" in change) return new Response("{}", { status: 503, headers: { "content-type": "application/json" } });
+    if ("pinned" in change) return json({}, 503);
+    // Core's rows say when a chat was archived, not whether.
+    const { archived, ...rest } = change;
+    const archivedAt = archived === undefined ? {} : { archivedAt: archived ? new Date().toISOString() : null };
+    answered.set(id, { ...answered.get(id), ...rest, ...archivedAt });
     const { threads } = await (await real("/core/threads")).json();
-    const thread = { ...threads.find((row) => row.id === id), ...change };
-    return new Response(JSON.stringify({ thread }), { status: 200, headers: { "content-type": "application/json" } });
+    return json({ thread: { ...threads.find((row) => row.id === id), ...answered.get(id) } });
   };
   const done = (await ${FROM_CHAT_MENU("Pin")}) && (await ${FROM_CHAT_MENU("Archive")});
   document.querySelector("[data-sonner-toast]")?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));

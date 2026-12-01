@@ -59,35 +59,46 @@
   opacity: 0;
 }
 
-/* Where the bar's title stands: at the main column's start (`--auni-main`, the shell's <main>),
-   4px in, so its words (16px into the pill) fall where the title's (20px in) were, and the pill
-   sits in the 52px bar with 4px over and under it. Without anchor positioning it is the window's
-   centre, as Sonner places it. */
+/* Where it stands: centred over the column the owner reads, 16px under the window's top (the
+   toaster's offset), the same at every width. That column is a chat's messages when a chat is
+   open (`--auni-column`; the details card beside them doesn't count), else the page, the shell's
+   <main> (`--auni-main`). Without anchor positioning, the window's centre, as Sonner places it. */
+[data-slot="conversation-content"] {
+  anchor-name: --auni-column;
+}
+
 @supports (anchor-name: --auni-main) {
   @media (min-width: 601px) {
     .auni-toaster[data-sonner-toaster][data-x-position="center"] {
       position-anchor: --auni-main;
-      left: calc(anchor(--auni-main left, 12px) + 4px);
+      left: calc(anchor(center, 50%) - var(--width) / 2);
       transform: none;
+    }
+
+    body:has([data-slot="conversation-content"])
+      .auni-toaster[data-sonner-toaster][data-x-position="center"] {
+      position-anchor: --auni-column;
     }
   }
 }
 
-/* On a phone (Sonner's 600px) the pill is centred at the top of the screen, clear of the bar's
-   way back on its left. */
+/* The pill sits in the middle of the toaster's row at every width, as wide as its words. */
+.auni-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+}
+
+/* On a phone (Sonner's 600px) the row is the window less its 16px gutters. The words stay 14px,
+   as the toast's own buttons are: a toast is one small thing, the same at every width. */
 @media (max-width: 600px) {
   .auni-toaster[data-sonner-toaster] {
     width: auto;
   }
 
   .auni-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
-    left: 0;
-    right: 0;
-    margin-inline: auto;
     width: fit-content;
     max-width: 100%;
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
   }
 }
 
@@ -130,11 +141,12 @@
   user-select: text;
 }
 
-/* An action: an ink pill at the end, 32px, 6px inside the toast's own curve; a cancel beside it
-   is a wash one. */
+/* An action: an ink pill at the end, 32px, 6px inside the toast's own curve; a cancel before it
+   is a wash one, 6px from it. An ask's answers (components/star) are these same two pills. */
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button] {
   position: relative;
   flex: none;
+  justify-content: center;
   height: 32px;
   margin: 0 0 0 4px;
   padding: 0 14px;
@@ -145,6 +157,10 @@
   font-size: var(--text-ui);
   font-weight: 500;
   transition: scale 150ms var(--motion-standard);
+}
+
+.auni-toaster [data-sonner-toast][data-styled="true"] [data-button] + [data-button] {
+  margin-left: 6px;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:hover {
@@ -160,12 +176,13 @@
   scale: 0.97;
 }
 
-/* 44px to tap wherever the pointer is coarse, however small the pill looks. */
+/* 44px to tap wherever the pointer is coarse, however small the pill looks; side by side, two
+   pills' areas never overlap. */
 @media (pointer: coarse) {
   .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]::after {
     content: "";
     position: absolute;
-    inset: -6px -8px;
+    inset: -6px -3px;
   }
 }
 
@@ -180,16 +197,15 @@
   cursor: default;
 }
 
-/* An ask (components/star): Auni, the question, and its two answers as the toast's own
-   buttons. One pill on a wide screen, Auni as far from its round end as from its top; on a phone
-   the answers take a row of their own, as a sheet's equal halves, and the pill becomes a small
-   sheet, everything in it 14px from its edge. */
+/* An ask (components/star): Auni, the question, and its two answers, one pill at every width,
+   Auni as far from its round end as from its top. Only on a phone narrower than 390px, too narrow
+   for one line, do the answers take a row of their own, as a sheet's equal halves. */
 .auni-toaster [data-sonner-toast][data-styled="true"]:is(.auni-ask-toast, [data-type="loading"]) {
   gap: 10px;
   padding-left: 10px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 389px) {
   .auni-toaster[data-sonner-toaster]
     [data-sonner-toast][data-styled="true"].auni-ask-toast:has(> [data-content] + *) {
     flex-wrap: wrap;
@@ -197,5 +213,17 @@
     width: 100%;
     padding: 14px;
     border-radius: var(--radius-sheet);
+  }
+
+  .auni-toaster [data-sonner-toast][data-styled="true"].auni-ask-toast > [data-content] + * {
+    display: grid;
+    flex-basis: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .auni-toaster [data-sonner-toast][data-styled="true"].auni-ask-toast [data-button] {
+    height: 44px;
+    margin: 0;
   }
 }

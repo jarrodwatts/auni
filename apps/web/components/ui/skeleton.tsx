@@ -1,8 +1,6 @@
 // Parts adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
 // skeleton.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
 // THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
-import type { CSSProperties } from "react";
-
 import { Auni } from "@/components/brand/auni";
 import { cn } from "@/lib/utils";
 
@@ -34,59 +32,32 @@ function Skeleton({
 }
 
 /**
- * Where a place's name will stand while it first loads: nothing drawn, since the name lands in a
- * blink and a grey bar shaped like words would only flicker before it; a screen reader hears it.
+ * Where a place's name will stand while it first loads: Auni, thinking, at the name's own height,
+ * so the bar says "getting it" at every width and keeps its height when the name lands. It shows
+ * only once the wait is real, and steps aside while the chat's own messages load too, where Auni
+ * already thinks in the middle (TimelineSkeleton): one Auni at a time. A screen reader hears
+ * `label`.
  */
 function TitleLoading({ label }: { readonly label: string }) {
-  return <span className="sr-only">{label}</span>;
+  return (
+    <span className="auni-appear-late flex [body:has([data-timeline-loading])_&]:hidden">
+      <Auni state="thinking" size={24} label={label} />
+    </span>
+  );
 }
 
-const bar = (width: string, height: number): CSSProperties => ({ width, height });
-
 /**
- * How a waiting list fades: each row a step fainter than the one above, so the shape says
- * "a list is coming" without standing as a block of grey.
- */
-const FADE = [1, 0.75, 0.55, 0.38, 0.24, 0.12] as const;
-
-/** The widths of a few rows' names and figures, so the rows never read as one block. */
-const ROWS = [
-  ["62%", "28%"],
-  ["78%", "22%"],
-  ["54%", "32%"],
-  ["70%", "24%"],
-  ["58%", "30%"],
-  ["66%", "20%"],
-] as const;
-
-/**
- * A list of places while it first loads, shaped like the sidebar's rows (a mark and a name, its
- * figure under the name) and fading away down the list. It shows only once the wait is real.
+ * The chats' list while it first loads. Beside a page (the sidebar) it holds nothing: nothing
+ * below it moves when the rows land, and the page's own bar shows Auni getting things
+ * (TitleLoading). Where the list is the page itself (a phone's Chats, `data-under-tabs`), Auni
+ * thinks in its middle instead of rows of grey. A screen reader hears it either way.
  */
 function PlaceRowsSkeleton() {
   return (
-    <div role="status" aria-label="Loading your chats" className="auni-appear-late pt-2">
-      {FADE.map((opacity, index) => {
-        const [name, figure] = ROWS[index]!;
-        // The breath runs down the list, a row at a time.
-        const animationDelay = `${index * 160}ms`;
-        return (
-          <div
-            key={index}
-            aria-hidden
-            style={{ opacity }}
-            className="grid grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 px-2.5 py-2.5"
-          >
-            <Skeleton className="size-4" style={{ animationDelay }} />
-            <span className="flex h-6 items-center md:h-5">
-              <Skeleton style={{ ...bar(name, 10), animationDelay }} />
-            </span>
-            <span className="col-start-2 flex h-5 items-center md:h-4">
-              <Skeleton style={{ ...bar(figure, 8), animationDelay }} />
-            </span>
-          </div>
-        );
-      })}
+    <div role="status" aria-label="Loading your chats" className="auni-appear-late">
+      <span className="hidden min-h-[50vh] items-center justify-center [[data-under-tabs]_&]:flex">
+        <Auni state="thinking" size={48} />
+      </span>
     </div>
   );
 }

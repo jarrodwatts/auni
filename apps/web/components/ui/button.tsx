@@ -16,8 +16,10 @@ import { cn } from "@/lib/utils";
  *                other way
  *   secondary    the other way: a wash pill with ink words (Cancel, Not now, Edit)
  *   ghost        words or an icon alone until pointed at: toolbars and a row's actions
- *   destructive  red words on a wash pill: a confirm that can't be taken back (Delete,
- *                Disconnect). Red is for words only, as little of it as says "stop"
+ *   destructive  red words on a wash pill: a button that starts something hard to take back
+ *                (Disconnect), which then asks. The ask's own answer is the ink pill
+ *                (ConfirmDialog): the question already says what it does. Red is for words
+ *                only, as little of it as says "stop"
  *   link         cobalt words, underlined while pointed at
  *
  * Sizes, each a step bigger on a phone: `lg` 52px, a sheet's or a form's main action; `md` 40;

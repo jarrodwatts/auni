@@ -1,19 +1,17 @@
 "use client";
 
 import { AUNI_REPO_URL } from "@auni/shared";
-import { StarIcon } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { Auni } from "@/components/brand/auni";
 import { useMe, useRefreshMe } from "@/components/personalization/use-me";
-import { Button } from "@/components/ui/button";
 import { answerStarPrompt, checkStar, getMe, starOnGitHub } from "@/lib/data/me";
 import { watchThreadRows } from "@/lib/data/threads";
 
 // Asks the owner for a star on Auni's GitHub: once a move of theirs has landed (core's
 // `starPrompt`), at most once a browser session, after 30 seconds without input in a focused
-// window, and never again once they answer, on any device. Star, Not now and closing it all
+// window, and never again once they answer, on any device. Star, Dismiss and closing it all
 // answer, and core keeps the answer. Core stars Auni in place with the owner's own GitHub CLI;
 // when it can't, GitHub opens in a new tab.
 
@@ -74,14 +72,15 @@ export async function askForStarOnce(): Promise<void> {
   if (starred !== false && starred !== null) return;
   await waitForIdle();
   if ((await getMe().catch(() => null))?.starPrompt !== "ask") return;
-  // One pill: Auni asking, the question, and its two answers (sonner.css's `auni-ask-toast`).
+  // One pill: Auni looking up at the owner, the question, and its two answers (sonner.css's
+  // `auni-ask-toast`).
   toast(ASK, {
     id: ID,
     duration: Number.POSITIVE_INFINITY,
     className: ASK_CLASS,
-    icon: <Auni size={24} />,
+    icon: <Auni state="idle" size={24} />,
     action: <StarActions onStar={() => void star()} />,
-    // Not now, a swipe and opening GitHub all close it through here, and each is an answer.
+    // Dismiss, a swipe and opening GitHub all close it through here, and each is an answer.
     onDismiss: () => void answerStarPrompt().catch(() => undefined),
   });
 }
@@ -109,8 +108,9 @@ function thank() {
 }
 
 /**
- * Not now, then the star itself as the main action, at the pill's end; on a phone a row of their
- * own under the question, as equal halves.
+ * Dismiss, then Star as the main action, at the pill's end: the toast's own two pills
+ * (sonner.css's `data-button`), so an ask's answers look like any toast's action. The ask comes
+ * once, so its way out says what it does, not "Not now".
  */
 function StarActions({
   onStar,
@@ -122,14 +122,13 @@ function StarActions({
   readonly label?: string;
 }) {
   return (
-    <div className="ms-2 flex flex-none gap-1.5 max-[600px]:ms-0 max-[600px]:grid max-[600px]:basis-full max-[600px]:grid-cols-2">
-      <Button variant="secondary" size="sm" onClick={() => toast.dismiss(ID)}>
-        Not now
-      </Button>
-      <Button size="sm" disabled={starring} onClick={onStar}>
-        <StarIcon aria-hidden />
+    <div className="flex flex-none">
+      <button type="button" data-button="" data-cancel="" onClick={() => toast.dismiss(ID)}>
+        Dismiss
+      </button>
+      <button type="button" data-button="" disabled={starring} onClick={onStar}>
         {starring ? "Starring" : label}
-      </Button>
+      </button>
     </div>
   );
 }

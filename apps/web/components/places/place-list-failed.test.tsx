@@ -12,7 +12,7 @@ vi.mock("./use-places", () => ({
   usePlaces: () => ({ pinned: [], needs: [], takes: [], chats: [], others: [], archived: [] }),
   useMinute: () => 0,
 }));
-vi.mock("./place-marks", () => ({ hasMarks: () => false, markCount: () => 0 }));
+vi.mock("./place-marks", () => ({ slotFor: () => false }));
 vi.mock("./sidebar-rows", () => ({
   SectionHeader: () => null,
   SIDE_ROW_CLASS_NAME: "",

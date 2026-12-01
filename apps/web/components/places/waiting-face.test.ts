@@ -11,7 +11,7 @@ import {
 } from "@/components/cards/dock/fixtures.test-data";
 import { sheetOf } from "@/components/cards/dock/sheet-model";
 
-import { waitingFace } from "./waiting-face";
+import { titleSays, waitingFace } from "./waiting-face";
 
 const SAYS = "Sell up to 310 shares, at least $191.68 back if all 310 sell";
 
@@ -28,7 +28,9 @@ describe("a waiting card as its chat's row says it", () => {
       money: true,
       secret: false,
     });
-    expect(face.marks).toEqual([expect.objectContaining({ kind: "image", src: "/logos/bets.svg" })]);
+    expect(face.marks).toEqual([
+      expect.objectContaining({ kind: "image", src: "/logos/bets.svg" }),
+    ]);
   });
 
   it("says each kind's one figure, as its sheet does", () => {
@@ -64,5 +66,20 @@ describe("a waiting card as its chat's row says it", () => {
       money: false,
       secret: false,
     });
+  });
+});
+
+// "Buy $250 of Nvidia" then "$250.00" said one number twice in one row (2026-12-02 council).
+describe("titleSays", () => {
+  it("finds the figure's sum in the title, however its cents and commas are written", () => {
+    expect(titleSays("Buy $250 of Nvidia", "$250.00")).toBe(true);
+    expect(titleSays("Put $1,200.50 into gold", "$1,200.50")).toBe(true);
+    expect(titleSays("Move $2700 to cash", "$2,700.00")).toBe(true);
+  });
+
+  it("leaves a different sum, or none, to the figure", () => {
+    expect(titleSays("Buy $30 of gold", "$30.12")).toBe(false);
+    expect(titleSays("Double down on AI", "$2,700.00")).toBe(false);
+    expect(titleSays("Buy $250 of Nvidia", "Elfa key")).toBe(false);
   });
 });

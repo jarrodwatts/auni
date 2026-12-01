@@ -12,7 +12,8 @@ import { useSearch } from "./search-palette";
 
 /**
  * Search, as Auni's own bar: its field first on a wide screen and at the foot on a phone (at the
- * thumb), and what answers beside it. Nothing typed, the chats opened last, the first picked;
+ * thumb), its words straight on the sheet, and what answers beside it. Nothing typed, what needs
+ * the owner and the chats opened last, under their names when both answer, the first picked;
  * typed, what needs the owner, takes, chats, actions, apps, settings and holdings under quiet
  * labels, best first, each one line (and words said, when nothing else answers), the best picked.
  * Once there are words, the field ends in "Ask Auni", an ink pill of its own, so a search never
@@ -78,9 +79,10 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const open = count > 0 || needle.length > 0;
   return (
     <div className="flex min-h-0 flex-col max-md:flex-col-reverse">
-      {/* The field: a wash pill, as the composer is; once there are words it ends in Ask Auni. */}
-      <div className="flex-none p-2">
-        <label className="flex h-12 cursor-text items-center gap-3 rounded-full bg-wash pr-1.5 pl-3">
+      {/* The field: words straight on the sheet, at the title's size; once there are words it
+          ends in Ask Auni. Only the picked row wears the wash. */}
+      <div className="flex-none px-2 pt-2 max-md:pt-1 max-md:pb-2">
+        <label className="flex h-14 cursor-text items-center gap-3 pr-1.5 pl-3">
           <span aria-hidden className={MARK_CLASS_NAME}>
             <Search className="text-ink-3" />
           </span>
@@ -99,7 +101,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             spellCheck={false}
             enterKeyHint="go"
             placeholder="Search or ask Auni"
-            className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2"
+            className="h-full min-w-0 flex-1 bg-transparent text-title font-normal text-ink outline-none placeholder:text-ink-2"
           />
           {needle ? (
             <button
@@ -120,7 +122,10 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
         role="listbox"
         aria-label="Results"
         className={cn(
-          "auni-list-fade auni-scrollbar-none min-h-0 scroll-py-2 overflow-y-auto overscroll-contain px-2 pt-2 pb-1 md:pt-1 md:pb-2",
+          "auni-list-fade auni-scrollbar-none min-h-0 scroll-py-2 overflow-y-auto overscroll-contain px-2 pt-2 pb-0 md:pt-1 md:pb-2",
+          // A phone picks nothing it can see before the owner types or taps: Enter still opens
+          // the first row.
+          !needle && "max-md:[&_[aria-selected=true]]:bg-transparent",
           !open && "hidden",
         )}
       >
@@ -132,10 +137,10 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             key={group.label}
             role="group"
             aria-label={group.label}
-            className="flex flex-col [&+&]:mt-4"
+            className="flex flex-col [&+&]:mt-2"
           >
-            {/* Nothing typed, the one group is plain: its rows say what they are. */}
-            {needle ? (
+            {/* A group says what it is when there is more than one, or words were typed. */}
+            {needle || groups.length > 1 ? (
               <p aria-hidden className="px-3 pt-1 pb-1 text-caption font-medium text-ink-2">
                 {group.label}
               </p>
@@ -165,10 +170,11 @@ const ROW_CLASS_NAME =
   "flex min-h-11 w-full items-center gap-3 rounded-field px-3 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-wash sm:min-h-10 sm:text-ui";
 
 /**
- * A mark's slot, as wide as a pair of 20px logos, every mark at its start, so every mark starts
- * on one edge and every title on another. A chat with no mark leaves it empty, as Chats does.
+ * A mark's square, 20px, a pair sharing it as in every list, so every mark starts on one edge
+ * and every title on another; the field's glyph stands in it too, over them.
  */
-const MARK_CLASS_NAME = "flex h-5 w-[34px] flex-none items-center text-ink-2 [&>svg]:size-5";
+const MARK_CLASS_NAME =
+  "flex size-5 flex-none items-center justify-center text-ink-2 [&>svg]:size-5";
 
 function Option({
   id,

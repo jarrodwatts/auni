@@ -27,24 +27,28 @@ import { SearchProvider } from "./search-palette";
 import { Sidebar, SidebarGlyph, sidebarWidthFor } from "./sidebar";
 import { Hint, ICON_BUTTON_CLASS_NAME, shortcut } from "./sidebar-rows";
 import { useStoredChoice, useStoredFlag } from "./stored-state";
-import { MoreMenu, TabBar } from "./tab-bar";
+import { TabBar } from "./tab-bar";
 import { usePlaceRoute } from "./use-places";
 
 /** Under this width the sidebar gives way to the phone's tab bar. */
 const WIDE = "(min-width: 768px)";
 
-/** What the floating tab bar covers at a phone's foot: its 62px, its 12px lift and a breath. */
+/**
+ * What the floating tab bar covers at a phone's foot: its 62px, its 12px lift and a breath. A
+ * page keeps clear of it, unless it scrolls and says so (`data-under-tabs`): then it runs under
+ * the bar to the screen's foot, and its own end pads this much so its last row clears the bar.
+ */
 const TAB_BAR_ROOM = "calc(62px + 24px + env(safe-area-inset-bottom))";
 
 /**
  * The shell. On a wide screen the sidebar sits at the left and hides fully off the page (Mod+B,
  * or the two-line glyph beside its wordmark), leaving that glyph alone in the page's corner to
  * bring it back; the place fills the rest. On a phone, one place at a time above the floating tab
- * bar, which floats on plain paper (nothing scrolls under it), and a chat pushed over it.
+ * bar, which floats over what scrolls, and a chat pushed over it.
  *
  * The shell sets three variables for what's inside: `--sidebar-width`, `--header-start` (where a
  * header's words start on a wide screen, clear of the toggle) and `--tab-bar-room` (what the tab
- * bar covers at a phone's foot, which the page keeps clear).
+ * bar covers at a phone's foot, which a page keeps clear, or a scroller pads its end by).
  */
 export function PlaceWorkspace({ children }: { readonly children: ReactNode }) {
   useLiveThreadRows();
@@ -185,14 +189,13 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
         ) : null}
         <main
           id={firstRun ? undefined : "main-content"}
-          className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper [anchor-name:--auni-main] max-md:pb-(--tab-bar-room)"
+          className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper [anchor-name:--auni-main] max-md:pb-(--tab-bar-room) max-md:has-[[data-under-tabs]]:pb-0"
         >
           {children}
         </main>
         {tabs ? (
           <CloseMobileThreadMenuContext value={closeMore}>
-            <TabBar moreOpen={moreOpen} onMore={() => setMoreOpen((was) => !was)} />
-            <MoreMenu open={moreOpen} onOpenChange={setMoreOpen} />
+            <TabBar moreOpen={moreOpen} onMoreChange={setMoreOpen} />
           </CloseMobileThreadMenuContext>
         ) : null}
       </div>

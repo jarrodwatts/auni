@@ -194,7 +194,7 @@ function Messages() {
                   if (/^\d{2}:\d{2}$/u.test(event.target.value))
                     void setBrief(choice, event.target.value);
                 }}
-                className={cn(SETTINGS_INPUT, "w-28 font-mono tabular-nums @lg/row:w-28")}
+                className={cn(SETTINGS_INPUT, "w-32 font-mono tabular-nums @lg/row:w-32")}
               />
             </label>
           ) : null}

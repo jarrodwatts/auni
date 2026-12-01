@@ -28,19 +28,18 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
 }
 
 /**
- * Apps: the services the owner acts through, each a tile with its logo, its name and what they
- * hold there, and what it waits for in its corner ("Needs a key"); under them, a quiet section
- * of its own, folded, the services Auni uses on its own. Their AI, their wallet and their chats
- * live in Settings. Any app opens its sheet, which the address keeps (`?app=<id>`), so a link can
- * open one.
+ * Apps: the services the owner acts through, each a tile with its logo, its name, and under it
+ * what they hold there and what it waits for (a key); under them, a section of its own, folded,
+ * the services Auni uses on its own. Their AI, their wallet and their chats live in Settings. Any
+ * app opens its sheet, which the address keeps (`?app=<id>`), so a link can open one.
  *
- *   +--------------+ +--------------+ +--------------------------+
- *   | [logo]       | | [logo]       | | [logo]       Needs a key |
- *   | A venue      | | Another      | | A feed                   |
- *   | $4,000       | | $1,523.49    | |                          |
- *   +--------------+ +--------------+ +--------------------------+
- *
- *   Behind the scenes ⌄
+ *   +--------------+ +--------------+ +--------------+
+ *   | [logo]       | | [logo]       | | [logo]       |
+ *   | A venue      | | Another      | | A feed       |
+ *   | $4,000       | | $408.58 🔑   | | 🔑           |
+ *   +--------------+ +--------------+ +--------------+
+ *   ------------------------------------------------
+ *   Behind the scenes                              ⌄
  *
  *   Star Auni?  ((gh) Star)  x                     the one-time ask, when it's on
  */
@@ -141,9 +140,9 @@ const ON_THE_GRID =
 const TILES = "grid grid-cols-2 gap-3 @lg:grid-cols-3 @2xl:grid-cols-4";
 
 /**
- * One app the owner acts through, as a tile as tall as what it holds: its logo, and in the corner
- * what it waits on the owner for; 16px under it its name and what they hold there. Off, its logo
- * is faded.
+ * One app the owner acts through, as a tile as tall as what it holds: its logo; 16px under it its
+ * name, and under that, read in one pass with it, what they hold there and what it waits on the
+ * owner for. Off, its logo is faded.
  */
 function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () => void }) {
   const { money } = appStanding(app);
@@ -156,24 +155,26 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
       onClick={onOpen}
       className="flex w-full min-w-0 cursor-pointer flex-col gap-4 rounded-stage wash-surface p-4 text-left transition-[background-color,scale] duration-150 ease-standard focus-ring hover:bg-ink/6 active:scale-[0.98] motion-reduce:active:scale-100"
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className={cn("flex flex-none", !app.on && "opacity-55 grayscale")}>
-          <AppMark id={app.id} name={app.name} size={40} />
-        </span>
-        <AppBadge app={app} />
+      <span className={cn("flex flex-none", !app.on && "opacity-55 grayscale")}>
+        <AppMark id={app.id} name={app.name} size={40} />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-body font-medium text-ink sm:text-ui">
           {app.name}
           {app.does ? <span className="sr-only">. {app.does}</span> : null}
         </span>
-        <span
-          className={cn(
-            "truncate text-ui font-medium tabular-nums",
-            money && app.on ? "text-ink" : "text-ink-2",
-          )}
-        >
-          {money ?? <span aria-hidden>&nbsp;</span>}
+        <span className="flex h-5 min-w-0 items-center gap-1.5">
+          {money ? (
+            <span
+              className={cn(
+                "truncate text-ui font-medium tabular-nums",
+                app.on ? "text-ink" : "text-ink-2",
+              )}
+            >
+              {money}
+            </span>
+          ) : null}
+          <AppBadge app={app} />
         </span>
       </span>
     </button>

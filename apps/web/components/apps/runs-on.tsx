@@ -53,20 +53,21 @@ export function byJob(apps: readonly AppWire[]): readonly {
 }
 
 /**
- * The services Auni uses on its own, as a quiet section of its own under the owner's apps: its
- * name in ink-2 with a chevron pointing down, since it opens in place and goes nowhere
- * (2026-12-02, Halo council: a row the size of a tile, with its own mark and a chevron pointing
- * on, sat in the grid as one of them). How many there are, and any that waits on the owner, are
- * read aloud. Open, one stage holds a part for each job (routing a trade, moving cash across
- * chains, pricing a token, watching the clock and the market) under its name, each service as
- * its logo and name, and what it waits for on its own row. None has a switch, since
- * turning one off would quietly break what depends on it. Any of them opens its sheet, which
- * shows the job as a scene.
+ * The services Auni uses on its own, as a section of its own under the owner's apps: a hairline
+ * as wide as the tiles, then its heading at the start and a chevron at the end, pointing down,
+ * since it opens in place and goes nowhere (2026-12-02, Halo council: a row the size of a tile sat
+ * in the grid as one of them; grey words alone under the grid floated as a link). How many there
+ * are, and any that waits on the owner, are read aloud. Open, one stage holds a part for each job
+ * (routing a swap, moving cash across chains, pricing a token, watching the clock and the market)
+ * under its name, each service as its logo and name, and what it waits for beside it. None has a
+ * switch, since turning one off would quietly break what depends on it. Any of them opens its
+ * sheet, which shows the job as a scene.
  *
- *   Behind the scenes ⌄
+ *   ------------------------------------------
+ *   Behind the scenes                        ⌄
  *   +----------------------------------------+      open
- *   | Trades                                 |
- *   | (o) A router Needs a key  (o) Another  |
+ *   | Swaps                                  |
+ *   | (o) A router 🔑         (o) Another    |
  *   +----------------------------------------+
  */
 export function BehindTheScenes({
@@ -83,13 +84,13 @@ export function BehindTheScenes({
   const waiting = all.filter((app) => app.inUse && needOf(app) !== null);
   const says = waiting.map((app) => `${app.name}: ${needOf(app)!.toLowerCase()}`).join(". ");
   return (
-    <section aria-labelledby="apps-behind" className="flex flex-col">
+    <section aria-labelledby="apps-behind" className="flex flex-col border-t border-hairline pt-3">
       <button
         type="button"
         aria-expanded={open}
         aria-controls="apps-behind-panel"
         onClick={() => setOpen((shown) => !shown)}
-        className="-ms-2 inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui font-medium text-ink-2 transition-colors duration-150 ease-standard focus-ring hover:text-ink sm:min-h-9"
+        className="-mx-2 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-field px-2 text-start text-ui font-medium text-ink transition-colors duration-150 ease-standard focus-ring hover:bg-hover"
       >
         <span id="apps-behind">
           Behind the scenes
@@ -100,7 +101,7 @@ export function BehindTheScenes({
         <ChevronDown
           aria-hidden
           className={cn(
-            "size-4 flex-none transition-transform duration-150 ease-standard motion-reduce:transition-none",
+            "size-4 flex-none text-ink-2 transition-transform duration-150 ease-standard motion-reduce:transition-none",
             open && "rotate-180",
           )}
         />

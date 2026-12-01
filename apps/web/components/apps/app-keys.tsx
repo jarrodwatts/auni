@@ -1,7 +1,7 @@
 "use client";
 
 import { appListing, type AppSettingWire, type AppWire } from "@auni/shared";
-import { ArrowUpRight, Check, KeyRound, LoaderCircle, LockKeyhole } from "lucide-react";
+import { ArrowUpRight, Check, KeyRound, LoaderCircle } from "lucide-react";
 import { useState, type ReactNode, type Ref } from "react";
 
 import { Auni } from "@/components/brand/auni";
@@ -23,14 +23,14 @@ type FormSize = "md" | "lg";
  * The keys an app still needs, each pasted into a private field: saved to Auni's settings file on
  * this computer, in use from Auni's next step with no restart, and never shown again. Each field
  * is named over it for what it is, without the app's name its sheet says already, a name that
- * stays once something is pasted; a lock marks it private until what's pasted has a key's shape,
- * when the app's logo and a tick take its place. At the end of the first name, the way to the
- * site the keys come from, as a quiet link (where to find them there one hover away). Under the
- * fields, Save, the one main action: a quiet wash pill until something is pasted, then ink.
+ * stays once something is pasted; once what's pasted has a key's shape, the app's logo and a tick
+ * show in it (empty, it holds only the eye). Beside the first name, as one group with it, the way
+ * to the site the keys come from, as a quiet link (where to find them there one hover away).
+ * Under the fields, Save, the one main action: the ink pill, faint until something is pasted.
  *
- *   API key                       Get a key ↗
- *   | (🔒)                                👁 |
- *   [               Save key               ]
+ *   API key  Get a key ↗
+ *   |                                     👁 |
+ *   [                 Save                 ]
  */
 export function AppKeysNeeded({
   app,
@@ -87,8 +87,8 @@ export function AppKeysNeeded({
 
 /**
  * The keys an app holding the owner's money still needs before it can trade, as its sheet's main
- * action under the money: one ink pill, which opens their fields in its place. The money there
- * comes first, and the owner may not want to give them.
+ * action at its foot, under the money: one ink pill, which opens their fields in its place. The
+ * money there comes first, and the owner may not want to give them.
  *
  *   [            🔑 Add keys to trade            ]
  */
@@ -118,7 +118,12 @@ export function AddKeys({
           />
         </div>
       ) : (
-        <Button className="w-full" onClick={() => setOpen(true)} data-testid="app-add-keys">
+        <Button
+          size="lg"
+          className="w-full"
+          onClick={() => setOpen(true)}
+          data-testid="app-add-keys"
+        >
           <KeyRound aria-hidden />
           {count > 1 ? "Add keys to trade" : "Add a key to trade"}
         </Button>
@@ -175,9 +180,6 @@ export function AppSettings({
     </Section>
   );
 }
-
-/** Save before anything is pasted: Halo's wash pill with its words at 45% ink. */
-const NOT_YET = "disabled:bg-wash disabled:text-ink-3 disabled:opacity-100";
 
 /** What was typed for each key, by the key's name. */
 type TypedKeys = Readonly<Record<string, string>>;
@@ -264,8 +266,8 @@ function KeyForm({
           return (
             <div key={setting.key} className="flex flex-col gap-2">
               {/* Its name over it, which stays once something is pasted (the field reads its
-                  whole name aloud); the way to the site the keys come from at the first's end. */}
-              <span className="flex min-h-5 items-center justify-between gap-3 ps-1">
+                  whole name aloud); the way to the site the keys come from beside the first's. */}
+              <span className="flex min-h-5 items-center gap-3 ps-1">
                 <span aria-hidden className="text-caption font-medium text-ink-2">
                   {fieldName(setting.label, app)}
                 </span>
@@ -277,15 +279,7 @@ function KeyForm({
                 disabled={saving}
                 labelHidden
                 format={KEY_SHAPE}
-                mark={
-                  looksRight && app ? (
-                    <AppMark id={app.id} name={app.name} size={24} />
-                  ) : (
-                    <span className="grid size-6 place-items-center text-ink-3">
-                      <LockKeyhole className="size-4" />
-                    </span>
-                  )
-                }
+                mark={looksRight && app ? <AppMark id={app.id} name={app.name} size={24} /> : null}
                 {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
                 onChange={(next) => setTyped((before) => ({ ...before, [setting.key]: next }))}
                 onEnter={() => void save()}
@@ -294,7 +288,7 @@ function KeyForm({
           );
         })}
       </div>
-      {/* Where what is typed goes, which the lock in each field shows. */}
+      {/* Where what is typed goes. */}
       <p className="sr-only">Saved only on this computer. Your AI never sees it.</p>
       {refused ? (
         <p role="alert" className="text-center text-caption text-danger">
@@ -308,15 +302,12 @@ function KeyForm({
       ))}
       <div className={cn("mt-1 grid gap-2.5", cancel ? "grid-cols-2" : "grid-cols-1")}>
         {cancel}
-        <Button
-          size={size}
-          disabled={filled.length === 0 || saving}
-          onClick={() => void save()}
-          // Nothing pasted yet: a quiet wash pill, so the field holds the eye, never a grey slab.
-          className={cn(filled.length === 0 && NOT_YET)}
-        >
+        {/* Nothing pasted yet: the same ink pill, faint, so it reads as the action it will be
+            (a wash pill under a wash field read as a second field; 2026-12-02, Halo council).
+            The field's name says what is saved. */}
+        <Button size={size} disabled={filled.length === 0 || saving} onClick={() => void save()}>
           {saving ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-          {saving ? "Saving" : settings.length > 1 ? "Save keys" : "Save key"}
+          {saving ? "Saving" : "Save"}
         </Button>
       </div>
     </div>

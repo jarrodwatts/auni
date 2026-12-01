@@ -180,7 +180,7 @@ export const APP_ABOUTS = {
         icon: "chart",
       },
     },
-    logo: "/logos/elfa.png",
+    logo: "/logos/elfa.svg",
   },
   hyperliquid: {
     id: "hyperliquid",

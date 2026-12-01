@@ -1,25 +1,36 @@
 import type { AppWire } from "@auni/shared";
+import { KeyRound } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-
-import { appStanding } from "./app-standing";
+import { appStanding, keysNeeded } from "./app-standing";
 
 /**
- * What an app waits on the owner for, in its tile's corner or after its name, as its words:
- * "Needs a key". Never a glyph or a pill: a key on a disc read as a button inside a tile that is
- * one, and a key alone as "has a key" as easily as "needs one" (2026-12-02, Halo council).
- * Anything else about it (off, failing) is a quiet badge.
+ * What an app waits on the owner for, or what's in its way, after what they hold there (or its
+ * name): keys it still needs are one key, in ink-2, however many it needs (the sheet shows a field
+ * for each), with the words read aloud and on hover; anything else (off, failing) is its short
+ * word. Never a pill, a dot or cobalt (2026-12-02, Halo council: "Needs a key" in the tile's
+ * corner was read diagonally, and said two ways).
  *
- *   [logo]        Needs a key
+ *   $408.58 🔑        Off
  */
 export function AppBadge({ app }: { readonly app: AppWire }) {
   const { badge } = appStanding(app);
   if (!badge) return null;
-  if (badge.tone === "waiting")
+  if (badge.tone === "waiting" && keysNeeded(app).length > 0)
     return (
-      <span className="flex-none text-caption font-medium whitespace-nowrap text-ink-2">
-        {badge.says}
+      <span title={badge.says} className="inline-flex flex-none text-ink-2">
+        <KeyRound aria-hidden className="size-4" />
+        <span className="sr-only">{badge.says}</span>
       </span>
     );
-  return <Badge tone={badge.tone}>{badge.says}</Badge>;
+  return (
+    <span
+      className={
+        badge.tone === "loss"
+          ? "flex-none text-caption font-medium whitespace-nowrap text-danger"
+          : "flex-none text-caption font-medium whitespace-nowrap text-ink-2"
+      }
+    >
+      {badge.says}
+    </span>
+  );
 }

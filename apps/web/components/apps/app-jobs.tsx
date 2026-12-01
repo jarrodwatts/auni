@@ -1,5 +1,5 @@
 import { listed, type AppJob, type AppWire } from "@auni/shared";
-import { ArrowRight, BellRing, Check } from "lucide-react";
+import { ArrowRight, BellRing, Check, DollarSign } from "lucide-react";
 import { Fragment } from "react";
 
 import { LogoImage, NoMark } from "@/components/brand/marks";
@@ -10,28 +10,30 @@ import { Section } from "./sheet-section";
 /**
  * One step of a job's scene, drawn as the real thing it is, with its whole sentence one hover
  * away (`says`): the owner's words, quoted as said; a card as a tiny card with its hold; a token
- * or a network as its own logo and name, with its price when the step is a price; a done tick;
- * or a ping.
+ * or a network as its own logo and name; what a token is worth, as a dollar sign (never a figure:
+ * one on a still scene would be made up, and go stale); a done tick; or a ping.
  */
 type Step = { readonly says: string } & (
   | { readonly kind: "words"; readonly words: string }
   | { readonly kind: "card" }
-  | { readonly kind: "coin"; readonly src: string; readonly name: string; readonly price?: string }
+  | { readonly kind: "coin"; readonly src: string; readonly name: string }
+  | { readonly kind: "dollars" }
   | { readonly kind: "done" }
   | { readonly kind: "ping" }
 );
 
 const USDC = "/brand/tokens/usdc.svg";
+const MON = "/brand/tokens/mon.png";
 
 /**
  * Each job an app can do for Auni itself: its name over the apps that do it, and the job as a
  * scene: what goes in and what comes out, the app itself the arrow between them (its logo is the
- * sheet's, above, said once), or one thing it gives, a token's price.
+ * sheet's, above, said once).
  */
 export const JOBS: Record<
   AppJob,
   {
-    /** Its name over the apps that do it in Apps, and over its scene: "Trades". */
+    /** Its name over the apps that do it in Apps, and beside its scene: "Swaps". */
     readonly short: string;
     /** The job said after "Also", for an app shown under another of its jobs: "prices tokens". */
     readonly does: string;
@@ -55,13 +57,14 @@ export const JOBS: Record<
     ],
   },
   trades: {
-    short: "Trades",
+    // Not "Trades", which read as the owner's own trades (2026-12-02, Halo council).
+    short: "Swaps",
     does: "routes trades",
     scene: (name) => [
       { kind: "coin", src: USDC, name: "USDC", says: "You ask for a swap or a stock" },
       {
         kind: "coin",
-        src: "/brand/tokens/mon.png",
+        src: MON,
         name: "MON",
         says: `${name} quotes it, and the best price goes on your card`,
       },
@@ -88,14 +91,10 @@ export const JOBS: Record<
   prices: {
     short: "Prices",
     does: "prices tokens",
+    // A token, then what it's worth: USDC's own $1.00 said nothing (2026-12-02, Halo council).
     scene: (name) => [
-      {
-        kind: "coin",
-        src: USDC,
-        name: "USDC",
-        price: "$1.00",
-        says: `${name} names a token in your wallet and says what it's worth`,
-      },
+      { kind: "coin", src: MON, name: "MON", says: "A token sits in your wallet" },
+      { kind: "dollars", says: `${name} says what it's worth` },
     ],
   },
   watches: {
@@ -109,19 +108,14 @@ export const JOBS: Record<
 };
 
 /**
- * What an app does for Auni itself, in one stage: each job a part, its name over its scene in
- * the middle (the sheet is read only, so all of it is on the hero's one axis), the scene its
- * steps with an arrow between. The other apps that do the same job are in Apps, behind the
- * scenes, not here. One that another app is doing the job of says who, in place of a scene that
- * isn't playing.
+ * What an app does for Auni itself, in one stage, a row for each job: its name at the start and
+ * its scene at the end, the steps with an arrow between (2026-12-02, Halo council: a centred
+ * heading over a centred scene, twice, stood tall and read as a settings page). The other apps
+ * that do the same job are in Apps, behind the scenes, not here. One that another app is doing
+ * the job of says who, in place of a scene that isn't playing.
  *
- *   +-------------------------------------+
- *   |               Trades                |
- *   |      (usdc) USDC  ->  (mon) MON      |
- *   |-------------------------------------|
- *   |               Prices                |
- *   |          (usdc) USDC  $1.00          |
- *   +-------------------------------------+
+ *   | Swaps          (usdc) USDC  ->  (mon) MON |
+ *   | Prices                   (mon) MON  ->  $ |
  */
 export function AppJobs({
   app,
@@ -166,29 +160,30 @@ export function AppJobs({
   return (
     <Group>
       {app.jobs.map((job, index) => (
-        <section
-          key={job}
-          aria-label={JOBS[job].short}
-          className="flex flex-col items-center gap-4 px-4 pt-4 pb-5 text-center"
-        >
-          <h3 className="text-caption font-medium text-ink-2">{JOBS[job].short}</h3>
-          <ol className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            {JOBS[job].scene(app.name).map((step, at) => (
-              <Fragment key={step.says}>
-                {at > 0 ? (
-                  <li aria-hidden className="grid place-items-center text-ink-3">
-                    <ArrowRight className="size-4" />
-                  </li>
-                ) : null}
-                <Tip tip={step.says}>
-                  <li tabIndex={0} className="flex min-h-10 items-center rounded-inner focus-ring">
-                    <StepPicture step={step} />
-                    <span className="sr-only">{step.says}</span>
-                  </li>
-                </Tip>
-              </Fragment>
-            ))}
-          </ol>
+        <section key={job} aria-label={JOBS[job].short} className="flex flex-col gap-1 px-4 py-3">
+          <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h3 className="text-body font-medium text-ink sm:text-ui">{JOBS[job].short}</h3>
+            <ol className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+              {JOBS[job].scene(app.name).map((step, at) => (
+                <Fragment key={step.says}>
+                  {at > 0 ? (
+                    <li aria-hidden className="grid place-items-center text-ink-3">
+                      <ArrowRight className="size-4" />
+                    </li>
+                  ) : null}
+                  <Tip tip={step.says}>
+                    <li
+                      tabIndex={0}
+                      className="flex min-h-10 items-center rounded-inner focus-ring"
+                    >
+                      <StepPicture step={step} />
+                      <span className="sr-only">{step.says}</span>
+                    </li>
+                  </Tip>
+                </Fragment>
+              ))}
+            </ol>
+          </div>
           {/* How it stands now: the login it thinks on, when its limit lifts. */}
           {index === 0 && app.standing ? (
             <p className="text-caption text-ink-2">{app.standing}</p>
@@ -226,28 +221,32 @@ function StepPicture({ step }: { readonly step: Step }) {
     case "coin":
       return (
         <span aria-hidden className="flex items-center gap-2">
-          <LogoImage src={step.src} size={28} fallback={<NoMark size={28} />} />
+          <LogoImage src={step.src} size={24} fallback={<NoMark size={24} />} />
           <span className="text-body font-medium text-ink sm:text-ui">{step.name}</span>
-          {step.price ? (
-            <span className="ms-2 text-body font-medium text-ink tabular-nums sm:text-ui">
-              {step.price}
-            </span>
-          ) : null}
+        </span>
+      );
+    case "dollars":
+      return (
+        <span
+          aria-hidden
+          className="grid size-6 place-items-center rounded-full bg-raised text-ink shadow-knob"
+        >
+          <DollarSign className="size-3.5" strokeWidth={2.25} />
         </span>
       );
     case "done":
       return (
-        <span aria-hidden className="grid size-9 place-items-center rounded-full bg-ink text-paper">
-          <Check className="size-4.5" strokeWidth={2.5} />
+        <span aria-hidden className="grid size-7 place-items-center rounded-full bg-ink text-paper">
+          <Check className="size-4" strokeWidth={2.5} />
         </span>
       );
     case "ping":
       return (
         <span
           aria-hidden
-          className="grid size-9 place-items-center rounded-full bg-raised text-ink"
+          className="grid size-7 place-items-center rounded-full bg-raised text-ink shadow-knob"
         >
-          <BellRing className="size-4.5" />
+          <BellRing className="size-4" />
         </span>
       );
   }

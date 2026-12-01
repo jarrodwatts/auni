@@ -20,10 +20,10 @@ import { turningOff } from "./turning-off";
  * it stops listening; what the owner has there stays theirs and stays in the portfolio. With
  * money there it first asks, with what off does to that money beside the answers; where off
  * would be unsafe (leveraged positions only its own tools can close) it says why, with the way
- * out. `useTurning` holds that moment, `SwitchRow` draws the switch and `DecisionPanel` what it asks.
- * `AppSwitch` is the two in one place, the decision in the row's, as Settings draws it. An app's
- * sheet has no switch: "Turn off" waits in its menu and "Turn on" is an off app's one action, and
- * it places the decision itself.
+ * out. `useTurning` holds that moment, `SwitchRow` draws the switch and `DecisionAnswers` the answers
+ * to what it asks. `AppSwitch` is the two in one place, the decision in the row's, as Settings
+ * draws it. An app's sheet has no switch: "Turn off" waits in its menu and "Turn on" is an off
+ * app's one action, and it places the decision's line and answers itself.
  */
 export interface Turning {
   /** What the sheet asks before anything changes, while it asks. */
@@ -44,7 +44,7 @@ export interface Turning {
  * positions, `app.stays`), which the sheet can then point at; core's refusal on the switch itself
  * has only its words.
  */
-type Decision =
+export type Decision =
   | { readonly kind: "question"; readonly outcome: string }
   | { readonly kind: "refused"; readonly why: string; readonly fix: string | null };
 
@@ -142,23 +142,28 @@ function SwitchRow({
   );
 }
 
+/** The one line a decision says: what off does to the money there, or why it must stay on. */
+export function decisionLine(decision: Decision): string {
+  return decision.kind === "question" ? decision.outcome : decision.why;
+}
+
 /**
- * What turning an app off asks, as a part of a stage, left like the rows round it: one line, what
- * off does to the money there, or why it must stay on in core's words; then the two answers as
- * equal halves, the way back first. The button names the action, so the line never asks "Turn
- * off?" (read aloud only). Where the rows above show why it stays on (the open positions marked),
- * the why is read aloud only. It takes the focus as it opens, so the keyboard stays where the
- * owner is.
+ * What turning an app off asks, answered: the one thing to do as the ink pill, named for what it
+ * does, and the way back as quiet words under it, as a card's Decline is (2026-12-02, Halo
+ * council: two equal halves inside the list's stage read as a third row, and Keep on beside the
+ * sheet's close was two ways out). Whoever draws it shows the decision's line where it belongs
+ * (under the amount it is about); `says` is what is read aloud as it opens, since it takes the
+ * focus, so the keyboard stays where the owner is.
  *
- *   | Your money stays in <app>              |
- *   | [    Keep on    ] [     Turn off     ]  |
+ *   [          Turn off          ]
+ *              Keep on
  */
-export function DecisionPanel({
+export function DecisionAnswers({
   decision,
   turning,
   busy,
   onAsk,
-  shown = false,
+  says,
 }: {
   readonly decision: Decision;
   readonly turning: Turning;
@@ -166,58 +171,82 @@ export function DecisionPanel({
   readonly busy: boolean;
   /** Starts a chat with this message. */
   readonly onAsk: (prompt: string) => void;
-  /** Why it stays on is shown already, by the rows above. */
-  readonly shown?: boolean;
+  /** Read aloud as it opens: the question and its line, which the screen shows elsewhere. */
+  readonly says: string;
 }) {
-  const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => panel.current?.focus(), []);
+  const answers = useRef<HTMLDivElement>(null);
+  useEffect(() => answers.current?.focus(), []);
   const { pending } = turning;
   const working = pending ? <LoaderCircle aria-hidden className="animate-spin" /> : null;
   return (
     <div
-      ref={panel}
+      ref={answers}
       tabIndex={-1}
       role="alert"
       data-testid={decision.kind === "question" ? "app-switch-question" : "app-switch-refused"}
-      className="flex flex-col gap-3.5 p-4 outline-none"
+      className="flex flex-col items-center gap-1 outline-none"
     >
-      <p
-        className={cn(
-          "text-body font-medium text-pretty text-ink sm:text-ui",
-          decision.kind === "refused" && shown && "sr-only",
-        )}
-      >
-        {decision.kind === "question" ? (
-          <>
-            <span className="sr-only">Turn off? </span>
-            {decision.outcome}
-          </>
-        ) : (
-          decision.why
-        )}
-      </p>
-      <div className="grid grid-cols-2 gap-2.5">
-        <Button variant="secondary" className={ON_WASH} disabled={pending} onClick={turning.keep}>
-          Keep on
+      <p className="sr-only">{says}</p>
+      {decision.kind === "question" ? (
+        <Button size="lg" className="w-full" disabled={pending} onClick={turning.confirm}>
+          {working}
+          {pending ? "Turning off" : "Turn off"}
         </Button>
-        {decision.kind === "question" ? (
-          <Button disabled={pending} onClick={turning.confirm}>
-            {working}
-            {pending ? "Turning off" : "Turn off"}
-          </Button>
-        ) : decision.fix ? (
-          // A chat that plans the close, whose move is a card of its own to hold: a review, never
-          // a close at once.
-          <Button disabled={busy} onClick={() => onAsk(decision.fix!)}>
-            Review close
-          </Button>
-        ) : (
-          <Button disabled={pending} onClick={turning.confirm}>
-            {working}
-            Try again
-          </Button>
-        )}
-      </div>
+      ) : decision.fix ? (
+        // A chat that plans the close, whose move is a card of its own to hold: never a close at
+        // once. Named for what it is for, since the open position over it is why.
+        <Button size="lg" className="w-full" disabled={busy} onClick={() => onAsk(decision.fix!)}>
+          Close to turn off
+        </Button>
+      ) : (
+        <Button size="lg" className="w-full" disabled={pending} onClick={turning.confirm}>
+          {working}
+          Try again
+        </Button>
+      )}
+      <Button
+        variant="ghost"
+        className="text-ink-2 hover:text-ink"
+        disabled={pending}
+        onClick={turning.keep}
+      >
+        Keep on
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * What turning an app off asks, as a part of a stage, as Settings draws it: its one line, then
+ * the answers.
+ *
+ *   | Stays in <app>                          |
+ *   | [          Turn off          ]          |
+ *   |              Keep on                    |
+ */
+function DecisionPanel({
+  decision,
+  turning,
+  busy,
+  onAsk,
+}: {
+  readonly decision: Decision;
+  readonly turning: Turning;
+  readonly busy: boolean;
+  readonly onAsk: (prompt: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <p aria-hidden className="text-body text-pretty text-ink sm:text-ui">
+        {decisionLine(decision)}
+      </p>
+      <DecisionAnswers
+        decision={decision}
+        turning={turning}
+        busy={busy}
+        onAsk={onAsk}
+        says={decision.kind === "question" ? `Turn off? ${decision.outcome}` : decision.why}
+      />
     </div>
   );
 }
@@ -236,9 +265,6 @@ export function TurnFailed({
     </p>
   ) : null;
 }
-
-/** The other way's pill on the stage's wash: raised out of it, as a field there is. */
-const ON_WASH = "bg-raised hover:bg-raised/70";
 
 /**
  * An app's switch with what it asks in the row's place, as Settings draws it. Waiting on keys

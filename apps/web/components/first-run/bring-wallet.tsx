@@ -8,15 +8,14 @@ import {
   type PrivateFieldWire,
 } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { LockKeyhole, Plus, Wallet } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useState } from "react";
 
 import { ROW } from "@/components/app/starting-points";
 import { NetworkMark } from "@/components/money/portal/network-mark";
-import { Tip } from "@/components/page/page";
 import { useRefreshMe } from "@/components/personalization/use-me";
-import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
+import { SecretInput, SecretNote, secretRefusal } from "@/components/private-input/secret-input";
 import { Address } from "@/components/ui/address";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, focusDialogTitle } from "@/components/ui/dialog";
@@ -34,7 +33,8 @@ const EVM_MARKS: readonly NetworkKey[] = ["monad", "base", "ethereum"];
 /**
  * First run's wallet, while core offers to take one the owner already has (before the first
  * take, with no wallet yet): one more way to start, under the take's starting points and drawn as
- * one, that opens the step to bring it. Without it the take makes them one, which needs no saying.
+ * one, a little apart (it opens a step, where they fill the box). Without it the take makes them
+ * one, which needs no saying.
  *
  *   (B) BTC fell 1.7% today. Why?
  *   (w) Bring your wallet
@@ -48,7 +48,7 @@ export function BringWalletPoint() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${ROW} mt-0.5 transition-colors duration-150 ease-standard hover:bg-ink/[0.09] focus-ring-inset`}
+        className={`${ROW} mt-3 transition-colors duration-150 ease-standard hover:bg-ink/[0.09] focus-ring-inset`}
       >
         <span aria-hidden className="flex h-5 flex-none items-center">
           <span className="grid size-4 place-items-center rounded-full bg-wash text-ink-2">
@@ -67,16 +67,17 @@ export function BringWalletPoint() {
  * first-run step of its own, the whole page, with a way back. Auni rests with its eyes shut
  * while a key is in the field. What keys it takes is shown once one is read, not said before:
  * the networks' marks and the whole address it signs for under the field, and a tick in it. Only then
- * is there a wallet to use, so only then is there a button. Where the key goes is the field's
- * lock, its words one hover away.
+ * is there a wallet to use, so only then is there a button. Where the key goes is the lock line
+ * under it (Halo's board), core's words one hover away.
  *
  *   <
  *                  (o)
  *           Bring your wallet
- *   [ (lock) ••••••••••••••••   ✓  (eye) ]
- *     (M)(B)(E)                         (i)    core's notes
- *     0x8Ae2 41C9 07fD 3b6e 95A0
- *     c1d7 2f84 e63B 0059 8A08
+ *   [ ••••••••••••••••••••••••   ✓  (eye) ]
+ *               (M)(B)(E) (i)                  core's notes
+ *       0x8Ae2 41C9 07fD 3b6e 95A0
+ *        c1d7 2f84 e63B 0059 8A08
+ *       (lock) Stays on this computer
  *   (          Use this wallet           )
  *              + Add a Solana key              while the key has no Solana one
  */
@@ -197,11 +198,6 @@ function BringKeys({
         placeholder="Paste your private key"
         disabled={bringing}
         checked={checked !== null}
-        mark={
-          <Tip tip={field.goes}>
-            <LockKeyhole className="size-4 text-ink-3" />
-          </Tip>
-        }
         onChange={(value) => {
           setKeys(value);
           setError(null);
@@ -231,8 +227,9 @@ function BringKeys({
       ) : checked ? (
         <WalletRead preview={checked.preview} notes={checked.notes} />
       ) : null}
+      <SecretNote says={field.goes} />
       {checked ? (
-        <div className="mt-2 flex flex-col items-center gap-1">
+        <div className="mt-1 flex flex-col items-center gap-1">
           <Button
             size="lg"
             className="w-full"
@@ -258,11 +255,11 @@ function BringKeys({
 /**
  * The wallet a read key is: for each network it signs on, its marks, and the address it signs
  * for there, whole, in groups of four, as money is about to go to it. What core says is worth
- * knowing before bringing it is behind the (i) by the marks.
+ * knowing before bringing it is behind the (i) by the marks. Centred, on the step's own axis.
  *
- *   (M)(B)(E)                              (i)
+ *          (M)(B)(E) (i)
  *   0x8Ae2 41C9 07fD 3b6e 95A0
- *   c1d7 2f84 e63B 0059 8A08
+ *    c1d7 2f84 e63B 0059 8A08
  */
 function WalletRead({
   preview,
@@ -283,22 +280,22 @@ function WalletRead({
     return (
       <p
         aria-live="polite"
-        className="flex items-start gap-2 ps-4 pe-3.5 font-mono text-ui break-all text-ink"
+        className="flex items-start justify-center gap-2 px-4 text-center font-mono text-ui break-all text-ink"
       >
-        <span className="min-w-0 flex-1">{preview}</span>
+        <span className="min-w-0">{preview}</span>
         {tip}
       </p>
     );
   return (
-    <div aria-live="polite" className="flex flex-col gap-3 ps-4 pe-3.5 pt-1">
+    <div aria-live="polite" className="flex flex-col items-center gap-3 px-4 pt-1 text-center">
       <span className="sr-only">Signs for</span>
       {lines.map(({ networks, address }, index) => (
-        <div key={address} className="flex flex-col gap-1.5">
-          <span className="flex min-h-6 items-center justify-between gap-3">
+        <div key={address} className="flex flex-col items-center gap-2">
+          <span className="flex min-h-6 items-center gap-2">
             <NetworkMarks keys={networks} size={20} />
             {index === 0 ? tip : null}
           </span>
-          <Address value={address} />
+          <Address value={address} className="text-center" />
         </div>
       ))}
     </div>

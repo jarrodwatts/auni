@@ -30,7 +30,7 @@ const TOP = 6;
 
 /**
  * Account value over the period, as T3's Usage chart: a column of dollar ticks, their grid lines,
- * the line in the link colour, three dates under it, and a quiet hover line with a glass card
+ * the line in ink (Halo keeps cobalt for Auni), three dates under it, and a quiet hover line with a card
  * saying when and how much. Each move over the period is a bead on the line (Auni's own), which
  * opens its receipt; today is a dot at its end.
  */
@@ -109,7 +109,7 @@ export function ValueChart({
           {scale.ticks.map((tick) => (
             <span
               key={tick}
-              className="absolute right-0 -translate-y-1/2 text-micro whitespace-nowrap text-muted-foreground tabular-nums"
+              className="absolute right-0 -translate-y-1/2 text-caption whitespace-nowrap text-ink-2 tabular-nums"
               style={{ top: `${(y(tick) / VIEW_HEIGHT) * 100}%` }}
             >
               {tickLabel(tick, scale.step)}
@@ -140,7 +140,7 @@ export function ValueChart({
                 x2={VIEW_WIDTH}
                 y1={y(tick)}
                 y2={y(tick)}
-                className="stroke-border"
+                className="stroke-hairline"
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"
               />
@@ -148,7 +148,7 @@ export function ValueChart({
             <path
               d={line}
               fill="none"
-              className="stroke-link"
+              className="stroke-ink"
               strokeWidth="2"
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -158,7 +158,7 @@ export function ValueChart({
           {shownAt === null ? null : (
             <span
               aria-hidden
-              className="pointer-events-none absolute top-1.5 bottom-0 w-px bg-muted-foreground"
+              className="pointer-events-none absolute top-1.5 bottom-0 w-px bg-ink-2"
               style={{ left: `${(x(shownAt) / VIEW_WIDTH) * 100}%` }}
             />
           )}
@@ -175,12 +175,12 @@ export function ValueChart({
                 top: `${(height / VIEW_HEIGHT) * 100}%`,
               }}
             >
-              <span className="size-[7px] rounded-full bg-foreground ring-[1.5px] ring-background transition-transform duration-150 ease-standard group-hover/bead:scale-[1.45] group-data-hot/bead:scale-[1.45]" />
+              <span className="size-[7px] rounded-full bg-ink ring-[1.5px] ring-paper transition-transform duration-150 ease-standard group-hover/bead:scale-[1.45] group-data-hot/bead:scale-[1.45]" />
             </button>
           ))}
           <span
             aria-hidden
-            className="pointer-events-none absolute z-[1] -mt-[4.5px] -ml-[4.5px] size-[9px] rounded-full bg-link ring-2 ring-background"
+            className="pointer-events-none absolute z-[1] -mt-[4.5px] -ml-[4.5px] size-[9px] rounded-full bg-ink ring-2 ring-paper"
             style={{ left: "100%", top: `${(y(values.at(-1)!) / VIEW_HEIGHT) * 100}%` }}
           />
           {shownAt === null ? null : (
@@ -195,7 +195,7 @@ export function ValueChart({
       </div>
       <div
         aria-hidden
-        className="flex justify-between pl-[52px] text-micro text-muted-foreground uppercase tabular-nums sm:pl-16"
+        className="flex justify-between pl-[52px] text-caption text-ink-2 uppercase tabular-nums sm:pl-16"
       >
         {xLabels.map((label, index) => (
           <span key={index}>{label}</span>
@@ -237,17 +237,17 @@ function HoverCard({
   return (
     <div
       role="status"
-      className="glass pointer-events-none absolute top-2 z-[5] max-w-60 min-w-36 rounded-card border border-hairline-soft bg-popover/84 px-2.5 py-2 text-caption shadow-sheet"
+      className="pointer-events-none absolute top-2 z-[5] max-w-60 min-w-36 rounded-stage border border-hairline bg-sheet px-2.5 py-2 text-caption shadow-float"
       style={
         flip
           ? { right: `calc(${(1 - left) * 100}% + 12px)` }
           : { left: `calc(${left * 100}% + 12px)` }
       }
     >
-      <p className="mb-1 text-muted-foreground">{stamp}</p>
+      <p className="mb-1 text-ink-2">{stamp}</p>
       {value === null ? null : (
         <p className="flex justify-between gap-3 tabular-nums">
-          <span className="text-muted-foreground">Account value</span>
+          <span className="text-ink-2">Account value</span>
           <span className="text-ink">{formatUsdcBalance(BigInt(Math.round(value * 1e6)))}</span>
         </p>
       )}
@@ -255,7 +255,7 @@ function HoverCard({
         <p
           className={cn(
             "flex justify-between gap-3 tabular-nums",
-            value !== null && "mt-1 border-t border-border pt-1",
+            value !== null && "mt-1 border-t border-hairline pt-1",
           )}
         >
           <span className="truncate text-ink">{move.title}</span>

@@ -1,7 +1,7 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/
+// Parts adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/
 // WorkspacePageContainer.tsx, settings/settingsLayout.tsx, settings/SettingsGroup.tsx and
 // settings/FoldedSettingsSection.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools
-// Inc. See THIRD_PARTY_NOTICES.md.
+// Inc. See THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
 "use client";
 
 import { ChevronRight } from "lucide-react";
@@ -19,10 +19,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 
 /**
- * T3 Code's page language, for Money, Apps and Settings: a page that scrolls under its header,
- * sections with a heading and maybe a control at its end, settings groups (a faint card of rows),
- * rows that fold open, and the lines inside them. Words that explain a thing sit one hover or tap
- * away (`tip`), never under it, and a screen reader hears them all the same.
+ * Halo's page language, for Money, Apps and Settings: a page that scrolls under its header,
+ * sections under a small label with maybe a control at its end, groups (a wash stage of rows split
+ * by hairlines), rows that fold open, and the lines inside them. Words that explain a thing sit
+ * one hover or tap away (`tip`), never under it, and a screen reader hears them all the same.
  */
 
 /**
@@ -60,7 +60,7 @@ export function PageScroll({
 /** Whether a page's tips share one provider, so running along them opens each at once. */
 const SharedTips = createContext(false);
 
-/** Holds a page's tips: one opens after the pointer rests, the next at once (T3's timing). */
+/** Holds a page's tips: one opens after the pointer rests, the next at once. */
 export function Tips({ children }: { readonly children: ReactNode }) {
   return (
     <TooltipProvider>
@@ -141,8 +141,8 @@ function Said({ tip }: { readonly tip?: ReactNode }) {
 }
 
 /**
- * A section of a workspace page, as T3's Usage page draws one: a 14px heading (its tip one hover
- * away), a control at its end, and what it holds 8px under it.
+ * A section of a page: Halo's label (12px, medium, ink-2; its tip one hover away), a control at
+ * its end, and what it holds 8px under it.
  */
 export function PageSection({
   title,
@@ -160,7 +160,7 @@ export function PageSection({
     <section className={cn("flex min-w-0 scroll-mt-6 flex-col gap-2", className)} {...props}>
       <div className="flex min-h-7 items-center gap-3 px-1">
         <Tip tip={tip}>
-          <h2 className="text-ui font-medium text-ink">
+          <h2 className="text-caption font-medium text-ink-2">
             {title}
             <Said tip={tip} />
           </h2>
@@ -173,8 +173,8 @@ export function PageSection({
 }
 
 /**
- * A settings section: a 16px heading (its tip one hover away) with a control at its end, then
- * what it holds (a `Group`), and a quiet note under that.
+ * A settings section: Halo's label (its tip one hover away) with a control at its end, then what
+ * it holds (a `Group`), and a quiet note under that, for a line that changes what the owner does.
  */
 export function SettingsSection({
   title,
@@ -193,9 +193,9 @@ export function SettingsSection({
   return (
     <section className={cn("flex min-w-0 scroll-mt-6 flex-col gap-2.5", className)} {...props}>
       {title ? (
-        <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3.5 sm:px-4">
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4">
           <Tip tip={tip}>
-            <h2 className="flex min-h-7 items-center gap-2 text-section text-ink">
+            <h2 className="flex min-h-7 items-center gap-2 text-caption font-medium text-ink-2">
               {title}
               <Said tip={tip} />
             </h2>
@@ -204,11 +204,7 @@ export function SettingsSection({
         </div>
       ) : null}
       {children}
-      {note ? (
-        <div className="px-3.5 pt-0.5 text-caption leading-[18px] text-muted-foreground sm:px-4">
-          {note}
-        </div>
-      ) : null}
+      {note ? <div className="px-4 pt-0.5 text-caption text-ink-2">{note}</div> : null}
     </section>
   );
 }
@@ -217,18 +213,15 @@ export function SettingsSection({
 export function GroupLabel({ className, ...props }: React.ComponentProps<"h3">) {
   return (
     <h3
-      className={cn(
-        "px-3.5 pt-2 text-caption font-medium text-muted-foreground sm:px-4",
-        className,
-      )}
+      className={cn("px-3.5 pt-2 text-caption font-medium text-ink-2 sm:px-4", className)}
       {...props}
     />
   );
 }
 
 /**
- * T3's settings group: a faint card whose rows sit under hairlines, clipped so a hovered first
- * or last row keeps its corners. `lit` pulses it twice, where a search landed.
+ * A group: Halo's wash stage, its rows under hairlines, clipped so a hovered first or last row
+ * keeps its corners. `lit` pulses it twice, where a search landed.
  */
 export function Group({
   lit = false,
@@ -239,7 +232,7 @@ export function Group({
     <div
       data-landing={lit || undefined}
       className={cn(
-        "relative min-w-0 overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control *:not-first:border-t *:not-first:border-hairline-soft",
+        "relative min-w-0 overflow-hidden rounded-stage wash-surface *:not-first:border-t *:not-first:border-hairline",
         LANDING,
         className,
       )}
@@ -248,13 +241,13 @@ export function Group({
   );
 }
 
-/** Where a search lands: an inset ring in the focus colour, twice (T3's landing pulse). */
+/** Where a search lands: an inset ring in Auni's colour, twice. */
 const LANDING =
-  "data-landing:motion-safe:animate-[auni-landing_650ms_ease-in-out_2] data-landing:motion-reduce:outline-2 data-landing:motion-reduce:-outline-offset-2 data-landing:motion-reduce:outline-ring";
+  "data-landing:motion-safe:animate-[auni-landing_650ms_ease-in-out_2] data-landing:motion-reduce:outline-2 data-landing:motion-reduce:-outline-offset-2 data-landing:motion-reduce:outline-auni";
 
 /**
- * T3's settings row: what it is (a 14px title, maybe something beside it, its tip one hover away,
- * a 12px line under it), and its control. From 512px of row it sits at the end; narrower, it
+ * A setting: what it is (a title, maybe something beside it, its tip one hover away, at most one
+ * quiet line under it), and its control. From 512px of row it sits at the end; narrower, it
  * stacks under the words at full width. `under` holds what needs the row's width.
  */
 export function SettingRow({
@@ -285,20 +278,16 @@ export function SettingRow({
     <div
       data-landing={lit || undefined}
       tabIndex={props.id ? -1 : undefined}
-      className={cn(
-        "@container/row scroll-my-24 px-3.5 py-3 outline-none sm:px-4",
-        LANDING,
-        className,
-      )}
+      className={cn("@container/row scroll-my-24 px-4 py-3.5 outline-none", LANDING, className)}
       {...props}
     >
       <div className="flex min-w-0 flex-col gap-3 @lg/row:grid @lg/row:grid-cols-[minmax(0,1fr)_auto] @lg/row:items-center @lg/row:gap-8">
         <div className={cn("min-w-0", lead && "flex items-center gap-3")}>
           {lead ? <span className="flex flex-none">{lead}</span> : null}
           <div className="min-w-0">
-            <div className="flex min-h-5 items-center gap-1.5">
+            <div className="flex min-h-6 items-center gap-1.5">
               <Tip tip={tip}>
-                <h3 className="min-w-0 truncate text-ui font-medium text-ink">
+                <h3 className="min-w-0 truncate text-body font-medium text-ink sm:text-ui">
                   {title}
                   <Said tip={tip} />
                 </h3>
@@ -306,12 +295,10 @@ export function SettingRow({
               {extra}
             </div>
             {description ? (
-              <div className="max-w-2xl text-caption leading-[18px] text-pretty text-muted-foreground">
-                {description}
-              </div>
+              <div className="max-w-2xl text-caption text-pretty text-ink-2">{description}</div>
             ) : null}
             {status ? (
-              <div className="flex items-center gap-1.5 pt-0.5 text-caption leading-[18px] text-muted-foreground [&_svg]:size-3.5">
+              <div className="flex items-center gap-1.5 pt-0.5 text-caption text-ink-2 [&_svg]:size-3.5">
                 {status}
               </div>
             ) : null}
@@ -351,30 +338,28 @@ export function PressRow({
     <button
       type="button"
       className={cn(
-        "flex w-full min-w-0 cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-64 sm:px-4",
+        "flex w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40",
         className,
       )}
       {...props}
     >
       {lead ? <span className="flex flex-none">{lead}</span> : null}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-ui font-medium text-ink">
+        <span className="block truncate text-body font-medium text-ink sm:text-ui">
           {title}
           <Said tip={tip} />
         </span>
         {description ? (
-          <span className="block truncate text-caption leading-[18px] text-muted-foreground">
-            {description}
-          </span>
+          <span className="block truncate text-caption text-ink-2">{description}</span>
         ) : null}
       </span>
-      {end ?? <ChevronRight aria-hidden className="size-4 flex-none text-muted-foreground" />}
+      {end ?? <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />}
     </button>
   );
   return <Tip tip={tip}>{row}</Tip>;
 }
 
-/** A small round tile around an icon, leading a row: Add money's arrow, the keys' shield. */
+/** A small wash disc around an icon, leading a row: Add money's arrow, the keys' shield. */
 export function IconTile({
   className,
   small = false,
@@ -384,7 +369,7 @@ export function IconTile({
     <span
       aria-hidden
       className={cn(
-        "relative grid flex-none place-items-center rounded-full border border-border bg-card text-ink",
+        "relative grid flex-none place-items-center rounded-full bg-wash text-ink",
         small ? "size-6 [&>svg]:size-3.5" : "size-10 [&>svg]:size-[18px]",
         className,
       )}
@@ -417,7 +402,7 @@ export function Fold({
       )}
     >
       <div
-        className={cn("min-h-0 overflow-hidden", open && "border-t border-hairline-soft")}
+        className={cn("min-h-0 overflow-hidden", open && "border-t border-hairline")}
         inert={!open}
       >
         <div className={className}>{children}</div>
@@ -426,7 +411,7 @@ export function Fold({
   );
 }
 
-/** T3's chevron that leads a row that folds: it turns a quarter as the row opens. */
+/** The chevron that leads a row that folds: it turns a quarter as the row opens. */
 export function FoldChevron({
   open,
   className,
@@ -438,7 +423,7 @@ export function FoldChevron({
     <ChevronRight
       aria-hidden
       className={cn(
-        "size-4 flex-none text-muted-foreground transition-transform duration-150 ease-standard motion-reduce:transition-none",
+        "size-4 flex-none text-ink-3 transition-transform duration-150 ease-standard motion-reduce:transition-none",
         open && "rotate-90",
         className,
       )}
@@ -447,8 +432,8 @@ export function FoldChevron({
 }
 
 /**
- * T3's folded section, its heading the trigger ("For developers", "Every check"): words at 70%,
- * a chevron after them, and maybe a count; what it holds slides open under it.
+ * A folded section, its heading the trigger ("For developers", "Every check"): words in ink-2, a
+ * chevron after them, and maybe a count; what it holds slides open under it.
  */
 export function FoldedSection({
   id,
@@ -474,11 +459,11 @@ export function FoldedSection({
           aria-expanded={open}
           aria-controls={panel}
           onClick={() => onOpenChange(!open)}
-          className="inline-flex min-h-7 items-center rounded-compact px-3.5 py-1 text-ui text-foreground/70 transition-colors duration-150 focus-ring hover:text-foreground sm:px-4"
+          className="inline-flex min-h-7 items-center rounded-inner px-4 py-1 text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink"
         >
           {title}
           {summary !== undefined ? (
-            <span className="ms-2 text-muted-foreground tabular-nums">{summary}</span>
+            <span className="ms-2 text-ink-2 tabular-nums">{summary}</span>
           ) : null}
           <FoldChevron open={open} className="ms-1 size-3.5 text-current" />
         </button>
@@ -499,8 +484,8 @@ export function FoldedSection({
 }
 
 /**
- * One line of a list inside a fold or a sheet (Usage's legend line): a mark, a name with a line
- * under it, and a figure at the end with maybe a note under that. Given `onClick`, it presses.
+ * One line of a list inside a fold or a sheet: a mark, a name with a line under it, and a figure
+ * at the end with maybe a note under that. Given `onClick`, it presses.
  */
 export function DefLine({
   mark,
@@ -529,16 +514,12 @@ export function DefLine({
           {name}
           <Said tip={tip} />
         </span>
-        {sub ? <span className="truncate text-caption text-muted-foreground">{sub}</span> : null}
+        {sub ? <span className="truncate text-caption text-ink-2">{sub}</span> : null}
       </span>
       {value !== undefined || note ? (
         <span className="flex flex-none flex-col items-end text-right text-ui font-medium whitespace-nowrap text-ink tabular-nums">
           {value}
-          {note ? (
-            <span className="text-caption leading-[18px] font-normal text-muted-foreground">
-              {note}
-            </span>
-          ) : null}
+          {note ? <span className="text-caption font-normal text-ink-2">{note}</span> : null}
         </span>
       ) : null}
     </>
@@ -548,7 +529,7 @@ export function DefLine({
       type="button"
       onClick={onClick}
       className={cn(
-        "-mx-2 flex w-[calc(100%+--spacing(4))] min-w-0 cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/60",
+        "-mx-2 flex w-[calc(100%+--spacing(4))] min-w-0 cursor-pointer items-center gap-2.5 rounded-field px-2 py-1.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover/60",
         className,
       )}
     >
@@ -565,9 +546,6 @@ export function DefLine({
 /** A label inside a fold or a sheet, over the lines it names: "Moves", "Try it". */
 export function FoldLabel({ className, ...props }: React.ComponentProps<"p">) {
   return (
-    <p
-      className={cn("pt-2.5 pb-0.5 text-caption font-medium text-muted-foreground", className)}
-      {...props}
-    />
+    <p className={cn("pt-2.5 pb-0.5 text-caption font-medium text-ink-2", className)} {...props} />
   );
 }

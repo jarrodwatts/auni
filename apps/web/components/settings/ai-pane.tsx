@@ -28,7 +28,7 @@ export function AiPane() {
       {brains.data?.blocked ? (
         <p
           role="alert"
-          className="rounded-card border border-waiting/30 bg-waiting-surface px-4 py-3 text-caption leading-[1.5] text-waiting"
+          className="rounded-stage border border-ink/30 bg-wash px-4 py-3 text-caption leading-[1.5] text-ink"
         >
           {brains.data.blocked}
         </p>
@@ -43,13 +43,13 @@ export function AiPane() {
         className="outline-none"
       >
         {brains.isPending && rows.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-caption text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 py-10 text-caption text-ink-2">
             <LoaderCircle aria-hidden className="size-4 animate-spin" />
             Looking for Claude and Codex on {machine}
           </div>
         ) : (
           // The brains, as rows of one group.
-          <ul className="overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control [&>li]:rounded-none [&>li]:border-x-0 [&>li]:border-t-0 [&>li]:border-b [&>li]:border-hairline-soft [&>li]:bg-transparent [&>li]:px-3.5 [&>li:last-child]:border-b-0 sm:[&>li]:px-4">
+          <ul className="overflow-hidden rounded-stage wash-surface [&>li]:rounded-none [&>li]:border-x-0 [&>li]:border-t-0 [&>li]:border-b [&>li]:border-hairline [&>li]:bg-transparent [&>li]:px-3.5 [&>li:last-child]:border-b-0 sm:[&>li]:px-4">
             {rows.map((item) => (
               <BrainRow key={item.row.id} item={item} machine={machine} />
             ))}

@@ -11,7 +11,7 @@ it("links the site an app's help names", () => {
     <Linked text="From your builder profile on polymarket.com." />,
   );
   expect(drawn).toBe(
-    'From your builder profile on <a href="https://polymarket.com" target="_blank" rel="noreferrer" class="font-medium text-ink underline decoration-foreground/25 underline-offset-2 hover:decoration-foreground/60">polymarket.com</a>.',
+    'From your builder profile on <a href="https://polymarket.com" target="_blank" rel="noreferrer" class="font-medium text-ink underline decoration-ink/25 underline-offset-2 hover:decoration-ink/60">polymarket.com</a>.',
   );
   expect(renderToStaticMarkup(<Linked text="Paste it here" />)).toBe("Paste it here");
 });

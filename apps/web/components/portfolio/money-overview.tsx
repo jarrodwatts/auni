@@ -5,6 +5,7 @@ import { Banknote, Coins, Target, type LucideIcon } from "lucide-react";
 
 import { useMoney } from "@/components/money/money-provider";
 import { DefLine } from "@/components/page/page";
+import { splitCents } from "@/components/ui/money";
 import type { Takes } from "@/lib/data/takes";
 import type { BalanceHistoryPoint } from "@/lib/data/views";
 import { formatUsdcBalance, formatUsdcChange } from "@/lib/money";
@@ -61,23 +62,21 @@ export function MoneyOverview({
         <div>
           <h2 className="sr-only">Account value</h2>
           {total === null ? (
-            <p className="text-ui text-muted-foreground">
+            <p className="text-ui text-ink-2">
               Couldn&apos;t load your balance. Your money is untouched.
             </p>
           ) : (
-            <p className="text-total text-ink">
-              <RollingNumber value={formatUsdcBalance(total)} />
+            <p className="text-money-hero text-ink">
+              <TotalFigure figure={formatUsdcBalance(total)} />
             </p>
           )}
           {/* A total missing a source would show a drop that didn't happen. */}
           {partial ? (
-            <p className="mt-1 text-caption text-muted-foreground">
+            <p className="mt-1 text-caption text-ink-2">
               Some balances couldn&apos;t load, so this may be lower than what you hold.
             </p>
           ) : looking ? (
-            <p className="mt-1 text-caption text-muted-foreground">
-              Checking your wallet. More may appear.
-            </p>
+            <p className="mt-1 text-caption text-ink-2">Checking your wallet. More may appear.</p>
           ) : move ? (
             <ChartChange move={move} label={label} className="mt-1" />
           ) : null}
@@ -195,7 +194,7 @@ function GlyphMark({
     <span
       aria-hidden
       className={cn(
-        "grid flex-none place-items-center rounded-compact bg-glyph-plate text-glyph-ink ring-1 ring-mark-line ring-inset",
+        "grid flex-none place-items-center rounded-inner bg-wash text-ink ring-1 ring-mark-line ring-inset",
         className,
       )}
       style={{ width: size, height: size }}
@@ -205,19 +204,18 @@ function GlyphMark({
   );
 }
 
-/** A signed figure in its colour: green for "+", red for "−", ink otherwise. */
+/** A signed figure: Halo sets a gain and a loss alike in ink, the sign saying which. */
 function Signed({ text }: { readonly text: string }) {
+  return <span className="text-ink">{text}</span>;
+}
+
+/** The total in Halo's money role: its digits roll, and its cents are half size at 60%. */
+function TotalFigure({ figure }: { readonly figure: string }) {
+  const [whole, cents] = splitCents(figure);
   return (
-    <span
-      className={cn(
-        text.startsWith("+")
-          ? "text-positive"
-          : text.startsWith("−")
-            ? "text-negative"
-            : "text-ink",
-      )}
-    >
-      {text}
-    </span>
+    <>
+      <RollingNumber value={whole} />
+      {cents ? <RollingNumber value={cents} className="cents" /> : null}
+    </>
   );
 }

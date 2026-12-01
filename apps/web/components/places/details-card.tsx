@@ -52,8 +52,7 @@ export function useDetailsMode(canvas: RefObject<HTMLElement | null>): DetailsMo
 }
 
 /** The card itself: T3's dropdown glass, rounded 16px, its sections scrolling inside it. */
-const CARD_CLASS_NAME =
-  "glass flex w-[280px] flex-col overflow-hidden rounded-sheet border border-glass-edge bg-popover/84 text-foreground";
+const CARD_CLASS_NAME = "flex w-[280px] flex-col overflow-hidden rounded-sheet bg-sheet text-ink";
 
 /**
  * The details card in its place for `mode`. Inline it floats 12px below the header at the
@@ -109,7 +108,7 @@ export function DetailsCard({
             }}
             className={cn(
               CARD_CLASS_NAME,
-              "z-[130] max-h-(--radix-popover-content-available-height) shadow-popup outline-none",
+              "z-[130] max-h-(--radix-popover-content-available-height) shadow-float outline-none",
             )}
           >
             {body}

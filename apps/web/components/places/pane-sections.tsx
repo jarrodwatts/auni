@@ -27,7 +27,10 @@ export function DetailsSection({
   readonly children: ReactNode;
 }) {
   return (
-    <section aria-label={label} className="px-2 pt-2 pb-2.5 [&+&]:border-t [&+&]:border-border/65">
+    <section
+      aria-label={label}
+      className="px-2 pt-2 pb-2.5 [&+&]:border-t [&+&]:border-hairline/65"
+    >
       {children}
     </section>
   );
@@ -35,10 +38,10 @@ export function DetailsSection({
 
 /** A row of the card: 32px, a 16px icon or mark, its name, a figure and T3's chevron. */
 const ROW =
-  "flex h-8 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-ui font-medium whitespace-nowrap text-foreground/80 hover:bg-accent focus-ring-inset aria-expanded:bg-accent max-md:h-11 max-md:text-touch";
+  "flex h-8 w-full items-center gap-2.5 rounded-field px-2.5 text-left text-ui font-medium whitespace-nowrap text-ink/80 hover:bg-hover focus-ring-inset aria-expanded:bg-hover max-md:h-11 max-md:text-body";
 
 /** What a row opens to: quiet words, indented under its name. */
-export const MORE_CLASS_NAME = "pr-2.5 pb-2 pl-9 text-caption text-muted-foreground";
+export const MORE_CLASS_NAME = "pr-2.5 pb-2 pl-9 text-caption text-ink-2";
 
 /**
  * A row that opens and closes what's under it, T3's details row: `icon`, `label`, `end` (its
@@ -68,7 +71,7 @@ export function FoldRow({
         onClick={() => setOpen(!open)}
         className={ROW}
       >
-        <span className="flex size-4 flex-none items-center justify-center text-muted-foreground [&_svg]:size-4">
+        <span className="flex size-4 flex-none items-center justify-center text-ink-2 [&_svg]:size-4">
           {icon}
         </span>
         <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -80,7 +83,7 @@ export function FoldRow({
         <ChevronDown
           aria-hidden
           className={cn(
-            "-mr-1 size-4 flex-none text-muted-foreground transition-transform duration-150 ease-standard motion-reduce:transition-none",
+            "-mr-1 size-4 flex-none text-ink-2 transition-transform duration-150 ease-standard motion-reduce:transition-none",
             open && "rotate-180",
           )}
         />
@@ -111,18 +114,15 @@ export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
               watch={watch}
               className={cn(
                 "size-4 flex-none",
-                watch.status === "active" ? "text-primary" : "text-muted-foreground",
+                watch.status === "active" ? "text-auni" : "text-ink-2",
               )}
             />
             <span
-              className={cn(
-                "min-w-0 flex-1 truncate",
-                watch.status !== "active" && "text-muted-foreground",
-              )}
+              className={cn("min-w-0 flex-1 truncate", watch.status !== "active" && "text-ink-2")}
             >
               {watch.description}
             </span>
-            <ChevronRight aria-hidden className="-mr-1 size-4 flex-none text-muted-foreground" />
+            <ChevronRight aria-hidden className="-mr-1 size-4 flex-none text-ink-2" />
           </button>
         );
       })}
@@ -141,7 +141,7 @@ export function PaneNotes({ notes }: { readonly notes: string | null }) {
       <div className="pr-2.5 pb-2 pl-9">
         <p
           className={cn(
-            "text-caption whitespace-pre-line text-foreground/80",
+            "text-caption whitespace-pre-line text-ink/80",
             long && !all && "line-clamp-6",
           )}
         >
@@ -173,14 +173,9 @@ export function PaneRecord({ thread }: { readonly thread: Thread }) {
     <FoldRow icon={<History />} label="Moves" end={items.length}>
       <ul className="pb-1 pl-[26px]">
         {items.slice(0, RECORD_ITEMS).map((item) => (
-          <li
-            key={item.id}
-            className="flex h-7 items-center gap-2 px-2.5 text-caption text-foreground/80"
-          >
+          <li key={item.id} className="flex h-7 items-center gap-2 px-2.5 text-caption text-ink/80">
             <span className="min-w-0 flex-1 truncate">{item.title}</span>
-            <span className="flex-none text-muted-foreground tabular-nums">
-              {shortDate(item.at)}
-            </span>
+            <span className="flex-none text-ink-2 tabular-nums">{shortDate(item.at)}</span>
             {item.amount ? (
               <span
                 className={cn(
@@ -196,10 +191,10 @@ export function PaneRecord({ thread }: { readonly thread: Thread }) {
         <li>
           <PlaceLink
             href={`/app?take=${thread.id}`}
-            className="flex h-7 items-center gap-1 rounded-control px-2.5 text-caption text-foreground/80 hover:bg-accent focus-ring-inset"
+            className="flex h-7 items-center gap-1 rounded-field px-2.5 text-caption text-ink/80 hover:bg-hover focus-ring-inset"
           >
             All moves in this take
-            <ChevronRight aria-hidden className="size-3.5 text-muted-foreground" />
+            <ChevronRight aria-hidden className="size-3.5 text-ink-2" />
           </PlaceLink>
         </li>
       </ul>

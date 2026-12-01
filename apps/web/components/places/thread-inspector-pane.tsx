@@ -139,14 +139,14 @@ export function BudgetLeft({ left, budget }: { readonly left: number; readonly b
   const share = budget > 0 ? Math.max(0, Math.min(1, left / budget)) : 0;
   return (
     <>
-      <span className="text-foreground">{formatUsd(String(left))}</span>
+      <span className="text-ink">{formatUsd(String(left))}</span>
       <span className="sr-only"> of {formatUsd(String(budget))} left</span>
       <span
         aria-hidden
-        className="relative h-1 w-8 flex-none overflow-hidden rounded-full bg-foreground/12"
+        className="relative h-1 w-8 flex-none overflow-hidden rounded-full bg-ink/12"
       >
         <span
-          className="absolute inset-y-0 left-0 rounded-full bg-ink-soft"
+          className="absolute inset-y-0 left-0 rounded-full bg-ink"
           style={{ width: `${share * 100}%` }}
         />
       </span>

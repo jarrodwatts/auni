@@ -1,22 +1,22 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
+// Parts adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
 // skeleton.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
-// THIRD_PARTY_NOTICES.md.
+// THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
 import type { CSSProperties } from "react";
 
 import { cn } from "@/lib/utils";
 
 const SHAPE = {
-  /** A line of words or a figure: an item's corner. */
-  line: "rounded-item",
-  /** A card, a bubble or a control. */
-  card: "rounded-control",
+  /** A line of words or a figure: round-ended, as Halo's pills are. */
+  line: "rounded-full",
+  /** A card, a bubble or a field. */
+  card: "rounded-field",
   pill: "rounded-full",
 } as const;
 
 /**
- * A placeholder for what's loading: T3 Code's skeleton, a grey at 15% of the quiet words', at an
- * item's corner, breathing slowly (`animate-skeleton`, tokens.css). Shaped like what will land
- * there, so nothing jumps when it does.
+ * A placeholder for what's loading: ink at 6%, which shows on paper and on the wash alike,
+ * breathing slowly (`animate-skeleton`, tokens.css). Shaped like what will land there, so
+ * nothing jumps when it does.
  */
 function Skeleton({
   className,
@@ -26,7 +26,7 @@ function Skeleton({
   return (
     <div
       data-slot="skeleton"
-      className={cn("bg-muted-foreground/15 motion-safe:animate-skeleton", SHAPE[shape], className)}
+      className={cn("bg-ink/6 motion-safe:animate-skeleton", SHAPE[shape], className)}
       {...props}
     />
   );
@@ -83,10 +83,7 @@ function TimelineSkeleton({ className }: { readonly className?: string }) {
       className={cn("auni-appear-late flex flex-col gap-2.5 pt-2", className)}
     >
       <Skeleton className="self-center" style={bar("72px", 10)} />
-      <Skeleton
-        shape="card"
-        className="mb-3.5 h-[46px] w-[min(46%,22rem)] self-end rounded-sheet"
-      />
+      <Skeleton shape="card" className="mb-3.5 h-12 w-[min(46%,22rem)] self-end rounded-stage" />
       <Skeleton style={bar("104px", 12)} />
       <span className="h-1.5" />
       <Skeleton style={bar("100%", 12)} />

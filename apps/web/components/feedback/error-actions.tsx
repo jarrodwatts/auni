@@ -31,15 +31,13 @@ export function ErrorActions({
     <div className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-wrap gap-2">
         {retry}
-        <Button asChild size="sm" variant="outline">
+        <Button asChild size="sm" variant="secondary">
           <a href={report.href} target="_blank" rel="noreferrer">
             Report it
           </a>
         </Button>
       </div>
-      {digest ? (
-        <p className="font-mono text-caption text-muted-foreground">Error {digest}</p>
-      ) : null}
+      {digest ? <p className="font-mono text-caption text-ink-2">Error {digest}</p> : null}
     </div>
   );
 }

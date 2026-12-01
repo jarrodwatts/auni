@@ -1,4 +1,5 @@
-// Auni as a terminal sprite: the mascot's own body and cap (apps/web/components/brand/mascot-art.tsx),
+// Auni as a terminal sprite: the v0.3 mascot's body and cap (before the web drew Auni in
+// apps/web/components/brand/auni-art.tsx; redraw this from that once its final character lands),
 // sampled down to 18 by 16 square pixels and kept to its own colours, with its face drawn on top
 // pixel by pixel, so it blinks, looks, smiles and frowns like the real one.
 

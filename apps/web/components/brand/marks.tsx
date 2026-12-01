@@ -9,7 +9,7 @@ import { formatPercentChange } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const CIRCLE =
-  "relative inline-flex flex-none items-center justify-center overflow-hidden rounded-full bg-plate after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:ring-1 after:ring-foreground/[0.08] after:ring-inset";
+  "relative inline-flex flex-none items-center justify-center overflow-hidden rounded-full bg-plate after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:ring-1 after:ring-mark-line after:ring-inset";
 
 /** A logo is drawn at twice its size, so it stays sharp on a phone's screen. */
 const logoPixels = (size: number) => size * 2;
@@ -87,7 +87,7 @@ export function NoMark({
     <span
       aria-hidden
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-glyph-plate text-glyph-ink ring-1 ring-mark-line ring-inset",
+        "inline-flex flex-none items-center justify-center rounded-full bg-wash text-ink ring-1 ring-mark-line ring-inset",
         className,
       )}
       style={{ width: size, height: size }}
@@ -117,23 +117,10 @@ export function AssetLogo({
   );
 }
 
-/** The direction a move went, as the small filled caret money apps use. */
-function MoveCaret({ down }: { readonly down: boolean }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 8 6"
-      className={cn("mr-1 inline-block h-[0.4em] w-[0.55em] align-[0.12em]", down && "rotate-180")}
-    >
-      <path d="M4 0 8 6H0z" fill="currentColor" />
-    </svg>
-  );
-}
-
 /**
- * A move as colored text behind a caret ("▲ 1.8%"). The period it covers is
- * spoken and shown on hover rather than printed, so rows stay as quiet as a
- * brokerage list while no move goes unlabelled.
+ * A move as words with its sign ("+1.8%", "−4.6%"), in ink-2 as Halo sets every gain and loss:
+ * the sign says which way, never a colour. The period it covers is spoken and shown on hover
+ * rather than printed, so rows stay quiet while no move goes unlabelled.
  */
 export function Change({
   pct,
@@ -150,15 +137,10 @@ export function Change({
   return (
     <span
       title={`${text} ${period}`}
-      className={cn(
-        "whitespace-nowrap tabular-nums",
-        up ? "text-positive" : down ? "text-negative" : "text-muted-foreground",
-        className,
-      )}
+      className={cn("whitespace-nowrap text-ink-2 tabular-nums", className)}
     >
-      {up || down ? <MoveCaret down={down} /> : null}
       <span className="sr-only">{up ? "up " : down ? "down " : ""}</span>
-      {up || down ? text.slice(1) : text}
+      {text}
       <span className="sr-only"> {period}</span>
     </span>
   );

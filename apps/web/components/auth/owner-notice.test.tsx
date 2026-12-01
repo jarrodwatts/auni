@@ -1,9 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { HandedOverNotice, OwnerNotice } from "./owner-notice";
-
-vi.mock("@/components/brand/lockup", () => ({ Lockup: () => null }));
 
 const text = (html: string) => html.replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ");
 

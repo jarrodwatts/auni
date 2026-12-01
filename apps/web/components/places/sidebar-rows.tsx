@@ -17,7 +17,7 @@ import { useStoredFlag } from "./stored-state";
  * footer, a grey glyph that turns ink on a hover fill; a current one sits on the open row's fill.
  */
 export const ICON_BUTTON_CLASS_NAME =
-  "auni-touch-target inline-grid size-7 flex-none place-items-center rounded-control text-icon hover:bg-row-hover hover:text-sidebar-foreground focus-ring-inset data-[state=open]:bg-row-hover data-[state=open]:text-sidebar-foreground aria-[current=page]:bg-row-active aria-[current=page]:text-sidebar-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-row-ring aria-[current=page]:ring-inset [&_svg]:size-4";
+  "auni-touch-target inline-grid size-7 flex-none place-items-center rounded-inner text-ink-3 hover:bg-hover hover:text-ink focus-ring-inset data-[state=open]:bg-hover data-[state=open]:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink [&_svg]:size-4";
 
 /** The shortcut's own words on this computer: "⌘K" on a Mac, "Ctrl+K" elsewhere. */
 export function shortcut(keys: {
@@ -49,7 +49,7 @@ export function Hint({
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side={side}>
         {label}
-        {keys ? <span className="text-muted-foreground">{keys}</span> : null}
+        {keys ? <span className="text-ink-2">{keys}</span> : null}
       </TooltipContent>
     </Tooltip>
   );
@@ -75,14 +75,14 @@ export function NavRow({
     <PlaceLink
       {...link}
       aria-current={active ? "page" : undefined}
-      className="group/nav flex h-8 w-full items-center gap-2 rounded-control px-2.5 text-ui font-medium text-sidebar-muted-foreground hover:bg-row-hover hover:text-sidebar-foreground focus-ring-inset aria-[current=page]:bg-row-active aria-[current=page]:text-sidebar-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-row-ring aria-[current=page]:ring-inset max-md:h-11 max-md:text-touch"
+      className="group/nav flex h-8 w-full items-center gap-2 rounded-inner px-2.5 text-ui font-medium text-ink-2 hover:bg-hover hover:text-ink focus-ring-inset aria-[current=page]:bg-raised aria-[current=page]:text-ink max-md:h-11 max-md:text-body"
     >
-      <span className="flex text-icon group-hover/nav:text-sidebar-foreground group-aria-[current=page]/nav:text-sidebar-foreground [&_svg]:size-4">
+      <span className="flex text-ink-3 group-hover/nav:text-ink group-aria-[current=page]/nav:text-ink [&_svg]:size-4">
         {icon}
       </span>
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {end ? (
-        <span className="flex-none text-caption font-normal text-secondary-label tabular-nums lining-nums">
+        <span className="flex-none text-caption font-normal text-ink-2 tabular-nums lining-nums">
           {end}
         </span>
       ) : null}
@@ -119,10 +119,7 @@ export function SectionHeader({
     <>
       <span className="truncate">{label}</span>
       <span
-        className={cn(
-          "ml-auto tabular-nums",
-          emphasis ? "font-medium text-waiting" : "font-normal",
-        )}
+        className={cn("ml-auto tabular-nums", emphasis ? "font-medium text-ink" : "font-normal")}
       >
         {count}
       </span>
@@ -138,8 +135,8 @@ export function SectionHeader({
     </>
   );
   const look = cn(
-    "flex h-8 w-full items-center gap-2 rounded-compact px-2 text-left text-caption font-medium max-md:h-10 max-md:text-ui",
-    emphasis ? "text-sidebar-foreground" : "text-sidebar-muted-foreground",
+    "flex h-8 w-full items-center gap-2 rounded-inner px-2 text-left text-caption font-medium max-md:h-10 max-md:text-ui",
+    emphasis ? "text-ink" : "text-ink-2",
   );
   return (
     <li className={cn("mx-0.5 list-none", className)}>
@@ -148,7 +145,7 @@ export function SectionHeader({
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className={cn(look, "hover:text-sidebar-foreground focus-ring-inset")}
+          className={cn(look, "hover:text-ink focus-ring-inset")}
         >
           {inner}
         </button>

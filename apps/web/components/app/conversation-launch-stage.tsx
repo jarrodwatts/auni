@@ -60,7 +60,7 @@ export function ConversationLaunchStage() {
       aria-live={carried ? undefined : "polite"}
       data-carried={carried ? "" : undefined}
       data-phase={launch.phase}
-      className="auni-conversation-launch absolute inset-0 z-30 flex h-full min-w-0 flex-col overflow-hidden bg-background"
+      className="auni-conversation-launch absolute inset-0 z-30 flex h-full min-w-0 flex-col overflow-hidden bg-paper"
       role={carried ? undefined : "status"}
     >
       {/* Once started, it wears the header of the chat it opens into, arriving softly. */}

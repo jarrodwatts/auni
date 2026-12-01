@@ -30,11 +30,11 @@ const STATUS_ICON: Record<RowStatusKind, ReactNode> = {
 };
 
 const STATUS_TONE: Record<RowStatusKind, string> = {
-  waiting: "text-waiting",
-  working: "text-working",
-  landed: "text-positive",
-  failed: "text-negative",
-  done: "text-sidebar-foreground",
+  waiting: "text-ink",
+  working: "text-auni",
+  landed: "text-ink",
+  failed: "text-danger",
+  done: "text-ink",
 };
 
 /**
@@ -104,9 +104,9 @@ export function ChatRow({
           aria-current={active ? "page" : undefined}
           {...press}
           className={cn(
-            "group/row grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-compact px-2.5 py-2 text-left text-sidebar-foreground select-none [-webkit-touch-callout:none]",
-            "hover:bg-row-hover hover:ring-1 hover:ring-row-ring hover:ring-inset group-data-menu/item:bg-row-hover",
-            "aria-[current=page]:bg-row-active aria-[current=page]:ring-1 aria-[current=page]:ring-row-ring aria-[current=page]:ring-inset",
+            "group/row grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-inner px-2.5 py-2 text-left text-ink select-none [-webkit-touch-callout:none]",
+            "hover:bg-hover hover:ring-1 hover:ring-hairline hover:ring-inset group-data-menu/item:bg-hover",
+            "aria-[current=page]:bg-raised",
             "focus-ring-inset",
           )}
         >
@@ -117,10 +117,8 @@ export function ChatRow({
           />
           <span
             className={cn(
-              "col-start-2 row-start-1 truncate text-touch md:text-ui",
-              recede
-                ? "font-normal text-sidebar-foreground/75 group-hover/row:text-sidebar-foreground"
-                : "font-medium",
+              "col-start-2 row-start-1 truncate text-body md:text-ui",
+              recede ? "font-normal text-ink/75 group-hover/row:text-ink" : "font-medium",
             )}
           >
             {thread.title}
@@ -135,13 +133,11 @@ export function ChatRow({
             {status ? (
               <StatusIcon status={status} />
             ) : (
-              <span className="text-secondary-label tabular-nums">
-                {chatAge(thread.updatedAt, now)}
-              </span>
+              <span className="text-ink-2 tabular-nums">{chatAge(thread.updatedAt, now)}</span>
             )}
           </span>
           {second ? (
-            <span className="col-start-2 col-end-4 row-start-2 flex min-h-5 min-w-0 items-start gap-1.5 text-ui text-secondary-label md:min-h-4 md:text-caption">
+            <span className="col-start-2 col-end-4 row-start-2 flex min-h-5 min-w-0 items-start gap-1.5 text-ui text-ink-2 md:min-h-4 md:text-caption">
               <RowLine place={place} />
               <span className="ml-auto flex h-5 flex-none items-center gap-1.5 md:h-4">
                 {thread.pinned ? (
@@ -168,7 +164,7 @@ export function ChatRow({
               tabIndex={-1}
               aria-label={`Archive ${thread.title}`}
               onClick={() => tidy.archive((why) => toast.error(why))}
-              className="pointer-events-none absolute top-2.5 right-1.5 flex h-5 items-center gap-1 rounded-item px-1 text-caption text-muted-foreground opacity-0 transition-opacity duration-150 ease-standard hover:bg-accent hover:text-foreground [@media(any-hover:hover)]:group-hover/item:pointer-events-auto [@media(any-hover:hover)]:group-hover/item:opacity-100"
+              className="pointer-events-none absolute top-2.5 right-1.5 flex h-5 items-center gap-1 rounded-inner px-1 text-caption text-ink-2 opacity-0 transition-opacity duration-150 ease-standard hover:bg-hover hover:text-ink [@media(any-hover:hover)]:group-hover/item:pointer-events-auto [@media(any-hover:hover)]:group-hover/item:opacity-100"
             >
               <Archive aria-hidden className="size-3.5" />
             </button>
@@ -219,7 +215,7 @@ function WorkingFor({ since }: { readonly since: string }) {
 function RowIcon({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
     <Hint label={label}>
-      <span className="flex flex-none text-icon [&_svg]:size-3.5">
+      <span className="flex flex-none text-ink-3 [&_svg]:size-3.5">
         {children}
         <span className="sr-only">{label}</span>
       </span>
@@ -240,7 +236,7 @@ function RowLine({ place }: { readonly place: ChatPlace }) {
   if (thread.watchCount > 0)
     return (
       <span className="flex min-w-0 items-center gap-1">
-        <Eye aria-hidden className="size-3.5 flex-none text-icon" />
+        <Eye aria-hidden className="size-3.5 flex-none text-ink-3" />
         <span className="truncate">Watching</span>
       </span>
     );
@@ -284,7 +280,7 @@ function TitleField({
         }
       }}
       onBlur={(event) => finish(event.currentTarget.value, false)}
-      className="-mx-1 h-6 w-[calc(100%+0.5rem)] rounded-item bg-card px-1 text-touch font-medium text-foreground ring-1 ring-field-edge outline-none ring-inset focus:ring-ring md:text-ui"
+      className="-mx-1 h-6 w-[calc(100%+0.5rem)] rounded-inner bg-wash px-1 text-body font-medium text-ink ring-1 ring-transparent outline-none ring-inset focus:ring-auni md:text-ui"
     />
   );
 }

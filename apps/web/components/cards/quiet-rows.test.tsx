@@ -53,7 +53,11 @@ const feedback = {
   },
 } as unknown as Extract<CardWire, { readonly kind: "feedback" }>;
 
-const text = (html: string) => html.replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ").trim();
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
 
 // Money in, a venue's own act and Auni's offer to pass something on sat in the old card frame,
 // headed and bordered like a move to allow (2026-12-01 review). They only report, so each is a
@@ -71,10 +75,11 @@ describe("what only reports is a quiet row", () => {
     expect(text(html)).toBe("$40 left your wallet Wallet");
   });
 
-  it("says what a venue locked in as a loss, in its colour, and why one tap away", () => {
+  // Halo sets a loss in ink with its sign: red is only for something that failed.
+  it("says what a venue locked in as a loss, by its sign, and why one tap away", () => {
     const html = renderToStaticMarkup(<VenueEventCard card={stop} />);
     expect(text(html)).toBe("Your stop-loss closed your ETH short −$76.51 realized loss");
-    expect(html).toContain("text-negative");
+    expect(html).not.toContain("text-danger");
     expect(html).not.toContain("It filled at");
   });
 

@@ -59,7 +59,7 @@ export function YourTakes({
         <Link
           href="/app/new"
           onClick={startNew}
-          className="inline-flex items-center gap-1 rounded-compact text-ui font-medium text-muted-foreground transition-colors duration-150 focus-ring hover:text-foreground"
+          className="inline-flex items-center gap-1 rounded-inner text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink"
         >
           <Plus aria-hidden className="size-3.5" />
           New take
@@ -67,7 +67,7 @@ export function YourTakes({
       }
     >
       {failed ? (
-        <p className="px-1 text-ui text-muted-foreground">
+        <p className="px-1 text-ui text-ink-2">
           Couldn&apos;t load your takes. Your money is untouched. Reload to try again.
         </p>
       ) : takes === null ? (
@@ -75,7 +75,7 @@ export function YourTakes({
           <SkeletonRows count={3} />
         </Group>
       ) : takes.length === 0 ? (
-        <p className="px-1 text-ui text-muted-foreground">No open takes yet.</p>
+        <p className="px-1 text-ui text-ink-2">No open takes yet.</p>
       ) : (
         <Group>
           {takes.map((take) => (
@@ -165,7 +165,7 @@ function TakeRow({
 
 /** A row that opens: the full width of its group, 62px at least, so a take keeps one height. */
 export const ROW_BUTTON =
-  "flex min-h-[62px] w-full min-w-0 cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/50 sm:px-4";
+  "flex min-h-[62px] w-full min-w-0 cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover/50 sm:px-4";
 
 /** Up to two holdings' logos, the largest in front, the second tucked behind it. */
 function LogoStack({
@@ -181,7 +181,7 @@ function LogoStack({
       {shown.map((holding, index) => (
         <span
           key={holding.id}
-          className={cn("flex rounded-full", index > 0 && "-ml-1.5 ring-[1.5px] ring-background")}
+          className={cn("flex rounded-full", index > 0 && "-ml-1.5 ring-[1.5px] ring-paper")}
           style={{ zIndex: shown.length - index }}
         >
           <AssetLogo holding={holding} size={size} />
@@ -234,7 +234,7 @@ function TakeInside({
         <PlaceLink
           href={chatHref(take.threadId)}
           thread={take.threadId}
-          className={buttonVariants({ variant: "outline", size: "xs" })}
+          className={buttonVariants({ variant: "secondary", size: "xs" })}
         >
           <MessageSquare aria-hidden />
           View chat

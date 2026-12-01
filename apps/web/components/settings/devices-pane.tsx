@@ -59,7 +59,7 @@ export function DevicesPane() {
     return remote.isError ? (
       <Refusal>Couldn&apos;t load your device settings. Close Settings and open it again.</Refusal>
     ) : (
-      <div className="flex items-center justify-center gap-2 py-16 text-caption text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 py-16 text-caption text-ink-2">
         <LoaderCircle aria-hidden className="size-4 animate-spin" />
         Checking this computer
       </div>
@@ -100,11 +100,11 @@ function Scene({ data }: { readonly data: RemoteAccessWire }) {
               aria-hidden
               className={cn(
                 "relative mb-6 w-14 border-t sm:w-24",
-                reached ? "border-ink/40" : "border-dashed border-field-edge",
+                reached ? "border-ink/40" : "border-dashed border-transparent",
               )}
             >
               {reached ? null : (
-                <span className="absolute top-0 left-1/2 grid size-5.5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-card text-muted-foreground">
+                <span className="absolute top-0 left-1/2 grid size-5.5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-wash text-ink-2">
                   <Unplug className="size-3.5" />
                 </span>
               )}
@@ -129,16 +129,10 @@ function Device({
 }) {
   return (
     <span className="flex max-w-28 flex-none flex-col items-center gap-1.5 text-caption">
-      <IconTile
-        className={cn(
-          !on && "border-dashed border-field-edge bg-transparent text-muted-foreground",
-        )}
-      >
+      <IconTile className={cn(!on && "border-dashed border-transparent bg-transparent text-ink-2")}>
         {icon}
       </IconTile>
-      <span
-        className={cn("max-w-full truncate", on ? "font-medium text-ink" : "text-muted-foreground")}
-      >
+      <span className={cn("max-w-full truncate", on ? "font-medium text-ink" : "text-ink-2")}>
         {name}
       </span>
     </span>
@@ -344,7 +338,7 @@ function Phone({
       {!live && ts.state !== "missing" ? (
         <div className="py-1.5">
           <Disclosure id="setting-phone-details" title="Details">
-            <div className="flex flex-col gap-3 px-3.5 pb-2 text-caption leading-[1.5] text-muted-foreground sm:px-4">
+            <div className="flex flex-col gap-3 px-3.5 pb-2 text-caption leading-[1.5] text-ink-2 sm:px-4">
               {ts.problem ? <p>{ts.problem}</p> : null}
               {ts.state === "stopped" ? <CopyLine value="tailscale up" command /> : null}
               {ts.state === "ready" ? (
@@ -357,8 +351,8 @@ function Phone({
                       aria-pressed={port === each}
                       onClick={() => setPort(each)}
                       className={cn(
-                        "h-7 rounded-control px-2.5 font-mono text-caption tabular-nums",
-                        port === each ? "bg-foreground/[0.08] text-ink" : "hover:text-ink",
+                        "h-7 rounded-field px-2.5 font-mono text-caption tabular-nums",
+                        port === each ? "bg-ink/[0.08] text-ink" : "hover:text-ink",
                       )}
                     >
                       {each}
@@ -418,7 +412,7 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
           <CopyLine value="auni stop && auni service install" command />
         ) : inside ? (
           <>
-            <p className="mb-2 text-caption text-muted-foreground">To turn this off:</p>
+            <p className="mb-2 text-caption text-ink-2">To turn this off:</p>
             <CopyLine value="auni service uninstall" command />
           </>
         ) : service.supported ? (
@@ -550,7 +544,7 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <CopyLine value={mint.data.url} />
               {mint.data.loopback ? (
-                <p className="text-caption text-muted-foreground">
+                <p className="text-caption text-ink-2">
                   This link only works on this computer. Turn on phone access above to use it
                   elsewhere.
                 </p>
@@ -582,7 +576,7 @@ function Browsers({ data }: { readonly data: RemoteAccessWire }) {
             type="button"
             disabled={revokeOthers.isPending}
             onClick={() => void guard(() => revokeOthers.mutateAsync())}
-            className={cn(SETTINGS_BUTTON, "text-negative")}
+            className={cn(SETTINGS_BUTTON, "text-danger")}
           >
             Sign them out
           </button>

@@ -14,7 +14,7 @@ export function NetworkQuestion({
   ...rest
 }: { readonly text: string } & Omit<ComponentProps<"p">, "children">) {
   return (
-    <p className={cn("flex w-fit items-start gap-2 text-ui text-ink-soft", className)} {...rest}>
+    <p className={cn("flex w-fit items-start gap-2 text-ui text-ink", className)} {...rest}>
       <TriangleAlert aria-hidden className="mt-0.5 size-3.5 flex-none" />
       <span>{text}</span>
     </p>

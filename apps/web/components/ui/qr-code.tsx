@@ -41,7 +41,7 @@ export function QrCodeCanvas({
   return (
     <div
       className={cn(
-        "inline-flex items-center justify-center rounded-card border border-foreground/[0.08] bg-plate p-2.5",
+        "inline-flex items-center justify-center rounded-stage bg-plate p-3 ring-1 ring-mark-line ring-inset",
         className,
       )}
     >
@@ -50,7 +50,7 @@ export function QrCodeCanvas({
         role="img"
         aria-label={label}
         style={{ width: size, height: size }}
-        className="block rounded-control"
+        className="block"
       />
     </div>
   );

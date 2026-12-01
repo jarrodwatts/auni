@@ -23,8 +23,8 @@
 @source "../node_modules/streamdown/dist/*.js";
 
 html {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-sans);
 }
 
@@ -35,8 +35,8 @@ body {
   overflow-x: hidden;
 }
 
-/* A text action standing on its own or inside a sentence (See all, New take): T3's InlineButton,
-   in the words' own ink, underlined while pointed at. A link inside prose is blue (`--link`). */
+/* A text action standing on its own or inside a sentence (See all, New take), in the words' own
+   ink, underlined while pointed at. A link inside prose is Auni's cobalt (`--auni`). */
 .auni-text-link {
   font-weight: 500;
   text-underline-offset: 2px;
@@ -47,8 +47,8 @@ body {
 }
 
 .auni-text-link:focus-visible {
-  border-radius: var(--radius-item);
-  outline: 2px solid var(--ring);
+  border-radius: var(--radius-inner);
+  outline: 2px solid var(--auni);
   outline-offset: 2px;
 }
 
@@ -58,15 +58,15 @@ body {
   left: 0.75rem;
   z-index: 100;
   border-radius: 999px;
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--ink);
+  color: var(--paper);
   padding: 0.5rem 1rem;
   transform: translateY(-200%);
   transition: transform 140ms ease;
 }
 
 .skip-link:focus-visible {
-  outline: 3px solid var(--ring);
+  outline: 3px solid var(--auni);
   outline-offset: 2px;
   transform: translateY(0);
 }
@@ -99,7 +99,7 @@ button:not(:disabled),
 }
 
 /*
- * Thumb-sized controls on touch devices, T3's way: a control keeps its size, and an invisible
+ * Thumb-sized controls on touch devices: a control keeps its size, and an invisible
  * hit area at least 44px each way is laid over it (its `::after`), so a thumb lands within a few
  * millimetres of where it aims without the layout growing. The primitives (Button, Row) wear
  * `.auni-touch-target`, and so does any hand-rolled control. The hit area hangs off the control,
@@ -129,7 +129,7 @@ button:not(:disabled),
   }
 }
 
-/* Icons at T3's stroke: lucide draws at 2, the app at 1.75. One drawn on purpose at another
+/* Icons at Halo's stroke: lucide draws at 2, the app at 1.75. One drawn on purpose at another
    width keeps it. */
 @layer base {
   :where(svg.lucide[stroke-width="2"]) {
@@ -174,35 +174,6 @@ button:not(:disabled),
   }
 }
 
-@keyframes auni-loading-avatar-breathe {
-  0%,
-  42% {
-    opacity: 0.94;
-    animation-timing-function: steps(4);
-  }
-  50%,
-  92% {
-    opacity: 0.65;
-    animation-timing-function: steps(4);
-  }
-  100% {
-    opacity: 0.94;
-  }
-}
-
-@keyframes auni-content-resolve {
-  from {
-    opacity: 0;
-    filter: blur(3px);
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: translateY(0);
-  }
-}
-
 @keyframes auni-fade-in {
   from {
     opacity: 0;
@@ -217,12 +188,8 @@ button:not(:disabled),
 }
 
 .auni-loading-sheen {
-  background: color-mix(in srgb, var(--muted-foreground) 15%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   animation: var(--animate-skeleton);
-}
-
-.auni-loading-mascot {
-  animation: auni-loading-avatar-breathe 2.4s infinite;
 }
 
 /* A placeholder for what usually arrives in a blink: it only shows once the wait is real. */
@@ -243,37 +210,6 @@ button:not(:disabled),
 
 .auni-segment-reveal {
   animation: auni-segment-reveal 220ms var(--motion-drift) both;
-}
-
-@keyframes auni-message-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Tactile arrival for live action/proposal cards landing inside a conversation. */
-@keyframes auni-card-enter {
-  from {
-    opacity: 0;
-    filter: blur(3px);
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: none;
-  }
-}
-
-@keyframes auni-vault-dial {
-  from {
-    transform: rotate(-300deg);
-  }
 }
 
 /* Rows arriving in a list: the same lift the loading rows use, staggered by an
@@ -304,7 +240,7 @@ button:not(:disabled),
   }
 }
 
-/* Entrances and idle motion. Auni floats as high as --auni-float says where it floats. */
+/* A gentle float, as high as --auni-float says where it floats (the Add money stage). */
 @keyframes auni-float {
   0%,
   100% {
@@ -313,78 +249,6 @@ button:not(:disabled),
   50% {
     transform: translateY(calc(-1 * var(--auni-float, 11px)));
   }
-}
-
-.auni-float {
-  animation: auni-float 5.6s ease-in-out infinite;
-}
-
-@keyframes auni-mascot-celebrate {
-  0% {
-    transform: translateY(2px) scale(0.9, 1.08) rotate(-4deg);
-  }
-  34% {
-    transform: translateY(-18px) scale(1.12, 0.9) rotate(5deg);
-  }
-  62% {
-    transform: translateY(2px) scale(0.96, 1.06) rotate(-2deg);
-  }
-  100% {
-    transform: translateY(0) scale(1) rotate(0);
-  }
-}
-
-@keyframes auni-mascot-spark {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.25);
-  }
-  35% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--auni-spark-x)), calc(-50% + var(--auni-spark-y)))
-      scale(1);
-  }
-}
-
-@layer components {
-  .auni-interactive-mascot {
-    width: var(--auni-mascot-size);
-    height: var(--auni-mascot-size);
-  }
-}
-
-@keyframes auni-mascot-notice {
-  0% {
-    transform: translateY(0) scale(1);
-  }
-  32% {
-    transform: translateY(-6px) scale(1.045, 1.07);
-  }
-  68% {
-    transform: translateY(2px) scale(1.035, 0.98);
-  }
-  100% {
-    transform: translateY(1px) scale(1.035);
-  }
-}
-
-/* A mascot that pops into place. */
-@keyframes auni-markpop {
-  from {
-    opacity: 0;
-    transform: scale(0.7) rotate(-8deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.auni-onb-mascot {
-  animation: auni-markpop 480ms var(--motion-drift) 100ms both;
 }
 
 .auni-scrollbar-none {
@@ -411,63 +275,14 @@ button:not(:disabled),
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .auni-float,
-  .auni-mascot-body,
-  .auni-mascot-spark,
-  .auni-onb-mascot {
-    animation: none;
-  }
-}
-
-@keyframes auni-note {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
-}
-
-/* Auni is glad of the take, whichever way it goes in. */
-.auni-belief-stage[data-leaving] .auni-mascot-body {
-  animation: auni-mascot-celebrate 820ms var(--motion-settle) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auni-sky-glow,
-  .auni-sky-grid,
-  .auni-landing-footer,
-  .auni-thought,
-  .auni-thought-bubble,
-  .auni-thought-card-picks li,
-  .auni-belief-mascot,
-  .auni-belief-title,
-  .auni-belief-subtitle,
-  .auni-belief-composer,
-  .auni-belief-placeholder,
-  .auni-belief-cards > li,
-  .auni-belief-peek,
-  .auni-belief-peek-card,
-  .auni-belief-stage[data-leaving]
-    :is(
-      .auni-thought,
-      .auni-belief-cards,
-      .auni-belief-title,
-      .auni-belief-subtitle,
-      .auni-mascot-body
-    ) {
-    animation: none;
-  }
-}
-
-/* Where a search lands in Settings (or a link names a setting): an inset ring in
-   the focus colour, in and out twice, as T3 Code's settings landing (components/page/page.tsx
-   LANDING). */
+/* Where a search lands in Settings (or a link names a setting): an inset ring in Auni's
+   colour, in and out twice (components/page/page.tsx LANDING). */
 @keyframes auni-landing {
   0%,
   100% {
     box-shadow: inset 0 0 0 2px transparent;
   }
   50% {
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary) 70%, transparent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--auni) 70%, transparent);
   }
 }

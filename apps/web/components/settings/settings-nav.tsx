@@ -6,7 +6,7 @@
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { VaultArt } from "@/components/brand/vault-art";
+import { OwnerInitial } from "@/components/brand/owner-initial";
 import { useMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
 import { UNNAMED_OWNER } from "@/lib/account-display";
@@ -73,16 +73,16 @@ export function SettingsNav({
       aria-label="Settings"
       data-expanded={expanded || undefined}
       className={cn(
-        "relative z-10 flex w-14 flex-none flex-col border-e border-border bg-sidebar text-sidebar-foreground md:w-60",
+        "relative z-10 flex w-14 flex-none flex-col border-e border-hairline bg-wash text-ink md:w-60",
         // On a phone, its search opens the whole nav over the page.
-        "max-md:data-expanded:absolute max-md:data-expanded:inset-y-0 max-md:data-expanded:start-0 max-md:data-expanded:w-full max-md:data-expanded:shadow-sheet",
+        "max-md:data-expanded:absolute max-md:data-expanded:inset-y-0 max-md:data-expanded:start-0 max-md:data-expanded:w-full max-md:data-expanded:shadow-float",
       )}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 [scrollbar-width:none] mask-b-from-[calc(100%-12px)] max-md:items-center max-md:in-data-expanded:items-stretch">
         <label
           className={cn(
-            "relative flex h-8 flex-none cursor-text items-center gap-2 rounded-compact px-2 py-1.5 text-ui font-medium text-sidebar-muted-foreground transition-colors duration-150 hover:bg-row-hover hover:text-sidebar-foreground focus-within:bg-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-ring/70 focus-within:ring-inset",
-            "max-md:size-10 max-md:justify-center max-md:rounded-control max-md:p-0 max-md:in-data-expanded:h-10 max-md:in-data-expanded:w-auto max-md:in-data-expanded:justify-start max-md:in-data-expanded:px-2.5",
+            "relative flex h-8 flex-none cursor-text items-center gap-2 rounded-inner px-2 py-1.5 text-ui font-medium text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink focus-within:bg-hover focus-within:text-ink focus-within:ring-1 focus-within:ring-auni/70 focus-within:ring-inset",
+            "max-md:size-10 max-md:justify-center max-md:rounded-inner max-md:p-0 max-md:in-data-expanded:h-10 max-md:in-data-expanded:w-auto max-md:in-data-expanded:justify-start max-md:in-data-expanded:px-2.5",
           )}
           onClick={() => {
             if (!expanded && railed()) {
@@ -91,7 +91,7 @@ export function SettingsNav({
             }
           }}
         >
-          <Search aria-hidden className="size-4 flex-none text-sidebar-muted-foreground/80" />
+          <Search aria-hidden className="size-4 flex-none text-ink-2/80" />
           <input
             ref={input}
             type="search"
@@ -126,12 +126,12 @@ export function SettingsNav({
                 pick(found[at]);
               }
             }}
-            className="h-full min-w-0 flex-1 bg-transparent text-touch font-medium text-sidebar-foreground outline-none placeholder:text-sidebar-muted-foreground max-md:hidden max-md:in-data-expanded:block sm:text-ui [&::-webkit-search-cancel-button]:hidden"
+            className="h-full min-w-0 flex-1 bg-transparent text-body font-medium text-ink outline-none placeholder:text-ink-2 max-md:hidden max-md:in-data-expanded:block sm:text-ui [&::-webkit-search-cancel-button]:hidden"
           />
           {searching ? (
             <Button
               variant="ghost"
-              size="icon-micro"
+              size="icon-xs"
               aria-label="Clear search"
               className="max-md:hidden max-md:in-data-expanded:inline-flex"
               onClick={(event) => {
@@ -145,7 +145,7 @@ export function SettingsNav({
           ) : (
             <kbd
               aria-hidden
-              className="pointer-events-none inline-flex h-5 min-w-5 items-center justify-center rounded-item bg-foreground/7 px-1 font-sans text-caption leading-none font-medium text-muted-foreground max-md:hidden"
+              className="pointer-events-none inline-flex h-5 min-w-5 items-center justify-center rounded-inner bg-ink/7 px-1 font-sans text-caption leading-none font-medium text-ink-2 max-md:hidden"
             >
               /
             </kbd>
@@ -162,18 +162,16 @@ export function SettingsNav({
                   aria-current={here ? "page" : undefined}
                   onClick={() => onPick(pane.id)}
                   className={cn(
-                    "flex h-8 w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-ui font-medium transition-colors duration-150 focus-ring-inset active:bg-row-active",
-                    "max-md:size-10 max-md:justify-center max-md:p-0 max-md:in-data-expanded:h-10 max-md:in-data-expanded:w-full max-md:in-data-expanded:justify-start max-md:in-data-expanded:px-2.5 max-sm:text-touch",
-                    here
-                      ? "bg-card text-sidebar-foreground"
-                      : "text-sidebar-muted-foreground hover:bg-row-hover hover:text-sidebar-foreground",
+                    "flex h-8 w-full items-center gap-2 rounded-inner px-2.5 py-1.5 text-left text-ui font-medium transition-colors duration-150 focus-ring-inset",
+                    "max-md:size-10 max-md:justify-center max-md:p-0 max-md:in-data-expanded:h-10 max-md:in-data-expanded:w-full max-md:in-data-expanded:justify-start max-md:in-data-expanded:px-2.5 max-sm:text-body",
+                    here ? "bg-raised text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
                   )}
                 >
                   <pane.icon
                     aria-hidden
                     className={cn(
                       "size-4 flex-none max-md:size-[18px]",
-                      here ? "text-sidebar-foreground" : "text-icon",
+                      here ? "text-ink" : "text-ink-3",
                     )}
                   />
                   <span className="truncate max-md:sr-only max-md:in-data-expanded:not-sr-only">
@@ -189,7 +187,7 @@ export function SettingsNav({
             })}
           </ul>
         ) : found.length === 0 ? (
-          <p className="px-2 py-6 text-center text-caption text-sidebar-muted-foreground">
+          <p className="px-2 py-6 text-center text-caption text-ink-2">
             Nothing in Settings matches &ldquo;{query.trim()}&rdquo;.
           </p>
         ) : (
@@ -214,22 +212,22 @@ export function SettingsNav({
                     onClick={() => pick(item)}
                     onPointerMove={() => setCursor(index)}
                     className={cn(
-                      "flex min-h-10 w-full items-start gap-2 rounded-control px-2.5 py-1.5 text-left",
-                      index === at && "bg-card",
+                      "flex min-h-10 w-full items-start gap-2 rounded-inner px-2.5 py-1.5 text-left",
+                      index === at && "bg-wash",
                     )}
                   >
                     <Icon
                       aria-hidden
                       className={cn(
                         "mt-0.5 size-4 flex-none",
-                        index === at ? "text-sidebar-foreground" : "text-icon",
+                        index === at ? "text-ink" : "text-ink-3",
                       )}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-touch font-medium text-sidebar-foreground sm:text-ui">
+                      <span className="block truncate text-body font-medium text-ink sm:text-ui">
                         {item.title}
                       </span>
-                      <span className="block text-fine text-sidebar-muted-foreground">
+                      <span className="block text-caption text-ink-2">
                         {paneOf(item.section).label}
                       </span>
                     </span>
@@ -240,10 +238,10 @@ export function SettingsNav({
           </ul>
         )}
       </div>
-      <div className="flex flex-none items-center gap-2 px-3 pt-2 pb-3 text-caption text-sidebar-muted-foreground max-md:hidden">
-        <VaultArt className="size-5 flex-none" />
+      <div className="flex flex-none items-center gap-2 px-3 pt-2 pb-3 text-caption text-ink-2 max-md:hidden">
+        <OwnerInitial name={me.name} size="sm" />
         <span className="min-w-0 truncate">
-          <span className="font-medium text-sidebar-foreground">{me.name ?? UNNAMED_OWNER}</span> on{" "}
+          <span className="font-medium text-ink">{me.name ?? UNNAMED_OWNER}</span> on{" "}
           {me.reach.machine}
         </span>
       </div>

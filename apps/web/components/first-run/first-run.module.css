@@ -46,14 +46,14 @@
   left: 50%;
   translate: -50% 0;
   padding: 6px 12px;
-  border-radius: var(--radius-control);
-  background: var(--color-card);
+  border-radius: var(--radius-field);
+  background: var(--color-wash);
   box-shadow:
-    var(--shadow-popup),
-    0 0 0 1px var(--color-border);
+    var(--shadow-float),
+    0 0 0 1px var(--color-hairline);
   color: var(--color-ink);
   font-size: var(--text-ui);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   white-space: nowrap;
   opacity: 0;
@@ -94,7 +94,7 @@
   z-index: 0;
   top: 2%;
   left: 54%;
-  color: var(--color-primary);
+  color: var(--color-auni);
   transform: translateY(0) rotate(-35deg) scale(0.4);
   opacity: 0;
   animation: key-out 900ms 400ms var(--motion-settle) both;
@@ -154,9 +154,9 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-radius: var(--radius-card);
-  background: var(--color-card);
-  box-shadow: 0 0 0 1px var(--color-border);
+  border-radius: var(--radius-stage);
+  background: var(--color-wash);
+  box-shadow: 0 0 0 1px var(--color-hairline);
   content: "";
   transition: opacity 360ms ease;
 }
@@ -191,7 +191,7 @@
 }
 
 .brain[data-ready] .brainTitle {
-  font-size: var(--text-section);
+  font-size: var(--text-heading);
   letter-spacing: -0.02em;
 }
 
@@ -214,9 +214,9 @@
   left: 18px;
   width: 150px;
   height: 96px;
-  stroke: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  stroke: color-mix(in srgb, var(--color-auni) 40%, transparent);
   stroke-width: 3;
-  fill: var(--color-card);
+  fill: var(--color-wash);
   animation: thought-bob 3.6s ease-in-out infinite;
 }
 
@@ -257,16 +257,16 @@
 }
 
 .brainTitle {
-  color: var(--color-foreground);
-  font-size: var(--text-heading);
+  color: var(--color-ink);
+  font-size: var(--text-title);
   font-weight: 600;
-  line-height: var(--text-heading--line-height);
+  line-height: var(--text-title--line-height);
 }
 
 .brainLine {
   max-width: 460px;
   margin-top: 8px;
-  color: var(--color-muted-foreground);
+  color: var(--color-ink-2);
   font-size: var(--text-ui);
   line-height: 1.5;
 }
@@ -324,9 +324,9 @@
   /* As far under the words over it as one answer is under another, its actions row included. */
   margin: 6px 0 4px;
   padding: 24px 24px 22px;
-  border-radius: var(--radius-card);
-  background: var(--color-card);
-  box-shadow: 0 0 0 1px var(--color-border);
+  border-radius: var(--radius-stage);
+  background: var(--color-wash);
+  box-shadow: 0 0 0 1px var(--color-hairline);
   animation: take-in 600ms var(--motion-drift) both;
 }
 
@@ -353,7 +353,7 @@
 .keyTitle {
   color: var(--color-ink);
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.2;
 }
@@ -364,14 +364,14 @@
 
 .keyLine {
   margin-top: 6px;
-  color: var(--color-muted-foreground);
+  color: var(--color-ink-2);
   font-size: var(--text-ui);
   line-height: 1.5;
 }
 
 .keyError {
   margin-top: 10px;
-  color: var(--color-negative);
+  color: var(--color-danger);
   font-size: var(--text-caption);
 }
 
@@ -381,7 +381,7 @@
   gap: 8px;
   /* The end of the chat: clear of the fade over the reply box, as an answer's own actions are. */
   margin: 0 0 28px;
-  color: var(--color-muted-foreground);
+  color: var(--color-ink-2);
   font-size: var(--text-ui);
 }
 

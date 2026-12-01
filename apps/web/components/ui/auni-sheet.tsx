@@ -1,11 +1,9 @@
 "use client";
 
-import { X } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import { useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 
-import { Button } from "@/components/ui/button";
-import { dialogOverlayClass } from "@/components/ui/dialog";
+import { dialogOverlayClass, SheetClose } from "@/components/ui/dialog";
 import { reducedMotion, springs, springTo } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -21,20 +19,21 @@ const AXIS: Record<Side, { readonly axis: "X" | "Y"; readonly sign: 1 | -1 }> = 
   right: { axis: "X", sign: 1 },
 };
 
-/** T3 Code's sheet: square, an edge only on its open side, sliding 2rem as it fades. */
+/** Halo's sheet off one edge: floating 8px clear of it and of the sides, every corner round. */
 const SIDE_CLASS_NAME: Record<Side, string> = {
   bottom:
-    "inset-x-0 bottom-0 max-h-[calc(100dvh-3rem)] border-t data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8",
-  left: "inset-y-0 left-0 w-[calc(100%-3rem)] max-w-md touch-pan-y border-r data-[state=closed]:slide-out-to-left-8 data-[state=open]:slide-in-from-left-8",
+    "inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[calc(100dvh-3rem)] data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8",
+  left: "inset-y-2 left-2 w-[calc(100%-3rem)] max-w-md touch-pan-y data-[state=closed]:slide-out-to-left-8 data-[state=open]:slide-in-from-left-8",
   right:
-    "inset-y-0 right-0 w-[calc(100%-3rem)] max-w-md touch-pan-y border-l data-[state=closed]:slide-out-to-right-8 data-[state=open]:slide-in-from-right-8",
+    "inset-y-2 right-2 w-[calc(100%-3rem)] max-w-md touch-pan-y data-[state=closed]:slide-out-to-right-8 data-[state=open]:slide-in-from-right-8",
 };
 
 /**
  * A surface over the app from one edge: a place's money from the bottom on a phone or the right
- * on a small laptop. T3 Code's sheet: it slides 2rem in as it fades, over 200ms, over a light
- * frost. Tap outside, Escape, or drag it back toward its edge to close; let go short of that and
- * it springs back, carrying the finger's speed.
+ * on a small laptop. Halo's sheet: paper on the float shadow, every corner round, 8px off its
+ * edge, sliding 2rem in as it fades over 200ms, over the soft ink veil. Tap outside, Escape, or
+ * drag it back toward its edge to close; let go short of that and it springs back, carrying the
+ * finger's speed.
  */
 export function AuniSheet({
   open,
@@ -83,14 +82,14 @@ export function AuniSheet({
           }}
           {...(side === "bottom" ? {} : drag)}
           className={cn(
-            "fixed z-50 flex flex-col overflow-hidden bg-popover text-popover-foreground shadow-sheet outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none",
+            "fixed z-50 flex flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none",
             SIDE_CLASS_NAME[side],
             className,
           )}
         >
           <SheetPrimitive.Title className="sr-only">{title}</SheetPrimitive.Title>
           {side === "bottom" ? (
-            // A strip along its top edge to drag it down by: unseen, as T3's sheet has no handle.
+            // A strip along its top edge to drag it down by: unseen, as the sheet has no handle.
             <div
               {...drag}
               aria-hidden
@@ -98,19 +97,14 @@ export function AuniSheet({
             />
           ) : null}
           <SheetPrimitive.Close asChild>
-            <Button
-              variant="ghost-ink"
-              size="icon"
+            <SheetClose
               className={cn(
-                "absolute end-2 top-2 z-10",
+                "absolute end-4 top-4 z-10",
                 // A phone closes by tapping out or dragging; the button stays for keyboards and
                 // screen readers.
                 side === "bottom" && "sr-only focus-visible:not-sr-only",
               )}
-            >
-              <X aria-hidden />
-              <span className="sr-only">Close</span>
-            </Button>
+            />
           </SheetPrimitive.Close>
           {children}
         </SheetPrimitive.Content>

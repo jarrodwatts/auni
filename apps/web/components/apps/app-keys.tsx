@@ -4,7 +4,7 @@ import { appListing, type AppSettingWire, type AppWire } from "@auni/shared";
 import { ArrowUpRight, Check, KeyRound, LoaderCircle } from "lucide-react";
 import { useState, type Ref } from "react";
 
-import { Mascot } from "@/components/brand/mascot";
+import { Auni } from "@/components/brand/auni";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Group, Tip } from "@/components/page/page";
 import { SecretInput, SecretNote, secretRefusal } from "@/components/private-input/secret-input";
@@ -52,7 +52,7 @@ export function AppKeysNeeded({
               href={link}
               target="_blank"
               rel="noreferrer"
-              className={buttonVariants({ variant: "ghost-ink", size: "xs" })}
+              className={buttonVariants({ variant: "ghost", size: "xs" })}
             >
               {site}
               <ArrowUpRight aria-hidden />
@@ -75,14 +75,12 @@ export function KeysSaved({ app }: { readonly app: AppWire }) {
     app.settings.filter(({ kind, required }) => kind === "secret" && required).length > 1;
   return (
     <div className="flex items-center gap-3" data-testid="app-keys-saved">
-      {app.on ? (
-        <Mascot className="auni-onb-mascot flex-none" size={32} state="celebrating" />
-      ) : null}
+      {app.on ? <Auni size={32} state="done" /> : null}
       <span className="min-w-0 flex-1">
         <span className="block text-ui font-medium text-ink">
           {app.on ? `${app.name} is connected` : many ? "Keys saved" : "Key saved"}
         </span>
-        <span className="block text-caption text-muted-foreground">
+        <span className="block text-caption text-ink-2">
           {app.on
             ? "Auni can use it right away."
             : `${app.name} is off, so Auni won't use it until you turn it on below.`}
@@ -226,12 +224,12 @@ function KeyForm({
         focusRef={focusRef}
       />
       {refused ? (
-        <p role="alert" className="text-caption leading-[18px] text-negative">
+        <p role="alert" className="text-caption leading-[18px] text-danger">
           {refused}
         </p>
       ) : (
         help.map((line) => (
-          <p key={line} className="text-caption leading-[18px] text-muted-foreground">
+          <p key={line} className="text-caption leading-[18px] text-ink-2">
             <Linked text={line} />
           </p>
         ))
@@ -240,7 +238,7 @@ function KeyForm({
         <SecretNote says="Kept here, hidden from your AI" />
         <div className="flex gap-2">
           {onCancel ? (
-            <Button variant="outline" size="sm" disabled={saving} onClick={onCancel}>
+            <Button variant="secondary" size="sm" disabled={saving} onClick={onCancel}>
               Cancel
             </Button>
           ) : null}
@@ -283,7 +281,7 @@ function KeyRow({ setting }: { readonly setting: AppSettingWire }) {
         <div className="flex min-h-10 items-center gap-3 px-3.5 py-2.5 sm:px-4">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-ui font-medium text-ink">{setting.label}</span>
-            <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-caption text-ink-2">
               {setting.set && !setting.untried ? (
                 <Check aria-hidden className="size-3.5 flex-none text-ink" />
               ) : null}
@@ -298,12 +296,12 @@ function KeyRow({ setting }: { readonly setting: AppSettingWire }) {
           </span>
           {/* What this computer's own environment sets can't be changed from the app. */}
           {setting.set === "file" ? (
-            <Button variant="outline" size="xs" disabled={clearing} onClick={() => void clear()}>
+            <Button variant="secondary" size="xs" disabled={clearing} onClick={() => void clear()}>
               Clear
             </Button>
           ) : null}
           {setting.set === "environment" ? null : (
-            <Button variant="outline" size="xs" onClick={() => setTyping(true)}>
+            <Button variant="secondary" size="xs" onClick={() => setTyping(true)}>
               {setting.set ? "Replace" : "Add"}
             </Button>
           )}
@@ -331,7 +329,7 @@ function FileRow({
       <div className="flex min-h-10 items-center gap-3 px-3.5 py-2.5 sm:px-4">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-ui font-medium text-ink">{setting.label}</span>
-          <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-caption text-ink-2">
             {setting.set ? <Check aria-hidden className="size-3.5 flex-none text-ink" /> : null}
             {setting.set === "environment"
               ? "Set on this computer"
@@ -342,7 +340,7 @@ function FileRow({
         </span>
         {setting.set ? (
           <Button
-            variant="outline"
+            variant="secondary"
             size="xs"
             aria-expanded={where}
             onClick={() => setWhere((shown) => !shown)}
@@ -352,7 +350,7 @@ function FileRow({
         ) : null}
       </div>
       {where ? (
-        <p className="px-3.5 pb-3 text-caption leading-[1.55] text-muted-foreground sm:px-4">
+        <p className="px-3.5 pb-3 text-caption leading-[1.55] text-ink-2 sm:px-4">
           This controls what Auni trusts, so set it directly in your settings file:{" "}
           <code className="font-mono text-caption wrap-anywhere text-ink">{setting.env}</code> in{" "}
           <code className="font-mono text-caption wrap-anywhere text-ink">{settingsFile}</code>.
@@ -378,7 +376,7 @@ export function Linked({ text }: { readonly text: string }) {
         href={`https://${part}`}
         target="_blank"
         rel="noreferrer"
-        className="font-medium text-ink underline decoration-foreground/25 underline-offset-2 hover:decoration-foreground/60"
+        className="font-medium text-ink underline decoration-ink/25 underline-offset-2 hover:decoration-ink/60"
       >
         {part}
       </a>

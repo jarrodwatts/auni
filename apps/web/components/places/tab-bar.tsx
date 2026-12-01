@@ -16,7 +16,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useThreads } from "@/components/app/use-threads";
 import { useStartNew } from "@/components/app/use-start-conversation";
-import { VaultArt } from "@/components/brand/vault-art";
+import { OwnerInitial } from "@/components/brand/owner-initial";
 import { useMe } from "@/components/personalization/use-me";
 import { AuniSheet } from "@/components/ui/auni-sheet";
 import { UNNAMED_OWNER } from "@/lib/account-display";
@@ -34,11 +34,10 @@ import { usePlaceRoute, usePlaces } from "./use-places";
  * The floating glass the bar and New take are made of (direction.md 4): a strong blur, a 1px
  * inner hairline and a lifted shadow. The money sheet is never glass; the bar is.
  */
-const GLASS =
-  "bg-popover/72 shadow-popup ring-1 ring-glass-edge ring-inset backdrop-blur-[20px] backdrop-saturate-[1.6]";
+const GLASS = "bg-sheet shadow-float backdrop-blur-[20px] backdrop-saturate-[1.6]";
 
 const TAB =
-  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full text-micro font-semibold text-muted-foreground transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
+  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full text-caption font-semibold text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] aria-[current=page]:bg-ink/8 aria-[current=page]:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
 
 /**
  * A phone's way around, at the thumb: a glass pill of Chats, Money, Needs you (its count in
@@ -115,7 +114,7 @@ export function TabBar({
         onClick={startNew}
         aria-label="New take"
         className={cn(
-          "pointer-events-auto grid size-[62px] flex-none place-items-center rounded-full text-foreground transition-[scale] duration-150 ease-standard focus-ring active:scale-95 motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]",
+          "pointer-events-auto grid size-[62px] flex-none place-items-center rounded-full text-ink transition-[scale] duration-150 ease-standard focus-ring active:scale-95 motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]",
           GLASS,
           route.kind === "new" && "invisible",
         )}
@@ -146,7 +145,7 @@ function WaitingCount({ count }: { readonly count: number }) {
       <span
         ref={ref}
         aria-hidden
-        className="absolute -top-1.5 left-[21px] origin-bottom-left text-caption font-bold tracking-tight text-waiting tabular-nums"
+        className="absolute -top-1.5 left-[21px] origin-bottom-left text-caption font-semibold tracking-tight text-ink tabular-nums"
       >
         {count}
       </span>
@@ -161,7 +160,7 @@ function ArrivingRing() {
     <svg
       aria-hidden
       viewBox="0 0 34 34"
-      className="absolute -inset-[5px] size-[34px] animate-spin text-working motion-reduce:animate-none"
+      className="absolute -inset-[5px] size-[34px] animate-spin text-auni motion-reduce:animate-none"
       fill="none"
       stroke="currentColor"
       strokeWidth={1.5}
@@ -173,7 +172,7 @@ function ArrivingRing() {
 }
 
 const MORE_ROW =
-  "flex min-h-11 w-full items-center gap-3 rounded-control px-2.5 text-left text-touch text-foreground outline-none hover:bg-accent focus-visible:bg-accent [&>svg:first-child]:size-[18px] [&>svg:first-child]:text-muted-foreground";
+  "flex min-h-11 w-full items-center gap-3 rounded-field px-2.5 text-left text-body text-ink outline-none hover:bg-hover focus-visible:bg-hover [&>svg:first-child]:size-[18px] [&>svg:first-child]:text-ink-2";
 
 /** More, as T3's square bottom sheet: the owner, then Apps, money in and out, and Settings. */
 export function MoreSheet({
@@ -190,7 +189,7 @@ export function MoreSheet({
     onOpenChange(false);
     then();
   };
-  const chevron = <ChevronRight aria-hidden className="ml-auto size-4 text-icon" />;
+  const chevron = <ChevronRight aria-hidden className="ml-auto size-4 text-ink-3" />;
   const row = (icon: ReactNode, label: string) => (
     <>
       {icon}
@@ -203,14 +202,10 @@ export function MoreSheet({
     <AuniSheet open={open} onOpenChange={onOpenChange} side="bottom" title="More">
       <div className="flex flex-col px-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-3 px-2.5 pt-2.5 pb-3">
-          <VaultArt className="size-9 flex-none" />
-          <span className="min-w-0 text-touch">
-            <span className="block truncate font-medium text-foreground">
-              {me.name ?? UNNAMED_OWNER}
-            </span>
-            <span className="block truncate text-ui text-muted-foreground">
-              On {me.reach.machine}
-            </span>
+          <OwnerInitial name={me.name} size="lg" />
+          <span className="min-w-0 text-body">
+            <span className="block truncate font-medium text-ink">{me.name ?? UNNAMED_OWNER}</span>
+            <span className="block truncate text-ui text-ink-2">On {me.reach.machine}</span>
           </span>
         </div>
         <PlaceLink href={APPS_HREF} onClick={() => onOpenChange(false)} className={MORE_ROW}>

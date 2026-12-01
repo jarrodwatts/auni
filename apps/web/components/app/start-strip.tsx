@@ -53,7 +53,7 @@ export function StartStrip({
           <span className="truncate">{me.reach.machine}</span>
         </ComposerControl>
       </Tip>
-      <span aria-hidden className="mx-0.5 h-3.5 w-px flex-none bg-border" />
+      <span aria-hidden className="mx-0.5 h-3.5 w-px flex-none bg-hairline" />
       {firstRun ? <FirstWallet /> : <Cash />}
       {firstRun ? null : (
         <AutonomyPicker
@@ -124,7 +124,7 @@ function Cash() {
 /** A chip that only says something: the same words and place, nothing to press. */
 const STILL_CHIP = cn(
   composerControlClass("xs"),
-  "cursor-default hover:bg-transparent hover:text-muted-foreground",
+  "cursor-default hover:bg-transparent hover:text-ink-2",
 );
 
 /** "$9,839" from USDC base units: the cents don't change what a take can do. */

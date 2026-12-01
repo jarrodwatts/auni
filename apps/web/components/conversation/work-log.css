@@ -25,8 +25,8 @@
   .auni-shine {
     color: transparent;
     background-image:
-      linear-gradient(to right, transparent, var(--foreground), transparent),
-      linear-gradient(var(--secondary-label), var(--secondary-label));
+      linear-gradient(to right, transparent, var(--ink), transparent),
+      linear-gradient(var(--ink-2), var(--ink-2));
     background-size:
       4.5rem 100%,
       100% 100%;

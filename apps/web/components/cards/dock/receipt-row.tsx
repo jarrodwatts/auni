@@ -136,9 +136,7 @@ function ActionReceipt({
       more={
         step ? (
           <div className="flex flex-col gap-2.5">
-            <p className="text-caption text-pretty text-muted-foreground">
-              {failed.problem ?? step.reason}
-            </p>
+            <p className="text-caption text-pretty text-ink-2">{failed.problem ?? step.reason}</p>
             <div className="flex flex-wrap items-center gap-2">
               <FailedActions
                 actions={step.actions.filter((action) => spec.action !== action)}
@@ -157,11 +155,9 @@ function ActionReceipt({
             </div>
           </div>
         ) : detail ? (
-          <p className="text-caption text-muted-foreground">{detail}</p>
+          <p className="text-caption text-ink-2">{detail}</p>
         ) : backUp ? (
-          <p className="text-caption text-muted-foreground">
-            Your last backup doesn&apos;t have this key.
-          </p>
+          <p className="text-caption text-ink-2">Your last backup doesn&apos;t have this key.</p>
         ) : null
       }
     />
@@ -320,14 +316,12 @@ export function QuietRow({
       {mark}
       <span className="min-w-0 truncate">{title}</span>
       {auto ? (
-        <span title="Auto" className="flex flex-none text-muted-foreground">
+        <span title="Auto" className="flex flex-none text-ink-2">
           <Zap aria-hidden className="size-3.5" />
           <span className="sr-only">Auto</span>
         </span>
       ) : null}
-      {status ? (
-        <span className="flex-none whitespace-nowrap text-muted-foreground">{status}</span>
-      ) : null}
+      {status ? <span className="flex-none whitespace-nowrap text-ink-2">{status}</span> : null}
       <span className="ms-auto flex flex-none items-center gap-2.5">
         {amount ? (
           <span
@@ -341,7 +335,7 @@ export function QuietRow({
           <ChevronRight
             aria-hidden
             className={cn(
-              "size-3.5 text-muted-foreground transition-transform duration-150",
+              "size-3.5 text-ink-2 transition-transform duration-150",
               open && "rotate-90",
             )}
           />
@@ -350,8 +344,8 @@ export function QuietRow({
     </>
   );
   const line = cn(
-    "flex min-h-8 w-full min-w-0 items-center gap-2 rounded-control px-1 text-reading text-ink",
-    muted && "text-muted-foreground",
+    "flex min-h-8 w-full min-w-0 items-center gap-2 rounded-field px-1 text-body text-ink",
+    muted && "text-ink-2",
   );
   return (
     <div ref={rowRef} data-receipt={id} className={cn("my-1 min-w-0", landing && "opacity-0")}>
@@ -362,7 +356,7 @@ export function QuietRow({
             aria-expanded={open}
             aria-controls={moreId}
             onClick={() => setOpen(!open)}
-            className={cn(line, "text-left hover:bg-accent focus-ring-inset")}
+            className={cn(line, "text-left hover:bg-hover focus-ring-inset")}
           >
             {words}
           </button>
@@ -373,7 +367,6 @@ export function QuietRow({
           <Button
             size="xs"
             variant="secondary"
-            pill
             disabled={act.busy}
             onClick={act.onClick}
             data-check-status={act.checks ? "" : undefined}
@@ -397,16 +390,15 @@ function RowIcon({ icon }: { readonly icon: RowIcon }) {
   if (icon === "alert")
     return <TriangleAlert aria-hidden className="size-4 flex-none text-ink" strokeWidth={2.2} />;
   if (icon === "check")
-    return <Check aria-hidden className="size-4 flex-none text-success" strokeWidth={2.4} />;
+    return <Check aria-hidden className="size-4 flex-none text-ink" strokeWidth={2.4} />;
   if (icon === "cross")
-    return <X aria-hidden className="size-4 flex-none text-negative" strokeWidth={2.4} />;
-  if (icon === "clock")
-    return <Clock3 aria-hidden className="size-4 flex-none text-muted-foreground" />;
+    return <X aria-hidden className="size-4 flex-none text-danger" strokeWidth={2.4} />;
+  if (icon === "clock") return <Clock3 aria-hidden className="size-4 flex-none text-ink-2" />;
   return (
     <svg
       aria-hidden
       viewBox="0 0 18 18"
-      className="auni-dock-spin size-4 flex-none text-muted-foreground"
+      className="auni-dock-spin size-4 flex-none text-ink-2"
       data-spinning=""
     >
       <circle

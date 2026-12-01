@@ -10,7 +10,7 @@ import { storedDraft } from "@/components/app/composer-drafts";
 import { keptStartSpending } from "@/components/app/start-ids";
 import { StartStrip } from "@/components/app/start-strip";
 import { useStartConversation } from "@/components/app/use-start-conversation";
-import type { MascotReadingTarget } from "@/components/brand/interactive-mascot";
+import type { AuniLookTarget } from "@/components/brand/auni";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 
 /** A take as an owner would say one: what the box is for, said by example. */
@@ -26,7 +26,7 @@ export function WelcomeComposer({
   onCaretActivity,
 }: {
   readonly firstRun?: boolean;
-  readonly onCaretActivity?: (target: MascotReadingTarget) => void;
+  readonly onCaretActivity?: (target: AuniLookTarget) => void;
 }) {
   const me = useMe();
   const updateMe = useUpdateMe();
@@ -81,7 +81,7 @@ export function WelcomeComposer({
         sendLabel="Start this take"
       />
       {error ? (
-        <p role="alert" className="px-3 pt-3 text-caption text-negative">
+        <p role="alert" className="px-3 pt-3 text-caption text-danger">
           {error}
         </p>
       ) : null}

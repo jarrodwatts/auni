@@ -8,7 +8,7 @@ import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { AssetLogo } from "@/components/brand/marks";
 import { HoldPill } from "@/components/cards/dock/hold-pill";
 import { AddressBlock, MoneySheetBody } from "@/components/money/money-sheet";
-import { shortAddress } from "@/components/money/portal/deposit-addresses";
+import { shortAddress } from "@/components/ui/address";
 import { NetworkMark } from "@/components/money/portal/network-mark";
 import { IconTile } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
@@ -97,20 +97,20 @@ export function WithdrawReview({
       <MoneySheetBody>
         {/* The route, as a scene: from the owner's wallet, the amount, to where it lands. */}
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-3">
-          <span className="flex flex-col items-center gap-1.5 text-caption text-muted-foreground">
+          <span className="flex flex-col items-center gap-1.5 text-caption text-ink-2">
             <IconTile>
               <WalletMinimal />
             </IconTile>
             Your wallet
           </span>
           <span className="flex min-w-0 flex-col items-center gap-1 pb-[22px]">
-            <span className="text-card-money text-ink tabular-nums">{amount}</span>
-            <span aria-hidden className="flex w-full items-center text-icon-muted">
-              <span className="h-px flex-1 bg-border" />
+            <span className="text-money text-ink tabular-nums">{amount}</span>
+            <span aria-hidden className="flex w-full items-center text-ink-3">
+              <span className="h-px flex-1 bg-hairline" />
               <ArrowRight className="size-3.5" />
             </span>
           </span>
-          <span className="flex flex-col items-center gap-1.5 text-caption whitespace-nowrap text-muted-foreground">
+          <span className="flex flex-col items-center gap-1.5 text-caption whitespace-nowrap text-ink-2">
             <PlaceMark destination={review.destination} network={review.network} size={40} />
             {sentenceCase(whose ?? "this address")}
           </span>
@@ -136,18 +136,16 @@ export function WithdrawReview({
             </li>
           ) : null}
           {pinned.arrives ? (
-            <li className="flex items-center gap-1.5 text-muted-foreground">
+            <li className="flex items-center gap-1.5 text-ink-2">
               <Clock aria-hidden className="size-3.5" />
               {pinned.lands
                 ? `About ${pinned.lands}, ${pinned.arrives.toLowerCase()}`
                 : pinned.arrives}
             </li>
           ) : null}
-          {pinned.fee ? (
-            <li className="text-muted-foreground tabular-nums">{pinned.fee} fee</li>
-          ) : null}
+          {pinned.fee ? <li className="text-ink-2 tabular-nums">{pinned.fee} fee</li> : null}
           {pinned.solForFees ? (
-            <li className="text-muted-foreground tabular-nums">{pinned.solForFees} for SOL fees</li>
+            <li className="text-ink-2 tabular-nums">{pinned.solForFees} for SOL fees</li>
           ) : null}
         </ul>
 
@@ -172,14 +170,14 @@ export function WithdrawReview({
         ) : null}
 
         {error ? (
-          <p role="alert" className="text-caption text-negative">
+          <p role="alert" className="text-caption text-danger">
             {error}
           </p>
         ) : null}
       </MoneySheetBody>
 
       <DialogFooter>
-        <Button variant="outline" disabled={busy} onClick={onBack}>
+        <Button variant="secondary" disabled={busy} onClick={onBack}>
           {backLabel}
         </Button>
         {/* Money out is one act everywhere in Auni: a press that fills, a release that sends. */}
@@ -206,8 +204,8 @@ function Note({
       role={tone === "loss" ? "alert" : undefined}
       className={
         tone === "loss"
-          ? "flex gap-2.5 rounded-card border border-destructive/32 bg-destructive-surface px-3.5 py-3 text-caption leading-[18px] text-negative [&>svg]:mt-px [&>svg]:size-4 [&>svg]:flex-none"
-          : "flex items-center gap-2.5 rounded-card border border-border px-3.5 py-3 text-ui text-ink [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-muted-foreground"
+          ? "flex gap-2.5 rounded-stage border border-danger/32 bg-wash px-3.5 py-3 text-caption leading-[18px] text-danger [&>svg]:mt-px [&>svg]:size-4 [&>svg]:flex-none"
+          : "flex items-center gap-2.5 rounded-stage border border-hairline px-3.5 py-3 text-ui text-ink [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-ink-2"
       }
     >
       {icon}

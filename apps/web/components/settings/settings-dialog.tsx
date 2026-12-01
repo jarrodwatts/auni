@@ -102,7 +102,7 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent
-        className="flex h-[calc(100dvh-48px)] max-h-[960px] w-[calc(100vw-48px)] max-w-[1280px] gap-0 overflow-hidden border-border bg-background p-0 shadow-modal max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)] sm:max-w-[1280px] lg:h-[calc(100dvh-80px)] lg:w-[calc(100vw-80px)]"
+        className="flex h-[calc(100dvh-48px)] max-h-[960px] w-[calc(100vw-48px)] max-w-[1280px] gap-0 overflow-hidden border-hairline bg-paper p-0 shadow-float max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)] sm:max-w-[1280px] lg:h-[calc(100dvh-80px)] lg:w-[calc(100vw-80px)]"
         showCloseButton={false}
         onOpenAutoFocus={focusDialogTitle}
         onEscapeKeyDown={(event) => {
@@ -124,16 +124,16 @@ export function SettingsDialog({
             onJump={jump}
           />
           <section className="flex min-w-0 flex-1 flex-col">
-            <header className="flex h-13 flex-none items-center gap-3 border-b border-border ps-4 pe-2 sm:h-12 sm:ps-5">
+            <header className="flex h-13 flex-none items-center gap-3 border-b border-hairline ps-4 pe-2 sm:h-12 sm:ps-5">
               <ol
                 aria-label="Breadcrumb"
-                className="flex min-w-0 items-center gap-2.5 text-touch font-medium sm:gap-3 sm:text-ui"
+                className="flex min-w-0 items-center gap-2.5 text-body font-medium sm:gap-3 sm:text-ui"
               >
-                <li className="whitespace-nowrap text-muted-foreground">Settings</li>
-                <li aria-hidden className="font-normal text-icon-muted">
+                <li className="whitespace-nowrap text-ink-2">Settings</li>
+                <li aria-hidden className="font-normal text-ink-3">
                   /
                 </li>
-                <li aria-current="page" className="truncate text-foreground">
+                <li aria-current="page" className="truncate text-ink">
                   {paneOf(shown).label}
                 </li>
               </ol>

@@ -20,7 +20,7 @@ export function Section({
       className="flex flex-col gap-2.5"
     >
       <div className="flex min-h-5 items-center justify-between gap-3">
-        <h3 className="flex items-center gap-1.5 text-caption font-medium text-muted-foreground [&_svg]:size-3.5">
+        <h3 className="flex items-center gap-1.5 text-caption font-medium text-ink-2 [&_svg]:size-3.5">
           {title}
         </h3>
         {end}

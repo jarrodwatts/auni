@@ -99,7 +99,7 @@ function Story({ story, now }: { readonly story: TapeStory; readonly now: number
         {story.title}
       </p>
       {story.summary ? (
-        <p className="mt-1 line-clamp-6 text-caption leading-[1.45] text-pretty text-muted-foreground">
+        <p className="mt-1 line-clamp-6 text-caption leading-[1.45] text-pretty text-ink-2">
           {story.summary}
         </p>
       ) : null}
@@ -107,7 +107,7 @@ function Story({ story, now }: { readonly story: TapeStory; readonly now: number
         {line}
       </p>
       {story.sources.length ? (
-        <p className="mt-1.5 text-caption leading-4 text-muted-foreground">
+        <p className="mt-1.5 text-caption leading-4 text-ink-2">
           From{" "}
           {story.sources.map((source, index) => {
             const href = webLink(source.link);
@@ -120,7 +120,7 @@ function Story({ story, now }: { readonly story: TapeStory; readonly now: number
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-ink underline decoration-foreground/20 underline-offset-2 transition-colors hover:decoration-foreground/60"
+                    className="text-ink underline decoration-ink/20 underline-offset-2 transition-colors hover:decoration-ink/60"
                   >
                     {sourceName(source)}
                   </a>
@@ -175,33 +175,28 @@ export default function TapeCard({ data: card }: { readonly data: Tape }) {
   return (
     <section
       aria-label={`${asset.name}, past week`}
-      className="relative my-2 w-full min-w-0 overflow-hidden rounded-card border border-border bg-card pb-6 text-ink"
+      className="relative my-2 w-full min-w-0 overflow-hidden rounded-stage border border-hairline bg-wash pb-6 text-ink"
       data-testid="market-pulse"
     >
       <div className="flex items-start justify-between gap-4 px-6 pt-[22px]">
         <div className="min-w-0">
-          <p className="truncate text-caption leading-[18px] text-muted-foreground">
-            {asset.name}, past week
-          </p>
+          <p className="truncate text-caption leading-[18px] text-ink-2">{asset.name}, past week</p>
           {price ? (
             <p className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-card-money text-ink">
+              <span className="text-money text-ink">
                 <RollingNumber value={formatAssetPrice(scrubbed?.value ?? price.now)} />
               </span>
               {scrubbed ? (
-                <span className="text-ui leading-5 text-muted-foreground">
+                <span className="text-ui leading-5 text-ink-2">
                   {SCRUBBED.format(new Date(scrubbed.at))}
                 </span>
               ) : (
                 <span
                   className={cn(
                     "text-ui leading-5 font-medium",
-                    // Toned by what it rounds to, so a week that ends level reads as no move.
-                    Math.round(price.weekChangePct * 10) > 0
-                      ? "text-positive"
-                      : Math.round(price.weekChangePct * 10) < 0
-                        ? "text-negative"
-                        : "text-muted-foreground",
+                    // Quiet when it rounds to nothing, so a week that ends level reads as no move;
+                    // a move up or down is ink, its sign saying which.
+                    Math.round(price.weekChangePct * 10) === 0 ? "text-ink-2" : "text-ink",
                   )}
                 >
                   {formatPercentChange(price.weekChangePct)}
@@ -262,7 +257,7 @@ function Stories({
             <MomentTrigger
               moment={moment}
               cards={cards}
-              className="flex w-full items-start gap-3 rounded-control px-2.5 py-2 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:ring-2 focus-visible:ring-ring/50 data-[open]:bg-foreground/[0.03]"
+              className="flex w-full items-start gap-3 rounded-field px-2.5 py-2 text-left outline-none transition-colors hover:bg-ink/[0.03] focus-visible:ring-2 focus-visible:ring-auni/50 data-[open]:bg-ink/[0.03]"
             >
               <span
                 aria-hidden

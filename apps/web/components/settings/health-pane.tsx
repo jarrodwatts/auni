@@ -127,7 +127,7 @@ function Checks() {
           {needs.length === 0 ? (
             <Setting
               lead={
-                <span className="grid size-8 flex-none place-items-center rounded-full bg-muted text-ink">
+                <span className="grid size-8 flex-none place-items-center rounded-full bg-wash text-ink">
                   {!diagnostics.data ? (
                     <LoaderCircle aria-hidden className="size-4 animate-spin" />
                   ) : (
@@ -153,7 +153,7 @@ function Checks() {
               <Setting
                 key={`${finding.check}-${index}`}
                 lead={
-                  <span className="grid size-8 flex-none place-items-center rounded-full bg-waiting-surface text-waiting">
+                  <span className="grid size-8 flex-none place-items-center rounded-full bg-wash text-ink">
                     <CircleAlert aria-hidden className="size-4" />
                   </span>
                 }
@@ -194,10 +194,7 @@ function Checks() {
         </Group>
       </SettingsSection>
       {result ? (
-        <div
-          role="status"
-          className="flex flex-col gap-2 px-1 text-caption leading-[1.5] text-ink-soft"
-        >
+        <div role="status" className="flex flex-col gap-2 px-1 text-caption leading-[1.5] text-ink">
           <span>{result.says}</span>
           {result.command ? <CopyLine value={result.command} command /> : null}
         </div>
@@ -223,16 +220,16 @@ function EveryCheck({ finding }: { readonly finding: DoctorFindingWire }) {
     <div className="flex items-start gap-2.5 px-3.5 py-2.5 sm:px-4">
       <span className="mt-0.5 flex-none">
         {finding.status === "ok" ? (
-          <Check aria-hidden className="size-4 text-muted-foreground" />
+          <Check aria-hidden className="size-4 text-ink-2" />
         ) : finding.status === "fix" ? (
-          <CircleAlert aria-hidden className="size-4 text-waiting-mark" />
+          <CircleAlert aria-hidden className="size-4 text-ink" />
         ) : (
           <span aria-hidden className="block size-4" />
         )}
       </span>
       <span className="min-w-0 flex-1 text-ui">
         <span className="block text-ink">{partName(finding.check)}</span>
-        <span className="block text-caption leading-[18px] break-words text-muted-foreground">
+        <span className="block text-caption leading-[18px] break-words text-ink-2">
           {finding.says}
         </span>
       </span>
@@ -258,9 +255,7 @@ function Version() {
         id="setting-version"
         label="Version"
         extra={
-          data ? (
-            <span className="font-mono text-caption text-muted-foreground">{data.version}</span>
-          ) : null
+          data ? <span className="font-mono text-caption text-ink-2">{data.version}</span> : null
         }
         tip={
           data?.checkout
@@ -321,10 +316,10 @@ function Help() {
           href={link.href}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center justify-between gap-3 px-3.5 py-3 text-ui font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-accent/50 sm:px-4"
+          className="flex items-center justify-between gap-3 px-3.5 py-3 text-ui font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-hover/50 sm:px-4"
         >
           {link.label}
-          <ArrowUpRight aria-hidden className="size-4 text-muted-foreground" />
+          <ArrowUpRight aria-hidden className="size-4 text-ink-2" />
         </a>
       ))}
     </SettingsGroup>
@@ -368,10 +363,10 @@ function Logs() {
       >
         {open ? (
           logs.isPending ? (
-            <LoaderCircle aria-hidden className="size-4 animate-spin text-faint" />
+            <LoaderCircle aria-hidden className="size-4 animate-spin text-ink-3" />
           ) : logs.data && logs.data.lines.length > 0 ? (
             <div className="flex flex-col gap-2">
-              <pre className="max-h-[280px] overflow-auto rounded-control border border-border bg-code p-3 font-mono text-caption leading-[1.55] break-all whitespace-pre-wrap text-ink-soft">
+              <pre className="max-h-[280px] overflow-auto rounded-field border border-hairline bg-code p-3 font-mono text-caption leading-[1.55] break-all whitespace-pre-wrap text-ink">
                 {logs.data.lines.join("\n")}
               </pre>
               <div>
@@ -385,7 +380,7 @@ function Logs() {
               </div>
             </div>
           ) : (
-            <p className="text-caption text-muted-foreground">Nothing logged yet.</p>
+            <p className="text-caption text-ink-2">Nothing logged yet.</p>
           )
         ) : (
           <button type="button" onClick={() => setOpen(true)} className={SETTINGS_BUTTON}>

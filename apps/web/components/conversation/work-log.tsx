@@ -41,7 +41,7 @@ function WorkLogLine({ icon, label, trailing, wrap }: RowContent) {
   return (
     <div
       className={cn(
-        "flex min-h-6 min-w-0 gap-1.5 text-reading select-none",
+        "flex min-h-6 min-w-0 gap-1.5 text-body select-none",
         wrap ? "items-start" : "items-center",
       )}
     >
@@ -54,10 +54,7 @@ function WorkLogLine({ icon, label, trailing, wrap }: RowContent) {
           </span>
         ) : null}
         <div
-          className={cn(
-            "min-w-0 flex-1 text-secondary-label",
-            !wrap && "truncate [&_*]:whitespace-nowrap",
-          )}
+          className={cn("min-w-0 flex-1 text-ink-2", !wrap && "truncate [&_*]:whitespace-nowrap")}
         >
           {label}
         </div>
@@ -70,7 +67,7 @@ function WorkLogLine({ icon, label, trailing, wrap }: RowContent) {
 function useRowClassName(interactive: boolean) {
   const grouped = use(Grouped);
   return cn(
-    "group/work-row relative block w-full min-w-0 rounded-compact px-0.5 text-start transition-colors",
+    "group/work-row relative block w-full min-w-0 rounded-inner px-0.5 text-start transition-colors",
     grouped ? "py-0" : "py-0.5",
     interactive && "cursor-pointer focus-ring-inset",
   );
@@ -148,7 +145,7 @@ function WorkLogChevron({ open }: { readonly open: boolean }) {
     <ChevronRight
       aria-hidden
       className={cn(
-        "size-3 shrink-0 text-icon-muted opacity-70 transition-transform duration-200 ease-standard motion-reduce:transition-none",
+        "size-3 shrink-0 text-ink-3 opacity-70 transition-transform duration-200 ease-standard motion-reduce:transition-none",
         open && "rotate-90",
       )}
     />
@@ -158,7 +155,7 @@ function WorkLogChevron({ open }: { readonly open: boolean }) {
 /** What a row opens to: lined up under its words, selectable, and scrolling past 24rem. */
 export function WorkLogDetails({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="ms-7 flex max-h-96 min-w-0 cursor-auto flex-col gap-2 overflow-auto px-0.5 pt-0.5 pb-2 text-caption text-muted-foreground select-text">
+    <div className="ms-7 flex max-h-96 min-w-0 cursor-auto flex-col gap-2 overflow-auto px-0.5 pt-0.5 pb-2 text-caption text-ink-2 select-text">
       {children}
     </div>
   );

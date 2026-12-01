@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { FullAddress } from "@/components/cards/money/full-address";
+import { Address } from "@/components/ui/address";
 import {
   Dialog,
   DialogContent,
@@ -62,7 +62,7 @@ export function MoneySheetHead({
 }) {
   return (
     <div className="flex flex-col gap-2 px-4 pt-5 pr-12 pb-2 sm:px-6 sm:pt-6 sm:pr-14 sm:pb-3">
-      <DialogTitle className="text-heading text-ink">{title}</DialogTitle>
+      <DialogTitle className="text-title text-ink">{title}</DialogTitle>
       {description ? (
         <DialogDescription className={cn(quiet && "sr-only")}>{description}</DialogDescription>
       ) : null}
@@ -87,7 +87,7 @@ export function MoneySheetBody({
 }
 
 /**
- * An address whole, in T3's info block, drawn as every address money goes to is (FullAddress):
+ * An address whole, on the wash, drawn as every address money goes to is (`Address`):
  * every character in groups of four, wrapping only between them, so none of it is ever hidden
  * or broken mid-group.
  */
@@ -101,11 +101,11 @@ export function AddressBlock({
   return (
     <p
       className={cn(
-        "rounded-control border border-border/70 bg-background/55 px-3 py-2.5 text-center text-caption leading-[18px] text-foreground",
+        "rounded-field border border-hairline/70 bg-paper/55 px-3 py-2.5 text-center text-caption leading-[18px] text-ink",
         className,
       )}
     >
-      <FullAddress address={address} />
+      <Address value={address} />
     </p>
   );
 }

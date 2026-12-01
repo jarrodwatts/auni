@@ -17,10 +17,10 @@ import {
   depositAddresses,
   networkNames,
   networksInBrief,
-  shortAddress,
 } from "@/components/money/portal/deposit-addresses";
 import { NetworkMark } from "@/components/money/portal/network-mark";
 import { useAddMissingKey, useMe, useRefreshMe } from "@/components/personalization/use-me";
+import { shortAddress } from "@/components/ui/address";
 import { WithdrawDialog } from "@/components/withdraw/withdraw-dialog";
 import { Tip } from "@/components/page/page";
 import { useApps } from "@/lib/data/apps";
@@ -72,7 +72,7 @@ export function WalletPane() {
             <AddressRow key={address} address={address} networks={networks} />
           ))
         ) : (
-          <p className="px-3.5 py-3 text-caption leading-[1.5] text-muted-foreground sm:px-4">
+          <p className="px-3.5 py-3 text-caption leading-[1.5] text-ink-2 sm:px-4">
             No wallet yet. Auni makes one when you send your first take.
           </p>
         )}
@@ -181,7 +181,7 @@ function AddressRow({ address, networks }: ReturnType<typeof depositAddresses>[n
                     key={network.key}
                     network={network}
                     size={14}
-                    className="ring-[1.5px] ring-background"
+                    className="ring-[1.5px] ring-paper"
                     style={{ marginLeft: index === 0 ? 0 : -4, zIndex: MARKS - index }}
                   />
                 ))}

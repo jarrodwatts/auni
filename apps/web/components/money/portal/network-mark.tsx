@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * How a network's mark sits on its disc, and how much of the disc it fills: Solana's on ink, and
  * the rest on white, so marks tucked together are all discs.
  */
-const MARK_DISC = "bg-plate shadow-[inset_0_0_0_1px_var(--border)]";
+const MARK_DISC = "bg-plate ring-1 ring-hairline ring-inset";
 const MARKS: Readonly<
   Partial<Record<DepositNetwork["key"], { readonly disc: string; readonly fill: number }>>
 > = {
@@ -18,7 +18,7 @@ const MARKS: Readonly<
   // the dark it takes the line a mark wears there, as every dark tile does, or its edge is lost.
   robinhood: { disc: "", fill: 1 },
   base: { disc: "", fill: 1 },
-  bnb: { disc: "shadow-[inset_0_0_0_1px_var(--color-mark-line)]", fill: 1 },
+  bnb: { disc: "ring-1 ring-mark-line ring-inset", fill: 1 },
 };
 const MARK = { disc: MARK_DISC, fill: 0.68 };
 

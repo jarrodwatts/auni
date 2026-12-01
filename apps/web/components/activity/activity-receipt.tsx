@@ -21,7 +21,7 @@ import { amountText, TONE_CLASS_NAME } from "./activity-groups";
 
 type ThreadRef = Pick<Thread, "id" | "title"> | undefined;
 
-const OUTSIDE_RING = "flex rounded-full ring-2 ring-negative/70 ring-offset-1";
+const OUTSIDE_RING = "flex rounded-full ring-2 ring-danger/70 ring-offset-1";
 
 /**
  * What an item is about: its asset's logo, else for a move of cash alone the logo of where the
@@ -72,9 +72,7 @@ export function ItemValue({
       )}
     >
       {unconfirmed ? (
-        <span className="font-normal whitespace-normal text-pretty text-muted-foreground">
-          {unconfirmed}
-        </span>
+        <span className="font-normal whitespace-normal text-pretty text-ink-2">{unconfirmed}</span>
       ) : null}
       {item.amount ? (
         <span className={cn("whitespace-nowrap", TONE_CLASS_NAME[item.amount.tone])}>
@@ -104,20 +102,18 @@ export function ActivityReceipt({
         <header className="flex items-center gap-4 px-4 pt-5 pr-13 pb-3 sm:px-6 sm:pt-6 sm:pr-14 sm:pb-4">
           <ItemMark item={item} size={40} />
           <div className="min-w-0">
-            <h2 className="text-heading text-ink">{item.title}</h2>
-            <p className="text-ui text-muted-foreground">
-              {stampAt(Date.parse(item.at), "day-time")}
-            </p>
+            <h2 className="text-title text-ink">{item.title}</h2>
+            <p className="text-ui text-ink-2">{stampAt(Date.parse(item.at), "day-time")}</p>
           </div>
         </header>
         <div className="flex flex-col gap-6 px-4 pt-1 pb-6 sm:px-6">
           {item.amount ? (
-            <p className={cn("text-card-money tabular-nums", TONE_CLASS_NAME[item.amount.tone])}>
+            <p className={cn("text-money tabular-nums", TONE_CLASS_NAME[item.amount.tone])}>
               {amountText(item.amount)}
             </p>
           ) : null}
           {item.kind === "move" && item.unconfirmed ? (
-            <p className="text-ui text-muted-foreground">{item.unconfirmed}</p>
+            <p className="text-ui text-ink-2">{item.unconfirmed}</p>
           ) : null}
           {item.kind === "move" ? (
             item.receipt.story ? (
@@ -168,7 +164,7 @@ function Story({ story }: { readonly story: ActivityStoryWire }) {
           {sides.map((side, index) => (
             <Fragment key={side.label}>
               {index > 0 ? (
-                <ArrowRight aria-hidden className="size-4 flex-none text-muted-foreground" />
+                <ArrowRight aria-hidden className="size-4 flex-none text-ink-2" />
               ) : null}
               <Side label={side.label} value={side.value} place={side.place} tone={side.tone} />
             </Fragment>
@@ -181,7 +177,7 @@ function Story({ story }: { readonly story: ActivityStoryWire }) {
           {story.links.map(({ label, url }) => (
             <a
               key={url}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
               href={url}
               rel="noreferrer"
               target="_blank"
@@ -203,9 +199,9 @@ function Lines({ lines }: { readonly lines: readonly (readonly [string, string])
       {lines.map(([label, value]) => (
         <div
           key={label}
-          className="flex justify-between gap-4 py-2 text-ui not-first:border-t not-first:border-hairline-soft"
+          className="flex justify-between gap-4 py-2 text-ui not-first:border-t not-first:border-hairline"
         >
-          <dt className="flex-none text-muted-foreground">{label}</dt>
+          <dt className="flex-none text-ink-2">{label}</dt>
           <dd className="min-w-0 text-right font-medium wrap-anywhere text-ink tabular-nums">
             {value}
           </dd>
@@ -253,11 +249,11 @@ function WhatHappened({
     <>
       <div className="flex items-center gap-2">
         <Side label="Before" value={receipt.before} />
-        <ArrowRight aria-hidden className="size-4 flex-none text-muted-foreground" />
+        <ArrowRight aria-hidden className="size-4 flex-none text-ink-2" />
         <Side label="After" value={receipt.after} />
       </div>
       <Lines lines={[["By", receipt.by]]} />
-      <p className="text-ui text-muted-foreground">{receipt.why}</p>
+      <p className="text-ui text-ink-2">{receipt.why}</p>
       {!decision ? null : thread ? (
         <PlaceLink href={chatHref(thread.id)} thread={thread.id} className={ask}>
           Ask Auni
@@ -285,12 +281,12 @@ function Side({
 }) {
   return (
     <Tip tip={place ? `${label}: ${value} on ${place}` : `${label}: ${value}`}>
-      <div className="min-w-0 flex-1 rounded-control border border-border/70 bg-background/55 px-3 py-2.5 text-center">
+      <div className="min-w-0 flex-1 rounded-field border border-hairline/70 bg-paper/55 px-3 py-2.5 text-center">
         <p className="sr-only">{label}</p>
         <p className={cn("text-ui font-medium wrap-anywhere tabular-nums", TONE_CLASS_NAME[tone])}>
           {value}
         </p>
-        {place ? <p className="text-caption text-muted-foreground">on {place}</p> : null}
+        {place ? <p className="text-caption text-ink-2">on {place}</p> : null}
       </div>
     </Tip>
   );
@@ -299,15 +295,12 @@ function Side({
 /** The take a move belongs to, at the sheet's foot, a tap from its chat. */
 function TakeFoot({ thread }: { readonly thread: NonNullable<ThreadRef> }) {
   return (
-    <footer className="flex flex-none items-center border-t border-border bg-muted/72 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+    <footer className="flex flex-none items-center border-t border-hairline bg-wash/72 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
       <Tip tip="View chat">
         <PlaceLink
           href={chatHref(thread.id)}
           thread={thread.id}
-          className={cn(
-            buttonVariants({ variant: "ghost-ink", size: "sm" }),
-            "min-w-0 justify-start",
-          )}
+          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "min-w-0 justify-start")}
         >
           <MessageSquare aria-hidden />
           <span className="truncate">{thread.title}</span>

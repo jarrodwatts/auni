@@ -5,12 +5,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Coins, LoaderCircle } from "lucide-react";
 
 import { useRefreshMoney } from "@/components/portfolio/use-portfolio";
-import { shortAddress } from "@/components/money/portal/deposit-addresses";
+import { shortAddress } from "@/components/ui/address";
 import { NetworkMark } from "@/components/money/portal/network-mark";
 import {
   auniDialogCardClass,
   auniDialogDescriptionClass,
-  auniDialogOverlayClass,
   auniDialogTitleClass,
 } from "@/components/ui/auni-dialog";
 import {
@@ -35,7 +34,7 @@ export function OtherTokensMark({ size }: { readonly size: number }) {
   return (
     <span
       aria-hidden
-      className="flex flex-none items-center justify-center rounded-full bg-foreground/[0.06] text-muted-foreground"
+      className="flex flex-none items-center justify-center rounded-full bg-ink/[0.06] text-ink-2"
       style={{ width: size, height: size }}
     >
       <Coins className="size-[45%]" strokeWidth={2} />
@@ -60,7 +59,6 @@ export function OtherTokensDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(auniDialogCardClass, "max-h-[calc(100dvh-2rem)] overflow-y-auto")}
-        overlayClassName={auniDialogOverlayClass}
         onOpenAutoFocus={focusDialogTitle}
       >
         <DialogHeader className="gap-0">
@@ -85,20 +83,20 @@ function TokenList() {
   if (tokens.isPending)
     return (
       <div className="mt-5 grid gap-2">
-        <Skeleton className="h-14 rounded-card" />
-        <Skeleton className="h-14 rounded-card" />
+        <Skeleton className="h-14 rounded-stage" />
+        <Skeleton className="h-14 rounded-stage" />
       </div>
     );
   if (!tokens.data)
     return (
-      <p role="alert" className="mt-5 text-ui text-negative">
+      <p role="alert" className="mt-5 text-ui text-danger">
         Couldn&apos;t load other tokens. Your wallet is untouched. Try again in a moment.
       </p>
     );
   if (tokens.data.length === 0)
-    return <p className="mt-5 text-ui text-muted-foreground">No other tokens found.</p>;
+    return <p className="mt-5 text-ui text-ink-2">No other tokens found.</p>;
   return (
-    <ul className="mt-5 divide-y divide-hairline-soft overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control">
+    <ul className="mt-5 divide-y divide-hairline overflow-hidden rounded-stage bg-wash">
       {tokens.data.map((token) => (
         <TokenRow key={`${token.network}:${token.address}`} token={token} />
       ))}
@@ -124,11 +122,9 @@ function TokenRow({ token }: { readonly token: OtherToken }) {
         <p className="truncate font-mono text-ui text-ink" title={token.address}>
           {shortAddress(token.address)}
         </p>
-        <p className="truncate text-caption text-muted-foreground">
-          {otherTokenLine(token, network.name)}
-        </p>
+        <p className="truncate text-caption text-ink-2">{otherTokenLine(token, network.name)}</p>
       </div>
-      <Button variant="outline" size="sm" disabled={add.isPending} onClick={() => add.mutate()}>
+      <Button variant="secondary" size="sm" disabled={add.isPending} onClick={() => add.mutate()}>
         {add.isPending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
         {add.isPending ? "Adding" : add.isError ? "Try again" : "Add"}
       </Button>

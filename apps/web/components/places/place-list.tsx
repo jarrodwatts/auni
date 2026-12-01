@@ -24,7 +24,11 @@ const RECENT_CHATS = 10;
 
 /** What a chat answers to in the list's own search: its title, what it holds, what it asks. */
 function placeNames({ thread, take }: ChatPlace): readonly (string | null)[] {
-  return [thread.title, thread.waiting?.says ?? null, ...(take?.holds.map(({ name }) => name) ?? [])];
+  return [
+    thread.title,
+    thread.waiting?.says ?? null,
+    ...(take?.holds.map(({ name }) => name) ?? []),
+  ];
 }
 
 /**
@@ -74,7 +78,7 @@ export function PlaceList({
     return failed ? (
       <p
         role="alert"
-        className="flex flex-col items-center gap-2 px-2 py-6 text-center text-caption text-muted-foreground"
+        className="flex flex-col items-center gap-2 px-2 py-6 text-center text-caption text-ink-2"
       >
         Couldn&apos;t load your chats
         <Button size="sm" variant="secondary" onClick={() => void refreshThreads()}>
@@ -97,7 +101,7 @@ export function PlaceList({
         {found.length > 0 ? (
           found.map((place) => row(place))
         ) : (
-          <li className="list-none px-2 py-6 text-center text-caption text-muted-foreground">
+          <li className="list-none px-2 py-6 text-center text-caption text-ink-2">
             No chats found
           </li>
         )}
@@ -113,9 +117,7 @@ export function PlaceList({
   return (
     <ul className="flex min-h-full flex-col gap-px">
       {nothing ? (
-        <li className="list-none px-2 py-6 text-center text-caption text-muted-foreground">
-          No chats yet
-        </li>
+        <li className="list-none px-2 py-6 text-center text-caption text-ink-2">No chats yet</li>
       ) : null}
       {places.pinned.map((place) => row(place))}
 
@@ -124,13 +126,13 @@ export function PlaceList({
           <li className="mx-0.5 list-none">
             <PlaceLink
               href={NEEDS_YOU_HREF}
-              className="flex h-10 items-center gap-2 rounded-compact px-2 text-ui font-medium text-sidebar-foreground hover:bg-row-hover focus-ring-inset"
+              className="flex h-10 items-center gap-2 rounded-inner px-2 text-ui font-medium text-ink hover:bg-hover focus-ring-inset"
             >
               Needs you
-              <span className="ml-auto font-medium text-waiting tabular-nums">
+              <span className="ml-auto font-medium text-ink tabular-nums">
                 {places.waitingCount}
               </span>
-              <ChevronRight aria-hidden className="size-4 text-icon" />
+              <ChevronRight aria-hidden className="size-4 text-ink-3" />
             </PlaceLink>
           </li>
         ) : (
@@ -167,7 +169,7 @@ export function PlaceList({
               <button type="button" onClick={() => setAllChats(!allChats)} className={SLIM_ROW}>
                 <ChevronDown
                   aria-hidden
-                  className={cn("size-4 text-icon", allChats && "rotate-180")}
+                  className={cn("size-4 text-ink-3", allChats && "rotate-180")}
                 />
                 {allChats ? "Show less" : `Show ${hiddenChats} more`}
               </button>
@@ -192,10 +194,10 @@ export function PlaceList({
                     href={chatHref(thread.id)}
                     thread={thread.id}
                     aria-current={isOpen({ thread }) ? "page" : undefined}
-                    className={cn(SLIM_ROW, "aria-[current=page]:bg-row-active")}
+                    className={cn(SLIM_ROW, "aria-[current=page]:bg-raised")}
                   >
                     <span className="min-w-0 flex-1 truncate">{thread.title}</span>
-                    <span className="flex-none text-caption text-secondary-label tabular-nums">
+                    <span className="flex-none text-caption text-ink-2 tabular-nums">
                       {chatAge(thread.updatedAt, now)}
                     </span>
                   </PlaceLink>
@@ -210,4 +212,4 @@ export function PlaceList({
 
 /** T3's slim row: an archived chat, or "Show N more". */
 const SLIM_ROW =
-  "flex h-9 w-full items-center gap-2.5 rounded-compact px-2.5 text-left text-ui text-sidebar-muted-foreground hover:bg-row-hover hover:text-sidebar-foreground focus-ring-inset max-md:h-11 max-md:text-touch";
+  "flex h-9 w-full items-center gap-2.5 rounded-inner px-2.5 text-left text-ui text-ink-2 hover:bg-hover hover:text-ink focus-ring-inset max-md:h-11 max-md:text-body";

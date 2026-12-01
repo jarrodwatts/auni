@@ -1,6 +1,8 @@
 import { APP_LISTINGS } from "@auni/shared";
 import Image from "next/image";
 
+import { Auni } from "@/components/brand/auni";
+
 interface Mark {
   readonly src: string;
   readonly background: string;
@@ -23,17 +25,17 @@ export function isTradeGlyph(src: string): boolean {
 
 /** The tile and the ink of a trade's glyph: a stock's candlesticks, a swap's arrows. */
 const TRADE_GLYPH = {
-  background: "var(--color-glyph-plate)",
-  ring: "color-mix(in oklab, var(--foreground) 8%, transparent)",
+  background: "var(--color-wash)",
+  ring: "color-mix(in oklab, var(--ink) 8%, transparent)",
   fit: "contain",
   size: 0.72,
-  ink: "var(--color-glyph-ink)",
+  ink: "var(--color-ink)",
 } as const satisfies Omit<Mark, "src">;
 
 /** The tile and the ink of a glyph for a part of Auni itself, as its app's logo: neutral too. */
 const TOOL_GLYPH = { ...TRADE_GLYPH, size: 1 } as const satisfies Omit<Mark, "src">;
 
-/** Auni's own marks, for cards no app's mark fits. */
+/** Auni's own marks, for cards no app's mark fits; Auni itself is drawn, below. */
 const AUNI_MARKS = {
   // A neutral candlestick glyph, not a venue logo: nothing here may imply a brand endorsement
   // until a licensed mark is supplied.
@@ -41,19 +43,12 @@ const AUNI_MARKS = {
   // A neutral glyph of two arrows, worn by every EVM swap whichever route fills it: no one
   // service's logo, since none of them alone made the trade.
   swap: { src: "/brand/marks/swap.svg", ...TRADE_GLYPH },
-  auni: {
-    src: "/brand/auni-mascot-color.png",
-    background: "var(--muted)",
-    ring: "color-mix(in oklab, var(--foreground) 5%, transparent)",
-    fit: "contain",
-    size: 0.8,
-  },
 } as const satisfies Record<string, Mark>;
 
 /** A logo whose app says no tile for it is the whole tile itself: it fills it, edge to edge. */
 const WHOLE_TILE = {
   background: "var(--color-plate)",
-  ring: "color-mix(in oklab, var(--foreground) 8%, transparent)",
+  ring: "color-mix(in oklab, var(--ink) 8%, transparent)",
   fit: "cover",
   size: 1,
 } as const satisfies Omit<Mark, "src">;
@@ -79,7 +74,7 @@ export function logoInset(src: string): number | null {
 
 /** Whether `id` (an app's, or one of Auni's own) has a mark of its own to draw. */
 export function hasMark(id: string): boolean {
-  return Object.hasOwn(MARKS, id);
+  return id === "auni" || Object.hasOwn(MARKS, id);
 }
 
 /** A logo on its own tile, filling the slot it's drawn in: an app's, or one of Auni's own. */
@@ -90,8 +85,10 @@ export function IntegrationMark({
   readonly integration: string;
   readonly size: number;
 }) {
-  // A card kept in a conversation can name a mark this build no longer has (its app removed).
-  const mark: Mark = MARKS[integration] ?? AUNI_MARKS.auni;
+  // A card kept in a conversation can name a mark this build no longer has (its app removed):
+  // it wears Auni's, as Auni's own do.
+  const mark: Mark | undefined = MARKS[integration];
+  if (!mark) return <AuniTile size={size} />;
   const share = `${mark.size * 100}%`;
   return (
     <span
@@ -119,6 +116,20 @@ export function IntegrationMark({
           width={80}
         />
       )}
+    </span>
+  );
+}
+
+/** Auni's own tile: the mascot on the wash, at the tile's corner. */
+function AuniTile({ size }: { readonly size: number }) {
+  return (
+    <span
+      aria-hidden
+      className="relative flex shrink-0 items-center justify-center overflow-hidden bg-wash"
+      data-slot="integration-mark"
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.3) }}
+    >
+      <Auni size={size >= 40 ? 32 : size >= 28 ? 24 : 16} />
     </span>
   );
 }

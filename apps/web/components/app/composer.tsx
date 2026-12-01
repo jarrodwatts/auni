@@ -30,7 +30,7 @@ import {
   COMPOSER_FOOT_CLASS_NAME,
   COMPOSER_INPUT_CLASS_NAME,
 } from "@/components/app/composer-shell";
-import type { MascotReadingTarget } from "@/components/brand/interactive-mascot";
+import type { AuniLookTarget } from "@/components/brand/auni";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -177,7 +177,7 @@ interface ComposerProps {
   readonly sendLabel?: string;
   /** Keeps the box grounded and typeable while holding submit until messages finish loading. */
   readonly sendDisabled?: boolean;
-  readonly onCaretActivity?: (target: MascotReadingTarget) => void;
+  readonly onCaretActivity?: (target: AuniLookTarget) => void;
   readonly onStop?: () => void;
   readonly onSubmit: (message: string) => void | Promise<void>;
 }
@@ -416,7 +416,7 @@ function PrimaryDisc({
             aria-busy={busy || undefined}
             disabled={disabled || busy}
             onPointerDown={keepFocus}
-            className="auni-touch-target relative flex size-9 items-center justify-center rounded-full bg-primary text-paper shadow-control shadow-primary/24 inset-shadow-highlight transition-[scale,background-color,box-shadow] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:scale-105 enabled:hover:bg-primary/90 enabled:active:inset-shadow-pressed enabled:active:shadow-none disabled:bg-foreground/12 disabled:text-muted-foreground disabled:shadow-none disabled:inset-shadow-none motion-reduce:enabled:hover:scale-100 sm:size-8"
+            className="auni-touch-target relative flex size-10 items-center justify-center rounded-full bg-ink text-paper transition-[scale,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:scale-105 enabled:hover:bg-ink/88 disabled:bg-ink/7 disabled:text-ink-3 motion-reduce:enabled:hover:scale-100 sm:size-9"
           >
             {children}
           </button>
@@ -449,7 +449,7 @@ function StopButton({
             disabled={pending}
             onPointerDown={keepFocus}
             onClick={onStop}
-            className="auni-touch-target relative flex size-9 items-center justify-center rounded-full bg-foreground text-background shadow-control transition-[opacity,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:bg-foreground/88 disabled:opacity-64 sm:size-8"
+            className="auni-touch-target relative flex size-9 items-center justify-center rounded-full bg-ink text-paper transition-[opacity,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:bg-ink/88 disabled:opacity-64 sm:size-8"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden>
               <rect x="2" y="2" width="8" height="8" rx="1.5" />

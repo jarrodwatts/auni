@@ -71,12 +71,12 @@ export function ReportDialog({
         ) : report.isError ? (
           <>
             <div className="px-6 pt-1 pb-6 max-sm:px-4" data-testid="report-dialog">
-              <p role="alert" className="text-ui text-muted-foreground">
+              <p role="alert" className="text-ui text-ink-2">
                 Couldn&apos;t put it together. Nothing was sent.
               </p>
             </div>
             <DialogFooter>
-              <Button variant="outline" asChild>
+              <Button variant="secondary" asChild>
                 <a href={feedbackBlankUrl("bug")} target="_blank" rel="noreferrer">
                   Write it on GitHub
                   <ArrowUpRight aria-hidden />
@@ -95,14 +95,14 @@ export function ReportDialog({
               className="px-6 pt-1 pb-6 max-sm:px-4"
               data-testid="report-dialog"
             >
-              <div className="rounded-control border border-border/70 p-3">
+              <div className="rounded-field border border-hairline/70 p-3">
                 <Skeleton className="h-3.5 w-40" />
                 <Skeleton className="mt-3 h-3 w-full" />
                 <Skeleton className="mt-2 h-3 w-3/4" />
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" disabled>
+              <Button variant="secondary" disabled>
                 <Copy aria-hidden />
                 Copy
               </Button>

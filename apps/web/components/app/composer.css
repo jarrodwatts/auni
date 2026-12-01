@@ -30,7 +30,7 @@
       font-size: var(--text-caption);
       line-height: var(--text-caption--line-height);
       font-weight: 400;
-      color: var(--muted-foreground);
+      color: var(--ink-2);
     }
     & .auni-composer-chip :is(svg, img) {
       width: 14px;

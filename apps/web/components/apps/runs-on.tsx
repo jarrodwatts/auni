@@ -113,7 +113,7 @@ function Plumbing({
         data-testid="runs-on-app"
         data-app={app.id}
         onClick={onOpen}
-        className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/50"
+        className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-field px-3 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover/50"
       >
         <span className={cn("flex flex-none", !app.inUse && "opacity-55 grayscale")}>
           <AppMark id={app.id} name={app.name} size={20} />

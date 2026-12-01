@@ -26,11 +26,7 @@ export function TakeChange({
   if (savings) {
     return (
       <span
-        className={cn(
-          "whitespace-nowrap tabular-nums",
-          up ? "text-positive" : "text-muted-foreground",
-          className,
-        )}
+        className={cn("whitespace-nowrap tabular-nums", up ? "text-ink" : "text-ink-2", className)}
       >
         {up ? `${amount} earned` : "No interest yet"}
       </span>
@@ -41,7 +37,7 @@ export function TakeChange({
     <span
       className={cn(
         "whitespace-nowrap tabular-nums",
-        up ? "text-positive" : down ? "text-negative" : "text-muted-foreground",
+        up || down ? "text-ink" : "text-ink-2",
         className,
       )}
     >

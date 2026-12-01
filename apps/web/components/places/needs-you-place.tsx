@@ -47,7 +47,7 @@ export function NeedsYouPlace() {
                       }
                       title={place.thread.title}
                       meta={<WaitingLine thread={place.thread} />}
-                      end={<ChevronRight aria-hidden className="size-4 text-icon" />}
+                      end={<ChevronRight aria-hidden className="size-4 text-ink-3" />}
                     >
                       <PlaceLink href={chatHref(place.thread.id)} thread={place.thread.id} />
                     </Row>

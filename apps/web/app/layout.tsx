@@ -25,9 +25,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: "light",
-  // The page's colour in the light look (--background), which Auni wears unless the owner picks
+  // The page's colour in the light look (--paper), which Auni wears unless the owner picks
   // another (lib/look.tsx tells the bar then): the browser's own bar reads no stylesheet.
-  themeColor: "#fcfcfc",
+  themeColor: "#ffffff",
   // Lets env(safe-area-inset-*) report the notch and home indicator; each edge pads for itself.
   viewportFit: "cover",
 };

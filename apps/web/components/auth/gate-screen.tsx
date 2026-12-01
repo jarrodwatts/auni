@@ -7,15 +7,15 @@
 import { Laptop, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Lockup } from "@/components/brand/lockup";
-import { Mascot, type MascotState } from "@/components/brand/mascot";
+import { Auni, type AuniState } from "@/components/brand/auni";
+import { Wordmark } from "@/components/brand/wordmark";
 import { CopyLine } from "@/components/ui/copy-line";
 import { cn } from "@/lib/utils";
 import { useRemoteMachine } from "@/lib/where-auni-runs";
 
 /**
  * A whole page before the app, T3 Code's standalone page: one frosted card in the middle of the
- * page colour, Auni's lockup where T3 has its wordmark and the machine Auni runs on beside it,
+ * page colour, Auni's wordmark and the machine Auni runs on beside it,
  * then what's going on and the way on. A card taller than the window starts at its top.
  */
 export function StandalonePage({
@@ -32,12 +32,12 @@ export function StandalonePage({
   return (
     <main
       id="main-content"
-      className="flex min-h-dvh items-center-safe justify-center overflow-y-auto bg-background px-4 py-10 [scrollbar-gutter:stable_both-edges] sm:px-6"
+      className="flex min-h-dvh items-center-safe justify-center overflow-y-auto bg-paper px-4 py-10 [scrollbar-gutter:stable_both-edges] sm:px-6"
     >
       {/* On a plain page the frost blurs nothing, and the blur's layer would clip the shadow. */}
-      <section className="w-full max-w-xl rounded-sheet border border-glass-edge bg-background/80 p-6 text-foreground shadow-dialog">
-        <div className="flex items-center justify-between gap-3 text-ui text-muted-foreground">
-          <Lockup height={18} priority />
+      <section className="w-full max-w-xl rounded-sheet bg-sheet p-6 text-ink shadow-float">
+        <div className="flex items-center justify-between gap-3 text-ui text-ink-2">
+          <Wordmark size={20} />
           {machine ? (
             <span className="flex min-w-0 items-center gap-1.5">
               <Laptop aria-hidden className="size-3.5 flex-none" />
@@ -45,10 +45,8 @@ export function StandalonePage({
             </span>
           ) : null}
         </div>
-        <h1 className="mt-6 text-heading leading-tight text-balance text-ink">{title}</h1>
-        {description ? (
-          <p className="mt-2 text-ui text-pretty text-muted-foreground">{description}</p>
-        ) : null}
+        <h1 className="mt-6 text-title leading-tight text-balance text-ink">{title}</h1>
+        {description ? <p className="mt-2 text-ui text-pretty text-ink-2">{description}</p> : null}
         {children ? <div className="mt-6 flex flex-col gap-4">{children}</div> : null}
       </section>
     </main>
@@ -67,7 +65,7 @@ export function BootShell({
   status,
   statusLate = false,
 }: {
-  readonly pose: MascotState;
+  readonly pose: AuniState;
   /** What a screen reader hears for the whole page. */
   readonly label: string;
   readonly status?: ReactNode;
@@ -79,15 +77,15 @@ export function BootShell({
       id="main-content"
       role="status"
       aria-label={label}
-      className="grid min-h-dvh place-items-center bg-background"
+      className="grid min-h-dvh place-items-center bg-paper"
     >
       <div className="relative grid size-24 place-items-center auni-appear-late">
-        <Mascot alt="" priority size={64} state={pose} />
+        <Auni size={64} state={pose} />
         {status ? (
           <p
             aria-hidden
             className={cn(
-              "absolute top-[calc(100%+4px)] left-1/2 flex w-[min(360px,80vw)] -translate-x-1/2 justify-center gap-2 text-center text-ui text-ink-soft",
+              "absolute top-[calc(100%+4px)] left-1/2 flex w-[min(360px,80vw)] -translate-x-1/2 justify-center gap-2 text-center text-ui text-ink",
               statusLate && "[animation:auni-fade-in_300ms_ease-out_1.2s_both]",
             )}
           >
@@ -117,7 +115,7 @@ function Step({
     <li className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3">
       <span
         aria-hidden
-        className="grid size-6 place-items-center rounded-full border bg-card text-caption font-medium text-muted-foreground tabular-nums"
+        className="grid size-6 place-items-center rounded-full border bg-wash text-caption font-medium text-ink-2 tabular-nums"
       >
         {n}
       </span>
@@ -137,7 +135,7 @@ function Detail({
   readonly children: ReactNode;
   readonly className?: string;
 }) {
-  return <p className={cn("text-caption text-muted-foreground", className)}>{children}</p>;
+  return <p className={cn("text-caption text-ink-2", className)}>{children}</p>;
 }
 
 /**
@@ -154,7 +152,7 @@ export function GateInfo({
   return (
     <p
       role="status"
-      className="flex items-start gap-2 rounded-control border border-border/70 bg-background/55 p-3 text-caption text-muted-foreground [&>svg]:mt-px [&>svg]:size-3.5 [&>svg]:flex-none"
+      className="flex items-start gap-2 rounded-field border border-hairline/70 bg-paper/55 p-3 text-caption text-ink-2 [&>svg]:mt-px [&>svg]:size-3.5 [&>svg]:flex-none"
     >
       {icon}
       <span className="min-w-0">{children}</span>

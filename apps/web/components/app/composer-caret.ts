@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
-import type { MascotReadingTarget } from "@/components/brand/interactive-mascot";
+import type { AuniLookTarget } from "@/components/brand/auni";
 
 const TEXT_LAYOUT_PROPERTIES = [
   "fontFamily",
@@ -43,7 +43,7 @@ function createComposerCaretMeasurement(input: HTMLTextAreaElement) {
   mirror.append(text);
 
   return {
-    measure(): MascotReadingTarget {
+    measure(): AuniLookTarget {
       if (document.activeElement !== input || input.disabled || !input.value.trim()) {
         return { active: false };
       }
@@ -83,7 +83,7 @@ function createComposerCaretMeasurement(input: HTMLTextAreaElement) {
 export function useComposerCaret(
   inputRef: RefObject<HTMLTextAreaElement | null>,
   value: string,
-  onActivity?: (target: MascotReadingTarget) => void,
+  onActivity?: (target: AuniLookTarget) => void,
 ) {
   const scheduleRef = useRef<(() => void) | null>(null);
 

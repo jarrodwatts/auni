@@ -133,7 +133,7 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
       <div
         ref={shell}
         style={style}
-        className="group/shell relative flex h-dvh overflow-hidden bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+        className="group/shell relative flex h-dvh overflow-hidden bg-paper pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
       >
         {sidebarShown ? (
           <>
@@ -164,7 +164,7 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
                 aria-keyshortcuts="Meta+B Control+B"
                 onClick={() => toggle()}
                 className={cn(
-                  buttonVariants({ variant: "ghost-ink", size: "icon-sm" }),
+                  buttonVariants({ variant: "ghost", size: "icon-sm" }),
                   "fixed top-3 left-[calc(env(safe-area-inset-left)+13px)] z-50 hidden md:inline-flex [&_svg]:opacity-80",
                 )}
               >
@@ -175,7 +175,7 @@ function PlaceShell({ children }: { readonly children: ReactNode }) {
         ) : null}
         <main
           id={firstRun ? undefined : "main-content"}
-          className="flex min-h-0 min-w-0 flex-1 flex-col bg-background max-md:[&:not(:has([data-under-tabs]))]:pb-(--tab-bar-room)"
+          className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper max-md:[&:not(:has([data-under-tabs]))]:pb-(--tab-bar-room)"
         >
           {children}
         </main>

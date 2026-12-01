@@ -31,7 +31,7 @@ export function EventMark({
       <LogoImage fallback={<NoMark size={size} />} size={size} src={src} />
       {badge && badge !== src ? (
         <LogoImage
-          className="absolute -right-1 -bottom-1 shadow-[0_0_0_1.5px_var(--background)]"
+          className="absolute -right-1 -bottom-1 rounded-full ring-[1.5px] ring-paper"
           fallback={null}
           size={small}
           src={badge}

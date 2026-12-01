@@ -150,7 +150,7 @@ export function AppJobs({
     const names = [...new Set(app.jobs.flatMap((job) => doing(job).map(({ name }) => name)))];
     return (
       <Section title="Not in use">
-        <p className="text-ui text-muted-foreground">
+        <p className="text-ui text-ink-2">
           {names.length > 1
             ? `${listed(names)} handle this right now.`
             : names.length === 1
@@ -165,16 +165,16 @@ export function AppJobs({
     const others = doing(job);
     return (
       <Section key={job} title={JOBS[job].short}>
-        <ol className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-start gap-1 rounded-control border border-border/70 px-2 py-3">
+        <ol className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-start gap-1 rounded-field border border-hairline/70 px-2 py-3">
           {JOBS[job].scene(app.name).map((beat, step) => (
             <Fragment key={beat.says}>
               {step > 0 ? (
-                <li aria-hidden className="grid h-6 place-items-center text-icon-muted">
+                <li aria-hidden className="grid h-6 place-items-center text-ink-3">
                   <ArrowRight className="size-3.5" />
                 </li>
               ) : null}
               <Tip tip={beat.says}>
-                <li className="flex min-w-0 flex-col items-center gap-1.5 text-center text-caption text-muted-foreground">
+                <li className="flex min-w-0 flex-col items-center gap-1.5 text-center text-caption text-ink-2">
                   {beat.icon === "app" ? (
                     <AppMark id={app.id} name={app.name} size={24} />
                   ) : (
@@ -193,22 +193,20 @@ export function AppJobs({
         </ol>
         {/* How it stands now: the login it thinks on, when its limit lifts. */}
         {index === 0 && app.standing ? (
-          <p className="text-caption text-muted-foreground">{app.standing}</p>
+          <p className="text-caption text-ink-2">{app.standing}</p>
         ) : null}
         {others.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-caption text-muted-foreground">Also</span>
+            <span className="text-caption text-ink-2">Also</span>
             {others.map((other) => (
-              <Button key={other.id} variant="outline" size="xs" onClick={() => onOpen(other.id)}>
+              <Button key={other.id} variant="secondary" size="xs" onClick={() => onOpen(other.id)}>
                 <AppMark id={other.id} name={other.name} size={14} />
                 {other.name}
               </Button>
             ))}
           </div>
         ) : null}
-        {job === "thinks" && rule ? (
-          <p className="text-caption text-muted-foreground">{rule}</p>
-        ) : null}
+        {job === "thinks" && rule ? <p className="text-caption text-ink-2">{rule}</p> : null}
       </Section>
     );
   });

@@ -33,7 +33,7 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
   if (step === "opening")
     return (
       <BootShell
-        pose="color"
+        pose="idle"
         label={`Opening Auni${on}`}
         status={<span>Opening Auni</span>}
         statusLate
@@ -54,7 +54,7 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
     );
   return (
     <StandalonePage title="Slow to start">
-      <p className="-mt-2 flex items-center gap-2 text-caption text-muted-foreground [&>svg]:size-3.5">
+      <p className="-mt-2 flex items-center gap-2 text-caption text-ink-2 [&>svg]:size-3.5">
         <Waiting />
         <WaitedFor since={since} />
       </p>
@@ -73,7 +73,7 @@ function WaitedFor({ since }: { readonly since: number }) {
   if (seconds < 1) return null;
   const minutes = Math.floor(seconds / 60);
   return (
-    <span className="text-ink-soft tabular-nums">
+    <span className="text-ink tabular-nums">
       {minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`}
     </span>
   );

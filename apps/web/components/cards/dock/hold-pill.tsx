@@ -12,12 +12,55 @@ import { useHold } from "./use-hold";
 const now = () => performance.now();
 
 /**
+ * The hold's look, Halo's signature: an ink pill with paper words, which Auni's cobalt light
+ * fills from its leading edge as it's held, in 500ms, with a soft cobalt bloom spreading under
+ * it. Its words stay paper on both. The parts, which PillMotion moves (pill-motion.ts):
+ *
+ *   wrapper (data-part="hold", scaled by the press)
+ *     PillBloom      the blurred light under the pill
+ *     button         HOLD_PILL_CLASS, data-pill
+ *       PillLight    the fill, clipped to the pill, behind the words
+ *       the words
+ *       the shade    reduced motion darkens it instead of scaling it
+ *
+ * A card's sheet (move-sheet.tsx) and `HoldPill` below draw the same parts.
+ */
+export const HOLD_PILL_CLASS =
+  "relative isolate block size-full touch-pan-y rounded-full bg-ink font-medium text-paper select-none [-webkit-touch-callout:none] focus-ring";
+
+/** The fill: Auni's light, slid in from the leading edge, clipped to the pill. */
+export function PillLight({ hidden = false }: { readonly hidden?: boolean }) {
+  return (
+    <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
+      {/* Where the fill starts is PillMotion's alone: a translate class here would add to the
+          transform it writes, and hide the fill for good. */}
+      <span data-part="fill" className={cn("absolute inset-0 bg-auni", hidden && "hidden")} />
+    </span>
+  );
+}
+
+/** The bloom: the fill's light, blurred and let down under the pill, as wide as it's filled. */
+export function PillBloom() {
+  return (
+    <span
+      aria-hidden
+      data-part="bloom"
+      className="pointer-events-none absolute inset-x-2.5 top-2 bottom-1 origin-left rounded-full bg-auni opacity-0 blur-md"
+    />
+  );
+}
+
+/** The shade reduced motion lays over the pill while it's pressed, in place of the press. */
+export const PILL_SHADE_CLASS =
+  "pointer-events-none absolute inset-0 rounded-[inherit] bg-shade/14 opacity-0";
+
+/**
  * A hold pill on its own, for a commit that sends money from anywhere but a card's sheet (Try
- * again on a receipt, Withdraw): hollow, "Hold to retry", a 500ms fill under the finger and a
- * release that sends, exactly as a card's sheet allows (useHold, PillMotion). Shown, and again
- * each time what it sent comes back refused, it waits 500ms before a press counts, as a sheet
- * does when it arrives. While `busy` it is the solid pill, saying `doing`, and takes no press;
- * while `disabled` it stays hollow and takes none either.
+ * again on a receipt, Withdraw): "Hold to retry", a 500ms fill of Auni's light under the finger
+ * and a release that sends, exactly as a card's sheet allows (useHold, PillMotion). Shown, and
+ * again each time what it sent comes back refused, it waits 500ms before a press counts, as a
+ * sheet does when it arrives. While `busy` it is full of the light, saying `doing`, and takes no
+ * press; while `disabled` it is faint and takes none either. 52px tall unless `className` says.
  */
 export function HoldPill({
   verb,
@@ -39,8 +82,8 @@ export function HoldPill({
   readonly className?: string;
 }) {
   const hold = useRef<HTMLDivElement>(null);
-  const fill = useRef<HTMLSpanElement>(null);
-  const fillLabel = useRef<HTMLSpanElement>(null);
+  const fill = useRef<HTMLElement>(null);
+  const bloom = useRef<HTMLElement>(null);
   const dark = useRef<HTMLElement>(null);
   const motion = useRef<PillMotion | null>(null);
   const howId = useId();
@@ -55,14 +98,11 @@ export function HoldPill({
   });
 
   useLayoutEffect(() => {
-    if (!hold.current || !fill.current || !fillLabel.current || !dark.current) return;
-    motion.current = new PillMotion(
-      hold.current,
-      fill.current,
-      fillLabel.current,
-      dark.current,
-      reducedMotion,
-    );
+    const root = hold.current;
+    fill.current = root?.querySelector<HTMLElement>('[data-part="fill"]') ?? null;
+    bloom.current = root?.querySelector<HTMLElement>('[data-part="bloom"]') ?? null;
+    if (!root || !fill.current || !bloom.current || !dark.current) return;
+    motion.current = new PillMotion(root, fill.current, bloom.current, dark.current, reducedMotion);
   }, []);
 
   // Free afresh, presses wait 500ms; busy or disabled, any press ends unsent and the fill drains.
@@ -77,7 +117,8 @@ export function HoldPill({
   }, [busy]);
 
   return (
-    <div ref={hold} className={cn("relative h-10 min-w-44", className)}>
+    <div ref={hold} data-part="hold" className={cn("relative h-13 min-w-44", className)}>
+      <PillBloom />
       <button
         type="button"
         data-pill=""
@@ -85,13 +126,13 @@ export function HoldPill({
         aria-disabled={!live || undefined}
         {...handlers}
         className={cn(
-          "relative isolate block size-full touch-pan-y rounded-full text-ui font-semibold select-none [-webkit-touch-callout:none] focus-ring",
-          disabled && "opacity-60",
-          busy
-            ? "bg-primary text-primary-foreground"
-            : "text-link before:absolute before:inset-0 before:rounded-[inherit] before:shadow-[inset_0_0_0_1.5px_var(--primary)] hover:before:bg-primary/6 data-pressed:before:bg-primary/12",
+          HOLD_PILL_CLASS,
+          "text-body sm:text-ui",
+          disabled && "opacity-40",
+          busy && "bg-auni",
         )}
       >
+        <PillLight hidden={busy} />
         <span className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap">
           {busy ? (
             <>
@@ -105,28 +146,7 @@ export function HoldPill({
             words
           )}
         </span>
-        <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
-          {/* Where the fill and its label start is PillMotion's alone: a translate class here
-              would add to the transform it writes, and hide the fill for good. */}
-          <span
-            ref={fill}
-            data-part="fill"
-            className={cn("absolute inset-0 overflow-hidden bg-primary", busy && "hidden")}
-          >
-            <span
-              ref={fillLabel}
-              data-part="fill-label"
-              className="absolute inset-0 flex items-center justify-center whitespace-nowrap text-primary-foreground"
-            >
-              {words}
-            </span>
-          </span>
-        </span>
-        <i
-          ref={dark}
-          aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-[inherit] bg-shade/14 opacity-0"
-        />
+        <i ref={dark} aria-hidden className={PILL_SHADE_CLASS} />
       </button>
       <span hidden id={howId}>
         press and hold, then release

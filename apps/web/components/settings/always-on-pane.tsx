@@ -12,15 +12,14 @@ import { cancelHandover, handedOverTo, offerHandover, useHandover } from "@/lib/
 import { cn } from "@/lib/utils";
 
 /** A group of rows in T3's settings language, and a row's parts. */
-const GROUP =
-  "divide-y divide-hairline-soft overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control";
+const GROUP = "divide-y divide-hairline overflow-hidden rounded-stage wash-surface";
 const ROW = "flex min-h-[56px] items-center gap-4 px-3.5 py-3 sm:px-4";
 const ROW_TEXT = "min-w-0 flex-1";
 const ROW_LABEL = "block text-ui font-medium text-ink";
-const ROW_HINT = "block truncate text-caption leading-[18px] text-muted-foreground";
+const ROW_HINT = "block truncate text-caption leading-[18px] text-ink-2";
 
 /** One box of words and controls, the rows' frame without their dividers. */
-const BOX = "rounded-card border border-foreground/[0.08] bg-card p-4";
+const BOX = "rounded-stage border border-ink/[0.08] bg-wash p-4";
 
 /** Where to get Tailscale, for a laptop without it. */
 const TAILSCALE = "https://tailscale.com/download";
@@ -58,7 +57,7 @@ const ENDED: Record<
 export function KeepRunning() {
   return (
     <div>
-      <p className="mb-3 px-1 text-caption leading-[1.5] text-muted-foreground">
+      <p className="mb-3 px-1 text-caption leading-[1.5] text-ink-2">
         Pick a computer on your Tailscale that stays on. Your wallet, chats, and settings move there
         once, and you can open Auni from any device.
       </p>
@@ -121,7 +120,7 @@ function HandOver() {
     return (
       <div className={GROUP}>
         <a
-          className={cn(ROW, "hover:bg-foreground/[0.025]")}
+          className={cn(ROW, "hover:bg-ink/[0.025]")}
           href={TAILSCALE}
           rel="noreferrer"
           target="_blank"
@@ -133,7 +132,7 @@ function HandOver() {
               That&apos;s how your devices reach Auni privately.
             </span>
           </span>
-          <ArrowUpRight aria-hidden className="size-4 flex-none text-faint" />
+          <ArrowUpRight aria-hidden className="size-4 flex-none text-ink-3" />
         </a>
       </div>
     );
@@ -143,7 +142,7 @@ function HandOver() {
       <div className={GROUP}>
         <button
           type="button"
-          className={cn(ROW, "w-full text-left hover:bg-foreground/[0.025]")}
+          className={cn(ROW, "w-full text-left hover:bg-ink/[0.025]")}
           onClick={() => void status.refetch()}
         >
           <span className={ROW_TEXT}>
@@ -151,7 +150,7 @@ function HandOver() {
             <span className={ROW_HINT}>Open Tailscale and sign in, then check again</span>
           </span>
           {status.isFetching ? (
-            <LoaderCircle aria-hidden className="size-4 animate-spin text-faint" />
+            <LoaderCircle aria-hidden className="size-4 animate-spin text-ink-3" />
           ) : null}
         </button>
       </div>
@@ -162,7 +161,7 @@ function HandOver() {
   return (
     <>
       {said ? (
-        <p role="status" className="mb-3 px-1 text-caption leading-[1.5] text-muted-foreground">
+        <p role="status" className="mb-3 px-1 text-caption leading-[1.5] text-ink-2">
           {said.replace("{machine}", handover!.machine)}
         </p>
       ) : null}
@@ -184,7 +183,7 @@ function HandOver() {
       </div>
       {pairAgain ? <PairAgain className="mt-3" then="Then pick the computer again." /> : null}
       {refused ? (
-        <p role="alert" className="mt-3 px-1 text-caption leading-[1.5] text-negative">
+        <p role="alert" className="mt-3 px-1 text-caption leading-[1.5] text-danger">
           {refused}
         </p>
       ) : null}
@@ -216,7 +215,7 @@ function MachineRow({
       onClick={onPick}
       className={cn(
         ROW,
-        "w-full text-left transition-colors hover:bg-foreground/[0.025] disabled:cursor-not-allowed",
+        "w-full text-left transition-colors hover:bg-ink/[0.025] disabled:cursor-not-allowed",
         !can && "opacity-55",
       )}
     >
@@ -225,9 +224,9 @@ function MachineRow({
         <span className={ROW_HINT}>{hint}</span>
       </span>
       {asking ? (
-        <LoaderCircle aria-hidden className="size-4 animate-spin text-faint" />
+        <LoaderCircle aria-hidden className="size-4 animate-spin text-ink-3" />
       ) : can ? (
-        <ChevronRight aria-hidden className="-mr-1 size-4 text-faint" />
+        <ChevronRight aria-hidden className="-mr-1 size-4 text-ink-3" />
       ) : null}
     </button>
   );
@@ -252,10 +251,10 @@ function Handing({
     return (
       <div className={BOX}>
         <p className="flex items-center gap-2 text-ui text-ink">
-          <LoaderCircle aria-hidden className="size-4 animate-spin text-muted-foreground" />
+          <LoaderCircle aria-hidden className="size-4 animate-spin text-ink-2" />
           Moving Auni to {handover.machine}
         </p>
-        <p className="mt-1.5 text-caption leading-[1.5] text-muted-foreground">
+        <p className="mt-1.5 text-caption leading-[1.5] text-ink-2">
           Auni is paused here. Once {handover.machine} has everything, Auni will run there and stop
           here.
         </p>
@@ -268,7 +267,7 @@ function Handing({
           Run this on {handover.machine}
         </p>
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={cancelling}
           onClick={() => {
@@ -280,7 +279,7 @@ function Handing({
           Cancel
         </Button>
       </div>
-      <p className="mt-1 text-caption leading-[1.5] text-muted-foreground">
+      <p className="mt-1 text-caption leading-[1.5] text-ink-2">
         {offer
           ? `Run this in ${handover.machine}'s terminal (or hand it to your coding agent there). It installs Auni and moves everything over. This one-time code expires at ${until}.`
           : "The command was shown once when you started. Cancel and pick the computer again for a new one."}
@@ -295,7 +294,7 @@ function HandedOver({ went }: { readonly went: HandedOverWire }) {
   return (
     <div className={BOX}>
       <p className="text-ui font-medium text-ink">Auni is now running on {went.machine}</p>
-      <p className="mt-1 text-caption leading-[1.5] text-muted-foreground">
+      <p className="mt-1 text-caption leading-[1.5] text-ink-2">
         It may take a minute to start. Your local files weren&apos;t deleted, and Auni is stopped on
         this computer.
       </p>
@@ -309,7 +308,7 @@ function HandedOver({ went }: { readonly went: HandedOverWire }) {
 function Waiting() {
   return (
     <div role="status" className="flex justify-center py-6">
-      <LoaderCircle aria-hidden className="size-5 animate-spin text-faint" />
+      <LoaderCircle aria-hidden className="size-5 animate-spin text-ink-3" />
       <span className="sr-only">Looking for your computers</span>
     </div>
   );

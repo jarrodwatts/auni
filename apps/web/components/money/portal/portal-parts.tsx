@@ -7,17 +7,13 @@ import "./portal.css";
 import { QrCode } from "lucide-react";
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 
-import { MascotArt } from "@/components/brand/mascot-art";
+import { Auni } from "@/components/brand/auni";
+import { shortAddress } from "@/components/ui/address";
 import { LogoImage } from "@/components/brand/marks";
 import { REDUCED_MOTION } from "@/lib/use-viewport";
 import { cn } from "@/lib/utils";
 
-import {
-  networkNames,
-  networksInBrief,
-  shortAddress,
-  type DepositAddress,
-} from "./deposit-addresses";
+import { networkNames, networksInBrief, type DepositAddress } from "./deposit-addresses";
 import { NetworkMark } from "./network-mark";
 import { NetworkOrbit, type OrbitProps } from "./network-orbit";
 
@@ -143,7 +139,7 @@ export function PortalHero({
         <span aria-hidden className="auni-portal-pos">
           <span className="auni-portal-float">
             <span ref={body} className="auni-portal-squash">
-              <MascotArt joy mouth />
+              <Auni size={96} className="size-full" />
             </span>
           </span>
         </span>
@@ -236,7 +232,7 @@ function NetworkStack({ networks }: { readonly networks: DepositAddress["network
           key={network.key}
           network={network}
           size={26}
-          className={cn("relative ring-2 ring-card", index > 0 && "-ml-2.5")}
+          className={cn("relative ring-2 ring-wash", index > 0 && "-ml-2.5")}
           style={{ zIndex: shown.length - index }}
         />
       ))}
@@ -247,11 +243,11 @@ function NetworkStack({ networks }: { readonly networks: DepositAddress["network
 /** The card the address rows sit on, a hairline between each. */
 // The rows share their columns, so every address starts at one edge, after the widest stack.
 export const addressRowsClass =
-  "grid grid-cols-[auto_minmax(0,1fr)_auto] divide-y divide-border overflow-hidden rounded-card bg-card text-left border border-border";
+  "grid grid-cols-[auto_minmax(0,1fr)_auto] divide-y divide-hairline overflow-hidden rounded-stage bg-wash text-left border border-hairline";
 
 /** The height and shape of a row's buttons: its code's and Copy. */
 const chipClass =
-  "grid h-9 flex-none place-items-center rounded-full outline-none transition-colors duration-200 focus-visible:ring-[3px] focus-visible:ring-ring/35";
+  "grid h-9 flex-none place-items-center rounded-full outline-none transition-colors duration-200 focus-visible:ring-[3px] focus-visible:ring-auni/35";
 
 /**
  * One address: its networks' marks and names, its ends, then its code's button and Copy side by
@@ -285,7 +281,7 @@ export function AddressRow({
   const names = networkNames(entry.networks);
   return (
     <div
-      className="col-span-full grid min-h-[60px] grid-cols-subgrid items-center gap-x-3 py-2.5 pr-3 pl-4 transition-colors duration-250 data-on:bg-primary/[0.04]"
+      className="col-span-full grid min-h-[60px] grid-cols-subgrid items-center gap-x-3 py-2.5 pr-3 pl-4 transition-colors duration-250 data-on:bg-auni/[0.04]"
       data-on={on ? "" : undefined}
       data-networks={entry.networks.map(({ key }) => key).join(" ")}
       onPointerEnter={(event) => {
@@ -308,7 +304,7 @@ export function AddressRow({
           {blocked ? entry.address : shortAddress(entry.address)}
         </span>
         {brief === null ? null : (
-          <span className="block truncate text-caption leading-[18px] text-muted-foreground">
+          <span className="block truncate text-caption leading-[18px] text-ink-2">
             {brief ?? networksInBrief(entry.networks)}
           </span>
         )}
@@ -322,7 +318,7 @@ export function AddressRow({
             onClick={onToggleQr}
             className={cn(
               chipClass,
-              "w-9 bg-foreground/[0.05] text-muted-foreground hover:bg-primary/[0.1] hover:text-primary aria-pressed:bg-primary aria-pressed:text-background",
+              "w-9 bg-ink/[0.05] text-ink-2 hover:bg-auni/[0.1] hover:text-auni aria-pressed:bg-auni aria-pressed:text-paper",
             )}
           >
             <QrCode aria-hidden className="size-[17px]" />
@@ -335,9 +331,7 @@ export function AddressRow({
           className={cn(
             chipClass,
             "px-3.5 text-ui font-semibold",
-            copied
-              ? "bg-foreground/[0.05] text-ink"
-              : "bg-foreground/[0.05] text-ink hover:bg-foreground/[0.08]",
+            copied ? "bg-ink/[0.05] text-ink" : "bg-ink/[0.05] text-ink hover:bg-ink/[0.08]",
           )}
         >
           {/* Both words share one cell, so the button never changes width. */}

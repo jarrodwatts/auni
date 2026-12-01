@@ -9,7 +9,7 @@ import { Check, Copy, LoaderCircle } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 
-import { MascotArt } from "@/components/brand/mascot-art";
+import { Auni } from "@/components/brand/auni";
 import { Tip } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
@@ -162,7 +162,7 @@ export function Portal({
         {need ? (
           <button
             type="button"
-            className="w-fit rounded-compact text-caption font-medium text-link transition-opacity hover:opacity-75 focus-ring"
+            className="w-fit rounded-inner text-caption font-medium text-auni transition-opacity hover:opacity-75 focus-ring"
             onClick={() => setOther(true)}
           >
             Add other money
@@ -200,7 +200,7 @@ export function Portal({
               {ready && entry ? (
                 <AddressBlock address={entry.address} />
               ) : (
-                <p className="rounded-control border border-border/70 px-3 py-2.5">
+                <p className="rounded-field border border-hairline/70 px-3 py-2.5">
                   <span
                     aria-hidden
                     className="auni-loading-sheen mx-auto block h-4 w-56 rounded-full"
@@ -213,7 +213,7 @@ export function Portal({
                 <span className="font-medium">{network.networkName}</span>
               </p>
               <Tip tip={need ? undefined : whatToSend(network.key)}>
-                <p className="mx-auto w-fit text-center text-caption text-muted-foreground">
+                <p className="mx-auto w-fit text-center text-caption text-ink-2">
                   {need ? "USDC" : coinsToSend(network.key)}
                   <span className="sr-only">
                     . {need ? `Send USDC on ${network.networkName}.` : whatToSend(network.key)}
@@ -222,20 +222,20 @@ export function Portal({
               </Tip>
               {/* Only where the wallet can't pay a fee yet (see feesPayable in core's fee-coin.ts). */}
               {feesPayable && !feesPayable.includes(network.key) ? (
-                <p className="text-center text-caption text-muted-foreground">
+                <p className="text-center text-caption text-ink-2">
                   {network.key === "solana"
                     ? "Also send a little SOL for Solana's network fees."
                     : `Also send a little ${coin.asset.symbol} for the first network fee.`}
                 </p>
               ) : null}
               {clipboard.blocked ? (
-                <p role="alert" className="text-center text-caption text-muted-foreground">
+                <p role="alert" className="text-center text-caption text-ink-2">
                   Your browser blocked copying. Select the address above to copy it.
                 </p>
               ) : null}
               <p
                 role="status"
-                className="flex items-center justify-center gap-2 rounded-control border border-border/70 bg-background/55 px-3 py-3 text-caption text-muted-foreground"
+                className="flex items-center justify-center gap-2 rounded-field border border-hairline/70 bg-paper/55 px-3 py-3 text-caption text-ink-2"
               >
                 <LoaderCircle
                   aria-hidden
@@ -260,10 +260,10 @@ export function Portal({
             className="auni-add-money-after flex flex-col items-center"
             inert={!done}
           >
-            <p className="min-h-12 text-card-money text-ink">
+            <p className="min-h-12 text-money text-ink">
               {done && counted !== null ? formatUsdcBalance(counted) : null}
             </p>
-            <p className="min-h-6 text-center text-ui text-muted-foreground">
+            <p className="min-h-6 text-center text-ui text-ink-2">
               {done ? `${what} arrived` : null}
             </p>
           </div>
@@ -274,7 +274,7 @@ export function Portal({
         {done ? (
           <>
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setAddingAfter(landed.length);
                 // Done goes inert as the code comes back; the address is what's wanted next.
@@ -290,7 +290,7 @@ export function Portal({
         ) : (
           <>
             <DialogClose asChild>
-              <Button variant="outline">Done</Button>
+              <Button variant="secondary">Done</Button>
             </DialogClose>
             <Button
               ref={copyButton}
@@ -372,7 +372,7 @@ function QrCard({
       ))}
       <span className="auni-portal-qr-hole">
         <span className="auni-portal-qr-mascot">
-          <MascotArt />
+          <Auni size={32} className="size-full" />
         </span>
       </span>
     </div>

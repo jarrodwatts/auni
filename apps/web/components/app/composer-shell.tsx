@@ -5,8 +5,7 @@
 
 /**
  * The reply box's frame, as T3 Code draws its composer: a column as wide as the conversation,
- * and in it one quiet glass card with a hairline edge (a faint highlight along its top in the
- * dark) and no focus ring: the caret is the cue. The words sit at the top, and one row of
+ * and in it one quiet wash card with no edge and no focus ring: the caret is the cue. The words sit at the top, and one row of
  * controls under them ends in Send.
  *
  *   +--------------------------------------------------+
@@ -20,12 +19,8 @@
 /** The column the box stands in: as wide as the conversation (T3's 46rem), centred. */
 export const COMPOSER_COLUMN_CLASS_NAME = "relative isolate mx-auto w-full max-w-[46rem]";
 
-/**
- * The card itself: glass over whatever scrolls behind it (solid where a browser can't blur), the
- * sheet's corner, T3's composer shadow (none in the dark), and its hairline edge drawn inside.
- */
-export const COMPOSER_BOX_CLASS_NAME =
-  "relative z-10 rounded-sheet bg-card/80 glass shadow-composer not-supports-[(backdrop-filter:blur(1px))]:bg-card after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:border after:border-composer-edge after:shadow-[inset_0_1px_var(--composer-highlight)]";
+/** The box itself: Halo's wash, at a sheet's corner, with no edge and no shadow. */
+export const COMPOSER_BOX_CLASS_NAME = "relative z-10 rounded-sheet bg-wash";
 
 /** Where the words go, above the controls. */
 export const COMPOSER_BODY_CLASS_NAME = "relative px-4 pt-3.5 pb-2 sm:pt-4";
@@ -35,7 +30,7 @@ export const COMPOSER_BODY_CLASS_NAME = "relative px-4 pt-3.5 pb-2 sm:pt-4";
  * tall at least (the box never starts as a sliver), and up to 208px before they scroll.
  */
 export const COMPOSER_INPUT_CLASS_NAME =
-  "-m-1 block max-h-52 min-h-[calc(2lh+8px)] w-[calc(100%+8px)] resize-none bg-transparent p-1 text-touch text-foreground outline-none placeholder:text-muted-foreground sm:text-reading";
+  "-m-1 block max-h-52 min-h-[calc(2lh+8px)] w-[calc(100%+8px)] resize-none bg-transparent p-1 text-body text-ink outline-none placeholder:text-ink-2";
 
 /** The row under the words: the controls, flush right, then Send. */
 export const COMPOSER_FOOT_CLASS_NAME = "flex items-center gap-2 px-2 pb-2";
@@ -62,14 +57,12 @@ export function ComposerStandin({ placeholder = "" }: { readonly placeholder?: s
     <div aria-hidden className={COMPOSER_COLUMN_CLASS_NAME}>
       <div className={COMPOSER_BOX_CLASS_NAME}>
         <div className={COMPOSER_BODY_CLASS_NAME}>
-          <span
-            className={`${COMPOSER_INPUT_CLASS_NAME} truncate whitespace-pre text-muted-foreground`}
-          >
+          <span className={`${COMPOSER_INPUT_CLASS_NAME} truncate whitespace-pre text-ink-2`}>
             {placeholder}
           </span>
         </div>
         <div className={`${COMPOSER_FOOT_CLASS_NAME} justify-end`}>
-          <span className="size-9 flex-none rounded-full bg-foreground/12 sm:size-8" />
+          <span className="size-9 flex-none rounded-full bg-ink/12 sm:size-8" />
         </div>
       </div>
     </div>

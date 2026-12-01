@@ -103,12 +103,12 @@ function TitleMenu({ thread }: { readonly thread: Thread }) {
       trigger={
         <button
           type="button"
-          className="group/title relative isolate flex min-w-0 items-center gap-1.5 font-medium before:absolute before:-inset-x-1.5 before:-inset-y-1 before:-z-10 before:rounded-compact hover:before:bg-accent focus-ring"
+          className="group/title relative isolate flex min-w-0 items-center gap-1.5 font-medium before:absolute before:-inset-x-1.5 before:-inset-y-1 before:-z-10 before:rounded-inner hover:before:bg-hover focus-ring"
         >
           <span className="truncate">{thread.title}</span>
           <ChevronDown
             aria-hidden
-            className="size-3.5 flex-none text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 group-focus-visible/title:opacity-100 group-data-[state=open]/title:opacity-100"
+            className="size-3.5 flex-none text-ink-2 opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 group-focus-visible/title:opacity-100 group-data-[state=open]/title:opacity-100"
           />
         </button>
       }
@@ -165,10 +165,10 @@ function HeaderFigures({
 function ArchivedNote({ thread }: { readonly thread: Thread }) {
   const { restore } = useTidyChat(thread);
   return (
-    <div className="flex flex-none items-center justify-center gap-3 border-y border-border bg-muted px-4 py-2 text-ui text-muted-foreground">
-      <Archive aria-hidden className="size-4 flex-none text-icon" />
+    <div className="flex flex-none items-center justify-center gap-3 border-y border-hairline bg-wash px-4 py-2 text-ui text-ink-2">
+      <Archive aria-hidden className="size-4 flex-none text-ink-3" />
       <span className="min-w-0">Archived. It comes back when you or Auni write here.</span>
-      <Button variant="outline" size="sm" onClick={restore} className="flex-none">
+      <Button variant="secondary" size="sm" onClick={restore} className="flex-none">
         Restore
       </Button>
     </div>

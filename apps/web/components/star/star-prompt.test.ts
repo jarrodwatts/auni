@@ -22,7 +22,6 @@ const { toast, core, page } = vi.hoisted(() => ({
   },
 }));
 vi.mock("sonner", () => ({ toast }));
-vi.mock("@/components/brand/mascot", () => ({ Mascot: () => null }));
 vi.mock("@/lib/data/me", () => ({
   checkStar: async () => {
     if (core.starred === "unreachable") throw new Error("core is down");

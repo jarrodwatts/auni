@@ -10,7 +10,7 @@
 
 /* T3's QR card: the code 168px on its plate, 14px in, a card's corner. */
 .auni-add-money .auni-portal-qr {
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-stage);
 }
 
 .auni-add-money .auni-portal-code {

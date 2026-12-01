@@ -15,11 +15,13 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { AppMark } from "@/components/apps/app-mark";
 import { PairAgain } from "@/components/auth/pair-again";
 import { NetworkQuestion } from "@/components/withdraw/network-question";
+import { Address } from "@/components/ui/address";
+import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 
-import { FullAddress } from "../money/full-address";
 import { MarkFace } from "../money/money-card-parts";
 import { buzz, chime } from "./feedback";
+import { HOLD_PILL_CLASS, PILL_SHADE_CLASS, PillBloom, PillLight } from "./hold-pill";
 import {
   FAILED_HOLD_MS,
   HOLD_DONE_MS,
@@ -354,7 +356,7 @@ export function MoveSheet(props: MoveSheetProps) {
         <div
           data-part="bg"
           aria-hidden
-          className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-0 rounded-t-sheet bg-card shadow-(--dock-lift) ring-1 ring-border"
+          className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-0 rounded-t-sheet bg-sheet shadow-float"
         />
         <div data-part="top" className="relative z-[2]">
           <button
@@ -362,7 +364,7 @@ export function MoveSheet(props: MoveSheetProps) {
             aria-expanded={open}
             aria-controls={detailsId}
             onClick={toggle}
-            className="group/face flex w-full touch-manipulation flex-col items-center rounded-card focus-ring"
+            className="group/face flex w-full touch-manipulation flex-col items-center rounded-stage focus-ring"
           >
             <span className="sr-only">{open ? "Hide details" : "Details"}</span>
             <span
@@ -373,7 +375,7 @@ export function MoveSheet(props: MoveSheetProps) {
               <span className="min-w-0 truncate">{model.caption}</span>
               <span
                 data-part="chevron"
-                className="flex size-3.5 flex-none text-muted-foreground transition-colors group-hover/face:text-ink"
+                className="flex size-3.5 flex-none text-ink-2 transition-colors group-hover/face:text-ink"
               >
                 <ChevronDown className="size-3.5" strokeWidth={2.25} />
               </span>
@@ -383,23 +385,21 @@ export function MoveSheet(props: MoveSheetProps) {
               className="mt-2.5 flex h-[52px] items-baseline justify-center gap-1.5 whitespace-nowrap"
             >
               {model.hero.qualifier ? (
-                <span className="text-touch font-medium text-muted-foreground">
-                  {model.hero.qualifier}
-                </span>
+                <span className="text-body font-medium text-ink-2">{model.hero.qualifier}</span>
               ) : null}
               <span
                 data-part="hero"
                 className={cn(
-                  "inline-block origin-top-left text-ink tabular-nums",
-                  model.hero.money ? "text-hero-money" : "max-w-[18ch] truncate text-title",
+                  "inline-block origin-top-left text-ink",
+                  model.hero.money ? "text-money" : "max-w-[18ch] truncate text-title tabular-nums",
                 )}
               >
-                {model.hero.value}
+                {model.hero.money ? <Money value={model.hero.value} /> : model.hero.value}
               </span>
             </span>
             <span
               aria-hidden
-              className="mt-1.5 flex h-5 max-w-full items-center justify-center gap-2.5 text-ui whitespace-nowrap text-muted-foreground tabular-nums"
+              className="mt-1.5 flex h-5 max-w-full items-center justify-center gap-2.5 text-ui whitespace-nowrap text-ink-2 tabular-nums"
             >
               {model.legs.length > 0 ? (
                 model.legs.slice(0, 3).map((leg) => (
@@ -425,10 +425,10 @@ export function MoveSheet(props: MoveSheetProps) {
             <p
               aria-hidden
               data-part="to"
-              className="mx-auto mt-2 flex max-w-[20rem] flex-col gap-1 text-code text-ink tabular-nums"
+              className="mx-auto mt-2 flex max-w-[20rem] flex-col gap-1 text-ui text-ink tabular-nums"
             >
               {model.to.map((address) => (
-                <FullAddress key={address} address={address} />
+                <Address key={address} value={address} />
               ))}
             </p>
           ) : null}
@@ -455,7 +455,7 @@ export function MoveSheet(props: MoveSheetProps) {
                 aria-expanded={open}
                 aria-controls={detailsId}
                 onClick={toggle}
-                className="min-w-0 truncate rounded-item text-link underline-offset-2 hover:underline focus-ring"
+                className="min-w-0 truncate rounded-inner text-auni underline-offset-2 hover:underline focus-ring"
               >
                 {reason}
               </button>
@@ -480,7 +480,7 @@ export function MoveSheet(props: MoveSheetProps) {
               <PairAgain className="my-2" then="Then hold again. Nothing was sent." />
             ) : null}
             {model.context ? (
-              <p className="py-1.5 text-caption text-muted-foreground">{model.context}</p>
+              <p className="py-1.5 text-caption text-ink-2">{model.context}</p>
             ) : null}
             <Details rows={model.details} />
           </div>
@@ -494,7 +494,7 @@ export function MoveSheet(props: MoveSheetProps) {
             type="button"
             data-part="decline"
             className={cn(
-              "relative h-12 touch-manipulation rounded-full bg-accent text-touch font-semibold text-ink transition-colors hover:bg-surface focus-ring data-pressed:bg-surface data-pressed:transition-none sm:text-ui",
+              "relative h-12 touch-manipulation rounded-full bg-wash text-body font-medium text-ink transition-colors hover:bg-ink/8 focus-ring data-pressed:bg-ink/8 data-pressed:transition-none sm:text-ui",
               onlyClose && "col-span-2",
             )}
             onPointerDown={(event) => {
@@ -522,17 +522,17 @@ export function MoveSheet(props: MoveSheetProps) {
           <div
             data-part="bar"
             aria-hidden
-            className="pointer-events-none absolute inset-0 z-[1] opacity-0 data-off:[&>i]:bg-surface"
+            className="pointer-events-none absolute inset-0 z-[1] opacity-0 data-off:[&>i]:bg-wash"
           >
-            <i className="absolute top-0 left-0 block h-full w-12 rounded-full bg-primary" />
-            <i className="absolute inset-y-0 right-6 left-6 block origin-right bg-primary" />
-            <i className="absolute top-0 right-0 block h-full w-12 rounded-full bg-primary" />
+            <i className="absolute top-0 left-0 block h-full w-12 rounded-full bg-auni" />
+            <i className="absolute inset-y-0 right-6 left-6 block origin-right bg-auni" />
+            <i className="absolute top-0 right-0 block h-full w-12 rounded-full bg-auni" />
           </div>
           {instead ? (
             <button
               type="button"
               onClick={instead.act}
-              className="relative z-[3] h-12 rounded-full bg-primary text-touch font-semibold text-primary-foreground hover:bg-primary/90 focus-ring sm:text-ui"
+              className="relative z-[3] h-12 rounded-full bg-ink text-body font-medium text-paper hover:bg-ink/88 focus-ring sm:text-ui"
             >
               {instead.label}
             </button>
@@ -541,6 +541,7 @@ export function MoveSheet(props: MoveSheetProps) {
             data-part="hold"
             className={cn("relative z-[2] h-12", (onlyClose || instead) && "hidden")}
           >
+            <PillBloom />
             <button
               type="button"
               data-pill=""
@@ -558,33 +559,13 @@ export function MoveSheet(props: MoveSheetProps) {
                       void send(false);
                     }
               }
-              className={cn(
-                "relative isolate block size-full touch-pan-y rounded-full text-touch font-semibold select-none [-webkit-touch-callout:none] focus-ring sm:text-ui",
-                holds
-                  ? "text-link before:absolute before:inset-0 before:rounded-[inherit] before:shadow-[inset_0_0_0_1.5px_var(--primary)] hover:before:bg-primary/6 data-pressed:before:bg-primary/12"
-                  : "bg-primary text-primary-foreground hover:bg-primary/90",
-              )}
+              className={cn(HOLD_PILL_CLASS, "text-body sm:text-ui", !holds && "hover:bg-ink/88")}
             >
+              <PillLight />
               <span className="absolute inset-0 flex items-center justify-center whitespace-nowrap">
                 {pillWords}
               </span>
-              <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
-                {/* Where the fill and its label start is PillMotion's alone: a translate class
-                    here would add to the transform it writes, and hide the fill for good. */}
-                <span data-part="fill" className="absolute inset-0 overflow-hidden bg-primary">
-                  <span
-                    data-part="fill-label"
-                    className="absolute inset-0 flex items-center justify-center whitespace-nowrap text-primary-foreground"
-                  >
-                    {pillWords}
-                  </span>
-                </span>
-              </span>
-              <i
-                data-part="dark"
-                aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-[inherit] bg-shade/14 opacity-0"
-              />
+              <i data-part="dark" aria-hidden className={PILL_SHADE_CLASS} />
             </button>
             <span hidden id={howId}>
               press and hold, then release
@@ -593,11 +574,11 @@ export function MoveSheet(props: MoveSheetProps) {
           <div
             data-part="status"
             aria-hidden
-            className="pointer-events-none absolute inset-0 z-[3] text-touch font-semibold sm:text-ui"
+            className="pointer-events-none absolute inset-0 z-[3] text-body font-medium sm:text-ui"
           >
             <span
               data-part="unit"
-              className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap text-primary-foreground opacity-0 data-off:text-ink"
+              className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap text-paper opacity-0 data-off:text-ink"
             >
               <DoneMark />
               <span className="relative inline-grid justify-items-start">
@@ -630,7 +611,7 @@ export function MoveSheet(props: MoveSheetProps) {
         aria-hidden={!compact}
         onClick={props.onExpand}
         className={cn(
-          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 px-4 text-left text-touch font-medium text-ink transition-opacity duration-150",
+          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 px-4 text-left text-body font-medium text-ink transition-opacity duration-150",
           compact ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
@@ -638,11 +619,11 @@ export function MoveSheet(props: MoveSheetProps) {
         <span className="min-w-0 flex-1 truncate">{model.caption}</span>
         <span className="font-semibold tabular-nums">
           {model.hero.qualifier ? (
-            <span className="font-medium text-muted-foreground">{model.hero.qualifier} </span>
+            <span className="font-medium text-ink-2">{model.hero.qualifier} </span>
           ) : null}
           {model.hero.value}
         </span>
-        <ChevronDown aria-hidden className="size-4 rotate-180 text-muted-foreground" />
+        <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
       {/* Behind the front: a 6px edge to see, a button to bring it forward. */}
@@ -676,7 +657,7 @@ export function Marks({
       {marks.map((mark, index) => (
         <span
           key={index}
-          className={cn("flex rounded-full", index > 0 && "-ml-1.5 ring-2 ring-card")}
+          className={cn("flex rounded-full", index > 0 && "-ml-1.5 ring-2 ring-wash")}
         >
           <SheetMarkFace mark={mark} size={size} />
         </span>
@@ -692,7 +673,7 @@ export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readon
     const Icon = mark.glyph === "auto" ? Zap : NotebookPen;
     return (
       <span
-        className="flex items-center justify-center rounded-full bg-glyph-plate text-glyph-ink"
+        className="flex items-center justify-center rounded-full bg-wash text-ink"
         style={{ width: size, height: size }}
       >
         <Icon className="size-3" strokeWidth={2.25} />
@@ -709,8 +690,8 @@ function LegBadge({ ok }: { readonly ok: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "absolute -top-1 -right-1.5 flex size-3 items-center justify-center rounded-full text-paper ring-[1.5px] ring-card",
-        ok ? "bg-success" : "bg-destructive",
+        "absolute -top-1 -right-1.5 flex size-3 items-center justify-center rounded-full text-paper ring-[1.5px] ring-sheet",
+        ok ? "bg-ink" : "bg-danger",
       )}
     >
       <Icon className="size-2" strokeWidth={3.5} />
@@ -720,7 +701,7 @@ function LegBadge({ ok }: { readonly ok: boolean }) {
 
 function WarningIcon({ icon }: { readonly icon: "key" | "alert" | "shield" }) {
   const Icon = icon === "key" ? KeyRound : icon === "alert" ? TriangleAlert : ShieldCheck;
-  return <Icon aria-hidden className="size-3.5 flex-none text-muted-foreground" />;
+  return <Icon aria-hidden className="size-3.5 flex-none text-ink-2" />;
 }
 
 function Details({ rows }: { readonly rows: readonly DetailRow[] }) {
@@ -729,7 +710,7 @@ function Details({ rows }: { readonly rows: readonly DetailRow[] }) {
       {rows.map((row, index) =>
         row.prose ? (
           <div key={index} className="py-1.5">
-            <dt className="text-caption text-muted-foreground">{row.label}</dt>
+            <dt className="text-caption text-ink-2">{row.label}</dt>
             <dd
               className={cn(
                 "mt-0.5 text-caption text-pretty break-words",
@@ -747,23 +728,18 @@ function Details({ rows }: { readonly rows: readonly DetailRow[] }) {
               row.address ? "items-start py-1.5" : "items-center",
             )}
           >
-            <dt className="flex flex-none items-center gap-1.5 text-muted-foreground">
+            <dt className="flex flex-none items-center gap-1.5 text-ink-2">
               {row.mark ? <MarkFace mark={row.mark} size={16} /> : null}
               {row.label}
             </dt>
             <dd
               className={cn(
-                "min-w-0 text-right break-words tabular-nums",
-                row.address && "max-w-[17em] font-mono text-code break-words",
-                row.tone === "gain"
-                  ? "text-positive"
-                  : row.tone === "loss"
-                    ? "text-negative"
-                    : "text-ink",
+                "min-w-0 text-right break-words text-ink tabular-nums",
+                row.address && "max-w-[17em] font-mono text-ui break-words",
                 row.strong && "font-medium",
               )}
             >
-              {row.address ? <FullAddress address={row.value} /> : row.value}
+              {row.address ? <Address value={row.value} className="justify-end" /> : row.value}
             </dd>
           </div>
         ),
@@ -778,7 +754,7 @@ function DoneMark() {
     "fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.2]";
   const drawn = { pathLength: 100, strokeDasharray: "100 100", strokeDashoffset: 100 } as const;
   return (
-    <span className="relative size-[18px] flex-none [[data-off]_&]:text-negative">
+    <span className="relative size-[18px] flex-none [[data-off]_&]:text-ink">
       <svg
         aria-hidden
         viewBox="0 0 20 20"

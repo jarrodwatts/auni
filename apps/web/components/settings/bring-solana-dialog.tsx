@@ -5,11 +5,7 @@ import { Button } from "@/components/ui/button";
 import { PairAgain } from "@/components/auth/pair-again";
 import { PrivateInput } from "@/components/private-input/private-input";
 import { usePrivateField } from "@/components/private-input/use-private-field";
-import {
-  auniDialogCardClass,
-  auniDialogOverlayClass,
-  auniDialogTitleClass,
-} from "@/components/ui/auni-dialog";
+import { auniDialogCardClass, auniDialogTitleClass } from "@/components/ui/auni-dialog";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,10 +26,7 @@ export function BringSolanaDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent
-        className={cn(auniDialogCardClass, "max-w-[calc(100%-2rem)]")}
-        overlayClassName={auniDialogOverlayClass}
-      >
+      <AlertDialogContent className={cn(auniDialogCardClass, "max-w-[calc(100%-2rem)]")}>
         <AlertDialogTitle className={cn(auniDialogTitleClass, "mb-5")}>
           Add a Solana key you hold
         </AlertDialogTitle>
@@ -70,13 +63,13 @@ function Bring({
       {loaded.kind === "pair_again" ? (
         <PairAgain then="Then paste your key here." />
       ) : (
-        <p className="text-caption leading-[18px] text-muted-foreground">
+        <p className="text-caption leading-[18px] text-ink-2">
           {loaded.kind === "gone"
             ? "This wallet can't take a Solana key now."
             : "That didn't reach Auni. Try again."}
         </p>
       )}
-      <Button variant="outline" onClick={onCancel}>
+      <Button variant="secondary" onClick={onCancel}>
         Cancel
       </Button>
     </div>

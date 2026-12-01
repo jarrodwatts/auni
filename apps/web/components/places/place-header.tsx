@@ -52,7 +52,7 @@ export function PlaceHeader({
   return (
     <header
       className={cn(
-        "relative z-20 flex h-[52px] flex-none items-center bg-background pr-3 md:gap-3 md:pl-(--header-start,20px)",
+        "relative z-20 flex h-[52px] flex-none items-center bg-paper pr-3 md:gap-3 md:pl-(--header-start,20px)",
         root ? "gap-3 pl-4" : "gap-1 pl-2",
         className,
       )}
@@ -60,7 +60,7 @@ export function PlaceHeader({
       {root ? null : <BackToChats preview={preview} />}
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-ui font-medium">
         {icon ? <span className="flex flex-none items-center">{icon}</span> : null}
-        <h1 className="flex min-w-0 text-foreground">
+        <h1 className="flex min-w-0 text-ink">
           {typeof title === "string" ? <span className="truncate">{title}</span> : title}
         </h1>
       </nav>
@@ -77,8 +77,8 @@ export function PlaceHeader({
               data-details-opener
               onClick={details.onToggle}
               className={cn(
-                buttonVariants({ variant: "ghost-ink", size: "icon-sm" }),
-                "ml-1 aria-pressed:bg-accent [&_svg]:opacity-80",
+                buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                "ml-1 aria-pressed:bg-hover [&_svg]:opacity-80",
               )}
             >
               <SquareMenu aria-hidden />
@@ -91,7 +91,7 @@ export function PlaceHeader({
 }
 
 const BACK_CLASS_NAME = cn(
-  buttonVariants({ variant: "ghost-ink", size: "icon" }),
+  buttonVariants({ variant: "ghost", size: "icon" }),
   "flex-none md:hidden [&_svg]:size-5",
 );
 
@@ -142,7 +142,7 @@ export function HeaderFigure({
         data-details-opener
         onClick={onClick}
         className={cn(
-          "flex h-7 flex-none items-center gap-1.5 rounded-control px-2 text-ui whitespace-nowrap tabular-nums hover:bg-accent focus-ring-inset max-md:h-8 [&>svg]:size-3.5 [&>svg]:text-icon-muted",
+          "flex h-7 flex-none items-center gap-1.5 rounded-field px-2 text-ui whitespace-nowrap tabular-nums hover:bg-hover focus-ring-inset max-md:h-8 [&>svg]:size-3.5 [&>svg]:text-ink-3",
           className,
         )}
       >

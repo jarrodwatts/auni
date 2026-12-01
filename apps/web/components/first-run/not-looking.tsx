@@ -1,6 +1,6 @@
 import { KeyRound } from "lucide-react";
 
-import { MascotArt } from "@/components/brand/mascot-art";
+import { Auni } from "@/components/brand/auni";
 import { cn } from "@/lib/utils";
 
 import styles from "./first-run.module.css";
@@ -42,7 +42,11 @@ export function NotLooking({
         </span>
       ) : null}
       <span className={styles.lookerBody}>
-        <MascotArt joy />
+        <Auni
+          size={96}
+          state={away ? "asleep" : asks === undefined ? "idle" : "needs-you"}
+          className="size-full"
+        />
       </span>
       <span className={styles.lookerNote}>
         {away || asks === undefined ? "Not looking!" : asks}

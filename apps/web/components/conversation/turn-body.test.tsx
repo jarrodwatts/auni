@@ -9,7 +9,6 @@ import { TurnBody, type TurnActivity, type TurnFacts } from "./turn-body";
 vi.mock("@/components/ai-elements/message", () => ({
   MessageResponse: ({ children }: { readonly children: string }) => <p>{children}</p>,
 }));
-vi.mock("@/components/brand/mascot", () => ({ Mascot: () => <i data-mascot /> }));
 
 const WORDS = "SOL drifted lower this week.";
 

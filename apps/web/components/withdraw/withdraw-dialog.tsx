@@ -5,10 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, LoaderCircle, Plus } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
-import { Mascot } from "@/components/brand/mascot";
+import { Auni } from "@/components/brand/auni";
 import { MoneySheet, MoneySheetBody, MoneySheetHead } from "@/components/money/money-sheet";
 import { NetworkPicker } from "@/components/money/network-picker";
-import { shortAddress } from "@/components/money/portal/deposit-addresses";
+import { shortAddress } from "@/components/ui/address";
 import { IconTile, Tip } from "@/components/page/page";
 import { useRefreshMoney } from "@/components/portfolio/use-portfolio";
 import { Button } from "@/components/ui/button";
@@ -164,8 +164,8 @@ export function WithdrawDialog({
     <MoneySheet open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       {sentNow ? (
         <div className="flex flex-col items-center gap-2 px-6 pt-7 pb-6 text-center">
-          <Mascot alt="" size={56} state={sentNow.status === "failed" ? "sad" : "celebrating"} />
-          <DialogTitle className="mt-2 text-heading text-ink">{heading.title}</DialogTitle>
+          <Auni size={56} state={sentNow.status === "failed" ? "oops" : "done"} />
+          <DialogTitle className="mt-2 text-title text-ink">{heading.title}</DialogTitle>
           <DialogDescription>{heading.lede}</DialogDescription>
         </div>
       ) : (
@@ -197,8 +197,8 @@ export function WithdrawDialog({
             <div className="flex flex-col gap-1.5">
               <label className="block">
                 <span className="sr-only">Amount in dollars</span>
-                <span className="focus-field flex h-14 items-center gap-1 rounded-card border border-field-edge bg-field ps-3.5 pe-2 shadow-control">
-                  <span aria-hidden className="text-card-money text-muted-foreground">
+                <span className="focus-field flex h-14 items-center gap-1 rounded-stage border border-transparent bg-wash ps-3.5 pe-2">
+                  <span aria-hidden className="text-money text-ink-2">
                     $
                   </span>
                   <input
@@ -208,14 +208,14 @@ export function WithdrawDialog({
                     placeholder="0"
                     value={amount}
                     onChange={(event) => setAmount(event.target.value)}
-                    className="min-w-0 flex-1 bg-transparent text-card-money text-ink tabular-nums outline-none placeholder:text-muted-foreground"
+                    className="min-w-0 flex-1 bg-transparent text-money text-ink tabular-nums outline-none placeholder:text-ink-2"
                   />
                   <Button
                     disabled={!max || Number(max) <= 0}
                     onClick={() => max && setAmount(max)}
                     size="xs"
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                   >
                     Max
                   </Button>
@@ -223,10 +223,7 @@ export function WithdrawDialog({
               </label>
               <p
                 aria-live="polite"
-                className={cn(
-                  "text-caption",
-                  cashLine?.over ? "text-negative" : "text-muted-foreground",
-                )}
+                className={cn("text-caption", cashLine?.over ? "text-danger" : "text-ink-2")}
               >
                 {cashLine
                   ? cashLine.words
@@ -237,7 +234,7 @@ export function WithdrawDialog({
             </div>
 
             <div className="flex flex-col gap-1">
-              <p className="pb-1 text-caption font-medium text-muted-foreground">To</p>
+              <p className="pb-1 text-caption font-medium text-ink-2">To</p>
               {recent.length > 0 ? (
                 <ul role="radiogroup" aria-label="Where it goes" className="flex flex-col">
                   {recent.map((place) => (
@@ -310,7 +307,7 @@ export function WithdrawDialog({
             ) : null}
 
             {error ? (
-              <p role="alert" className="text-caption text-negative">
+              <p role="alert" className="text-caption text-danger">
                 {error}
               </p>
             ) : null}
@@ -318,7 +315,7 @@ export function WithdrawDialog({
 
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="secondary">Cancel</Button>
             </DialogClose>
             <Button disabled={busy} type="submit">
               {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
@@ -358,14 +355,14 @@ function Pick({
       aria-checked={on}
       onClick={onPick}
       className={cn(
-        "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-control p-2 text-left transition-colors duration-150 ease-standard focus-ring-inset",
-        on ? "bg-foreground/6" : "hover:bg-accent/60",
+        "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-field p-2 text-left transition-colors duration-150 ease-standard focus-ring-inset",
+        on ? "bg-ink/6" : "hover:bg-hover/60",
       )}
     >
       <span className="flex flex-none">{mark}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-ui text-ink">{title}</span>
-        {meta ? <span className="truncate text-caption text-muted-foreground">{meta}</span> : null}
+        {meta ? <span className="truncate text-caption text-ink-2">{meta}</span> : null}
       </span>
       <Check
         aria-hidden

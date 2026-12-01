@@ -55,7 +55,7 @@ export function MoneyHeaderActions({
             onChange={onRangeChange}
             className="hidden @4xl/page-head:inline-flex"
           />
-          <span aria-hidden className="mx-1 hidden h-4 w-px bg-border @4xl/page-head:block" />
+          <span aria-hidden className="mx-1 hidden h-4 w-px bg-hairline @4xl/page-head:block" />
           <RangeMenu ranges={ranges} range={range} onRangeChange={onRangeChange} />
         </>
       ) : null}
@@ -83,7 +83,7 @@ function RangeMenu({
         aria-label={`Period: ${RANGE_WORDS[range]}`}
         className={cn(
           buttonVariants({ variant: "ghost", size: "sm" }),
-          "gap-1 px-2 font-normal text-secondary-label @4xl/page-head:hidden",
+          "gap-1 px-2 font-normal text-ink-2 @4xl/page-head:hidden",
         )}
       >
         {range}
@@ -94,7 +94,7 @@ function RangeMenu({
           <DropdownMenuItem
             key={each}
             onSelect={() => onRangeChange(each)}
-            className={cn(each === range && "bg-foreground/8")}
+            className={cn(each === range && "bg-ink/8")}
           >
             {RANGE_WORDS[each]}
             {each === range ? <Check aria-hidden className="ms-auto" /> : null}
@@ -122,7 +122,7 @@ export function MoneyActions({
   const { wallets } = useMe();
   return (
     <div className={className}>
-      <Button variant="outline" size={size} disabled={!wallets?.evm} onClick={onWithdraw}>
+      <Button variant="secondary" size={size} disabled={!wallets?.evm} onClick={onWithdraw}>
         <ArrowUpRight aria-hidden />
         Withdraw
       </Button>

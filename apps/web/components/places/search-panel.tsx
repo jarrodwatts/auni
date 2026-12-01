@@ -8,7 +8,7 @@ import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { useStartConversation } from "@/components/app/use-start-conversation";
-import { Mascot } from "@/components/brand/mascot";
+import { Auni } from "@/components/brand/auni";
 
 import { PlaceLink } from "./open-place";
 import { type SearchItem, useSearchGroups } from "./search-items";
@@ -77,7 +77,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
       <div className="relative flex-none px-2 py-1.5">
         <Search
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-icon-muted"
+          className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-ink-3"
         />
         <input
           value={query}
@@ -94,7 +94,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
           spellCheck={false}
           enterKeyHint="go"
           placeholder="Search or ask Auni..."
-          className="h-9.5 w-full bg-transparent pr-3 pl-9 text-touch text-foreground outline-none placeholder:text-muted-foreground sm:h-8.5 sm:text-ui"
+          className="h-9.5 w-full bg-transparent pr-3 pl-9 text-body text-ink outline-none placeholder:text-ink-2 sm:h-8.5 sm:text-ui"
         />
       </div>
 
@@ -106,9 +106,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
         className="auni-scrollbar-none max-h-[min(28rem,70vh)] min-h-0 scroll-py-2 overflow-y-auto overscroll-contain p-2"
       >
         {needle && items.length === 0 ? (
-          <p className="py-6 text-center text-ui text-muted-foreground">
-            No match for &ldquo;{needle}&rdquo;
-          </p>
+          <p className="py-6 text-center text-ui text-ink-2">No match for &ldquo;{needle}&rdquo;</p>
         ) : null}
         {groups.map((group, groupAt) => (
           <Group key={group.label} label={group.label}>
@@ -140,7 +138,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
               className={ROW_CLASS_NAME}
             >
               <span aria-hidden className={PIC_CLASS_NAME}>
-                <Mascot alt="" state="listening" size={16} className="size-4" />
+                <Auni size={16} />
               </span>
               <span className="min-w-0 flex-1 truncate">
                 <span className="sr-only">Ask Auni </span>
@@ -152,7 +150,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
         ) : null}
       </div>
 
-      <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 rounded-b-[inherit] border-t border-foreground/7 bg-foreground/2.5 px-4 py-2.5 text-ui font-medium text-muted-foreground max-sm:hidden">
+      <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 rounded-b-[inherit] border-t border-ink/7 bg-ink/2.5 px-4 py-2.5 text-ui font-medium text-ink-2 max-sm:hidden">
         <span className="flex items-center gap-1.5">
           <Kbd>
             <ArrowUp aria-hidden className="size-3" />
@@ -183,7 +181,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
 function Group({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className="[&+&]:mt-1.5">
-      <p aria-hidden className="px-2 py-1.5 text-caption font-medium text-muted-foreground">
+      <p aria-hidden className="px-2 py-1.5 text-caption font-medium text-ink-2">
         {label}
       </p>
       {children}
@@ -193,7 +191,7 @@ function Group({ label, children }: { readonly label: string; readonly children:
 
 function Kbd({ children }: { readonly children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-item bg-foreground/8 px-1 font-sans text-caption font-medium text-foreground">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-inner bg-ink/8 px-1 font-sans text-caption font-medium text-ink">
       {children}
     </kbd>
   );
@@ -201,7 +199,7 @@ function Kbd({ children }: { readonly children: ReactNode }) {
 
 function End({ children }: { readonly children: ReactNode }) {
   return (
-    <span className="ml-auto flex flex-none items-center gap-1 self-center pl-3 text-caption whitespace-nowrap text-muted-foreground tabular-nums">
+    <span className="ml-auto flex flex-none items-center gap-1 self-center pl-3 text-caption whitespace-nowrap text-ink-2 tabular-nums">
       {children}
     </span>
   );
@@ -209,11 +207,10 @@ function End({ children }: { readonly children: ReactNode }) {
 
 /** T3's palette item: the pointer and the arrow keys light it alike; nothing else does. */
 const ROW_CLASS_NAME =
-  "flex min-h-8 w-full items-start gap-2 rounded-item px-2 py-1.5 text-left text-touch text-foreground outline-none aria-selected:bg-foreground/9 sm:min-h-7 sm:text-ui";
+  "flex min-h-8 w-full items-start gap-2 rounded-inner px-2 py-1.5 text-left text-body text-ink outline-none aria-selected:bg-ink/9 sm:min-h-7 sm:text-ui";
 
 /** One or two marks, or a glyph, in a box as wide as two marks, so every title lines up. */
-const PIC_CLASS_NAME =
-  "flex h-5 min-w-[27px] flex-none items-center text-muted-foreground [&_svg]:size-4";
+const PIC_CLASS_NAME = "flex h-5 min-w-[27px] flex-none items-center text-ink-2 [&_svg]:size-4";
 
 function Row({
   id,
@@ -237,15 +234,13 @@ function Row({
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="truncate">{item.title}</span>
           {item.aside ? (
-            <span className="max-w-[45%] min-w-0 truncate text-caption text-muted-foreground">
+            <span className="max-w-[45%] min-w-0 truncate text-caption text-ink-2">
               {item.aside}
             </span>
           ) : null}
         </span>
         {item.sub ? (
-          <span className="flex min-w-0 items-center text-caption text-muted-foreground">
-            {item.sub}
-          </span>
+          <span className="flex min-w-0 items-center text-caption text-ink-2">{item.sub}</span>
         ) : null}
       </span>
       {item.end ? <End>{item.end}</End> : null}

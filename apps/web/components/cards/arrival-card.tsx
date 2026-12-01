@@ -24,7 +24,7 @@ export function ArrivalCard({ card }: { readonly card: ArrivalCardWire }) {
         title={card.title}
         act={out ? { label: "Wallet", onClick: () => openSettings("wallet") } : null}
         more={
-          <div className="flex flex-col gap-1 text-caption text-pretty text-muted-foreground">
+          <div className="flex flex-col gap-1 text-caption text-pretty text-ink-2">
             <p className="tabular-nums">{movedLine(card)}</p>
             {out ? (
               <p>

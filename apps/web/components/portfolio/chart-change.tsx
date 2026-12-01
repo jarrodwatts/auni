@@ -30,11 +30,7 @@ export function ChartChange({
         <span
           className={cn(
             "font-medium transition-colors duration-300",
-            lost
-              ? "text-negative"
-              : amount.startsWith("+")
-                ? "text-positive"
-                : "text-muted-foreground",
+            lost || amount.startsWith("+") ? "text-ink" : "text-ink-2",
           )}
         >
           <RollingNumber value={`${amount} (${percent}%)`} />

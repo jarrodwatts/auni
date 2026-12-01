@@ -183,7 +183,7 @@ function Messages() {
             onChange={(next) => void setBrief(next, at)}
           />
           {choice !== "off" ? (
-            <label className="flex items-center gap-2 text-touch text-muted-foreground sm:text-ui">
+            <label className="flex items-center gap-2 text-body text-ink-2 sm:text-ui">
               at
               <input
                 type="time"
@@ -209,7 +209,7 @@ function Messages() {
             <button
               type="button"
               onClick={() => openSettings("devices")}
-              className="inline-flex items-center gap-1.5 rounded-item font-medium text-ink underline underline-offset-[3px] focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-inner font-medium text-ink underline underline-offset-[3px] focus-ring"
             >
               <AppMark id="telegram" size={14} />
               Add Telegram
@@ -290,7 +290,7 @@ function Known() {
           hint={
             me.profileSummary ? (
               <>
-                <span className="block text-ink-soft">{me.profileSummary}</span>
+                <span className="block text-ink">{me.profileSummary}</span>
                 {topics.length > 0 ? <span className="block">{topics.join(", ")}</span> : null}
               </>
             ) : undefined
@@ -431,13 +431,11 @@ function Watched() {
           {me.watchedWallets.map((wallet) => (
             <li
               key={wallet.address}
-              className="flex items-center gap-3 rounded-control border border-border/70 py-1 pr-1 pl-3"
+              className="flex items-center gap-3 rounded-field border border-hairline/70 py-1 pr-1 pl-3"
             >
               <span className="min-w-0 flex-1 truncate text-caption text-ink">
                 {wallet.label ? `${wallet.label} ` : ""}
-                <span className="font-mono text-caption text-muted-foreground">
-                  {short(wallet.address)}
-                </span>
+                <span className="font-mono text-caption text-ink-2">{short(wallet.address)}</span>
               </span>
               <button
                 type="button"
@@ -503,7 +501,7 @@ function Watched() {
         </div>
       ) : null}
       {holdings.length > 0 ? (
-        <p className="mt-3 text-caption leading-[1.5] text-muted-foreground">
+        <p className="mt-3 text-caption leading-[1.5] text-ink-2">
           Auni sees{" "}
           {holdings
             .slice(0, 6)

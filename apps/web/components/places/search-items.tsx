@@ -63,7 +63,7 @@ export function highlight(text: string, needle: string): ReactNode {
   return (
     <>
       {text.slice(0, at)}
-      <mark className="bg-transparent font-semibold text-foreground">{text.slice(at, end)}</mark>
+      <mark className="bg-transparent font-semibold text-ink">{text.slice(at, end)}</mark>
       {text.slice(end)}
     </>
   );
@@ -119,7 +119,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
           <TakeFigures take={take} />
         ) : undefined,
         end: place.waiting ? (
-          <span className="flex text-waiting">
+          <span className="flex text-ink">
             <Hand aria-hidden className="size-3.5" />
             <span className="sr-only">Needs you</span>
           </span>
@@ -161,7 +161,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         title: result.thread.title,
         sub: (
           <span className="flex min-w-0 gap-1.5">
-            <span className="flex-none font-medium text-secondary-label">
+            <span className="flex-none font-medium text-ink-2">
               {result.messageRole === "user" ? "You:" : "Auni:"}
             </span>
             <span className="truncate">{highlight(result.snippet ?? "", needle)}</span>

@@ -90,7 +90,7 @@ export function SearchProvider({ children }: { readonly children: ReactNode }) {
           <DialogPrimitive.Overlay className={dialogOverlayClass} />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            className="glass fixed top-[max(16px,4vh)] left-1/2 z-50 flex max-h-[420px] w-[calc(100vw-32px)] max-w-[576px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet border border-glass-edge bg-background/80 text-foreground shadow-dialog outline-none duration-200 ease-in-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:top-[max(min(25vh,calc(90vh-420px)),10vh)] motion-reduce:animate-none"
+            className="fixed top-[max(16px,4vh)] left-1/2 z-50 flex max-h-[420px] w-[calc(100vw-32px)] max-w-[576px] -translate-x-1/2 flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float outline-none duration-200 ease-in-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:top-[max(min(25vh,calc(90vh-420px)),10vh)] motion-reduce:animate-none"
           >
             <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
             <SearchPanel key={palette.session} onDone={close} />

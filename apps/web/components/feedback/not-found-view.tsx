@@ -20,7 +20,7 @@ export function NotFoundView({
   return (
     <div className="flex min-w-0 flex-1 items-center justify-center p-6">
       <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-        <h1 className="text-heading font-medium text-ink">{title}</h1>
+        <h1 className="text-title font-medium text-ink">{title}</h1>
         <Button asChild>
           <Link href={back.href}>{back.label}</Link>
         </Button>

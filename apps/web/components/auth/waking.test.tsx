@@ -5,9 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Waking } from "./waking";
 
-vi.mock("@/components/brand/lockup", () => ({ Lockup: () => null }));
-vi.mock("@/components/brand/mascot", () => ({ Mascot: () => null }));
-
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root;

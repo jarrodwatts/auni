@@ -43,9 +43,7 @@ function PlainRow({
             {tip ? <span className="sr-only">. {tip}</span> : null}
           </span>
           {sub ? (
-            <span className="truncate text-caption leading-[18px] text-muted-foreground">
-              {sub}
-            </span>
+            <span className="truncate text-caption leading-[18px] text-ink-2">{sub}</span>
           ) : null}
         </span>
       </Tip>

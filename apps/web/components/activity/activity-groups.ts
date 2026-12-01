@@ -47,11 +47,11 @@ export function amountText(amount: NonNullable<ActivityItemWire["amount"]>): str
   return `${sign}${formatUsd(amount.usd)}`;
 }
 
-/** Green for money in or a gain, red for a loss, ink otherwise. */
+/** Halo sets money in, a gain and a loss alike in ink: the sign says which. */
 export const TONE_CLASS_NAME: Readonly<
   Record<NonNullable<ActivityItemWire["amount"]>["tone"], string>
 > = {
-  gain: "text-positive",
-  loss: "text-negative",
+  gain: "text-ink",
+  loss: "text-ink",
   neutral: "text-ink",
 };

@@ -131,31 +131,26 @@ function AppRow({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =>
       data-testid="app-row"
       data-app={app.id}
       onClick={onOpen}
-      className="flex w-full min-w-0 cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/50 sm:px-4"
+      className="flex w-full min-w-0 cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover/50 sm:px-4"
     >
       <span className={cn("flex flex-none", !app.on && "opacity-55 grayscale")}>
         <AppMark id={app.id} name={app.name} size={32} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-ui font-medium text-ink">{app.name}</span>
-        <span className="truncate text-caption leading-[18px] text-muted-foreground">
-          {app.does}
-        </span>
+        <span className="truncate text-caption leading-[18px] text-ink-2">{app.does}</span>
       </span>
       <span className="flex flex-none flex-col items-end gap-0.5">
         {money ? (
           <span
-            className={cn(
-              "text-ui font-medium tabular-nums",
-              app.on ? "text-ink" : "text-muted-foreground",
-            )}
+            className={cn("text-ui font-medium tabular-nums", app.on ? "text-ink" : "text-ink-2")}
           >
             {money}
           </span>
         ) : null}
         <AppBadge app={app} />
       </span>
-      <ChevronRight aria-hidden className="size-4 flex-none text-muted-foreground" />
+      <ChevronRight aria-hidden className="size-4 flex-none text-ink-2" />
     </button>
   );
 }
@@ -167,7 +162,7 @@ function Loading() {
       <Group>
         {[0, 1, 2].map((key) => (
           <div key={key} className="flex items-center gap-3 px-4 py-3">
-            <Skeleton className="size-8 rounded-control" />
+            <Skeleton className="size-8 rounded-field" />
             <span className="flex flex-1 flex-col gap-1.5">
               <Skeleton className="h-3.5 w-1/4" />
               <Skeleton className="h-3 w-1/6" />

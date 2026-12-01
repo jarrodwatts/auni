@@ -56,16 +56,13 @@ export function Recent({
       }
     >
       {activity.isError && !activity.data ? (
-        <p className="px-1 text-ui text-muted-foreground">
+        <p className="px-1 text-ui text-ink-2">
           Couldn&apos;t load your recent moves. Your money is untouched. Reload to try again.
         </p>
       ) : !activity.data ? (
         <div className="auni-appear-late flex flex-col">
           {[0, 1, 2].map((key) => (
-            <div
-              key={key}
-              className="flex items-center gap-3 border-b border-hairline-soft px-2 py-2.5"
-            >
+            <div key={key} className="flex items-center gap-3 border-b border-hairline px-2 py-2.5">
               <Skeleton className="size-5 rounded-full" />
               <span className="flex flex-1 flex-col gap-1.5">
                 <Skeleton className="h-3.5 w-2/5" />
@@ -76,7 +73,7 @@ export function Recent({
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="px-1 text-ui text-muted-foreground">
+        <p className="px-1 text-ui text-ink-2">
           {filter === "all"
             ? "No moves yet."
             : filter === "trades"
@@ -89,7 +86,7 @@ export function Recent({
             <section key={label} aria-label={label}>
               <h3
                 className={cn(
-                  "px-2 pb-1.5 text-caption font-medium text-muted-foreground",
+                  "px-2 pb-1.5 text-caption font-medium text-ink-2",
                   index === 0 ? "pt-0.5" : "pt-3.5",
                 )}
               >
@@ -108,7 +105,7 @@ export function Recent({
             <button
               type="button"
               onClick={() => setCount(count + PAGE * 2)}
-              className="mx-2 mt-2.5 self-start rounded-compact text-ui font-medium text-muted-foreground transition-colors duration-150 focus-ring hover:text-foreground"
+              className="mx-2 mt-2.5 self-start rounded-inner text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink"
             >
               Show more
             </button>
@@ -132,7 +129,7 @@ function RecentRow({
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full min-w-0 cursor-pointer items-center gap-3 border-b border-hairline-soft px-2 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/50"
+      className="flex w-full min-w-0 cursor-pointer items-center gap-3 border-b border-hairline px-2 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover/50"
     >
       <ItemMark item={item} size={20} />
       <span className="flex min-w-0 flex-1 flex-col">
@@ -140,7 +137,7 @@ function RecentRow({
           {fresh ? <span className="sr-only">New: </span> : null}
           {item.title}
         </span>
-        <span className="truncate text-caption text-muted-foreground">
+        <span className="truncate text-caption text-ink-2">
           {stampAt(Date.parse(item.at), "day-time")}
         </span>
       </span>

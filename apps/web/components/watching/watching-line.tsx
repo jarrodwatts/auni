@@ -46,14 +46,14 @@ export function WatchingLine({
         aria-haspopup="dialog"
         icon={
           paused ? (
-            <EyeOff className="size-4 stroke-2 text-icon-muted" />
+            <EyeOff className="size-4 stroke-2 text-ink-3" />
           ) : (
-            <Eye className="size-4 stroke-2 text-working" />
+            <Eye className="size-4 stroke-2 text-auni" />
           )
         }
-        label={<span className={cn(!paused && "text-foreground")}>{label}</span>}
+        label={<span className={cn(!paused && "text-ink")}>{label}</span>}
         onClick={() => setOpen(true)}
-        trailing={<ChevronRight aria-hidden className="size-3 shrink-0 text-icon-muted" />}
+        trailing={<ChevronRight aria-hidden className="size-3 shrink-0 text-ink-3" />}
       />
       <WatchSheet scope={scope} open={open} onOpenChange={setOpen} />
     </>

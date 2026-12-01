@@ -104,32 +104,28 @@ export function BrainRow({
           </span>
         ) : null}
         <span className="min-w-0 flex-1">
-          {named ? (
-            <span className="block text-ui font-medium text-foreground">{row.name}</span>
-          ) : null}
+          {named ? <span className="block text-ui font-medium text-ink">{row.name}</span> : null}
           <span
             aria-live="polite"
             className={cn(
               "line-clamp-2",
-              named
-                ? "text-caption leading-relaxed text-muted-foreground"
-                : "text-ui font-medium text-foreground",
+              named ? "text-caption leading-relaxed text-ink-2" : "text-ui font-medium text-ink",
             )}
           >
             {says}
-            {under ? <span className="text-faint">{` ${under}`}</span> : null}
+            {under ? <span className="text-ink-3">{` ${under}`}</span> : null}
           </span>
         </span>
         {/* T3's Ready, in ink: green is only for money gained or landed. */}
         {ready && !task ? (
-          <span className="inline-flex flex-none items-center gap-1 text-caption font-medium text-foreground">
+          <span className="inline-flex flex-none items-center gap-1 text-caption font-medium text-ink">
             <Check aria-hidden className="size-3.5" />
             Ready
           </span>
         ) : task && task.kind !== "failed" && task.kind !== "signing-in" ? (
           <LoaderCircle
             aria-hidden
-            className="size-4 flex-none animate-spin text-muted-foreground motion-reduce:animate-none"
+            className="size-4 flex-none animate-spin text-ink-2 motion-reduce:animate-none"
           />
         ) : action ? (
           <Button
@@ -150,7 +146,7 @@ export function BrainRow({
       {task?.kind === "signing-in" ? (
         <div className={cn("mt-2 pb-2", named && "ps-8")}>
           {task.view === null ? (
-            <p className="flex items-center gap-2 text-caption text-muted-foreground">
+            <p className="flex items-center gap-2 text-caption text-ink-2">
               <LoaderCircle
                 aria-hidden
                 className="size-3.5 animate-spin motion-reduce:animate-none"
@@ -169,12 +165,12 @@ export function BrainRow({
           </div>
         </div>
       ) : task?.kind === "failed" ? (
-        <p className={cn("pb-2 text-caption leading-relaxed text-ink-soft", named && "ps-8")}>
+        <p className={cn("pb-2 text-caption leading-relaxed text-ink", named && "ps-8")}>
           {task.said}
         </p>
       ) : commands.length > 0 ? (
         <div className={cn("flex flex-col gap-1.5 pt-1 pb-2", named && "ps-8")}>
-          <span className="text-caption text-muted-foreground">
+          <span className="text-caption text-ink-2">
             Run {commands.length > 1 ? "these" : "this"} in a terminal on {machine}
           </span>
           {commands.map((command) => (
@@ -182,14 +178,12 @@ export function BrainRow({
           ))}
         </div>
       ) : row.state === "broken" && !task ? (
-        <p
-          className={cn("pb-2 text-caption leading-relaxed text-muted-foreground", named && "ps-8")}
-        >
+        <p className={cn("pb-2 text-caption leading-relaxed text-ink-2", named && "ps-8")}>
           {row.fix}
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className={cn("pb-2 text-caption text-negative", named && "ps-8")}>
+        <p role="alert" className={cn("pb-2 text-caption text-danger", named && "ps-8")}>
           {error}
         </p>
       ) : null}
@@ -209,14 +203,12 @@ function shortUrl(url: string): string {
  */
 function CodeSteps({ view }: { readonly view: Extract<SignInView, { kind: "code" }> }) {
   return (
-    <ol className="divide-y divide-border border-t border-border">
+    <ol className="divide-y divide-hairline border-t border-hairline">
       <li className="flex items-center gap-3 py-3">
         <Step n={1} />
         <span className="min-w-0 flex-1">
           <span className="block text-ui font-medium text-ink">Open this page</span>
-          <span className="block truncate text-caption text-muted-foreground">
-            {shortUrl(view.url)}
-          </span>
+          <span className="block truncate text-caption text-ink-2">{shortUrl(view.url)}</span>
         </span>
         <a
           href={view.url}
@@ -234,7 +226,7 @@ function CodeSteps({ view }: { readonly view: Extract<SignInView, { kind: "code"
           <span className="block text-ui font-medium text-ink">Enter this code there</span>
           <CopyLine
             value={view.code}
-            className="mt-1.5 [&_code]:text-reading [&_code]:tracking-[0.12em]"
+            className="mt-1.5 [&_code]:text-body [&_code]:tracking-[0.12em]"
           />
         </span>
       </li>
@@ -246,7 +238,7 @@ function Step({ n }: { readonly n: number }) {
   return (
     <span
       aria-hidden
-      className="grid size-6 flex-none place-items-center rounded-full bg-surface text-caption font-semibold text-muted-foreground tabular-nums"
+      className="grid size-6 flex-none place-items-center rounded-full bg-wash text-caption font-semibold text-ink-2 tabular-nums"
     >
       {n}
     </span>
@@ -296,19 +288,19 @@ function SignInPrompt({
           <ArrowUpRight aria-hidden className="size-4" />
         </a>
       ) : (
-        <p className="flex h-11 items-center justify-center gap-2 text-caption text-muted-foreground">
+        <p className="flex h-11 items-center justify-center gap-2 text-caption text-ink-2">
           <LoaderCircle aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
           Opening {name} sign-in
         </p>
       )}
       <form
-        className="flex items-center gap-1.5 rounded-control border border-field-edge bg-field py-1 pr-1 pl-3 shadow-control focus-field"
+        className="flex items-center gap-1.5 rounded-field border border-transparent bg-wash py-1 pr-1 pl-3 focus-field"
         onSubmit={(event) => {
           event.preventDefault();
           send();
         }}
       >
-        <LockKeyhole aria-hidden className="size-3.5 flex-none text-muted-foreground" />
+        <LockKeyhole aria-hidden className="size-3.5 flex-none text-ink-2" />
         <input
           type="password"
           value={line}
@@ -322,28 +314,28 @@ function SignInPrompt({
           data-1p-ignore
           data-lpignore="true"
           onChange={(event) => setLine(event.target.value)}
-          className="h-8 min-w-0 flex-1 bg-transparent text-touch text-foreground outline-none placeholder:text-muted-foreground sm:h-7 sm:text-ui"
+          className="h-8 min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2 sm:h-7 sm:text-ui"
         />
         <Button type="submit" size="sm" disabled={!line.trim() || sending}>
           Send
         </Button>
       </form>
-      <p className="text-center text-caption text-muted-foreground">
+      <p className="text-center text-caption text-ink-2">
         Only {name} on {machine} sees it.
       </p>
       {error ? (
-        <p role="alert" className="text-caption text-negative">
+        <p role="alert" className="text-caption text-danger">
           {error}
         </p>
       ) : null}
-      <details className="group text-caption text-muted-foreground">
-        <summary className="w-fit cursor-pointer rounded-item px-1 hover:text-foreground focus-ring">
+      <details className="group text-caption text-ink-2">
+        <summary className="w-fit cursor-pointer rounded-inner px-1 hover:text-ink focus-ring">
           What {name} printed
         </summary>
         {/* A few lines of it, fading at the foot and scrolling for the rest, so a long link it
             printed never pushes the sign-in out from over the reply box. */}
-        <pre className="mt-2 max-h-[84px] overflow-y-auto rounded-control bg-surface px-3 pt-2.5 pb-4 font-mono text-caption leading-[17px] whitespace-pre-wrap wrap-anywhere text-ink-soft [mask-image:linear-gradient(to_bottom,black_70%,transparent)]">
-          <span className="text-faint">$ {view.command}</span>
+        <pre className="mt-2 max-h-[84px] overflow-y-auto rounded-field bg-wash px-3 pt-2.5 pb-4 font-mono text-caption leading-[17px] whitespace-pre-wrap wrap-anywhere text-ink [mask-image:linear-gradient(to_bottom,black_70%,transparent)]">
+          <span className="text-ink-3">$ {view.command}</span>
           {"\n"}
           {view.output}
         </pre>

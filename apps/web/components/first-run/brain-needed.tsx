@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { BrainRow } from "@/components/brains/brain-row";
-import { MascotArt } from "@/components/brand/mascot-art";
+import { Auni } from "@/components/brand/auni";
 import { useMe } from "@/components/personalization/use-me";
 import { useBrains, useBrainsSeen } from "@/lib/data/brains";
 
@@ -63,7 +63,7 @@ export function BrainNeeded({
           </span>
         ) : null}
         <span className={styles.brainAuni}>
-          <MascotArt moods joy />
+          <Auni size={96} state={ready ? "done" : "needs-you"} className="size-full" />
         </span>
       </div>
       <div className={styles.brainWords}>

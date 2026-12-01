@@ -312,14 +312,14 @@ function Drawing({
       {scrubbing ? (
         <span
           aria-hidden
-          className="absolute top-0 bottom-0 w-px bg-foreground/[0.08]"
+          className="absolute top-0 bottom-0 w-px bg-ink/[0.08]"
           style={{ left: place.left }}
         />
       ) : null}
       {/* Today: drawn last when the line sweeps in. */}
       <span aria-hidden className="auni-dawn-today pointer-events-none absolute inset-0">
         <span
-          className="auni-dawn-orb absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-background transition-[left,top] duration-150 ease-settle motion-reduce:transition-none"
+          className="auni-dawn-orb absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-paper transition-[left,top] duration-150 ease-settle motion-reduce:transition-none"
           style={{ ...place, background: LINE }}
         />
       </span>

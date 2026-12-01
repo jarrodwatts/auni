@@ -93,7 +93,7 @@ export function AppSwitch({
             </Button>
           )}
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => {
               setAsking(false);
@@ -109,7 +109,7 @@ export function AppSwitch({
             {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
             {pending ? "Turning off" : "Turn it off"}
           </Button>
-          <Button variant="outline" size="sm" disabled={pending} onClick={() => setAsking(false)}>
+          <Button variant="secondary" size="sm" disabled={pending} onClick={() => setAsking(false)}>
             Keep on
           </Button>
         </Notice>
@@ -139,7 +139,7 @@ export function AppSwitch({
         </Group>
       )}
       {failed ? (
-        <p role="alert" className="mt-2 px-1 text-caption text-negative">
+        <p role="alert" className="mt-2 px-1 text-caption text-danger">
           That didn&apos;t reach Auni, so nothing changed. Try again.
         </p>
       ) : null}
@@ -163,9 +163,9 @@ function Notice({
     <div
       role="alert"
       data-testid={testId}
-      className="flex gap-2.5 rounded-card border border-border px-3.5 py-3 text-ui"
+      className="flex gap-2.5 rounded-stage border border-hairline px-3.5 py-3 text-ui"
     >
-      <Info aria-hidden className="mt-0.5 size-4 flex-none text-muted-foreground" />
+      <Info aria-hidden className="mt-0.5 size-4 flex-none text-ink-2" />
       <div className="min-w-0 flex-1">
         <Tip tip={tip}>
           <p className="w-fit font-medium text-ink">

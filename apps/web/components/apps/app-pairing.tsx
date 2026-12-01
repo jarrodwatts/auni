@@ -45,7 +45,7 @@ export function AppPairing({ app, name }: { readonly app: AppWire; readonly name
     <Section title="Your chat">
       {waiting && pairing.data ? (
         <div className="flex flex-col gap-3">
-          <p className="text-caption leading-[1.55] text-muted-foreground">
+          <p className="text-caption leading-[1.55] text-ink-2">
             Send this code to Auni in a direct message on {name} within 15 minutes. Whoever sends it
             is paired as you.
           </p>
@@ -71,13 +71,13 @@ export function AppPairing({ app, name }: { readonly app: AppWire; readonly name
                 Paired with your chat
               </>
             ) : (
-              <span className="text-muted-foreground">
+              <span className="text-ink-2">
                 Pair your {name} chat so Auni can message you there.
               </span>
             )}
           </p>
           <Button
-            variant={paired ? "outline" : "primary"}
+            variant={paired ? "secondary" : "primary"}
             size="sm"
             disabled={pairing.isPending}
             onClick={() => pairing.mutate()}
@@ -88,7 +88,7 @@ export function AppPairing({ app, name }: { readonly app: AppWire; readonly name
         </div>
       )}
       {pairing.isError ? (
-        <p role="alert" className="mt-2 text-caption text-negative">
+        <p role="alert" className="mt-2 text-caption text-danger">
           Couldn&apos;t make a pairing code. Try again.
         </p>
       ) : null}

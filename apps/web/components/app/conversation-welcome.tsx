@@ -35,7 +35,7 @@ export function ConversationWelcome({ preview = false }: { readonly preview?: bo
 function NewChat({ preview }: { readonly preview: boolean }) {
   const { name } = useMe();
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div className="flex h-full min-h-0 flex-col bg-paper">
       <PlaceHeader root title="New take" preview={preview} />
       <div className="min-h-0 flex-1">
         <TakeHero
@@ -88,7 +88,7 @@ export function TakeHero({
     // The preview takes no input at all: a tap on it would land on controls about to be
     // replaced, and its back link could cancel the navigation it stands in for.
     <section
-      className="relative h-full min-h-0 overflow-hidden bg-background"
+      className="relative h-full min-h-0 overflow-hidden bg-paper"
       inert={preview}
       aria-busy={preview || undefined}
     >
@@ -96,9 +96,7 @@ export function TakeHero({
         <div className="relative mx-auto w-full max-w-[46rem]">
           <div className="absolute inset-x-0 bottom-full flex flex-col items-center pb-4">
             {above}
-            <h1 className="text-center text-title font-normal text-foreground sm:text-hero">
-              {title}
-            </h1>
+            <h1 className="text-center text-question text-balance text-ink">{title}</h1>
           </div>
           {children}
           <div className="pt-4 pb-8">{below}</div>

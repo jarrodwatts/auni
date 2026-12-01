@@ -38,9 +38,9 @@ export function WatchIcon({ watch }: { readonly watch: AutomationWire }) {
     <span
       aria-hidden
       className={cn(
-        "flex size-[34px] flex-none items-center justify-center rounded-control",
-        "bg-glyph-plate",
-        watch.status === "active" ? "text-primary" : "text-muted-foreground",
+        "flex size-[34px] flex-none items-center justify-center rounded-field",
+        "bg-wash",
+        watch.status === "active" ? "text-auni" : "text-ink-2",
       )}
     >
       <WatchGlyph watch={watch} className="size-[17px]" strokeWidth={1.9} />

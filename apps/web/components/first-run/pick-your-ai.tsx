@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { BrainRow } from "@/components/brains/brain-row";
-import { Mascot } from "@/components/brand/mascot";
+import { Auni } from "@/components/brand/auni";
 
 /**
  * First run when no AI can think yet, the one thing that stops it, laid out as T3's welcome page:
@@ -25,18 +25,18 @@ export function PickYourAi({
   readonly machine: string;
 }) {
   return (
-    <section className="h-full min-h-0 overflow-y-auto bg-background">
+    <section className="h-full min-h-0 overflow-y-auto bg-paper">
       <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-10 sm:pt-20">
-        <Mascot alt="" priority size={40} state="listening" className="auni-onb-mascot mb-4" />
-        <h1 className="text-title text-foreground">Pick your AI</h1>
-        <p className="mt-1.5 text-ui text-pretty text-muted-foreground">
+        <Auni size={40} className="mb-4" />
+        <h1 className="text-title text-ink">Pick your AI</h1>
+        <p className="mt-1.5 text-ui text-pretty text-ink-2">
           Auni thinks with your own Claude or ChatGPT login, on{" "}
-          <span className="text-foreground">{machine}</span>. It counts toward that plan.
+          <span className="text-ink">{machine}</span>. It counts toward that plan.
         </p>
         <div className="mt-10 border-t border-hairline">
           <Band label="Your AI">
             {brains.blocked ? (
-              <p role="alert" className="py-2.5 text-ui text-ink-soft">
+              <p role="alert" className="py-2.5 text-ui text-ink">
                 {brains.blocked}
               </p>
             ) : (
@@ -63,7 +63,7 @@ function Band({ label, children }: { readonly label: string; readonly children: 
       aria-label={label}
       className="grid gap-x-10 border-b border-hairline py-4 sm:grid-cols-[6rem_minmax(0,1fr)]"
     >
-      <h2 className="text-ui leading-10 text-muted-foreground">{label}</h2>
+      <h2 className="text-ui leading-10 text-ink-2">{label}</h2>
       <div className="min-w-0">{children}</div>
     </section>
   );
@@ -86,7 +86,7 @@ function LoginStaysHere({
         <Frame at={0} label="You sign in">
           <span className="flex -space-x-1.5">
             {ids.slice(0, 2).map((id) => (
-              <span key={id} className="rounded-compact ring-2 ring-background">
+              <span key={id} className="rounded-inner ring-2 ring-paper">
                 <AppMark id={id} size={24} />
               </span>
             ))}
@@ -95,19 +95,19 @@ function LoginStaysHere({
         <Arrow at={1} />
         <Frame at={2} label={`It stays on ${machine}`}>
           <span className="relative">
-            <Laptop aria-hidden className="size-6 text-foreground" />
+            <Laptop aria-hidden className="size-6 text-ink" />
             <LockKeyhole
               aria-hidden
-              className="absolute -right-1 -bottom-0.5 size-3 rounded-full bg-background text-foreground"
+              className="absolute -right-1 -bottom-0.5 size-3 rounded-full bg-paper text-ink"
             />
           </span>
         </Frame>
         <Arrow at={3} />
         <Frame at={4} label="Auni asks it to think">
-          <MessageSquareText aria-hidden className="size-6 text-foreground" />
+          <MessageSquareText aria-hidden className="size-6 text-ink" />
         </Frame>
       </ol>
-      <figcaption className="mt-3 text-caption text-muted-foreground">
+      <figcaption className="mt-3 text-caption text-ink-2">
         Auni never keeps a copy of your login.
       </figcaption>
     </figure>
@@ -132,7 +132,7 @@ function Frame({
       style={{ animationDelay: `${200 + at * STEP_MS}ms` }}
     >
       <span className="grid h-7 place-items-center">{children}</span>
-      <span className="text-caption text-pretty text-ink-soft">{label}</span>
+      <span className="text-caption text-pretty text-ink">{label}</span>
     </li>
   );
 }
@@ -141,7 +141,7 @@ function Arrow({ at }: { readonly at: number }) {
   return (
     <li
       aria-hidden
-      className="auni-stagger-in mt-1.5 px-1 text-icon-muted sm:px-2"
+      className="auni-stagger-in mt-1.5 px-1 text-ink-3 sm:px-2"
       style={{ animationDelay: `${200 + at * STEP_MS}ms` }}
     >
       <ArrowRight className="size-4" />

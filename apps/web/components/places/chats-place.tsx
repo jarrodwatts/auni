@@ -14,12 +14,12 @@ import { PlaceList } from "./place-list";
 export function ChatsPlace() {
   const [query, setQuery] = useState("");
   return (
-    <section data-under-tabs className="flex h-full min-h-0 min-w-0 flex-col bg-sidebar">
-      <PlaceHeader root title="Chats" className="bg-sidebar" />
+    <section data-under-tabs className="flex h-full min-h-0 min-w-0 flex-col bg-wash">
+      <PlaceHeader root title="Chats" className="bg-wash" />
       <div className="mx-auto flex min-h-0 w-full max-w-[680px] flex-1 flex-col">
         <div className="flex-none px-2 pt-1 pb-1">
-          <label className="flex h-11 cursor-text items-center gap-2.5 rounded-compact px-2.5 text-touch font-medium text-sidebar-muted-foreground focus-within:bg-row-hover focus-within:ring-1 focus-within:ring-ring/70 focus-within:ring-inset hover:bg-row-hover">
-            <Search aria-hidden className="size-[18px] flex-none text-icon" />
+          <label className="flex h-11 cursor-text items-center gap-2.5 rounded-inner px-2.5 text-body font-medium text-ink-2 focus-within:bg-hover focus-within:ring-1 focus-within:ring-auni/70 focus-within:ring-inset hover:bg-hover">
+            <Search aria-hidden className="size-[18px] flex-none text-ink-3" />
             <input
               type="search"
               value={query}
@@ -34,14 +34,14 @@ export function ChatsPlace() {
               autoComplete="off"
               spellCheck={false}
               enterKeyHint="search"
-              className="min-w-0 flex-1 bg-transparent p-0 font-medium text-sidebar-foreground outline-none placeholder:text-sidebar-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+              className="min-w-0 flex-1 bg-transparent p-0 font-medium text-ink outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
               <button
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setQuery("")}
-                className="auni-touch-target flex size-6 flex-none items-center justify-center rounded-item text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="auni-touch-target flex size-6 flex-none items-center justify-center rounded-inner text-ink-2 hover:bg-hover hover:text-ink"
               >
                 <X aria-hidden className="size-4" />
               </button>

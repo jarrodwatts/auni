@@ -22,10 +22,10 @@ export default function AppError({
   }, [error]);
 
   return (
-    <div className="flex min-h-dvh min-w-0 flex-1 items-center justify-center bg-background p-6">
+    <div className="flex min-h-dvh min-w-0 flex-1 items-center justify-center bg-paper p-6">
       <div className="flex max-w-sm flex-col items-center text-center">
-        <h2 className="text-heading font-medium text-ink">Something went wrong</h2>
-        <p className="mt-1 text-ui text-pretty text-muted-foreground">
+        <h2 className="text-title font-medium text-ink">Something went wrong</h2>
+        <p className="mt-1 text-ui text-pretty text-ink-2">
           A move you&apos;d already allowed may still be finishing.
         </p>
         <ErrorActions

@@ -69,7 +69,7 @@ export function TurnLine({
       {onOpenChange ? (
         <button
           aria-expanded={open}
-          className="flex min-w-0 cursor-pointer items-center gap-1 rounded-compact px-1 text-reading text-muted-foreground tabular-nums transition-colors select-none hover:text-foreground focus-ring-inset"
+          className="flex min-w-0 cursor-pointer items-center gap-1 rounded-inner px-1 text-body text-ink-2 tabular-nums transition-colors select-none hover:text-ink focus-ring-inset"
           data-slot="turn-fold"
           onClick={() => onOpenChange(!open)}
           type="button"
@@ -78,7 +78,7 @@ export function TurnLine({
           <Chevron aria-hidden className="size-3.5 shrink-0" />
         </button>
       ) : (
-        <span className="min-w-0 truncate px-1 text-reading text-muted-foreground tabular-nums select-none">
+        <span className="min-w-0 truncate px-1 text-body text-ink-2 tabular-nums select-none">
           {words}
         </span>
       )}

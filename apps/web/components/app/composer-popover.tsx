@@ -30,7 +30,7 @@ export function ComposerPopoverContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          "glass relative z-[130] origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-control border border-glass-edge bg-popover/84 text-popover-foreground shadow-popup outline-none",
+          "relative z-[130] origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-field bg-sheet text-ink shadow-float outline-none",
           ease &&
             "duration-150 ease-standard data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 motion-reduce:animate-none",
           className,

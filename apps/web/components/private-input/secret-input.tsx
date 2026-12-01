@@ -1,9 +1,9 @@
 "use client";
 
-import { Eye, EyeOff, LockKeyhole } from "lucide-react";
-import { useId, useState, type Ref } from "react";
+import { Check, Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { useId, useState, type ReactNode, type Ref } from "react";
 
-import { inputClass } from "@/components/ui/input";
+import { Tip } from "@/components/page/page";
 import { CoreApiError } from "@/lib/core";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,15 @@ import { cn } from "@/lib/utils";
  * part of a form a browser could submit to the address bar, never saved as a draft or offered to
  * autofill or a password manager, and hidden until the owner asks to see it. Whoever holds its
  * value keeps it in component state alone and sends it only to core's `/private/:id`.
+ *
+ * Halo's secret field: a wash field, 56px on a phone and 48 at sm, with the service's logo at its
+ * start (`mark`), and at its end a tick once what's pasted has the service's shape (`format`,
+ * checked here and nowhere else) and the eye that shows it. No paragraph under it: where it goes
+ * is one tap away on `SecretNote`.
+ *
+ *   +-------------------------------------------+
+ *   | (logo)  ••••••••••••••••••          ✓  👁  |
+ *   +-------------------------------------------+
  */
 export function SecretInput({
   label,
@@ -22,6 +31,8 @@ export function SecretInput({
   disabled = false,
   inline = false,
   labelHidden = false,
+  mark,
+  format,
   inputRef,
   className,
 }: {
@@ -31,34 +42,49 @@ export function SecretInput({
   readonly onEnter?: () => void;
   readonly placeholder?: string;
   readonly disabled?: boolean;
-  /** One row of a block of several: its label beside it, and no border of its own. */
+  /** One row of a block of several: its label beside it, on the block's own wash. */
   readonly inline?: boolean;
   /** Its label is said just above it already (a card's title), so only a screen reader hears it. */
   readonly labelHidden?: boolean;
+  /** The service's logo, at the field's start: whose secret this is, shown, not told. */
+  readonly mark?: ReactNode;
+  /** The shape the service's secret has: a tick shows once what's typed has it. */
+  readonly format?: RegExp;
   /** For whoever puts the cursor in it. */
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string;
 }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
+  const matches = format !== undefined && format.test(value.trim());
   return (
     <label
       className={cn(
         "flex min-w-0 text-left",
-        inline ? "h-12 items-center gap-3 pl-4" : "flex-col gap-1.5",
+        inline ? "h-12 items-center gap-3 pl-4" : "flex-col gap-2",
         className,
       )}
     >
       <span
         className={cn(
-          "text-caption font-medium text-ink",
-          inline && "w-[124px] flex-none truncate",
+          "text-caption font-medium text-ink-2",
+          inline && "w-[124px] flex-none truncate text-ink",
           labelHidden && "sr-only",
         )}
       >
         {label}
       </span>
-      <span className="relative min-w-0 flex-1">
+      <span
+        className={cn(
+          "relative flex min-w-0 flex-1 items-center gap-3",
+          !inline && "h-14 rounded-field bg-well px-4 focus-field sm:h-12",
+        )}
+      >
+        {mark ? (
+          <span aria-hidden className="flex flex-none">
+            {mark}
+          </span>
+        ) : null}
         <input
           ref={inputRef}
           id={id}
@@ -77,23 +103,27 @@ export function SecretInput({
             if (event.key === "Enter") onEnter?.();
           }}
           className={cn(
-            inline
-              ? "w-full bg-transparent text-ui text-ink placeholder:text-faint focus-ring-inset disabled:text-muted-foreground"
-              : cn(inputClass, "pl-4"),
-            "h-12 pr-12 font-mono placeholder:font-sans",
+            "h-full min-w-0 flex-1 bg-transparent font-mono text-body text-ink outline-none placeholder:font-sans placeholder:text-ink-2 disabled:text-ink-2 sm:text-ui",
+            inline && "focus-ring-inset",
           )}
         />
+        {matches ? (
+          <span className="grid size-5 flex-none place-items-center rounded-full bg-ink text-paper">
+            <Check aria-hidden className="size-3" strokeWidth={3} />
+            <span className="sr-only">Looks right</span>
+          </span>
+        ) : null}
         <button
           type="button"
           aria-label={visible ? `Hide ${label}` : `Show ${label}`}
           aria-controls={id}
           onClick={() => setVisible((shown) => !shown)}
-          className="absolute inset-y-0 right-1.5 my-auto grid size-9 place-items-center rounded-control text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-ink focus-ring-inset"
+          className="-me-2 grid size-9 flex-none place-items-center rounded-full text-ink-3 transition-colors hover:bg-hover hover:text-ink focus-ring-inset"
         >
           {visible ? (
-            <EyeOff aria-hidden className="size-4" />
+            <EyeOff aria-hidden className="size-4.5" />
           ) : (
-            <Eye aria-hidden className="size-4" />
+            <Eye aria-hidden className="size-4.5" />
           )}
         </button>
       </span>
@@ -101,13 +131,21 @@ export function SecretInput({
   );
 }
 
-/** Where what is typed goes, said under every secret's field: in core's words where it says. */
+/**
+ * Where what is typed goes, once, under a secret's field: a lock and "Stays on this computer",
+ * with core's own words for it one tap away.
+ */
 export function SecretNote({ says }: { readonly says?: string }) {
   return (
-    <p className="flex items-start gap-2 text-left text-caption leading-[18px] text-muted-foreground">
-      <LockKeyhole aria-hidden className="mt-px size-3.5 flex-none" />
-      {says ?? "Saved only on this computer. Your AI never sees it."}
-    </p>
+    <Tip tip={says ?? "Saved only on this computer. Your AI never sees it."}>
+      <span
+        tabIndex={0}
+        className="mx-auto flex w-fit items-center gap-1.5 rounded-full text-caption text-ink-2 focus-ring"
+      >
+        <LockKeyhole aria-hidden className="size-3.5 flex-none" />
+        Stays on this computer
+      </span>
+    </Tip>
   );
 }
 

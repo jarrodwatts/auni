@@ -58,26 +58,26 @@ be replaced with theirs.
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Uniswap | Every EVM swap wore Uniswap's logo whichever route filled it, which named the wrong service as well as borrowing a mark; it now wears Auni's own swap glyph (`apps/web/public/brand/marks/swap.svg`). |
 
-Auni's own marks (the mascot, the lockup, the app icons, `marks/stocks.svg`, `marks/swap.svg`,
+Auni's own marks (the mascot, the wordmark, the app icons, `marks/stocks.svg`, `marks/swap.svg`,
 and the key and price glyphs of `local-key` and `prices`) are Auni's, under its MIT licence.
 
 ## Code
 
 Copied into this repository, and adapted:
 
-- **T3 Code** (https://github.com/pingdotgg/t3code, its web app at commit 50a1a636): the web
-  app's look, its colour, type, radius, shadow, glass and focus values in
-  `apps/web/app/tokens.css`, the classes of the primitives in `apps/web/components/ui/`, and
-  parts of its screens, each adapted file saying so at its top: the shell in
+- **T3 Code** (https://github.com/pingdotgg/t3code, its web app at commit 50a1a636): the
+  structure of the primitives in `apps/web/components/ui/` and `components/page/`, and parts of
+  its screens, each adapted file saying so at its top: the shell in
   `apps/web/components/places/` (the sidebar, its rows, the page header, the details card and
   the command palette); the chat timeline (the work log, the turn's line and timer, the message
   rows and markdown look) in `components/conversation/`, `components/ai-elements/` and
   `components/app/`; the composer, its pickers and the new take's hero in `components/app/` and
   `components/first-run/`; the pages (`components/page/`, `components/portfolio/`,
   `components/settings/`); and the standalone, boot, not-found and error pages in
-  `components/auth/` and `components/feedback/`. MIT, Copyright (c) 2026 T3 Tools Inc. Auni is
-  not affiliated with or endorsed by T3 Tools Inc., and ships none of T3 Code's names, wordmark,
-  icons or art.
+  `components/auth/` and `components/feedback/`. The look (colour, type, shape, shadow and
+  motion, `apps/web/app/tokens.css`) is Auni's own, Halo. MIT, Copyright (c) 2026 T3 Tools Inc.
+  Auni is not affiliated with or endorsed by T3 Tools Inc., and ships none of T3 Code's names,
+  wordmark, icons or art.
 
   > MIT License
   >
@@ -97,6 +97,13 @@ Copied into this repository, and adapted:
   > NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
   > DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Bundled into the web app from their `@fontsource-variable` packages, unmodified:
+
+- **Geist** and **Geist Mono** (https://github.com/vercel/geist-font), Auni's typefaces, read by
+  `apps/web/app/fonts.ts`: the SIL Open Font License, Version 1.1, https://openfontlicense.org.
+  Copyright 2024 The Geist Project Authors. Each package carries the licence's full text in its
+  `LICENSE` file; neither font is sold on its own or renamed.
 
 Auni's dependencies are installed by pnpm, not copied into this repository; a build or the Docker
 image then carries them. All but a few are MIT, ISC, BSD or similar, whose notices travel in each

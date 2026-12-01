@@ -127,9 +127,7 @@ export function ChatMenu({
             <Trash2 aria-hidden className="size-4" />
             Delete
           </DropdownMenuItem>
-          {held ? (
-            <p className="px-2 pt-1.5 pb-1 text-caption text-muted-foreground">{held.why}</p>
-          ) : null}
+          {held ? <p className="px-2 pt-1.5 pb-1 text-caption text-ink-2">{held.why}</p> : null}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -233,7 +231,7 @@ function RenameForm({ thread, onDone }: { readonly thread: Thread; readonly onDo
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="px-6 pt-6 pb-5">
         <DialogTitle className={auniDialogTitleClass}>Rename chat</DialogTitle>
-        <DialogDescription className="mt-1.5 text-ui text-muted-foreground">
+        <DialogDescription className="mt-1.5 text-ui text-ink-2">
           Shown in your sidebar and search.
         </DialogDescription>
       </div>

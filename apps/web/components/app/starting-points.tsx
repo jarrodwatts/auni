@@ -4,15 +4,14 @@
 "use client";
 
 import { appListing, STARTING_POINTS, type FactSource } from "@auni/shared";
-import Image from "next/image";
 import { useEffect } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
+import { Auni } from "@/components/brand/auni";
 import { LogoImage, preloadLogo } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useStartingPoints, useStartingPointsKept } from "@/lib/data/starting-points";
-import tightMascot from "@/public/brand/auni-mascot-tight.png";
 
 /** A point's picture, whether a coin, a market's own or Auni's mascot. */
 const PICTURE = 16;
@@ -31,7 +30,7 @@ const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 // Each point is a row of T3's command palette: its picture, then one line of what's true (in
 // ink) and what to do (quieter). Where a claim about the markets was read is one hover away.
 const ROW =
-  "flex min-h-8 w-full items-start gap-2 rounded-item px-2 py-1.5 text-left text-ui sm:min-h-7";
+  "flex min-h-8 w-full items-start gap-2 rounded-inner px-2 py-1.5 text-left text-ui sm:min-h-7";
 
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
@@ -65,16 +64,14 @@ export function StartingPoints() {
             <button
               type="button"
               onClick={() => pickStartingPoint(point)}
-              className={`${ROW} transition-colors duration-150 ease-standard hover:bg-foreground/[0.09] focus-ring-inset`}
+              className={`${ROW} transition-colors duration-150 ease-standard hover:bg-ink/[0.09] focus-ring-inset`}
             >
               <PointImage image={point.image} />
               {/* Should a line still run long, what's true shortens; what to do never does. Core
                 measures each line at 15px on a 360 wide phone (PHONE_TEXT_PX); it is 14 here. */}
               <span className="flex min-w-0 items-baseline gap-[0.25em]">
-                <span className="min-w-0 truncate text-foreground">{point.statement}</span>
-                <span className="flex-none whitespace-nowrap text-muted-foreground">
-                  {point.action}
-                </span>
+                <span className="min-w-0 truncate text-ink">{point.statement}</span>
+                <span className="flex-none whitespace-nowrap text-ink-2">{point.action}</span>
               </span>
             </button>
           );
@@ -120,14 +117,11 @@ export function StartingPointsReady() {
 }
 
 /**
- * What a point is about: its picture in a circle, as the portfolio shows a logo, or Auni's
- * mascot, cropped to its drawing so it reads as large as a round picture. A picture that won't
- * load shows the mascot too, never an empty circle.
+ * What a point is about: its picture in a circle, as the portfolio shows a logo, or Auni. A
+ * picture that won't load shows Auni too, never an empty circle.
  */
 function PointImage({ image }: { readonly image: string | null }) {
-  const mascot = (
-    <Image alt="" src={tightMascot} width={PICTURE} height={PICTURE} className="flex-none" />
-  );
+  const mascot = <Auni size={PICTURE} />;
   return (
     <span aria-hidden className="flex h-5 flex-none items-center">
       {image ? <LogoImage src={image} size={PICTURE} fallback={mascot} /> : mascot}

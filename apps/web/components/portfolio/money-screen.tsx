@@ -9,7 +9,7 @@ import { ActivityReceipt } from "@/components/activity/activity-receipt";
 import { useActivity } from "@/components/activity/use-activity";
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useStartNew } from "@/components/app/use-start-conversation";
-import { Mascot } from "@/components/brand/mascot";
+import { Auni } from "@/components/brand/auni";
 import { useMoney } from "@/components/money/money-provider";
 import { Group, PageScroll, PageSection, Tips } from "@/components/page/page";
 import { PlaceHeader } from "@/components/places/place-header";
@@ -158,13 +158,13 @@ function ReadFailure({ onRetry }: { readonly onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2.5 rounded-card border border-border px-3.5 py-3 text-ui"
+      className="flex items-start gap-2.5 rounded-stage border border-hairline px-3.5 py-3 text-ui"
     >
-      <CircleAlert aria-hidden className="mt-0.5 size-4 flex-none text-muted-foreground" />
+      <CircleAlert aria-hidden className="mt-0.5 size-4 flex-none text-ink-2" />
       <p className="min-w-0 flex-1 font-medium text-ink">
         Couldn&apos;t load your balances. Your money is untouched.
       </p>
-      <Button variant="outline" size="xs" onClick={onRetry}>
+      <Button variant="secondary" size="xs" onClick={onRetry}>
         Try again
       </Button>
     </div>
@@ -177,8 +177,8 @@ function NothingYet() {
   const { addMoneyHref } = useAppDialogs();
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto px-6 pt-[12vh] pb-16 text-center">
-      <Mascot alt="" size={72} state="listening" />
-      <h2 className="text-heading text-ink">No money yet</h2>
+      <Auni size={72} />
+      <h2 className="text-title text-ink">No money yet</h2>
       <div className="-mt-2 flex gap-2">
         <Link href="/app/new" onClick={startNew} className={buttonVariants({ size: "sm" })}>
           <SquarePen aria-hidden />
@@ -187,7 +187,7 @@ function NothingYet() {
         <Link
           href={addMoneyHref}
           scroll={false}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
           <Plus aria-hidden />
           Add money
@@ -204,19 +204,19 @@ function MoneyLoading() {
       <div className="grid min-w-0 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <Skeleton className="h-10 w-36 rounded-control" />
+            <Skeleton className="h-10 w-36 rounded-field" />
             <Skeleton className="h-4 w-32" />
           </div>
           <div className="flex flex-col gap-3.5">
             {[0, 1, 2].map((key) => (
               <div key={key} className="flex items-center gap-2.5">
-                <Skeleton className="size-5 rounded-control" />
+                <Skeleton className="size-5 rounded-field" />
                 <Skeleton className="h-3.5 w-3/5" />
               </div>
             ))}
           </div>
         </div>
-        <Skeleton className="h-46 rounded-control sm:ml-16 sm:h-56" />
+        <Skeleton className="h-46 rounded-field sm:ml-16 sm:h-56" />
       </div>
       <PageSection title="Takes">
         <Group>

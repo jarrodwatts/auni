@@ -78,32 +78,32 @@ export function StepRow({
         className={cn(
           "min-w-0 truncate",
           step.found ? "max-w-[62%] flex-none" : "flex-1",
-          failed && "font-medium text-negative",
+          failed && "font-medium text-danger",
         )}
         ref={words}
       >
         {running ? <Shine ref={observeVisibleAnimation}>{said}</Shine> : said}
       </span>
       {step.found ? (
-        <span className="min-w-0 truncate text-foreground tabular-nums" ref={found}>
+        <span className="min-w-0 truncate text-ink tabular-nums" ref={found}>
           {step.found}
         </span>
       ) : null}
     </span>
   );
-  const icon = failed ? <CircleAlert className="size-4 text-negative" /> : step.icon;
+  const icon = failed ? <CircleAlert className="size-4 text-danger" /> : step.icon;
 
   if (!disclosure) return <WorkLogRow icon={icon} label={label} />;
   return (
     <WorkLogDisclosure icon={icon} label={label} open={open} onOpenChange={setOpen}>
       <WorkLogDetails>
         {cut ? (
-          <p className="text-ink-soft">
+          <p className="text-ink">
             {title}
-            {detail ? <span className="text-muted-foreground"> {detail}</span> : null}
+            {detail ? <span className="text-ink-2"> {detail}</span> : null}
           </p>
         ) : null}
-        {cut && step.found ? <p className="text-foreground tabular-nums">{step.found}</p> : null}
+        {cut && step.found ? <p className="text-ink tabular-nums">{step.found}</p> : null}
         <SiteMarks sites={sites} />
       </WorkLogDetails>
     </WorkLogDisclosure>
@@ -115,5 +115,5 @@ export function ToolStepIcon({ toolName }: { readonly toolName: string }) {
   const appId = toolAppId(toolName);
   if (appId && hasMark(appId)) return <IntegrationMark integration={appId} size={16} />;
   const Icon = TOOL_ICONS[toolName] ?? Wrench;
-  return <Icon aria-hidden className="size-4 stroke-2 text-icon-muted" />;
+  return <Icon aria-hidden className="size-4 stroke-2 text-ink-3" />;
 }

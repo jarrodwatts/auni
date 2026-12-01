@@ -3,7 +3,7 @@
 import { ArrowDownToLine, ArrowUpFromLine, Settings } from "lucide-react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
-import { VaultArt } from "@/components/brand/vault-art";
+import { OwnerInitial } from "@/components/brand/owner-initial";
 import { useMe } from "@/components/personalization/use-me";
 import { useArriving } from "@/components/places/arriving";
 import { useSearch } from "@/components/places/search-palette";
@@ -41,13 +41,13 @@ export function AccountMenu({ className }: { readonly className?: string }) {
             data-arriving={arriving || undefined}
             className={cn(ICON_BUTTON_CLASS_NAME, "size-8", className)}
           >
-            <VaultArt className="size-[22px]" />
+            <OwnerInitial name={me.name} size="sm" />
           </button>
         </DropdownMenuTrigger>
       </Hint>
       <DropdownMenuContent align="end" side="top" sideOffset={6} className="w-[220px]">
         <DropdownMenuLabel className="truncate">
-          <span className="text-foreground">{name}</span> on {me.reach.machine}
+          <span className="text-ink">{name}</span> on {me.reach.machine}
         </DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => openAddMoney()}>
           <ArrowDownToLine aria-hidden />

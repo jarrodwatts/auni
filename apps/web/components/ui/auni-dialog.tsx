@@ -12,18 +12,15 @@ import {
 import { DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-/** The frost under a dialog (the primitives wear it already; kept for a hand-built one). */
-export const auniDialogOverlayClass = "bg-veil backdrop-blur-xs";
+/** A dialog of Auni's own: Halo's sheet (dialog.tsx), 448px wide, its words padded in. */
+export const auniDialogCardClass = "gap-0 sm:max-w-md";
 
-/** A dialog of Auni's own: T3 Code's glass card, 448px wide, its words padded 24px in. */
-export const auniDialogCardClass = "gap-0 rounded-sheet p-6 sm:max-w-md";
+export const auniDialogTitleClass = "text-title text-ink";
 
-export const auniDialogTitleClass = "text-heading text-ink";
+export const auniDialogDescriptionClass = "mt-1.5 text-body text-ink-2 sm:text-ui";
 
-export const auniDialogDescriptionClass = "mt-2 text-ui text-muted-foreground";
-
-/** A confirm's or a notice's card: no padding of its own, so its footer band runs edge to edge. */
-const bandedDialogClass = "gap-0 p-0 sm:max-w-lg";
+/** A confirm's or a notice's sheet: its question, then its answers, 24px under it. */
+const askingClass = "gap-6 sm:max-w-sm";
 
 /**
  * Asks before something that's hard to take back. Cancel takes focus, so a stray Enter keeps
@@ -53,14 +50,14 @@ export function ConfirmDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent
         sheetOnPhone
-        className={bandedDialogClass}
+        className={askingClass}
         onCloseAutoFocus={(event) => {
           if (!returnFocus) return;
           event.preventDefault();
           returnFocus.current?.focus();
         }}
       >
-        <AlertDialogHeader className="p-6 max-sm:px-4 max-sm:pt-5 max-sm:pb-4">
+        <AlertDialogHeader>
           <AlertDialogTitle className={cn(auniDialogTitleClass, "line-clamp-2 break-words")}>
             {title}
           </AlertDialogTitle>
@@ -94,8 +91,8 @@ export function NoticeDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent sheetOnPhone className={bandedDialogClass}>
-        <AlertDialogHeader className="p-6 max-sm:px-4 max-sm:pt-5 max-sm:pb-4">
+      <AlertDialogContent sheetOnPhone className={askingClass}>
+        <AlertDialogHeader>
           <AlertDialogTitle className={cn(auniDialogTitleClass, "line-clamp-2 break-words")}>
             {title}
           </AlertDialogTitle>

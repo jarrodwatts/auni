@@ -185,12 +185,12 @@ export function AutonomyPicker({
       </Popover.Trigger>
       <ComposerPopoverContent side={side} aria-label="Spending" className="w-72">
         <div className="grid gap-1.5 px-2 py-1.5">
-          <p className="pt-0.5 text-caption font-medium text-muted-foreground">Spending</p>
+          <p className="pt-0.5 text-caption font-medium text-ink-2">Spending</p>
           <div
             role="radiogroup"
             aria-label="Spending"
             onKeyDown={onSegmentKey}
-            className="flex rounded-control bg-segment-track p-0.5"
+            className="flex rounded-full bg-wash p-0.5"
           >
             <Segment mode="ask_first" checked={preview === "ask_first"} onPick={pick}>
               <Hand aria-hidden />
@@ -210,13 +210,11 @@ export function AutonomyPicker({
                 turnOn();
               }}
             >
-              <p className="text-caption text-muted-foreground">
-                Perps, bridges and withdrawals still ask
-              </p>
+              <p className="text-caption text-ink-2">Perps, bridges and withdrawals still ask</p>
               <div
                 role="group"
                 aria-label="Budget"
-                className="flex gap-0.5 rounded-control bg-segment-track p-0.5"
+                className="flex gap-0.5 rounded-full bg-wash p-0.5"
               >
                 {PRESET_BUDGETS.map((preset) => {
                   const on = budget !== null && Number(budget) === preset;
@@ -227,10 +225,8 @@ export function AutonomyPicker({
                       aria-pressed={on}
                       onClick={() => setTyped(String(preset))}
                       className={cn(
-                        "auni-touch-target inline-flex h-7 flex-1 items-center justify-center rounded-compact text-ui tabular-nums transition-[background-color,color] duration-150 ease-standard focus-ring-inset sm:h-6 sm:text-caption",
-                        on
-                          ? "bg-segment text-foreground shadow-control shadow-shade/10"
-                          : "text-muted-foreground hover:bg-background/55 hover:text-foreground",
+                        "auni-touch-target inline-flex h-7 flex-1 items-center justify-center rounded-inner text-ui tabular-nums transition-[background-color,color] duration-150 ease-standard focus-ring-inset sm:h-6 sm:text-caption",
+                        on ? "bg-raised text-ink shadow-knob" : "text-ink-2 hover:text-ink",
                       )}
                     >
                       {formatBudget(preset)}
@@ -243,7 +239,7 @@ export function AutonomyPicker({
                   <span className="sr-only">Budget in dollars</span>
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-touch text-muted-foreground sm:text-ui"
+                    className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-body text-ink-2 sm:text-ui"
                   >
                     $
                   </span>
@@ -267,12 +263,12 @@ export function AutonomyPicker({
                     <TooltipTrigger asChild>
                       <p
                         tabIndex={0}
-                        className="flex w-fit items-center gap-2 rounded-item text-caption text-muted-foreground tabular-nums focus-ring"
+                        className="flex w-fit items-center gap-2 rounded-inner text-caption text-ink-2 tabular-nums focus-ring"
                       >
                         <span className="text-ink">{formatBudget(left)}</span>
-                        <span className="relative h-1 w-12 overflow-hidden rounded-full bg-muted-foreground/20">
+                        <span className="relative h-1 w-12 overflow-hidden rounded-full bg-ink-2/20">
                           <span
-                            className="absolute inset-y-0 left-0 rounded-full bg-ink-soft"
+                            className="absolute inset-y-0 left-0 rounded-full bg-ink"
                             style={{
                               width: `${spent > 0 ? Math.max(0, Math.min(100, (left / spent) * 100)) : 0}%`,
                             }}
@@ -292,8 +288,8 @@ export function AutonomyPicker({
 
           {!alwaysOn ? (
             <>
-              <div aria-hidden className="my-0.5 h-px bg-border" />
-              <p className="flex gap-1.5 text-caption text-muted-foreground">
+              <div aria-hidden className="my-0.5 h-px bg-hairline" />
+              <p className="flex gap-1.5 text-caption text-ink-2">
                 <Laptop aria-hidden className="mt-px size-3.5 flex-none" />
                 <span>
                   Pauses while {me.reach.machine} sleeps.{" "}
@@ -303,7 +299,7 @@ export function AutonomyPicker({
                       setOpen(false);
                       openSettings("machine");
                     }}
-                    className="rounded-item font-medium text-foreground underline-offset-2 hover:underline focus-ring"
+                    className="rounded-inner font-medium text-ink underline-offset-2 hover:underline focus-ring"
                   >
                     Keep on
                   </button>
@@ -338,10 +334,8 @@ function Segment({
       tabIndex={checked ? 0 : -1}
       onClick={() => onPick(mode)}
       className={cn(
-        "auni-touch-target inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-compact px-2 text-ui whitespace-nowrap transition-[background-color,color] duration-150 ease-standard focus-ring-inset sm:h-6 sm:text-caption [&_svg]:size-3.5",
-        checked
-          ? "bg-segment text-foreground shadow-control shadow-shade/10"
-          : "text-muted-foreground hover:bg-background/55 hover:text-foreground",
+        "auni-touch-target inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-inner px-2 text-ui whitespace-nowrap transition-[background-color,color] duration-150 ease-standard focus-ring-inset sm:h-6 sm:text-caption [&_svg]:size-3.5",
+        checked ? "bg-raised text-ink shadow-knob" : "text-ink-2 hover:text-ink",
       )}
     >
       {children}

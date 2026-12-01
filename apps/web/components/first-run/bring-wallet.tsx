@@ -35,9 +35,7 @@ export function BringWallet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ManageDialogContent onOpenAutoFocus={focusDialogTitle} className="px-5 pt-6 pb-5 sm:px-7">
         <NotLooking away={typing} size={88} className="mx-auto" />
-        <DialogTitle className="mt-3 text-center text-ink">
-          Bring an existing wallet
-        </DialogTitle>
+        <DialogTitle className="mt-3 text-center text-ink">Bring an existing wallet</DialogTitle>
         <DialogDescription className="mt-1.5 text-center text-pretty">
           Paste a private key: a Monad, Base, or Ethereum key (0x…), a Solana key, or both.
         </DialogDescription>
@@ -140,24 +138,24 @@ function BringKeys({
         />
       ) : null}
       {error ? (
-        <p role="alert" className="text-caption text-negative">
+        <p role="alert" className="text-caption text-danger">
           {error}
         </p>
       ) : checked ? (
         <div aria-live="polite" className="text-caption">
-          <p className="text-ink-soft">
+          <p className="text-ink">
             Signs for{" "}
             <span className="font-mono text-caption break-all text-ink">{checked.preview}</span>
           </p>
           {checked.notes.map((note) => (
-            <p key={note} className="mt-1 text-muted-foreground">
+            <p key={note} className="mt-1 text-ink-2">
               {note}
             </p>
           ))}
           {solanaToo && !addingSolana ? (
             <button
               type="button"
-              className="mt-1.5 font-medium text-primary underline decoration-primary/35 underline-offset-[3px] hover:decoration-current"
+              className="mt-1.5 font-medium text-auni underline decoration-auni/35 underline-offset-[3px] hover:decoration-current"
               onClick={() => setAddingSolana(true)}
             >
               Add a Solana key too

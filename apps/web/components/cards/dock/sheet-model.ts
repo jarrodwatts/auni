@@ -15,10 +15,10 @@ import {
   type WithdrawalWire,
 } from "@auni/shared";
 
+import { isAddress, shortAddress } from "@/components/ui/address";
 import { networkQuestion, withdrawalDetails } from "@/lib/data/withdrawals";
 
 import { cardMark, planPermissions, type MoneyCardMark } from "../money/action-card-content";
-import { isAddress } from "../money/full-address";
 import { amountLabel, headline, perpTag, sum } from "../money/pick-money";
 import { doneTitle } from "../ask-face";
 
@@ -386,7 +386,6 @@ function once(addresses: readonly string[]): string[] {
 }
 
 /** An address as a sheet names it at rest: its first six and last four characters. */
-const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
 /**
  * Money sent to an address with nothing back (direction.md 5, "Send to a new address"): captioned

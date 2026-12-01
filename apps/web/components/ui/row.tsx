@@ -12,7 +12,7 @@ function Rows({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
       data-slot="rows"
-      className={cn("divide-y divide-hairline-soft [&>li]:list-none", className)}
+      className={cn("divide-y divide-hairline [&>li]:list-none", className)}
       {...props}
     />
   );
@@ -53,11 +53,12 @@ const ROW = "flex min-w-0 items-center gap-3 py-3";
 
 /** Out to the list's edge by its own padding, so a pressed row's fill doesn't crowd its words. */
 const PRESSES =
-  "auni-touch-target -mx-2 w-[calc(100%+--spacing(4))] cursor-pointer rounded-control px-2 text-left hover:bg-accent focus-ring-inset disabled:cursor-not-allowed disabled:opacity-64";
+  "auni-touch-target -mx-3 w-[calc(100%+--spacing(6))] cursor-pointer rounded-field px-3 text-left transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
- * One row: a mark (a logo, an icon), its title and a line under it, and what ends it. T3 Code's
- * settings row: a 14px title in medium, a 12px line under it, 12px above and below.
+ * One row, Halo's: a mark (a logo, an icon), its title and maybe one quiet line under it, and
+ * what ends it: the title 16px (14 at sm) in medium, the line 12px in ink-2, the
+ * end in medium, tabular when it's a figure.
  */
 function Row(props: StillRow | PressedRow) {
   const { mark, title, meta, wrapMeta, end, className, asChild, children, ...rest } = props;
@@ -65,13 +66,10 @@ function Row(props: StillRow | PressedRow) {
     <>
       {mark ? <span className="flex flex-none items-center">{mark}</span> : null}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-ui font-medium text-ink">{title}</span>
+        <span className="block truncate text-body font-medium text-ink sm:text-ui">{title}</span>
         {meta ? (
           <span
-            className={cn(
-              "block text-caption text-muted-foreground",
-              wrapMeta ? "text-pretty" : "truncate",
-            )}
+            className={cn("block text-caption text-ink-2", wrapMeta ? "text-pretty" : "truncate")}
           >
             {meta}
           </span>
@@ -79,7 +77,7 @@ function Row(props: StillRow | PressedRow) {
         {under}
       </span>
       {end ? (
-        <span className="flex flex-none items-center gap-2 text-ui text-ink tabular-nums">
+        <span className="flex flex-none items-center gap-2 text-body font-medium text-ink tabular-nums sm:text-ui">
           {end}
         </span>
       ) : null}

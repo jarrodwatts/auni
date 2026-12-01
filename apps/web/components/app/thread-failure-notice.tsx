@@ -25,13 +25,13 @@ export function ThreadFailureNotice({
 }) {
   return (
     <div
-      className="flex min-w-0 flex-wrap items-start gap-x-2.5 gap-y-2 rounded-card border border-destructive/32 bg-destructive-surface px-3.5 py-3 text-ui"
+      className="flex min-w-0 flex-wrap items-start gap-x-2.5 gap-y-2 rounded-stage border border-danger/32 bg-wash px-3.5 py-3 text-ui"
       role="alert"
     >
-      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-negative" />
+      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
       <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-0.5">
-        <p className="font-medium text-negative">{failure.message}</p>
-        {failure.money ? <p className="text-muted-foreground">{failure.money}</p> : null}
+        <p className="font-medium text-danger">{failure.message}</p>
+        {failure.money ? <p className="text-ink-2">{failure.money}</p> : null}
       </div>
       {failure.action || onDismiss ? (
         <div className="-my-1 -me-1.5 ms-auto flex flex-none items-center gap-1">
@@ -73,16 +73,16 @@ export function BoxFailureNotice({
       className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-x-1 gap-y-2 py-1.5 ps-1 pe-1.5 text-caption sm:grid-cols-[1.75rem_minmax(0,1fr)_auto]"
       role="alert"
     >
-      <span aria-hidden className="flex h-4 items-center justify-center text-muted-foreground">
+      <span aria-hidden className="flex h-4 items-center justify-center text-ink-2">
         <CircleHelp className="size-3.5" />
       </span>
       <div className="flex min-w-0 flex-col">
-        <p className="font-medium text-foreground">{failure.message}</p>
-        {failure.money ? <p className="text-muted-foreground">{failure.money}</p> : null}
+        <p className="font-medium text-ink">{failure.message}</p>
+        {failure.money ? <p className="text-ink-2">{failure.money}</p> : null}
       </div>
       {failure.action ? (
         <div className="col-start-2 flex sm:col-start-auto">
-          <Button onClick={onRetry} size="xs" type="button" variant="outline">
+          <Button onClick={onRetry} size="xs" type="button" variant="secondary">
             {FAILURE_ACTIONS[failure.action]}
           </Button>
         </div>

@@ -42,18 +42,18 @@ export function dayLabel(
 
 /** A rule across the chat (a day, a watch that spoke up): T3's system divider. */
 export const TIMELINE_RULE_CLASS_NAME =
-  "flex min-w-0 items-center gap-2 pt-2 pb-4 text-fine text-muted-foreground";
+  "flex min-w-0 items-center gap-2 pt-2 pb-4 text-caption text-ink-2";
 
 /** A day's rule across the lane: hairlines either side of the day, in small quiet words. */
 export function DayRule({ label }: { readonly label: string | null }) {
   if (!label) return null;
   return (
     <div role="separator" aria-label={label} className={TIMELINE_RULE_CLASS_NAME}>
-      <span aria-hidden className="h-px flex-1 bg-border/70" />
+      <span aria-hidden className="h-px flex-1 bg-hairline/70" />
       <span aria-hidden className="rounded-full px-2 py-1 font-medium">
         {label}
       </span>
-      <span aria-hidden className="h-px flex-1 bg-border/70" />
+      <span aria-hidden className="h-px flex-1 bg-hairline/70" />
     </div>
   );
 }

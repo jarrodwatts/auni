@@ -56,10 +56,10 @@ export function NetworkPicker({
             data-networks={network.key}
             onClick={() => onChange(network.key)}
             className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
+              buttonVariants({ variant: "secondary", size: "sm" }),
               "gap-1.5 ps-1.5 pe-2",
               // T3's pressed toggle: a filled segment and a firmer edge, never a blue one.
-              on && "border-field-edge bg-input/64 hover:bg-input/64",
+              on && "border-transparent bg-wash hover:bg-wash",
             )}
           >
             <span data-slot="network-stack" className="flex">
@@ -73,7 +73,7 @@ export function NetworkPicker({
         <button
           type="button"
           onClick={() => setOpened(true)}
-          className="rounded-compact px-1.5 text-ui font-medium text-muted-foreground transition-colors duration-150 focus-ring hover:text-foreground"
+          className="rounded-inner px-1.5 text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink"
         >
           {more.length} more
         </button>

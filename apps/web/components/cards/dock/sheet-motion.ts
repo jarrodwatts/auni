@@ -134,7 +134,7 @@ export class SheetMotion implements DockedSheet {
     this.pill = new PillMotion(
       this.hold,
       part(root, "fill"),
-      part(root, "fill-label"),
+      part(root, "bloom"),
       this.dark,
       reducedMotion,
     );

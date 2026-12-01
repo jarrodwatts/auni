@@ -16,7 +16,7 @@
   height: calc(var(--ry) * 2);
   margin: calc(var(--ry) * -1) calc(var(--rx) * -1);
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-primary) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-auni) 14%, transparent);
   transition:
     opacity 500ms ease,
     transform 700ms var(--motion-settle);
@@ -73,7 +73,7 @@
   left: 50%;
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--color-popover);
+  background: var(--color-sheet);
   box-shadow:
     0 0 0 1px color-mix(in oklab, var(--color-shade) 7%, transparent),
     0 4px 12px color-mix(in oklab, var(--color-shade) 8%, transparent);
@@ -111,11 +111,11 @@
 }
 
 .auni-orbit[data-lit] .auni-orbit-at[data-lit] .auni-orbit-mark {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-primary) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-auni) 22%, transparent);
 }
 
 .auni-orbit[data-lit] .auni-orbit-line {
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-primary) 24%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-auni) 24%, transparent);
 }
 
 /*
@@ -125,5 +125,5 @@
  */
 .auni-orbit-at[data-arrive] .auni-orbit-mark {
   transform: scale(1.22);
-  box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-primary) 18%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-auni) 18%, transparent);
 }

@@ -11,7 +11,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import { AccountMenu } from "@/components/app/account-menu";
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useStartNew } from "@/components/app/use-start-conversation";
-import { Lockup } from "@/components/brand/lockup";
+import { Wordmark } from "@/components/brand/wordmark";
 import { useMoney } from "@/components/money/money-provider";
 import { APPS_HREF } from "@/lib/app-links";
 import { formatUsdcBalance } from "@/lib/money";
@@ -77,7 +77,7 @@ export function Sidebar({
       aria-label="Sidebar"
       inert={!open}
       className={cn(
-        "relative z-40 flex h-full w-(--sidebar-width) flex-none flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
+        "relative z-40 flex h-full w-(--sidebar-width) flex-none flex-col border-r border-hairline bg-wash text-ink",
         !open && "ml-[calc(var(--sidebar-width)*-1)]",
       )}
     >
@@ -86,16 +86,16 @@ export function Sidebar({
           href="/app/new"
           onClick={startNew}
           aria-label="New take"
-          className="ml-[52px] flex h-7 items-center rounded-compact focus-ring"
+          className="ml-[52px] flex h-7 items-center rounded-inner focus-ring"
         >
-          <Lockup height={16} priority />
+          <Wordmark size={24} />
         </PlaceLink>
       </div>
 
       <div className="flex flex-none flex-col px-2 pb-1">
         <div className="flex items-center gap-1 pt-2 pb-1">
-          <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-compact px-2 text-ui font-medium text-sidebar-muted-foreground hover:bg-row-hover hover:text-sidebar-foreground focus-within:bg-row-hover focus-within:ring-1 focus-within:ring-ring/70 focus-within:ring-inset">
-            <Search aria-hidden className="size-4 flex-none text-icon" />
+          <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-inner px-2 text-ui font-medium text-ink-2 hover:bg-hover hover:text-ink focus-within:bg-hover focus-within:ring-1 focus-within:ring-auni/70 focus-within:ring-inset">
+            <Search aria-hidden className="size-4 flex-none text-ink-3" />
             <input
               type="search"
               value={query}
@@ -116,14 +116,14 @@ export function Sidebar({
               placeholder="Search"
               autoComplete="off"
               spellCheck={false}
-              className="min-w-0 flex-1 bg-transparent p-0 font-medium text-sidebar-foreground outline-none placeholder:text-sidebar-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+              className="min-w-0 flex-1 bg-transparent p-0 font-medium text-ink outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
               <button
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setQuery("")}
-                className="flex size-5 flex-none items-center justify-center rounded-item text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="flex size-5 flex-none items-center justify-center rounded-inner text-ink-2 hover:bg-hover hover:text-ink"
               >
                 <X aria-hidden className="size-3" />
               </button>
@@ -250,7 +250,7 @@ function SidebarRail({
       onPointerUp={end}
       onPointerCancel={end}
       onDoubleClick={onReset}
-      className="absolute inset-y-0 -right-2 z-20 w-4 cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-[7px] after:w-0.5 hover:after:bg-sidebar-border"
+      className="absolute inset-y-0 -right-2 z-20 w-4 cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-[7px] after:w-0.5 hover:after:bg-hairline"
     />
   );
 }

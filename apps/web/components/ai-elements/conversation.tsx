@@ -212,7 +212,7 @@ export function ConversationScrollButton({
     <button
       aria-hidden={atEnd || undefined}
       className={cn(
-        "auni-touch-target glass absolute inset-s-1/2 bottom-3 z-10 flex h-7 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-hairline bg-background/80 px-2.5 text-caption font-medium whitespace-nowrap text-foreground shadow-knob transition-opacity duration-150 ease-standard focus-ring rtl:translate-x-1/2",
+        "auni-touch-target absolute inset-s-1/2 bottom-3 z-10 flex h-7 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-hairline bg-sheet px-2.5 text-caption font-medium whitespace-nowrap text-ink shadow-paper transition-opacity duration-150 ease-standard focus-ring rtl:translate-x-1/2",
         "data-[at-bottom=true]:pointer-events-none data-[at-bottom=true]:opacity-0 motion-reduce:transition-none",
         className,
       )}
@@ -231,7 +231,7 @@ export function ConversationScrollButton({
       <ChevronDown aria-hidden className="size-3.5" />
       Scroll to end
       {moving ? (
-        <span className="flex items-center gap-1.5 font-normal text-muted-foreground">
+        <span className="flex items-center gap-1.5 font-normal text-ink-2">
           <ProgressRing done={moving.done} total={moving.total} status="now" />
           Moving your money
         </span>

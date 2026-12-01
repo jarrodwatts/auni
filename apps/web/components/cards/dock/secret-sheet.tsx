@@ -120,17 +120,14 @@ export function SecretSheet({
           else decline();
         }}
       >
-        <div
-          aria-hidden
-          className="absolute inset-0 rounded-t-sheet bg-card shadow-(--dock-lift) ring-1 ring-border"
-        />
+        <div aria-hidden className="absolute inset-0 rounded-t-sheet bg-sheet shadow-float" />
         <div ref={top} className="relative">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={detailsId}
             onClick={() => setOpen(!open)}
-            className="group/face mx-auto flex h-6 max-w-full items-center justify-center gap-2 rounded-card text-ui font-medium text-ink focus-ring"
+            className="group/face mx-auto flex h-6 max-w-full items-center justify-center gap-2 rounded-stage text-ui font-medium text-ink focus-ring"
           >
             <Marks marks={model.marks} size={20} />
             <span className="min-w-0 truncate">{model.caption}</span>
@@ -138,7 +135,7 @@ export function SecretSheet({
               aria-hidden
               strokeWidth={2.25}
               className={cn(
-                "size-3.5 flex-none text-muted-foreground transition-transform duration-150 group-hover/face:text-ink",
+                "size-3.5 flex-none text-ink-2 transition-transform duration-150 group-hover/face:text-ink",
                 open && "rotate-180",
               )}
             />
@@ -146,7 +143,7 @@ export function SecretSheet({
           <div
             id={detailsId}
             hidden={!open}
-            className="mx-auto mt-2 w-full max-w-[456px] text-caption text-pretty text-muted-foreground"
+            className="mx-auto mt-2 w-full max-w-[456px] text-caption text-pretty text-ink-2"
           >
             {model.context ? <p>{model.context}</p> : null}
             {link ? (
@@ -154,7 +151,7 @@ export function SecretSheet({
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1 inline-flex items-center gap-1 font-medium text-link hover:underline focus-ring"
+                className="mt-1 inline-flex items-center gap-1 font-medium text-auni hover:underline focus-ring"
               >
                 Get a key
                 <ArrowUpRight aria-hidden className="size-3.5" strokeWidth={2.4} />
@@ -182,7 +179,7 @@ export function SecretSheet({
                 {loaded.kind === "pair_again" ? (
                   <PairAgain then="Then paste it here." />
                 ) : (
-                  <p className="text-caption text-muted-foreground">
+                  <p className="text-caption text-ink-2">
                     {loaded.kind === "gone"
                       ? "There's nothing to paste here anymore."
                       : "Couldn't reach Auni. Try again."}
@@ -204,13 +201,13 @@ export function SecretSheet({
         aria-hidden={!compact}
         onClick={onExpand}
         className={cn(
-          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 px-4 text-left text-touch font-medium text-ink transition-opacity duration-150",
+          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 px-4 text-left text-body font-medium text-ink transition-opacity duration-150",
           compact ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
         <Marks marks={model.marks} size={22} />
         <span className="min-w-0 flex-1 truncate">{model.caption}</span>
-        <ChevronDown aria-hidden className="size-4 rotate-180 text-muted-foreground" />
+        <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
       {/* Behind the front: a 6px edge to see, a button to bring it forward. */}

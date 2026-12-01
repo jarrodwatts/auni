@@ -6,14 +6,14 @@
 import { Brain, Wrench } from "lucide-react";
 import { useState } from "react";
 
-import { Mascot } from "@/components/brand/mascot";
+import { Auni } from "@/components/brand/auni";
 import { observeVisibleAnimation } from "@/lib/visible-animation";
 
 import { StepRow, type TurnStep } from "./step-row";
 import { runShows, stepsSummary, thoughtPreview } from "./turn-model";
 import { Shine, WorkLogDetails, WorkLogDisclosure, WorkLogList, WorkLogRow } from "./work-log";
 
-const BRAIN = <Brain className="size-4 stroke-2 text-icon-muted" />;
+const BRAIN = <Brain className="size-4 stroke-2 text-ink-3" />;
 
 /**
  * One of Auni's thoughts. While Auni is still thinking it, its newest words wrap up to four
@@ -44,7 +44,7 @@ export function ThoughtRow({ live, text }: { readonly live: boolean; readonly te
         onOpenChange={setOpen}
       >
         <WorkLogDetails>
-          <p className="text-ui whitespace-pre-wrap text-ink-soft" dir="auto">
+          <p className="text-ui whitespace-pre-wrap text-ink" dir="auto">
             {text.trim()}
           </p>
         </WorkLogDetails>
@@ -96,7 +96,7 @@ export function StepRun({
           <button
             aria-expanded={open}
             aria-label={open ? "Show fewer steps" : "Show every step"}
-            className="block w-full min-w-0 cursor-pointer rounded-compact text-start focus-ring-inset"
+            className="block w-full min-w-0 cursor-pointer rounded-inner text-start focus-ring-inset"
             onClick={() => setOpen((was) => !was)}
             type="button"
           >
@@ -111,8 +111,7 @@ export function StepRun({
 
   // One mark for the run: the service that did it all, or a plain wrench for several.
   const marks = new Set(steps.map(({ iconKey }) => iconKey));
-  const icon =
-    marks.size === 1 ? latest.icon : <Wrench className="size-4 stroke-2 text-icon-muted" />;
+  const icon = marks.size === 1 ? latest.icon : <Wrench className="size-4 stroke-2 text-ink-3" />;
   return (
     <div data-slot="steps">
       <WorkLogDisclosure
@@ -121,7 +120,7 @@ export function StepRun({
         open={open}
         onOpenChange={setOpen}
       >
-        <div className="max-h-[min(18rem,50dvh)] overflow-y-auto rounded-compact">
+        <div className="max-h-[min(18rem,50dvh)] overflow-y-auto rounded-inner">
           <WorkLogList>
             {steps.map((step) => (
               <StepRow key={step.key} step={step} />
@@ -141,7 +140,7 @@ export function ThinkingRow({ label = "Thinking" }: { readonly label?: string })
   return (
     <div aria-live="polite" data-slot="thinking-indicator">
       <WorkLogRow
-        icon={<Mascot alt="" eager size={16} state="thinking" />}
+        icon={<Auni size={16} state="thinking" />}
         label={<Shine ref={observeVisibleAnimation}>{label}</Shine>}
       />
     </div>

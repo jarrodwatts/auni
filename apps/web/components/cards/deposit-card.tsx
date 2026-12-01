@@ -11,11 +11,7 @@ import {
   PLACEHOLDERS,
   watchedTokens,
 } from "@/components/money/portal/deposit-addresses";
-import {
-  addressRowsClass,
-  AddressRow,
-  RowSkeleton,
-} from "@/components/money/portal/portal-parts";
+import { addressRowsClass, AddressRow, RowSkeleton } from "@/components/money/portal/portal-parts";
 import { LogoImage, NoMark } from "@/components/brand/marks";
 import { buttonVariants } from "@/components/ui/button";
 import { QrCodeCanvas } from "@/components/ui/qr-code";
@@ -23,12 +19,12 @@ import type { DepositNetwork } from "@/lib/data/portfolio";
 import { dollarsToBaseUnits } from "@/lib/data/usdc";
 import { formatUsdcBalance } from "@/lib/money";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
+import { Address } from "@/components/ui/address";
 import { cn } from "@/lib/utils";
 
 import { movedLine } from "./arrival-card";
 import { QuietRow } from "./dock/receipt-row";
 import { EventMark } from "./event-mark";
-import { FullAddress } from "./money/full-address";
 
 /**
  * Where to send money in, as wait_for_deposit shows it: a quiet row in the thread, the network's
@@ -71,9 +67,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
           icon="check"
           mark={<EventMark coin={landed.moved[0]?.symbol ?? null} network={landed.network} />}
           title={total}
-          more={
-            <p className="text-caption text-muted-foreground tabular-nums">{movedLine(landed)}</p>
-          }
+          more={<p className="text-caption text-ink-2 tabular-nums">{movedLine(landed)}</p>}
         />
         <span aria-live="polite" className="sr-only">
           {drawnLanded ? "" : `${total}: ${movedLine(landed)}.`}
@@ -90,7 +84,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
           promised[0] && network ? (
             <LogoImage fallback={<NoMark size={18} />} size={18} src={promised[0].logo} />
           ) : (
-            <span className="flex size-[18px] flex-none items-center justify-center rounded-full bg-glyph-plate text-glyph-ink">
+            <span className="flex size-[18px] flex-none items-center justify-center rounded-full bg-wash text-ink">
               <Wallet aria-hidden className="size-3" strokeWidth={2.25} />
             </span>
           )
@@ -144,12 +138,12 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
               ...watchedTokens(card.tokens),
               ...(promised.length > 1 ? ["Only send on these networks."] : []),
             ].map((line) => (
-              <p key={line} className="text-caption text-pretty text-muted-foreground">
+              <p key={line} className="text-caption text-pretty text-ink-2">
                 {line}
               </p>
             ))}
             {clipboard.blocked ? (
-              <p role="alert" className="text-caption text-muted-foreground">
+              <p role="alert" className="text-caption text-ink-2">
                 Copying was blocked. Select the address to copy it.
               </p>
             ) : null}
@@ -185,8 +179,8 @@ function OneAddress({
       />
       <div className="flex min-w-0 flex-1 basis-56 flex-col items-start gap-3">
         <div className="min-w-0">
-          <p className="text-caption text-muted-foreground">Your {names} address</p>
-          <FullAddress address={address} className="mt-1 block text-ui leading-6 select-all" />
+          <p className="text-caption text-ink-2">Your {names} address</p>
+          <Address value={address} className="mt-1 leading-6 select-all" />
         </div>
         <button
           type="button"

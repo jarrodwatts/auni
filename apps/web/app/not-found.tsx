@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 /** A link outside the app that leads nowhere (one inside it keeps the app's frame). */
 export default function NotFound() {
   return (
-    <main id="main-content" className="flex min-h-svh bg-background">
+    <main id="main-content" className="flex min-h-svh bg-paper">
       <NotFoundView />
     </main>
   );

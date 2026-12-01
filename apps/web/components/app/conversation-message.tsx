@@ -80,7 +80,7 @@ export function ConversationMessage({
       <Message align="end" className="flex-col items-end gap-1 pb-4 data-[align=end]:flex-col">
         {answering?.question ? (
           // What the words answer, quiet over them; picked or typed, an answer is a message.
-          <p className="me-1 flex max-w-[80%] min-w-0 items-center gap-1 text-caption text-muted-foreground">
+          <p className="me-1 flex max-w-[80%] min-w-0 items-center gap-1 text-caption text-ink-2">
             <CornerDownRight aria-hidden className="size-3 shrink-0" />
             <span className="truncate" dir="auto">
               {answering.question}
@@ -232,7 +232,7 @@ function OwnerWords({ text }: { readonly text: string }) {
   return (
     <>
       <Bubble align="end" variant="muted">
-        <BubbleContent className="text-foreground">
+        <BubbleContent className="text-ink">
           <p
             className={cn(
               "whitespace-pre-wrap",

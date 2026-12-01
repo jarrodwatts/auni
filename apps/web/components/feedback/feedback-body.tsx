@@ -71,7 +71,7 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
   const rows = feedback.always.filter(({ value }) => !feedback.title.endsWith(value));
   return (
     <div className="flex flex-col gap-4" data-testid="feedback" data-kind={feedback.kind}>
-      <div className="rounded-control border border-border/70 bg-background/55 p-3">
+      <div className="rounded-field border border-hairline/70 bg-paper/55 p-3">
         <p className="text-ui font-medium text-pretty text-ink">{feedback.title}</p>
         {rows.length > 0 ? (
           <dl className="mt-2 flex flex-col gap-1.5">
@@ -80,12 +80,12 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
                 key={part.field}
                 className="grid grid-cols-[minmax(0,2fr)_minmax(0,5fr)] gap-x-3 text-caption"
               >
-                <dt className="text-muted-foreground">{part.label}</dt>
+                <dt className="text-ink-2">{part.label}</dt>
                 <dd className="min-w-0 text-pretty text-ink wrap-anywhere">
                   {part.reads ?? part.value}
                   {/* The owner's words first; what is posted is the maintainers' name for it. */}
                   {part.reads ? (
-                    <span className="block text-muted-foreground">Posted as {part.value}</span>
+                    <span className="block text-ink-2">Posted as {part.value}</span>
                   ) : null}
                 </dd>
               </div>
@@ -106,15 +106,13 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => draft.tick(part.field)}
-                    className="flex w-full items-start gap-2.5 rounded-control text-left focus-ring"
+                    className="flex w-full items-start gap-2.5 rounded-field text-left focus-ring"
                   >
                     <span
                       aria-hidden
                       className={cn(
-                        "mt-0.5 flex size-4 flex-none items-center justify-center rounded-item border transition-colors duration-150",
-                        on
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-field-edge bg-field",
+                        "mt-0.5 flex size-4 flex-none items-center justify-center rounded-inner border transition-colors duration-150",
+                        on ? "border-auni bg-auni text-paper" : "border-transparent bg-wash",
                       )}
                     >
                       {on ? <Check className="size-3" strokeWidth={2.25} /> : null}
@@ -123,14 +121,12 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
                       <span className="block text-ui font-medium text-ink">
                         Also post {lowerFirst(part.label)}
                       </span>
-                      <span className="block text-caption text-muted-foreground">
-                        {part.warning}
-                      </span>
+                      <span className="block text-caption text-ink-2">{part.warning}</span>
                     </span>
                   </button>
                   <Button
                     variant="ghost"
-                    size="micro"
+                    size="xs"
                     aria-expanded={seen}
                     onClick={() => setShown((before) => flipped(before, part.field))}
                     className="mt-1 ml-[22px]"
@@ -145,7 +141,7 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
                     />
                   </Button>
                   {seen ? (
-                    <p className="mt-1 ml-[26px] border-l-2 border-border pl-3 text-caption whitespace-pre-wrap text-ink wrap-anywhere">
+                    <p className="mt-1 ml-[26px] border-l-2 border-hairline pl-3 text-caption whitespace-pre-wrap text-ink wrap-anywhere">
                       {part.value}
                     </p>
                   ) : null}
@@ -156,23 +152,23 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
         </ul>
       ) : null}
       {ticked.size === 0 ? (
-        <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-caption text-ink-2">
           <Lock aria-hidden className="size-3.5 flex-none" />
           No amounts, addresses or keys
         </p>
       ) : null}
       {post.cut ? (
-        <p className="text-caption text-muted-foreground">
+        <p className="text-caption text-ink-2">
           Too long for GitHub&apos;s form, so it gets a shorter copy. Copy has all of it.
         </p>
       ) : null}
       {draft.opened ? (
-        <p role="status" className="text-caption text-muted-foreground">
+        <p role="status" className="text-caption text-ink-2">
           Press Submit on GitHub to post it.
         </p>
       ) : null}
       {draft.blocked ? (
-        <p role="alert" className="text-caption text-muted-foreground">
+        <p role="alert" className="text-caption text-ink-2">
           Copying was blocked, so GitHub&apos;s form is the way to post it.
         </p>
       ) : null}
@@ -185,8 +181,8 @@ function FeedbackSearch({ feedback }: { readonly feedback: Feedback }) {
   return (
     <Button
       variant="link"
-      size="micro"
-      className="h-auto px-0 text-caption text-muted-foreground"
+      size="xs"
+      className="h-auto px-0 text-caption text-ink-2"
       onClick={() => window.open(feedbackSearchUrl(feedback), "_blank", "noopener,noreferrer")}
     >
       See if someone already asked
@@ -205,7 +201,7 @@ export function FeedbackActions({
 }) {
   return (
     <>
-      <Button variant="outline" size={size} onClick={draft.copy}>
+      <Button variant="secondary" size={size} onClick={draft.copy}>
         {draft.copied ? <Check aria-hidden /> : <Copy aria-hidden />}
         {draft.copied ? "Copied" : "Copy"}
       </Button>

@@ -37,7 +37,7 @@ export function RowMarks({
     return (
       <span
         aria-hidden
-        className={cn("flex flex-none items-center justify-center text-icon", className)}
+        className={cn("flex flex-none items-center justify-center text-ink-3", className)}
         style={{ width: size, height: size }}
       >
         <MessageSquare style={{ width: size - 4, height: size - 4 }} />
@@ -106,7 +106,7 @@ function SharedSquare({
       style={{ width: size, height: size }}
     >
       <span className="absolute top-0 left-0 flex">{first(small)}</span>
-      <span className="absolute right-0 bottom-0 flex rounded-full ring-1 ring-sidebar">
+      <span className="absolute right-0 bottom-0 flex rounded-full ring-1 ring-wash">
         {second(small)}
       </span>
     </span>
@@ -122,7 +122,7 @@ export function WaitingLine({ thread }: { readonly thread: Thread }) {
   if (!thread.waiting)
     return (
       <span className="flex min-w-0 items-center gap-1">
-        <MessageCircleQuestion aria-hidden className="size-3.5 flex-none text-icon" />
+        <MessageCircleQuestion aria-hidden className="size-3.5 flex-none text-ink-3" />
         <span className="truncate">Asks you</span>
       </span>
     );

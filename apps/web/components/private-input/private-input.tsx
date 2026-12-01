@@ -3,6 +3,7 @@
 import type { PrivateCheckWire, PrivateFieldWire } from "@auni/shared";
 import { useState, type Ref } from "react";
 
+import { AppMark } from "@/components/apps/app-mark";
 import { acceptPrivate, askedInputs, checkPrivate } from "@/lib/data/private";
 
 import { FieldButton } from "./field-button";
@@ -104,6 +105,7 @@ export function PrivateInput({
           placeholder={input.placeholder}
           disabled={locked}
           labelHidden={named && inputs.length === 1}
+          mark={<AppMark id={field.app} size={24} />}
           {...(index === 0 && inputRef ? { inputRef } : {})}
           onChange={(value) => setValues((before) => ({ ...before, [input.name]: value }))}
           onEnter={() => void next()}
@@ -113,13 +115,11 @@ export function PrivateInput({
       <SecretNote says={field.goes} />
 
       {checked ? (
-        <div className="text-left text-caption leading-5">
-          <p className="text-ink-soft">
-            {words.preview}{" "}
-            <span className="font-mono text-caption break-all text-ink">{checked.preview}</span>
-          </p>
+        <div className="rounded-field bg-wash px-4 py-3 text-left text-caption">
+          <p className="text-ink-2">{words.preview}</p>
+          <p className="mt-1 font-mono text-ui break-all text-ink">{checked.preview}</p>
           {checked.notes.map((note) => (
-            <p key={note} className="mt-1 text-caption leading-[18px] text-muted-foreground">
+            <p key={note} className="mt-1 text-caption text-ink-2">
               {note}
             </p>
           ))}
@@ -127,15 +127,14 @@ export function PrivateInput({
       ) : null}
 
       {"error" in stage && stage.error ? (
-        <p role="alert" className="text-left text-caption text-negative">
+        <p role="alert" className="text-left text-caption text-danger">
           {stage.error}
         </p>
       ) : null}
 
       {checked ? (
-        <div className="flex gap-2 [&>*:last-child]:flex-1">
+        <div className="grid auto-cols-fr grid-flow-col gap-2.5">
           <FieldButton
-            className="flex-none px-5"
             tone="quiet"
             disabled={stage.kind === "accepting"}
             onClick={() => setStage({ kind: "typing" })}
@@ -152,9 +151,8 @@ export function PrivateInput({
           </FieldButton>
         </div>
       ) : secondary ? (
-        <div className="flex gap-2 [&>*:last-child]:flex-1">
+        <div className="grid auto-cols-fr grid-flow-col gap-2.5">
           <FieldButton
-            className="flex-none px-5"
             tone="quiet"
             busy={secondary.busy ?? false}
             busyLabel={secondary.label}

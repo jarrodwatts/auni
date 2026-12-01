@@ -81,13 +81,13 @@ network on purpose, as a later `-H` wins.
   Every place wears `PlaceHeader`. A chat (`chat-place.tsx`) has the details card
   (`details-card.tsx`, `thread-inspector-pane.tsx`): holdings, Auto, watches, notes, moves.
   Mod+K opens the command palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
-- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`) is T3's: glass
-  card, `controls` before Send (blue; Stop is ink), `below` it a new take's chips, and a `dock`
+- The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): a wash card,
+  `controls` before Send (an ink circle), `below` it a new take's chips, and a `dock`
   slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
   controls (`composer-controls.tsx`): Spending (`autonomy-picker.tsx`, also in its inspector)
   and the AI picker (`model-picker.tsx`, T3's: rail, search, stars, Effort).
-- Pages (Money, Apps, Settings) speak T3's page language, `components/page/page.tsx`:
+- Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.
 - Money (`/app`, `components/portfolio/money-screen.tsx`), as T3's Usage page: the period,
@@ -98,30 +98,32 @@ network on purpose, as a later `-H` wins.
   (`apps-screen.tsx`) and each app's sheet (`app-sheet.tsx`): what is held there, its keys
   (`app-keys.tsx`, each a `SecretInput` to its private field), its switch, and for one Auni
   itself runs on, its jobs as three stops (`app-jobs.tsx`).
-- The look is T3 Code's (MIT, credited in `THIRD_PARTY_NOTICES.md`), as tokens
-  (`app/tokens.css`), each colour `light-dark(light, dark)`: blue is the strong action, focus
-  and links, amber only waits on the owner, green and red only gain or landed and loss or
-  failed, Stop is ink; no gradients, glows or tinted tiles. Type is SF on Apple, else Inter
-  (`app/fonts.ts`), mono the system's, on one role scale (`text-micro` ... `text-hero-money`;
-  a control `text-touch sm:text-ui`); corners `rounded-item`, `-compact`, `-control`, `-card`,
-  `-sheet`, `-full`; shadows by role (`shadow-control`, `-popup`, `-dialog`...); glass, `lip`
-  and focus (`focus-ring`, `-inset`, `-control`, `focus-field`) are utilities there.
-  `app/tokens.test.ts` fails a colour, a size or a radius written into a component, and a
-  pair under AA. Motion (`lib/motion.ts`): what the owner can grab or interrupt rides
-  `springTo` on the `settle` or `quick` spring; no curve overshoots.
-- Primitives (`components/ui/`), T3's: `Button` (`primary` blue, `secondary`/`outline`,
-  `ghost`, `ghost-ink`, `destructive`, `link`; `micro` to `lg`, a step bigger on a phone, a
-  44px hit area on touch), `Input`/`inputClass`, `Badge`, `Card`/`CardSection`, `Row`/`Rows`,
-  `Section`/`Eyebrow`, `Tooltip`, `DropdownMenu`, `Dialog` (`DialogFooter`, `sheetOnPhone`),
-  `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton` (and a list's or a chat's
-  first load), `Empty` (an icon, a title, one action), `CopyLine`, the toaster (`sonner.tsx`:
-  `toast.success` an ink check, never green; a failure's action is the fix, in blue). Build from them; a logo with no mark is `NoMark`/`AppMark`'s neutral glyph, never
-  initials.
+- The look is Halo, Auni's own, as tokens (`app/tokens.css`), each colour
+  `light-dark(light, dark)`: `paper`, `sheet` (what floats), `wash` (fields, the composer,
+  groups), `raised`, `ink` with `ink-2` (secondary) and `ink-3` (icons), `hairline`, `hover`;
+  Auni's cobalt (`auni`) only for the mascot, the hold's light, focus, selection and links;
+  `danger` only for a failure or a destructive confirm. Gains and losses are ink with a sign:
+  no green, amber, tints or gradients. Type is Geist, Geist Mono for addresses and keys only
+  (`app/fonts.ts`), on Halo's scale (`text-caption` 12 to `text-money-hero` 64; a control
+  `text-body sm:text-ui`), 300 to 600, never bold. Corners `rounded-inner`, `-field`, `-stage`,
+  `-sheet`, `-full`; one `shadow-float` (and `shadow-knob`); `focus-ring`, `-inset`,
+  `focus-field`; `wash-surface` raises the fields on a wash. `app/tokens.test.ts` fails a
+  colour, size, radius, shadow or weight written in, a retired name, and a pair under AA.
+  Motion (`lib/motion.ts`): what the owner can grab rides `springTo` (`settle`, `quick`).
+- Primitives (`components/ui/`), every button a pill: `Button` (`primary` ink, `secondary`
+  wash, `ghost`, `destructive`, `link` cobalt; `xs` to `lg` 52px, a 44px hit area on touch),
+  `Input`/`inputClass`, `Badge`, `Card`, `Row`/`Rows`, `Section`, `Tooltip`, `DropdownMenu`,
+  `Dialog` (a paper sheet; `DialogFooter` is equal halves or one full width), `AuniSheet`,
+  `ConfirmDialog`, `Switch`, `ChoicePills`, `Skeleton`, `Empty`, `CopyLine`, `Address` (groups
+  of four, none standing out; `shortAddress` in lists only), `Money` (half-size cents) and the
+  toaster (`sonner.tsx`, one at a time). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
+  its art only in `auni-art.tsx`), never on money; then `Wordmark`, the owner's `OwnerInitial`,
+  and `NoMark`/`AppMark` for a logo with no mark, never initials.
 - The look: light, unless the owner picks another in Settings (Dark, or
   one an app brings, its theme, copied by `pnpm gen` into `app/app-themes.generated.css`).
   `lib/look.tsx` keeps the choice on the device and wears it as `data-theme`;
   `lib/look-first.ts` is the script `app/layout.tsx` runs before the first paint.
 - Money in and out: Add money (`components/money/portal/`), Withdraw (`components/withdraw/`)
-  and the wallet's keys, each a `MoneySheet` (`components/money/money-sheet.tsx`): T3's dialog,
-  `MoneySheetHead`, `MoneySheetBody`, then a `DialogFooter` band. Withdraw sends by the cards'
-  own hold (`HoldPill`, `hold-pill.tsx`), so all money out is one act.
+  and the wallet's keys, each a `MoneySheet` (`components/money/money-sheet.tsx`): Halo's sheet,
+  `MoneySheetHead`, `MoneySheetBody`, then a `DialogFooter`. Withdraw sends by the cards' own
+  hold (`HoldPill`, `hold-pill.tsx`: an ink pill Auni's light fills), so all money out is one act.

@@ -147,7 +147,7 @@ describe("Withdraw's commit is the hold, and never an accident", () => {
   // so it sat a pill's width off for the whole hold (2026-12-01 e2e, F1).
   it("leaves where its fill starts to its motion alone", () => {
     show();
-    for (const part of ["fill", "fill-label"])
+    for (const part of ["fill", "bloom"])
       expect(document.querySelector(`[data-part="${part}"]`)?.className).not.toMatch(/translate/u);
   });
 

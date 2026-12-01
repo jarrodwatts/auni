@@ -217,10 +217,7 @@ export function Disclosure({
 /** "Saved", for a moment, beside what was just saved. */
 export function Saved({ children = "Saved" }: { readonly children?: string }) {
   return (
-    <span
-      role="status"
-      className="inline-flex items-center gap-1 text-caption text-muted-foreground"
-    >
+    <span role="status" className="inline-flex items-center gap-1 text-caption text-ink-2">
       <Check aria-hidden className="size-3.5" />
       {children}
     </span>
@@ -230,7 +227,7 @@ export function Saved({ children = "Saved" }: { readonly children?: string }) {
 /** A line saying what went wrong, in place of what it was about. */
 export function Refusal({ children }: { readonly children: ReactNode }) {
   return (
-    <p role="alert" className="text-caption leading-[18px] text-negative">
+    <p role="alert" className="text-caption leading-[18px] text-danger">
       {children}
     </p>
   );
@@ -240,7 +237,7 @@ export function Refusal({ children }: { readonly children: ReactNode }) {
 export const SETTINGS_INPUT = cn(inputClass, "w-full @lg/row:w-52");
 
 /** A lesser action in Settings. */
-export const SETTINGS_BUTTON = buttonVariants({ variant: "outline", size: "sm" });
+export const SETTINGS_BUTTON = buttonVariants({ variant: "secondary", size: "sm" });
 
 /** The one strong action in a Settings group. */
 export const SETTINGS_PRIMARY_BUTTON = buttonVariants({ variant: "primary", size: "sm" });

@@ -1,59 +1,50 @@
-// The look adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
+// Parts adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/
 // toast.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
-// THIRD_PARTY_NOTICES.md.
+// THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
 "use client";
 
 import "./sonner.css";
 
-import {
-  CircleAlertIcon,
-  CircleCheckIcon,
-  InfoIcon,
-  LoaderCircleIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { CircleAlertIcon, CircleCheckIcon, InfoIcon, LoaderCircleIcon } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 /**
- * Toasts, T3 Code's: glass cards top right, under the header, 360px wide (the window's width
- * less 16px each side on a phone), sliding in from the right edge. The newest is in front; up
- * to two older ones peek 12px under it, each a tenth smaller, until a pointer or focus spreads
- * the stack. Each closes after five seconds unless it's pointed at, from its corner orb, or by
- * a swipe up or right (`sonner.css`).
+ * Toasts, Halo's: one at a time, a paper sheet on the float shadow, top and centre over the
+ * page's header band, so it covers no words being read, the composer or a money sheet. 360px
+ * wide (the window's width less 16px each side on a phone), it drops in from above and closes
+ * after five seconds unless it's pointed at, or swiped up (`sonner.css`). No close button: it
+ * goes by itself, or by its action.
  *
- * A 16px icon says what kind: a done thing is an ink check, never green, since green is
- * money's, and money landing is never a toast (direction.md 3); a failure is red, a warning
- * amber. An action sits at the end as an xs outline button, or a primary one on a failure,
- * where it's the fix ("Try again").
+ * A 16px icon says what kind: done is an ink check, never green (green isn't Halo's), a failure
+ * red, anything else ink-2. An action sits at its end as a small ink pill: on a failure it's the
+ * fix ("Try again").
  */
 const Toaster = ({ ...props }: ToasterProps) => (
   <Sonner
     theme="light"
     className="toaster auni-toaster group"
-    position="top-right"
-    offset={{ top: 84, right: 32 }}
-    mobileOffset={{ top: 68, right: 16, left: 16 }}
-    gap={12}
-    visibleToasts={3}
+    position="top-center"
+    offset={{ top: 8 }}
+    mobileOffset={{ top: "calc(env(safe-area-inset-top) + 8px)", right: 16, left: 16 }}
+    gap={8}
+    visibleToasts={1}
     duration={5_000}
-    swipeDirections={["top", "right"]}
-    closeButton
+    swipeDirections={["top"]}
     containerAriaLabel="Notifications"
     icons={{
       success: <CircleCheckIcon aria-hidden className="text-ink" />,
-      info: <InfoIcon aria-hidden className="text-muted-foreground" />,
-      warning: <TriangleAlertIcon aria-hidden className="text-waiting-mark" />,
-      error: <CircleAlertIcon aria-hidden className="text-negative" />,
-      loading: <LoaderCircleIcon aria-hidden className="animate-spin text-muted-foreground" />,
+      info: <InfoIcon aria-hidden className="text-ink-2" />,
+      warning: <CircleAlertIcon aria-hidden className="text-ink" />,
+      error: <CircleAlertIcon aria-hidden className="text-danger" />,
+      loading: <LoaderCircleIcon aria-hidden className="animate-spin text-ink-2" />,
     }}
-    toastOptions={{ closeButtonAriaLabel: "Dismiss notification" }}
     style={
       {
         "--width": "360px",
-        "--border-radius": "var(--radius-control)",
-        "--normal-bg": "var(--popover)",
-        "--normal-text": "var(--color-popover-foreground)",
-        "--normal-border": "var(--glass-edge)",
+        "--border-radius": "var(--radius-field)",
+        "--normal-bg": "var(--sheet)",
+        "--normal-text": "var(--ink)",
+        "--normal-border": "transparent",
       } as React.CSSProperties
     }
     {...props}

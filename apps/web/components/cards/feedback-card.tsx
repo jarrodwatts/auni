@@ -25,14 +25,14 @@ export function FeedbackCard({
     <QuietRow
       icon="none"
       mark={
-        <span className="flex size-[18px] flex-none items-center justify-center rounded-full bg-glyph-plate text-glyph-ink">
+        <span className="flex size-[18px] flex-none items-center justify-center rounded-full bg-wash text-ink">
           <Icon aria-hidden className="size-3" strokeWidth={2.25} />
         </span>
       }
       title={feedback.heading}
       more={
         <div className="flex flex-col gap-3">
-          <p className="text-caption text-pretty text-muted-foreground">{feedback.why}</p>
+          <p className="text-caption text-pretty text-ink-2">{feedback.why}</p>
           <FeedbackBody feedback={feedback} />
         </div>
       }

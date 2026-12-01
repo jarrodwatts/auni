@@ -30,7 +30,7 @@ import { restLabel } from "./pick-money";
 
 const MARK = 36;
 /** Each row's hover wash reaches 14px past its content; the list gives that back at its edges. */
-const ROW = "-mx-3.5 rounded-card px-3.5 py-2";
+const ROW = "-mx-3.5 rounded-stage px-3.5 py-2";
 const MORE = "more";
 
 /** What a card's steps that didn't go through say and offer, and what a tap on one does. */
@@ -149,19 +149,19 @@ export function MoveList({
               onClick={() => setAll(true)}
               className={cn(
                 ROW,
-                "group relative flex w-[calc(100%+28px)] items-center gap-3 text-left outline-none hover:bg-foreground/[0.03] focus-visible:ring-2 focus-visible:ring-ring/50",
+                "group relative flex w-[calc(100%+28px)] items-center gap-3 text-left outline-none hover:bg-ink/[0.03] focus-visible:ring-2 focus-visible:ring-auni/50",
               )}
             >
               <span
-                className="flex flex-none items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground"
+                className="flex flex-none items-center justify-center rounded-full bg-ink/[0.05] text-ink-2"
                 style={{ width: MARK, height: MARK }}
               >
                 <MoreHorizontal aria-hidden className="size-4" />
               </span>
-              <span className="min-w-0 flex-1 text-ui font-medium text-muted-foreground transition-colors group-hover:text-ink">
+              <span className="min-w-0 flex-1 text-ui font-medium text-ink-2 transition-colors group-hover:text-ink">
                 {rest.length} more
               </span>
-              <span className="flex-none text-ui font-semibold text-muted-foreground tabular-nums">
+              <span className="flex-none text-ui font-semibold text-ink-2 tabular-nums">
                 {restLabel(rest.flatMap((row) => (row.pick ? [row.pick] : [])))}
               </span>
               {begun ? <StatusMark status={overall(rest)} /> : null}
@@ -218,14 +218,12 @@ function Row({
         ))}
       </span>
       {row.line ? (
-        <span
-          className={cn("mt-0.5 block text-caption leading-[18px] text-pretty text-muted-foreground")}
-        >
+        <span className={cn("mt-0.5 block text-caption leading-[18px] text-pretty text-ink-2")}>
           {row.line}
           {row.result ? (
             <>
               {", "}
-              <span className={row.result.down ? "text-negative" : "text-positive"}>
+              <span className="text-ink">
                 {row.result.text}
               </span>
             </>
@@ -250,7 +248,7 @@ function Row({
       className={cn(
         ROW,
         "relative flex flex-wrap items-center gap-x-3 transition-[opacity,background-color] duration-400 ease-settle",
-        pick && "hover:bg-foreground/[0.03]",
+        pick && "hover:bg-ink/[0.03]",
         quiet && "opacity-50",
       )}
     >
@@ -259,7 +257,7 @@ function Row({
           <MarkFace mark={row.logo} size={MARK} />
           {row.badge ? (
             <LogoImage
-              className="absolute -right-1 -bottom-1 shadow-[0_0_0_2px_var(--card)]"
+              className="absolute -right-1 -bottom-1 rounded-full ring-2 ring-wash"
               fallback={null}
               size={16}
               src={row.badge}
@@ -278,7 +276,7 @@ function Row({
               onPeek(rowRef.current, true);
           }}
           onBlur={onUnpeek}
-          className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+          className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-stage focus-visible:after:ring-2 focus-visible:after:ring-auni/50"
         >
           {words}
         </button>
@@ -305,7 +303,7 @@ function Row({
           <p
             className={cn(
               "min-w-0 flex-1 basis-48 text-caption leading-[18px] text-pretty",
-              failure.calm ? "text-muted-foreground" : "text-negative",
+              failure.calm ? "text-ink-2" : "text-danger",
             )}
           >
             {failure.problem ?? failure.reason}
@@ -466,7 +464,7 @@ function Spotlight({
     <span
       ref={spot}
       aria-hidden
-      className="pointer-events-none absolute top-0 left-0 -z-10 rounded-card bg-surface opacity-0"
+      className="pointer-events-none absolute top-0 left-0 -z-10 rounded-stage bg-wash opacity-0"
     />
   );
 }

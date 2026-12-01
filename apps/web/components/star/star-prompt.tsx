@@ -5,7 +5,7 @@ import { CircleCheckIcon, StarIcon } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { Mascot } from "@/components/brand/mascot";
+import { Auni } from "@/components/brand/auni";
 import { useMe, useRefreshMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
 import { answerStarPrompt, checkStar, getMe, starOnGitHub } from "@/lib/data/me";
@@ -77,7 +77,7 @@ export async function askForStarOnce(): Promise<void> {
     id: ID,
     duration: Number.POSITIVE_INFINITY,
     className: "auni-stacked-toast",
-    icon: <Mascot alt="" size={16} state="color" />,
+    icon: <Auni size={16} />,
     description: "A star on GitHub helps other people find me.",
     action: <StarActions onStar={() => void star()} />,
     // Not now, a swipe and opening GitHub all close it through here, and each is an answer.
@@ -122,7 +122,7 @@ function StarActions({
 }) {
   return (
     <div className="flex basis-full justify-end gap-1.5">
-      <Button variant="outline" size="xs" onClick={() => toast.dismiss(ID)}>
+      <Button variant="secondary" size="xs" onClick={() => toast.dismiss(ID)}>
         Not now
       </Button>
       <Button size="xs" disabled={starring} onClick={onStar}>

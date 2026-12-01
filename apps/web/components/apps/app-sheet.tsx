@@ -88,7 +88,7 @@ export function AppSheet({
         <header className="flex items-center gap-4 px-4 pt-5 pr-13 pb-3 sm:px-6 sm:pt-6 sm:pr-14 sm:pb-4">
           <AppMark id={app.id} name={app.name} size={40} />
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-heading text-ink">
+            <h2 className="flex items-center gap-2 text-title text-ink">
               <span className="truncate">{name}</span>
               {!app.canSwitch && app.inUse ? (
                 <Tip tip={`Auni uses ${name} on its own, so there's no switch`}>
@@ -96,7 +96,7 @@ export function AppSheet({
                 </Tip>
               ) : null}
             </h2>
-            {app.does ? <p className="text-ui text-muted-foreground">{app.does}</p> : null}
+            {app.does ? <p className="text-ui text-ink-2">{app.does}</p> : null}
           </div>
         </header>
 
@@ -108,12 +108,12 @@ export function AppSheet({
               {app.troubles.map((trouble) => (
                 <li
                   key={trouble.says}
-                  className="flex gap-2.5 rounded-card border border-border px-3.5 py-3 text-ui"
+                  className="flex gap-2.5 rounded-stage border border-hairline px-3.5 py-3 text-ui"
                 >
-                  <CircleAlert aria-hidden className="mt-0.5 size-4 flex-none text-negative" />
+                  <CircleAlert aria-hidden className="mt-0.5 size-4 flex-none text-danger" />
                   <span className="min-w-0">
                     <span className="block font-medium text-ink">{trouble.short}</span>
-                    <span className="block text-caption text-muted-foreground">{trouble.says}</span>
+                    <span className="block text-caption text-ink-2">{trouble.says}</span>
                   </span>
                 </li>
               ))}
@@ -133,7 +133,7 @@ export function AppSheet({
                 {ways.now.map((way) => (
                   <li key={way.title} className="max-w-full">
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       disabled={busy}
                       onClick={() => ask(way.prompt)}
@@ -146,8 +146,8 @@ export function AppSheet({
                 {ways.waiting.map((way) => (
                   <li key={way.title} className="max-w-full">
                     <Tip tip={shut}>
-                      <span tabIndex={0} className="flex max-w-full rounded-control focus-ring">
-                        <Button variant="outline" size="sm" disabled className="max-w-full">
+                      <span tabIndex={0} className="flex max-w-full rounded-field focus-ring">
+                        <Button variant="secondary" size="sm" disabled className="max-w-full">
                           <Lock aria-hidden />
                           <span className="truncate">{way.title}</span>
                           <span className="sr-only">, {shut.toLowerCase()}</span>
@@ -185,7 +185,7 @@ export function AppSheet({
               </div>
               {[money.in, money.out].map((way) =>
                 way && "words" in way ? (
-                  <p key={way.words} className="text-caption text-muted-foreground">
+                  <p key={way.words} className="text-caption text-ink-2">
                     {way.words}
                   </p>
                 ) : null,
@@ -217,16 +217,16 @@ function Holdings({ app }: { readonly app: AppWire }) {
   const account = app.account!;
   if (account.usd === null)
     return (
-      <p className="text-ui text-muted-foreground">
+      <p className="text-ui text-ink-2">
         Couldn&apos;t read your {app.name} balance just now. Try again in a moment.
       </p>
     );
   if (account.holdings.length === 0)
-    return <p className="text-ui text-muted-foreground">No balance on {app.name} yet.</p>;
+    return <p className="text-ui text-ink-2">No balance on {app.name} yet.</p>;
   const own = appListing(app.id)?.logo;
   return (
     <section aria-label="You have" className="flex flex-col gap-1">
-      <p className="text-card-money text-ink tabular-nums">
+      <p className="text-money text-ink tabular-nums">
         <span className="sr-only">You have </span>
         {formatUsd(account.usd)}
       </p>
@@ -276,7 +276,7 @@ function Way({
 }) {
   if (!way || "words" in way) return null;
   const button = (
-    <Button variant="outline" size="sm" disabled={busy || way.waits} onClick={onAsk}>
+    <Button variant="secondary" size="sm" disabled={busy || way.waits} onClick={onAsk}>
       {icon}
       {label}
       {way.waits && blocked ? <span className="sr-only">. {blocked}</span> : null}
@@ -284,7 +284,7 @@ function Way({
   );
   return way.waits && blocked ? (
     <Tip tip={blocked}>
-      <span tabIndex={0} className="flex rounded-control focus-ring">
+      <span tabIndex={0} className="flex rounded-field focus-ring">
         {button}
       </span>
     </Tip>

@@ -4,12 +4,12 @@ import { FILL_MS, MIN_LEFT_MS } from "./hold";
 import { animate, Channel, fade, FILL } from "./motion";
 
 /**
- * The hold pill's own motion (direction.md 2, Commit), on the parts its component draws: the
- * pill itself, its fill and the fill's white label, and the shade reduced motion darkens with.
- * A press shows in the frame the finger lands: down to 0.97, the fill pouring in from the leading
- * edge, and at the arming instant a spring back up to 1 under the finger (the detent). Every
- * money-out commit in Auni moves through this one: a card's sheet, a receipt's Try again, and
- * Withdraw.
+ * The hold pill's own motion (direction.md 2, Commit), on the parts hold-pill.tsx draws: the
+ * pill itself, its fill of Auni's light and the bloom under it, and the shade reduced motion
+ * darkens with. A press shows in the frame the finger lands: down to 0.97, the light pouring in
+ * from the leading edge with its bloom spreading under it, and at the arming instant a spring
+ * back up to 1 under the finger (the detent). Every money-out commit in Auni moves through this
+ * one: a card's sheet, a receipt's Try again, and Withdraw.
  */
 export class PillMotion {
   readonly press: Channel;
@@ -18,16 +18,23 @@ export class PillMotion {
   constructor(
     readonly hold: HTMLElement,
     fill: HTMLElement,
-    fillLabel: HTMLElement,
+    bloom: HTMLElement,
     readonly dark: HTMLElement,
     private readonly reduced: () => boolean,
   ) {
     this.press = new Channel(1, [{ el: hold, style: (s) => ({ transform: `scale(${s})` }) }]);
-    // A full-width layer slid in from the left, carrying a white copy of the label slid the
-    // other way, so the label shows white wherever the fill has passed.
+    // A full-width layer of light slid in from the left, behind the pill's words; under the
+    // pill, the bloom grows from the left as wide as the light, let down 6px and soft, never
+    // brighter than 35%.
     this.fill = new Channel(0, [
       { el: fill, style: (p) => ({ transform: `translateX(${(p - 1) * 100}%)` }) },
-      { el: fillLabel, style: (p) => ({ transform: `translateX(${(1 - p) * 100}%)` }) },
+      {
+        el: bloom,
+        style: (p) => ({
+          transform: `translateY(6px) scaleX(${Math.max(0, p)})`,
+          opacity: String(Math.min(0.35, Math.max(0, p) * 0.6)),
+        }),
+      },
     ]);
   }
 

@@ -444,7 +444,7 @@ describe("what a sheet says once it answers", () => {
   // the classes themselves are what this can see.
   it("leaves where the fill starts to its motion alone", () => {
     show();
-    for (const part of ["fill", "fill-label"])
+    for (const part of ["fill", "bloom"])
       expect(host.querySelector(`[data-part="${part}"]`)?.className).not.toMatch(/translate/u);
   });
 });

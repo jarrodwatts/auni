@@ -75,7 +75,7 @@ function ShowKeys() {
         </MoneySheetBody>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline">Done</Button>
+            <Button variant="secondary">Done</Button>
           </DialogClose>
         </DialogFooter>
       </>
@@ -97,20 +97,20 @@ function ShowKeys() {
         {pairAgain ? (
           <PairAgain then="Then tap Show keys again." />
         ) : (
-          <p className="flex items-center gap-2.5 rounded-card border border-border px-3.5 py-3 text-ui text-ink">
-            <KeyRound aria-hidden className="size-4 flex-none text-muted-foreground" />
+          <p className="flex items-center gap-2.5 rounded-stage border border-hairline px-3.5 py-3 text-ui text-ink">
+            <KeyRound aria-hidden className="size-4 flex-none text-ink-2" />
             Auni checks it&apos;s you first.
           </p>
         )}
         {error ? (
-          <p role="alert" className="text-caption text-negative">
+          <p role="alert" className="text-caption text-danger">
             {error}
           </p>
         ) : null}
       </MoneySheetBody>
       <DialogFooter>
         <DialogClose asChild>
-          <Button variant="outline">Cancel</Button>
+          <Button variant="secondary">Cancel</Button>
         </DialogClose>
         <Button disabled={checking} onClick={() => void showKeys()}>
           {checking ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
@@ -152,7 +152,7 @@ export function WalletKeyList({
         return (
           <div
             key={label}
-            className="rounded-card border border-hairline bg-card/40 px-3.5 py-3 text-left shadow-control"
+            className="rounded-stage border border-hairline bg-wash/40 px-3.5 py-3 text-left"
           >
             <div className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-ui font-medium text-ink">{label}</span>
@@ -174,7 +174,7 @@ export function WalletKeyList({
                 }}
                 size="xs"
                 type="button"
-                variant="outline"
+                variant="secondary"
               >
                 {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
                 {copied ? "Copied" : "Copy"}
@@ -183,7 +183,7 @@ export function WalletKeyList({
             <p
               className={cn(
                 "mt-2 font-mono text-caption break-all",
-                on ? "text-ink select-all" : "text-muted-foreground select-none",
+                on ? "text-ink select-all" : "text-ink-2 select-none",
               )}
             >
               {/* Hidden, it's dots as long as the key, so nothing of it can be read or selected. */}
@@ -193,11 +193,11 @@ export function WalletKeyList({
         );
       })}
       {clipboard.blocked ? (
-        <p className="text-caption text-muted-foreground">
+        <p className="text-caption text-ink-2">
           Your browser blocked copying. Show a key, then select it to copy.
         </p>
       ) : copiedOnce ? (
-        <p className="text-caption text-muted-foreground">
+        <p className="text-caption text-ink-2">
           Paste it into your password manager, then copy something else to clear your clipboard.
         </p>
       ) : null}

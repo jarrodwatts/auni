@@ -93,6 +93,7 @@ export function MoneyDock({
   pane,
   thread,
   linked,
+  stepDown = false,
   onDocked,
 }: {
   /** Every card the chat has that a dock could hold, in the order core made them. */
@@ -104,8 +105,18 @@ export function MoneyDock({
   readonly thread: () => DockThread;
   /** A card a link opened the chat for: brought to the front. */
   readonly linked: string | null;
-  /** Whether a sheet is docked, so the composer steps back to its words and Send. */
-  readonly onDocked: (docked: boolean) => void;
+  /**
+   * The owner has said more since the cards here were made, and Auni is answering it (or that
+   * answer ended short): the front steps down to its one line, so what Auni is doing now is the
+   * thing on screen, and opens again on a tap or once the answer is done. A card the owner has
+   * begun on (held, sent) never steps down.
+   */
+  readonly stepDown?: boolean;
+  /**
+   * What is docked in front, if anything (a move, or an ask that moves no money), so the
+   * composer steps back to its words and Send, and asks about the move.
+   */
+  readonly onDocked: (docked: "move" | "ask" | null) => void;
 }) {
   const board = useDockBoard();
   const [stage] = useState(() => new DockStage(board));
@@ -295,7 +306,8 @@ export function MoneyDock({
 
   useLayoutEffect(() => {
     board?.hold(order);
-    onDocked(order.length > 0);
+    const kind = cards.find(({ id }) => id === order[0])?.kind;
+    onDocked(kind === undefined ? null : kind === "ask" ? "ask" : "move");
   });
 
   const orderKey = order.join(" ");
@@ -362,7 +374,16 @@ export function MoneyDock({
     viewport.addEventListener("scroll", look, { passive: true });
     return () => viewport.removeEventListener("scroll", look);
   }, [thread]);
-  const shrunk = compact && order.length > 0;
+  // Opened by the owner while it was stepped down: it stays open until the next time.
+  const [keptOpen, setKeptOpen] = useState(false);
+  if (!stepDown && keptOpen) setKeptOpen(false);
+  const first = order[0];
+  const steppedDown = stepDown && !keptOpen && first !== undefined && !session.has(first);
+  const shrunk = (compact || steppedDown) && order.length > 0;
+  const expand = () => {
+    setCompact(false);
+    if (stepDown) setKeptOpen(true);
+  };
   const [wasShrunk, setWasShrunk] = useState(shrunk);
   if (wasShrunk !== shrunk) setWasShrunk(shrunk);
   useLayoutEffect(() => {
@@ -577,7 +598,7 @@ export function MoneyDock({
                   onSaved={() => saved(card)}
                   onResize={() => stage.settle(order, { compact: shrunk, instant: false })}
                   onBringForward={() => forward(id)}
-                  onExpand={() => setCompact(false)}
+                  onExpand={expand}
                 />
               </DockSlot>
             );
@@ -615,7 +636,7 @@ export function MoneyDock({
                 onEnd={(how) => end(card, how)}
                 onResize={() => stage.settle(order, { compact: shrunk, instant: false })}
                 onBringForward={() => forward(id)}
-                onExpand={() => setCompact(false)}
+                onExpand={expand}
                 say={say}
               />
             </DockSlot>

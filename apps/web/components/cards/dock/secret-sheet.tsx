@@ -1,8 +1,10 @@
 "use client";
 
+import { APP_LISTINGS } from "@auni/shared";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { AppMark } from "@/components/apps/app-mark";
 import { PairAgain } from "@/components/auth/pair-again";
 import { FieldButton } from "@/components/private-input/field-button";
 import { PrivateInput } from "@/components/private-input/private-input";
@@ -102,7 +104,9 @@ export function SecretSheet({
   const wallet = ready && loaded.field.confirms;
 
   return (
-    <>
+    // As wide as what it holds (a field and its button, about 456px) and no wider, centred over
+    // the box: a key is a small form, not a money moment, so it leaves no empty shoulders.
+    <div className="relative sm:mx-auto sm:max-w-[520px]">
       <section
         ref={root}
         role="group"
@@ -162,7 +166,7 @@ export function SecretSheet({
                 rel="noopener noreferrer"
                 className="mt-1 inline-flex items-center gap-1 font-medium text-auni hover:underline focus-ring"
               >
-                Get a key
+                {getKey(card.app ?? (loaded.kind === "ready" ? loaded.field.app : undefined))}
                 <ArrowUpRight aria-hidden className="size-3.5" strokeWidth={2.4} />
               </a>
             ) : null}
@@ -171,6 +175,7 @@ export function SecretSheet({
             {loaded.kind === "ready" ? (
               <PrivateInput
                 named
+                inField
                 field={loaded.field}
                 words={{
                   check: "Check key",
@@ -203,7 +208,8 @@ export function SecretSheet({
         </div>
       </section>
 
-      {/* Phone, scrolled far up: one line, which opens the sheet again. */}
+      {/* One line, which opens the sheet again: on a phone scrolled far up, or while Auni answers
+          something the owner said since it was made. */}
       <button
         type="button"
         tabIndex={compact ? 0 : -1}
@@ -214,12 +220,24 @@ export function SecretSheet({
           compact ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
-        <Marks marks={model.marks} size={22} on="sheet" />
+        {/* Whose key, by its logo alone, as its field shows it. */}
+        {model.marks[0]?.kind === "app" ? (
+          <AppMark id={model.marks[0].app} size={22} bare />
+        ) : (
+          <Marks marks={model.marks} size={22} on="sheet" />
+        )}
         <span className="min-w-0 flex-1 truncate">{model.caption}</span>
         <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
       <WaitingLine model={model} shown={edge} onBringForward={onBringForward} />
-    </>
+    </div>
   );
+}
+
+/** Where to get one, by the app's name: "Get an Elfa key"; "Get a key" for one the web can't name. */
+function getKey(app: string | undefined): string {
+  const name = APP_LISTINGS.find(({ id }) => id === app)?.name;
+  if (!name) return "Get a key";
+  return `Get ${/^[aeiou]/iu.test(name) ? "an" : "a"} ${name} key`;
 }

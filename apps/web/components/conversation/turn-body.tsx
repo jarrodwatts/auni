@@ -8,7 +8,6 @@ import { useState, type ReactNode } from "react";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { Auni, type AuniState } from "@/components/brand/auni";
 import { useSustained } from "@/lib/use-sustained";
-import { cn } from "@/lib/utils";
 
 import type { TurnStep } from "./step-row";
 import { WorkToggle, type TrailMark } from "./turn-line";
@@ -131,46 +130,37 @@ export function TurnBody({
           ? "idle"
           : null;
 
-  // Opened, the marks become the work they open: the row they sit in becomes one wash stage of
-  // its rows, the toggle (the same element, so the keyboard keeps its place) left as a chevron in
-  // its top corner, the actions under it.
+  // Opened, the receipt stays where it was, its caret turned, and the steps follow under it as
+  // rows on the page, each as wide as what it says: no stage, and no second control.
   const trail = folds ? (
-    <>
-      <div
-        className={cn(
-          "relative flex min-w-0 flex-col",
-          open && "rounded-stage bg-wash ps-3 pe-10 pt-2 pb-2.5",
-        )}
-        data-slot={open ? "work" : undefined}
-      >
-        <div
-          className={cn(
-            "flex min-h-7 items-center gap-1",
-            open && "absolute end-2.5 top-2 min-h-0",
-          )}
-        >
-          <WorkToggle
-            marks={trailMarks(activities)}
-            onOpenChange={setOpen}
-            open={open}
-            said={said}
-          />
-          {open ? null : meta}
-        </div>
-        {open ? <WorkRows activities={activities} /> : null}
+    <div className="flex min-w-0 flex-col" data-slot={open ? "work" : undefined}>
+      <div className="flex min-h-7 items-center gap-1">
+        <WorkToggle
+          marks={trailMarks(activities)}
+          steps={activities.filter(({ step }) => step !== undefined).length}
+          onOpenChange={setOpen}
+          open={open}
+          said={said}
+        />
+        {meta}
       </div>
-      {open && meta ? <div className="flex min-h-7 items-center">{meta}</div> : null}
-    </>
+      {open ? (
+        <div className="flex min-w-0 flex-col gap-1 pt-1 pb-1">
+          <WorkRows activities={activities} />
+        </div>
+      ) : null}
+    </div>
   ) : null;
 
-  return (
+  // What the answer read leads it above the margin's row, so Auni stands by its words and never
+  // beside an amount.
+  const body = (
     <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3" data-slot="turn-body">
       <div aria-hidden className="flex h-6 items-center">
         {mark ? <Auni size={20} state={mark} /> : null}
       </div>
       <div className="relative flex min-w-0 flex-col gap-2">
         {live ? <span className="sr-only">{said}</span> : null}
-        {lead}
         {segments.map((segment, index) => (
           <SegmentView
             key={index}
@@ -193,6 +183,13 @@ export function TurnBody({
             in the space before the next message. */}
         {!folds && meta ? <div className="absolute start-0 top-full pt-1">{meta}</div> : null}
       </div>
+    </div>
+  );
+  if (!lead) return body;
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="ps-8">{lead}</div>
+      {body}
     </div>
   );
 }

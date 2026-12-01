@@ -43,6 +43,7 @@ import { WatchingLine } from "@/components/watching/watching-line";
 import { messageTranscript } from "@/lib/message-transcript";
 import { stepSites } from "@/lib/sources";
 import { toolActivityTitle } from "@/lib/tool-copy";
+import { shortDate } from "@/lib/dates";
 import { formatUsd } from "@/lib/money";
 import { portfolioReading, toolResult, type PortfolioReading } from "@/lib/tool-results";
 import { cn } from "@/lib/utils";
@@ -102,7 +103,7 @@ export function ConversationMessage({
             </span>
           </p>
         ) : null}
-        {text.length > 0 ? <OwnerWords text={text} doubtful={failure !== null} /> : null}
+        {text.length > 0 ? <OwnerWords text={text} /> : null}
         <ConversationCards cards={messageCards(message)} onAskAgent={onAskAgent} />
         {failure ? (
           <SentFailure failure={failure.failure} onRetry={failure.onRetry} />
@@ -158,7 +159,6 @@ export function ConversationMessage({
     const appId = toolAppId(toolName);
     const status = toolStepStatus(part.state, live);
     const done = part.state === "output-available";
-    const read = done ? portfolioReading(toolName, part.output) : null;
     return {
       key,
       offset,
@@ -171,7 +171,6 @@ export function ConversationMessage({
         title: toolActivityTitle(toolName, part.state),
         detail: status === "failed" ? null : toolInputDetail(toolName, part.input),
         found: done ? toolResult(toolName, part.output) : null,
-        more: read?.waitingUsd ? `${formatUsd(read.waitingUsd)} for waiting cards` : null,
         sites: done ? stepSites(toolName, part.input, part.output) : [],
       },
     };
@@ -185,7 +184,7 @@ export function ConversationMessage({
           <h3 className="sr-only">Auni</h3>
           <TurnBody
             activities={activities}
-            lead={reading ? <Reading reading={reading} /> : null}
+            lead={reading ? <Reading reading={reading} at={createdAt} /> : null}
             text={text}
             turn={{
               live,
@@ -225,7 +224,9 @@ export function ConversationMessage({
                     </div>
                   ) : null}
                   {threadId && watches.length > 0 ? (
-                    <WatchingLine threadId={threadId} automationIds={watches} />
+                    <div className={CARD_CLASS_NAME}>
+                      <WatchingLine threadId={threadId} automationIds={watches} />
+                    </div>
                   ) : null}
                 </>
               )
@@ -257,15 +258,37 @@ function onlyReading(
 
 /**
  * What an answer about the owner's money read, as its first line: the whole of it in Halo money
- * (44/300, the cents half size), as Money says it. The words under it say what it means.
+ * (44/300, the cents half size), as Money says it, and when it was read, quiet under it: it is
+ * that moment's figure, not the one Money shows now. The words under it say what it means.
  */
-function Reading({ reading }: { readonly reading: PortfolioReading }) {
+function Reading({
+  reading,
+  at,
+}: {
+  readonly reading: PortfolioReading;
+  readonly at: string | undefined;
+}) {
   return (
-    <p className="pb-1" data-slot="reading">
-      <span className="sr-only">Your money: </span>
-      <Money value={formatUsd(reading.totalUsd)} className="text-money" />
-    </p>
+    <div className="flex flex-col gap-1" data-slot="reading">
+      <p>
+        <span className="sr-only">Your money: </span>
+        <Money value={formatUsd(reading.totalUsd)} className="text-money" />
+      </p>
+      {at ? (
+        <p className="text-caption text-ink-2" suppressHydrationWarning>
+          As of {readAt(at)}
+        </p>
+      ) : null}
+    </div>
   );
+}
+
+/** "4:30 pm" for a reading taken today, else its day: "Oct 31". */
+function readAt(at: string): string {
+  const when = new Date(at);
+  return when.toDateString() === new Date().toDateString()
+    ? when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase()
+    : shortDate(when.getTime());
 }
 
 /** How tall the owner's words grow before they fold, with the rest a tap away. */
@@ -273,16 +296,10 @@ const FOLDS_PAST_PX = 176;
 
 /**
  * The owner's words in their bubble: 80% of the lane at most, their own line breaks kept. Words
- * taller than 176px fold to that, fading at the foot, with "Show full message" under them.
+ * taller than 176px fold to that, fading at the foot, with "Show full message" under them. Words
+ * that may not have reached Auni stay whole ink: the line under them carries the doubt.
  */
-function OwnerWords({
-  text,
-  doubtful = false,
-}: {
-  readonly text: string;
-  /** It may not have reached Auni: the bubble fades, as a message not yet sent does. */
-  readonly doubtful?: boolean;
-}) {
+function OwnerWords({ text }: { readonly text: string }) {
   const words = useRef<HTMLParagraphElement>(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
@@ -300,11 +317,7 @@ function OwnerWords({
   const folded = long && !open;
   return (
     <>
-      <Bubble
-        align="end"
-        variant="muted"
-        className={cn("transition-opacity", doubtful && "opacity-60")}
-      >
+      <Bubble align="end" variant="muted">
         <BubbleContent className="text-ink">
           <p
             className={cn(

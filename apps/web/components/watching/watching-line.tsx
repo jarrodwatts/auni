@@ -11,12 +11,14 @@ import { WatchGlyph } from "./watch-icon";
 import { WatchSheet } from "./watch-sheet";
 
 /**
- * Everything the agent set up to watch in one answer, as one pill under its words: the mark of
- * what it watches (a chart for a price, a clock for a time) and what for, in the watch's own
- * words ("Solana falls below $140"), quieter once paused; several say how many. The pill is the
- * watch itself, and opens the watch sheet. A long one wraps rather than losing its end.
+ * Everything the agent set up to watch in one answer, as one thing under its words, drawn as
+ * everything Auni keeps is (a routine, Auto): a wash stub as wide as what it says, a step smaller
+ * than a move's receipt. The mark of what it watches (a chart for a price, a clock for a time)
+ * and what for, in the watch's own words ("Solana falls below $140"), quieter once paused;
+ * several say how many. It is the watch itself, and opens the watch sheet. A long one wraps
+ * rather than losing its end.
  *
- *   [/] Solana falls below $140  >
+ *   ( [/]  Solana falls below $140  > )
  */
 export function WatchingLine({
   threadId,
@@ -41,19 +43,19 @@ export function WatchingLine({
       <button
         aria-haspopup="dialog"
         aria-label={said}
-        className="auni-touch-target flex min-h-9 w-fit max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-field bg-wash py-1.5 ps-3 pe-2.5 text-start text-ui transition-colors hover:bg-hover focus-ring"
+        className="my-1 flex min-h-11 w-fit max-w-full min-w-0 cursor-pointer items-center gap-3 rounded-field bg-wash py-2.5 ps-4 pe-3 text-start text-ui transition-colors hover:bg-ink/8 focus-ring"
         data-slot="watching"
         onClick={() => setOpen(true)}
         type="button"
       >
-        <WatchGlyph
-          watch={{ source: only?.source ?? mine?.[0]?.source ?? "" }}
-          className={cn("size-4 flex-none", paused ? "text-ink-3" : "text-ink-2")}
-        />
-        <span className={cn("min-w-0 font-medium", paused ? "text-ink-2" : "text-ink")}>
-          {shown}
+        <span aria-hidden className="flex size-5 flex-none items-center justify-center">
+          <WatchGlyph
+            watch={{ source: only?.source ?? mine?.[0]?.source ?? "" }}
+            className={cn("size-4", paused ? "text-ink-3" : "text-ink")}
+          />
         </span>
-        <ChevronRight aria-hidden className="size-3.5 flex-none text-ink-3" />
+        <span className={cn("min-w-0", paused ? "text-ink-2" : "text-ink")}>{shown}</span>
+        <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
       </button>
       <WatchSheet scope={scope} open={open} onOpenChange={setOpen} />
     </>

@@ -37,16 +37,14 @@ export function RowMark({ children }: { readonly children: ReactNode }) {
 /** What a row opens to: quiet words, lined up under its name. */
 const MORE_CLASS_NAME = "ps-[52px] pe-3 pb-3 text-caption text-ink-2";
 
-/** A row that opens what's under it: `mark`, `label`, `end` (its figure), and a turning chevron. */
+/** A row that opens what's under it: `mark`, `label`, and a turning chevron. */
 function FoldRow({
   mark,
   label,
-  end,
   children,
 }: {
   readonly mark: ReactNode;
   readonly label: ReactNode;
-  readonly end?: ReactNode;
   readonly children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -62,9 +60,6 @@ function FoldRow({
       >
         <RowMark>{mark}</RowMark>
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        {end !== undefined ? (
-          <span className="flex-none text-ink-2 tabular-nums">{end}</span>
-        ) : null}
         <ChevronDown
           aria-hidden
           className={cn(
@@ -79,13 +74,11 @@ function FoldRow({
 }
 
 /**
- * What Auni watches for this chat, a row each: the mark of what it watches, what for, and under
- * it that it is watching (or paused), so "Bitcoin falls below $90,000" never reads as news. Any
- * opens the watch sheet, where they pause or go. A long watch wraps to two lines rather than
- * losing its end.
+ * What Auni watches for this chat, a row each: the mark of what it watches and what for, one
+ * line; the mark says it is a watch, so only a paused one says more. Any opens the watch sheet,
+ * where they pause or go. A long watch wraps to two lines rather than losing its end.
  *
  *   (/)  Bitcoin falls below $90,000   >
- *        Watching
  */
 export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
   const [open, setOpen] = useState(false);
@@ -112,7 +105,7 @@ export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
               <span className={cn("line-clamp-2 font-medium", !on && "text-ink-2")}>
                 {watch.description}
               </span>
-              <span className="text-caption text-ink-2">{on ? "Watching" : "Paused"}</span>
+              {on ? null : <span className="text-caption text-ink-2">Paused</span>}
             </span>
             <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
           </button>
@@ -151,13 +144,20 @@ export function PaneNotes({ notes }: { readonly notes: string | null }) {
 /** Recent moves the record shows before pointing to all of them. */
 const RECORD_ITEMS = 5;
 
-/** The take's moves, folded under one row with how many, and all of them a tap away in Money. */
+/**
+ * The take's moves, folded under one row that says how many, and all of them a tap away in Money.
+ *
+ *   (h)  6 moves   v
+ */
 export function PaneRecord({ thread }: { readonly thread: Thread }) {
   const activity = useActivity(thread.id).data;
   const items = activity?.items ?? [];
   if (items.length === 0) return null;
   return (
-    <FoldRow mark={<History />} label="Moves" end={items.length}>
+    <FoldRow
+      mark={<History />}
+      label={items.length === 1 ? "1 move" : `${items.length} moves`}
+    >
       <ul className="ps-[52px] pe-3 pb-2">
         {items.slice(0, RECORD_ITEMS).map((item) => (
           <li key={item.id} className="flex h-8 items-center gap-2 text-caption text-ink">

@@ -5,7 +5,7 @@ import {
   Check,
   ChevronDown,
   KeyRound,
-  NotebookPen,
+  Repeat,
   ShieldCheck,
   TriangleAlert,
   X,
@@ -650,7 +650,7 @@ export function MoveSheet(props: MoveSheetProps) {
           type="button"
           data-part="decline"
           className={cn(
-            "relative z-[1] mx-auto mt-2 flex h-11 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-[color,opacity] hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none sm:text-ui",
+            "relative z-[1] mx-auto mt-2 flex h-11 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-[color,opacity] hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none",
             onlyClose && "invisible",
           )}
           onPointerDown={(event) => {
@@ -791,7 +791,7 @@ export function Marks({
 export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size: number }) {
   if (mark.kind === "app") return <AppMark id={mark.app} name={mark.name} size={size} />;
   if (mark.kind === "glyph") {
-    const Icon = mark.glyph === "auto" ? Zap : NotebookPen;
+    const Icon = mark.glyph === "auto" ? Zap : Repeat;
     return (
       <span
         className="flex items-center justify-center rounded-full bg-wash text-ink"

@@ -3,24 +3,31 @@
 import type { ArrivalCardWire } from "@auni/shared";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
+import { arrivedUsd } from "@/components/app/arrival-moment";
 
 import { QuietRow } from "./dock/receipt-row";
 import { EventMark } from "./event-mark";
 
 /**
  * Money that moved without Auni, as core leaves it in their chat: a quiet row in the thread, its
- * coin and network, what happened in core's words ("$750 arrived"), and what moved one tap away.
+ * coin and network, what happened, and what moved one tap away. Core's words lead with the
+ * dollars ("$750 arrived"): money in says them as every receipt does, what happened then the
+ * amount at its end ("Arrived", "$750").
  * Money that left without Auni is worth a look: it says so, and offers the wallet, where what is
  * left can be withdrawn to an address the owner trusts.
  */
 export function ArrivalCard({ card }: { readonly card: ArrivalCardWire }) {
   const { openSettings } = useAppDialogs();
   const out = card.direction === "out";
+  // Money in reads as every receipt does; money out keeps core's words, which say where it went.
+  const usd = out ? null : arrivedUsd(card.title);
+  const what = usd ? card.title.slice(usd.length).trim() : "";
   return (
     <div data-direction={card.direction} data-testid="arrival">
       <QuietRow
         mark={<EventMark coin={card.moved[0]?.symbol ?? null} network={card.network} />}
-        title={card.title}
+        title={usd && what ? `${what[0]!.toUpperCase()}${what.slice(1)}` : card.title}
+        amount={usd && what ? usd : null}
         act={out ? { label: "Wallet", onClick: () => openSettings("wallet") } : null}
         more={
           <div className="flex flex-col gap-1 text-ui text-pretty text-ink-2">

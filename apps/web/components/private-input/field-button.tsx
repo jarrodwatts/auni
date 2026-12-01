@@ -38,8 +38,9 @@ export function FieldButton({
       className={cn(
         buttonVariants({ variant: tone === "quiet" ? "secondary" : "primary", size: "lg" }),
         // Waiting to be pressed, the main one is the ink pill barely there: never a grey pill
-        // heavier than what's beside it.
-        tone === "primary" && "disabled:opacity-20",
+        // heavier than what's beside it. Its ink thins, not the whole button: a button drawn
+        // see-through is drawn on a layer of its own, which left a lighter block behind its words.
+        tone === "primary" && "disabled:bg-ink/20 disabled:text-paper disabled:opacity-100",
         busy && (tone === "primary" ? "disabled:bg-ink disabled:text-paper" : ""),
         busy && "disabled:opacity-100",
         className,

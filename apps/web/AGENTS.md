@@ -43,14 +43,14 @@ network on purpose, as a later `-H` wins.
   Auni runs, the wallet).
 - A chat's timeline (`components/conversation/`): each answer is Auni at 20px in its margin, its
   state saying where the answer is (`turn-body.tsx`), and its words; while it runs, one line of
-  the step under way. Once it ends, its steps fold behind the marks of where it went, under its
-  words (`turn-line.tsx`), which open into one wash stage of their rows (`turn-work.tsx`,
+  the step under way. Once it ends, its steps fold behind the marks of where it went and how
+  many, under its words (`turn-line.tsx`), opening to what each found (`turn-work.tsx`,
   `step-row.tsx`, `work-log.tsx`; `turn-model.ts`); its words and cards never fold. An answer
   that only read the owner's money opens with the reading. Words render as they stream
   (`components/ai-elements/message.tsx`). The owner's words are the only bubble; copy and time
   sit under each message on hover (`components/app/conversation-message.tsx`). Failures are told
-  where they happened (`thread-failure-notice.tsx`): a stopped answer ends on a wash pill, words
-  that may not have arrived fade their bubble, words that didn't stay on the box.
+  where they happened (`thread-failure-notice.tsx`): a stopped answer ends on Auni at a loss,
+  words that may not have arrived say so, words that didn't stay on the box.
 - A secret the owner types goes only in a `PrivateInput` (`components/private-input/`), to core's
   `/private/:id` (`lib/data/private.ts`): never a form, a query cache, storage or a thread.
 - Live updates: `lib/data/live.ts`, one stream from core's `GET /live` for the whole tab; after a
@@ -86,17 +86,18 @@ network on purpose, as a later `-H` wins.
   per card in a centred column. The shell sets `--sidebar-width`, `--header-start` and
   `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
   Every place wears `PlaceHeader`; a chat's title waits while the first words it repeats show
-  (`title-echo.ts`). A chat (`chat-place.tsx`) has details (`details-card.tsx`, a wash pane at its
-  right, `thread-inspector-pane.tsx`): its worth, Auto, watches, notes, moves, which AI answers.
+  (`title-echo.ts`). A chat (`chat-place.tsx`) has details (`details-card.tsx`, a float card at
+  its right, `thread-inspector-pane.tsx`): its worth, Auto, watches, notes, moves, AI.
   Mod+K opens the palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,
   `controls` along its foot, then Send (an ink circle), `below` it first run's chips, and a `dock`
   slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's box
-  is a one-line `pill` (`composer-controls.tsx`): the words, Spending as its mark
-  (`autonomy-picker.tsx`; Auto is granted only by the hold), Send; nothing but words and Send
-  while a card is docked. The AI is picked in the chat's details (`model-picker.tsx`, Effort a
-  meter of stops), and in a new take's box. Sheets hang off the box (`composer-popover.tsx`).
+  is a one-line `pill` (`composer-controls.tsx`): the words, Auto's chip while on
+  (`autonomy-picker.tsx`; Auto is granted only by the hold), Send; only words and Send while a
+  card is docked, one line while Auni answers. The AI is picked in the chat's details
+  (`model-picker.tsx`: models, Effort a meter of stops), and in a new take's box by Send,
+  Spending at its foot's start. Their sheets hang off the box (`composer-popover.tsx`).
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.
@@ -136,5 +137,5 @@ network on purpose, as a later `-H` wins.
   `lib/look-first.ts` is the script `app/layout.tsx` runs before the first paint.
 - Money in and out: Add money (`components/money/portal/`), Withdraw (`components/withdraw/`)
   and the wallet's keys, each a `MoneySheet` (`components/money/money-sheet.tsx`): Halo's sheet,
-  `MoneySheetBar` (its title centred), `MoneySheetBody`, then a `DialogFooter`. Withdraw sends by the cards' own
+  `MoneySheetHead`, `MoneySheetBody`, then a `DialogFooter`. Withdraw sends by the cards' own
   hold (`HoldPill`, `hold-pill.tsx`: an ink pill Auni's light fills), so all money out is one act.

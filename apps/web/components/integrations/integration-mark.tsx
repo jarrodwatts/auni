@@ -77,34 +77,49 @@ export function hasMark(id: string): boolean {
   return id === "auni" || Object.hasOwn(MARKS, id);
 }
 
-/** A logo on its own tile, filling the slot it's drawn in: an app's, or one of Auni's own. */
+/**
+ * A logo on its own tile, filling the slot it's drawn in: an app's, or one of Auni's own. `bare`,
+ * the logo alone at the slot's size, with no tinted tile or ring, where it sits beside glyphs or
+ * in a field as a glyph does: a logo that is a whole tile itself keeps its own round corners, and
+ * a glyph of Auni's takes the ink of the words around it.
+ */
 export function IntegrationMark({
   integration,
   size,
+  bare = false,
 }: {
   readonly integration: string;
   readonly size: number;
+  readonly bare?: boolean;
 }) {
   // A card kept in a conversation can name a mark this build no longer has (its app removed):
   // it wears Auni's, as Auni's own do.
   const mark: Mark | undefined = MARKS[integration];
   if (!mark) return <AuniTile size={size} />;
-  const share = `${mark.size * 100}%`;
+  const share = bare ? "100%" : `${mark.size * 100}%`;
   return (
     <span
       aria-hidden
       className="relative flex shrink-0 items-center justify-center overflow-hidden"
       data-slot="integration-mark"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: Math.round(size * 0.3),
-        background: mark.background,
-        boxShadow: `inset 0 0 0 1px ${mark.ring}, 0 0 0 1px var(--color-mark-line)`,
-      }}
+      style={
+        bare
+          ? {
+              width: size,
+              height: size,
+              borderRadius: mark.fit === "cover" ? Math.round(size * 0.3) : undefined,
+            }
+          : {
+              width: size,
+              height: size,
+              borderRadius: Math.round(size * 0.3),
+              background: mark.background,
+              boxShadow: `inset 0 0 0 1px ${mark.ring}, 0 0 0 1px var(--color-mark-line)`,
+            }
+      }
     >
       {mark.ink ? (
-        <Glyph ink={mark.ink} share={share} src={mark.src} />
+        <Glyph ink={bare ? "currentColor" : mark.ink} share={share} src={mark.src} />
       ) : (
         <Image
           alt=""

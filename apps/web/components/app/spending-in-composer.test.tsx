@@ -40,7 +40,8 @@ vi.mock("@/components/app/model-picker", () => ({ ModelPicker: () => null }));
 
 import { AutonomyPicker } from "./autonomy-picker";
 import { Composer } from "./composer";
-import { ChatComposer } from "./composer-controls";
+import { ChatComposer, ChatSpending } from "./composer-controls";
+import { useThreads } from "./use-threads";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -223,11 +224,21 @@ async function chatOnAuto() {
         initialMessage="Buy $250 of Nvidia"
         onSubmit={sent}
       />
+      <DetailsSpending />
     </QueryClientProvider>,
   );
   return { host, saves, sent };
 }
 
+/** The chat's details, as far as Spending goes: its chip there while the box shows none. */
+function DetailsSpending() {
+  const { threads } = useThreads();
+  return threads[0]?.actMode === "within_limits" ? null : (
+    <ChatSpending threadId={THREAD} side="bottom" />
+  );
+}
+
+/** Switches to Ask first from the box's chip, which then leaves the box for the details. */
 async function askFirst(host: HTMLElement) {
   await act(async () =>
     host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),

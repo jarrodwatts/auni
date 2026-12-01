@@ -29,12 +29,13 @@ const tileName = (name: string) => name.replace(/ Chain$/u, "");
 
 /**
  * The networks Auni reads and sends on, and the link each reads through: one Alchemy key for all
- * of them, or a link of the owner's own for any one. Each network is a tile, its mark and name,
- * logos first; pressing one picks it (ringed in Auni's colour) and opens its private field under
- * the tiles, which says what it reads through now (the link's host, Alchemy or a public one),
- * takes a link once and never shows it again. No tile wears a status: Auni has no link failing to
- * show, and ten alike would say nothing. The Alchemy key is the group's last row. Which comes
- * first and the file they're saved in are one hover away.
+ * of them, or a link of the owner's own for any one. Each network is a tile, its coin (every
+ * network on one white disc, at 24px, so ten logos stay quiet) and its name; a network on a link
+ * of the owner's own has an ink ring round its coin, shown rather than said. Pressing one picks
+ * it (ringed in Auni's colour) and opens its private field under the tiles, which says what it
+ * reads through now (the link's host, Alchemy or a public one), takes a link once and never shows
+ * it again. The Alchemy key is the group's last row. Which comes first and the file they're
+ * saved in are one hover away.
  *
  *   Network links
  *   +----------------------------------------------+
@@ -73,7 +74,7 @@ export function Networks() {
           {chain?.field ? (
             <LinkField
               key={chain.key}
-              mark={<NetworkMark network={NETWORKS[chain.key]} size={24} />}
+              mark={<NetworkMark network={NETWORKS[chain.key]} size={24} coin />}
               label={`${chain.name} link`}
               was={chain.customHost ?? SOURCE[chain.source]}
               field={chain.field}
@@ -90,8 +91,8 @@ export function Networks() {
 }
 
 /**
- * One network as a tile: its mark and its name (a screen reader hears where it reads through the
- * owner's own link). One set from the environment is shown, not pressed: only the environment
+ * One network as a tile: its coin, ringed in ink where it reads through the owner's own link (as
+ * a screen reader hears), and its name. One set from the environment is shown, not pressed: only the environment
  * changes it.
  */
 function Tile({
@@ -107,7 +108,12 @@ function Tile({
   const said = `${chain.name}${own ? ", your own link" : ""}`;
   const body = (
     <>
-      <NetworkMark network={NETWORKS[chain.key]} size={32} />
+      <NetworkMark
+        network={NETWORKS[chain.key]}
+        size={24}
+        coin
+        className={own ? "ring-ink" : undefined}
+      />
       <span
         className={cn(
           "max-w-full truncate text-caption tracking-normal",
@@ -118,7 +124,7 @@ function Tile({
       </span>
     </>
   );
-  const shape = "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-field pt-2.5 pb-2";
+  const shape = "flex w-full min-w-0 flex-col items-center gap-2 rounded-field pt-3 pb-2.5";
   if (!chain.field)
     return (
       <Tip tip={`From ${chain.envVar}, in your environment`}>

@@ -6,8 +6,19 @@ export const SETTINGS_DIALOG_PARAM = "settings";
 
 const DIALOG_OPEN_VALUE = "open";
 
-/** Settings' panes, in the order its list shows them; For developers opens from Health. */
-export const SETTINGS_SECTIONS = ["you", "ai", "wallet", "devices", "health", "developers"] as const;
+/**
+ * Settings' panes, in the order its list shows them; For developers and Report a problem (about
+ * Auni itself) open from Health.
+ */
+export const SETTINGS_SECTIONS = [
+  "you",
+  "ai",
+  "wallet",
+  "devices",
+  "health",
+  "developers",
+  "report",
+] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 /**

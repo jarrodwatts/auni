@@ -24,19 +24,55 @@ const MARKS: Readonly<
 };
 const MARK = { disc: MARK_DISC, fill: 0.68 };
 
-/** A network's mark. */
+/**
+ * A network's mark. As a `coin`, every network wears one disc, white with its line, its own mark
+ * set into it the same share (a mark that is a disc or tile of its own cut round, Solana's on its
+ * ink), so a row or grid of them reads as one set.
+ */
 export function NetworkMark({
   className,
   network,
   size,
   style,
+  coin = false,
 }: {
   readonly className?: string;
   readonly network: Pick<DepositNetwork, "key" | "logo">;
   readonly size: number;
   readonly style?: CSSProperties;
+  readonly coin?: boolean;
 }) {
   const { disc, fill } = MARKS[network.key] ?? MARK;
+  if (coin) {
+    const set = Math.round(size * MARK.fill);
+    const inked = disc === MARKS.solana?.disc;
+    return (
+      <span
+        className={cn(
+          "grid flex-none place-items-center rounded-full bg-plate ring-1 ring-mark-line ring-inset",
+          className,
+        )}
+        style={{ ...style, width: size, height: size }}
+      >
+        {inked ? (
+          <span
+            className={cn("grid place-items-center rounded-full", disc)}
+            style={{ width: set, height: set }}
+          >
+            <Image alt="" height={Math.round(set * fill)} src={network.logo} width={Math.round(set * fill)} />
+          </span>
+        ) : (
+          <Image
+            alt=""
+            height={set}
+            src={network.logo}
+            width={set}
+            className={fill === 1 ? "rounded-full" : undefined}
+          />
+        )}
+      </span>
+    );
+  }
   const drawn = Math.round(size * fill);
   return (
     <span

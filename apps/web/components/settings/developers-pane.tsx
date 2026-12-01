@@ -7,7 +7,6 @@ import {
   FolderOpen,
   ListChecks,
   LoaderCircle,
-  ScrollText,
   Sparkles,
 } from "lucide-react";
 
@@ -34,9 +33,9 @@ export function DevelopersPane() {
 }
 
 /**
- * What a developer reaches for, a row each, folded: every check as the terminal says it, the
- * commands that have the owner's AI look into a problem or back Auni up, the recent logs, where
- * Auni keeps its files, and its code.
+ * What a developer reaches for, a row each, folded: every check as the terminal says it (how
+ * many is the list's to count, not the row's), the commands that have the owner's AI look into a
+ * problem or back Auni up, where Auni keeps its files with its recent logs, and its code.
  */
 function Tools() {
   const diagnostics = useDiagnostics(true);
@@ -55,8 +54,7 @@ function Tools() {
           id="setting-every-check"
           row
           icon={<ListChecks />}
-          title="Every check"
-          hint={String(findings.length)}
+          title="Checks"
         >
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="text-caption text-ink-2">
@@ -96,17 +94,17 @@ function Tools() {
           <CopyLine value="auni import <backup-file>" command />
         </div>
       </Disclosure>
-      <Disclosure id="setting-logs" row icon={<ScrollText />} title="Recent logs">
-        <Logs />
+      <Disclosure id="setting-files" row icon={<FolderOpen />} title="Logs and files">
+        <div className="flex flex-col gap-4">
+          {about.data ? (
+            <div className="flex flex-col gap-2">
+              <CopyLine label="Data folder" value={about.data.dataDir} />
+              <CopyLine label="Settings file" value={about.data.settingsFile} />
+            </div>
+          ) : null}
+          <Logs />
+        </div>
       </Disclosure>
-      {about.data ? (
-        <Disclosure id="setting-files" row icon={<FolderOpen />} title="Files">
-          <div className="flex flex-col gap-2">
-            <CopyLine label="Data folder" value={about.data.dataDir} />
-            <CopyLine label="Settings file" value={about.data.settingsFile} />
-          </div>
-        </Disclosure>
-      ) : null}
       <OutLink icon={<Code />} label="Auni's code" href={AUNI_REPO_URL} />
     </SettingsGroup>
   );

@@ -107,14 +107,15 @@ export function ChatMark({
 export function SettingsGroup({
   id,
   title,
-  label = title,
+  label = typeof title === "string" ? title : undefined,
   tip,
   end,
   note,
   children,
 }: {
   readonly id?: string;
-  readonly title?: string;
+  /** Its heading: a label, or a thing's mark and name (the computer its rows act on). */
+  readonly title?: ReactNode;
   /** What a screen reader calls it, where no title shows. */
   readonly label?: string;
   readonly tip?: string;
@@ -244,7 +245,9 @@ export function SettingLink({
           ) : undefined)
         }
         lead={
-          <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5">{icon}</span>
+          <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
+            {icon}
+          </span>
         }
       />
     </div>
@@ -289,6 +292,7 @@ export function Disclosure({
   hint,
   icon,
   row = false,
+  chevron = true,
   holds = [],
   children,
 }: {
@@ -299,6 +303,8 @@ export function Disclosure({
   /** A row's mark, as a `SettingLink`'s. */
   readonly icon?: ReactNode;
   readonly row?: boolean;
+  /** A row's chevron, which turns as it opens; off where its mark already says (Add's plus). */
+  readonly chevron?: boolean;
   /** Ids of what sits inside it, which a search may land on. */
   readonly holds?: readonly string[];
   readonly children: ReactNode;
@@ -333,7 +339,7 @@ export function Disclosure({
           className="flex w-full min-w-0 items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
         >
           {icon ? (
-            <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5">
+            <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
               {icon}
             </span>
           ) : null}
@@ -343,7 +349,7 @@ export function Disclosure({
           {hint ? (
             <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">{hint}</span>
           ) : null}
-          <FoldChevron open={shown} />
+          {chevron ? <FoldChevron open={shown} /> : null}
         </button>
         <Fold open={shown} id={`${id}-panel`} className="px-4 pt-3.5 pb-4">
           {drawn ? children : null}

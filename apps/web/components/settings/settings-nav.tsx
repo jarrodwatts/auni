@@ -4,22 +4,18 @@ import { ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
-import { Auni } from "@/components/brand/auni";
 import { OwnerInitial } from "@/components/brand/owner-initial";
-import { depositAddresses } from "@/components/money/portal/deposit-addresses";
 import { hasMark } from "@/components/integrations/integration-mark";
 import { Group } from "@/components/page/page";
 import { useMe } from "@/components/personalization/use-me";
-import { shortAddress } from "@/components/ui/address";
 import { Button } from "@/components/ui/button";
 import { UNNAMED_OWNER } from "@/lib/account-display";
 import type { SettingsSection } from "@/lib/app-links";
 import { useBrains } from "@/lib/data/brains";
-import { depositNetworks } from "@/lib/data/portfolio";
 import { useDiagnostics } from "@/lib/data/system";
 import { cn } from "@/lib/utils";
 
-import { healthOf } from "./health";
+import { healthOf, needsSaid } from "./health";
 import { paneOf, searchSettings, SETTINGS_PANES, type SettingsSearchItem } from "./settings-search";
 
 /**
@@ -189,12 +185,17 @@ export function SettingsNav({
 }
 
 /**
- * The owner, as the sheet's header (their initial and name, a little taller than a row and close
- * over the rest), then the panes, each a row with how its part stands at its end, all in one ink
- * at 60%: the AI Auni thinks with (its logo leads the row), the wallet's address in its short
- * form, the computer Auni runs on, and how many things Health has for the owner to review (Auni
- * asking leads that row, where a heart rests otherwise: its face says it's urgent, so the words
- * stay quiet).
+ * The panes as one wash group: the owner first (their initial and name, a row like the rest), then
+ * AI, Wallet, Devices and Health, each led by its line glyph (the AI's own logo where it has one).
+ * A row says how its part stands only where that asks something of the owner: the AI not set up
+ * yet, or what Health has for them to check, in Health's own words ("1 move to check"). The rest
+ * is one tap away, in its pane.
+ *
+ *   [ (S)  Sam                      > ]
+ *   [ (*)  AI                       > ]
+ *   [ [=]  Wallet                   > ]
+ *   [ [.]  Devices                  > ]
+ *   [ (+)  Health   1 move to check > ]
  */
 function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void }) {
   const me = useMe();
@@ -203,57 +204,41 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
   const ready = (brains.data?.rows ?? []).filter(
     ({ row, task }) => !task && (row.state === "ready" || row.state === "resting"),
   );
-  const [address] = depositAddresses(depositNetworks(me.wallets));
   const { needs } = healthOf(diagnostics.data?.findings ?? []);
-  // For developers opens from Health, not from here.
+  // For developers and Report a problem open from Health, not from here.
   const [you, ...rest] = SETTINGS_PANES.filter(({ parent }) => !parent);
   const [thinker] = ready;
 
   const leads: Partial<Record<SettingsSection, ReactNode>> = {
     ai: thinker && hasMark(thinker.row.id) ? <AppMark id={thinker.row.id} size={24} /> : undefined,
-    health: needs.length > 0 ? <Auni state="needs-you" size={20} /> : undefined,
   };
   const ends: Partial<Record<SettingsSection, ReactNode>> = {
-    ai:
-      ready.length > 0 ? (
-        <span className="text-ink-2">{ready.map(({ row }) => row.name).join(", ")}</span>
-      ) : brains.data ? (
-        <span className="text-ink-2">Not set up</span>
-      ) : null,
-    wallet: address ? (
-      <span className="font-mono text-ink-2">{shortAddress(address.address)}</span>
-    ) : null,
-    devices: <span className="text-ink-2">{me.reach.machine}</span>,
-    health: needs.length > 0 ? <span className="text-ink-2">{needs.length} to review</span> : null,
+    ai: brains.data && ready.length === 0 ? "Not set up" : null,
+    health: needsSaid(needs),
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <Group>
+    <Group>
+      <PaneRow
+        onClick={() => onPick(you!.id)}
+        lead={<OwnerInitial name={me.name} size="md" />}
+        label={me.name ?? UNNAMED_OWNER}
+        described={you!.label}
+      />
+      {rest.map((pane) => (
         <PaneRow
-          onClick={() => onPick(you!.id)}
-          lead={<OwnerInitial name={me.name} size="lg" />}
-          label={me.name ?? UNNAMED_OWNER}
-          described={you!.label}
-          tall
+          key={pane.id}
+          onClick={() => onPick(pane.id)}
+          lead={
+            leads[pane.id] ?? (
+              <pane.icon aria-hidden className="size-5 text-ink-2" strokeWidth={1.75} />
+            )
+          }
+          label={pane.label}
+          end={ends[pane.id]}
         />
-      </Group>
-      <Group>
-        {rest.map((pane) => (
-          <PaneRow
-            key={pane.id}
-            onClick={() => onPick(pane.id)}
-            lead={
-              leads[pane.id] ?? (
-                <pane.icon aria-hidden className="size-5 text-ink-2" strokeWidth={1.75} />
-              )
-            }
-            label={pane.label}
-            end={ends[pane.id]}
-          />
-        ))}
-      </Group>
-    </div>
+      ))}
+    </Group>
   );
 }
 
@@ -262,7 +247,6 @@ function PaneRow({
   label,
   described,
   end,
-  tall = false,
   onClick,
 }: {
   readonly lead: ReactNode;
@@ -270,25 +254,20 @@ function PaneRow({
   /** What a screen reader hears it is, where the words shown don't say. */
   readonly described?: string;
   readonly end?: ReactNode;
-  /** The owner's own row: a little taller, its initial larger, the sheet's header. */
-  readonly tall?: boolean;
   readonly onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-3.5 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
-        tall ? "h-18 gap-2.5 ps-3" : "h-14",
-      )}
+      className="flex h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
     >
-      <span className={cn("grid flex-none place-items-center", tall ? "w-10" : "w-8")}>{lead}</span>
+      <span className="grid w-8 flex-none place-items-center">{lead}</span>
       <span className="min-w-0 flex-1 truncate text-body font-medium sm:text-ui">
         {described ? <span className="sr-only">{described}: </span> : null}
         {label}
       </span>
-      {end ? <span className="flex flex-none items-center text-body sm:text-ui">{end}</span> : null}
+      {end ? <span className="flex-none text-body text-ink-2 sm:text-ui">{end}</span> : null}
       <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
     </button>
   );

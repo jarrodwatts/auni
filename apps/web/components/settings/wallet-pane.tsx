@@ -109,47 +109,59 @@ export function WalletPane() {
   );
 }
 
+/** How many networks' marks an address's header shows before the rest are a count. */
+const SHOWN = 3;
+
 /**
- * One address as the owner checks one: its header (the first network's mark and name, Monad's
- * for the EVM address, with how many more networks it works on, each named one hover away), a
- * copy at the header's end, and the whole address under it in groups of four: on one line where
- * the sheet has room, else in even lines. Both addresses are drawn the same way.
+ * One address as the owner checks one: its header, the marks of the networks it takes money on
+ * (the first three, Monad leading the EVM address's, then a coin counting the rest, every one
+ * named one hover away and read aloud), a copy at the header's end, and the whole address under
+ * it in groups of four, in two even lines where the sheet is narrow. Both addresses are drawn
+ * the same way.
  *
- *   (M) Monad +8                                       (copy)
- *   0x3dFf BD72 50bf F2cD 4F57 8a31 5cfA 55e8 31c0 cFF3
+ *   (M)(B)(A)(+6)                                     (copy)
+ *   0x3dFf BD72 50bf F2cD 4F57
+ *   8a31 5cfA 55e8 31c0 cFF3
  */
 function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[number]) {
   const clipboard = useClipboardCopy();
   const copied = clipboard.copiedValue === address;
   const [first] = networks;
   if (!first) return null;
-  const more = networks.length - 1;
+  const many = networks.length > 1;
+  const shown = networks.length > SHOWN + 1 ? networks.slice(0, SHOWN) : networks;
+  const more = networks.length - shown.length;
+  const named = networkNames(networks);
   return (
-    <div className="flex flex-col gap-1.5 px-4 pt-3 pb-4">
+    <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
       <div className="flex min-h-9 items-center gap-3">
-        <Tip tip={more > 0 ? networkNames(networks) : undefined}>
-          <span className="flex min-w-0 flex-1 items-center gap-2.5">
-            <NetworkMark network={first} size={24} />
-            <span className="min-w-0 truncate text-body font-medium text-ink sm:text-ui">
-              {first.networkName}
-              {more > 0 ? (
-                <>
-                  <span aria-hidden className="ms-1.5 font-normal text-ink-2 tabular-nums">
-                    +{more}
-                  </span>
-                  <span className="sr-only">, and {networkNames(networks.slice(1))}</span>
-                </>
-              ) : null}
-            </span>
+        <Tip tip={named}>
+          <span role="img" aria-label={named} className="flex min-w-0 flex-1 items-center">
+            {shown.map((network, index) => (
+              <NetworkMark
+                key={network.key}
+                network={network}
+                size={24}
+                coin
+                // Each tucked under the last, cut clear of it by the group's wash.
+                className={index > 0 ? "-ms-1.5 outline-2 outline-wash" : undefined}
+              />
+            ))}
+            {more > 0 ? (
+              <span
+                aria-hidden
+                className="-ms-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-plate px-1 text-caption font-medium text-ink-2 tabular-nums ring-1 ring-mark-line outline-2 outline-wash ring-inset"
+              >
+                +{more}
+              </span>
+            ) : null}
           </span>
         </Tip>
         <Button
           variant="ghost"
           size="icon-sm"
           onClick={() => clipboard.copy(address)}
-          aria-label={
-            copied ? "Copied" : `Copy your ${more > 0 ? "EVM" : first.networkName} address`
-          }
+          aria-label={copied ? "Copied" : `Copy your ${many ? "EVM" : first.networkName} address`}
           className="-me-1.5 text-ink-2"
         >
           {copied ? <Check aria-hidden className="text-ink" /> : <Copy aria-hidden />}

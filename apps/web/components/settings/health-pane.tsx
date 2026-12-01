@@ -197,9 +197,9 @@ function Fixes({
 }
 
 /**
- * Updates, as one row, the version running at its end as any row's value: pressed, it asks
- * whether a newer Auni is out, and says "Up to date" once a check found nothing newer, or names
- * the new one that's out, with how to take it.
+ * Updates, as one row that checks when pressed: it promises a check and nothing else, so it
+ * shows no version at rest. A check that finds nothing newer says "Up to date" with the version
+ * running at its end, as any row's value; one that finds a release names it, with how to take it.
  */
 function Version() {
   const about = useAbout(true);
@@ -232,27 +232,37 @@ function Version() {
       tip={tip}
       disabled={check.isPending}
       onClick={() => check.mutate()}
+      // A check in place, not a way on: no chevron.
       end={
-        <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">
-          {data ? (
-            <>
-              <span className="sr-only">Version </span>
-              {named(data.version)}
-            </>
-          ) : null}
-        </span>
+        current && data ? (
+          <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">
+            <span className="sr-only">Version </span>
+            {named(data.version)}
+          </span>
+        ) : (
+          false
+        )
       }
     />
   );
 }
 
-/** Everything else Health holds, in one group: updates, help, and For developers. */
+/**
+ * Everything else Health holds, in one group: updates, help, and For developers. Report a problem
+ * is the report sheet an app's opens, here about Auni itself, as a pane; only what leaves Auni
+ * (Security, on GitHub) wears the out-arrow.
+ */
 function Help() {
   const { openSettings } = useAppDialogs();
   return (
     <SettingsGroup id="setting-help" label="Help">
       <Version />
-      <OutLink icon={<Bug />} label="Report a problem" href={`${AUNI_REPO_URL}/issues/new`} />
+      <SettingLink
+        icon={<Bug strokeWidth={1.75} />}
+        label="Report a problem"
+        tip="Drafts an issue on GitHub with Auni's version, for you to post"
+        onClick={() => openSettings("report")}
+      />
       <OutLink
         icon={<ShieldCheck />}
         label="Security"

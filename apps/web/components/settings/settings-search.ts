@@ -1,4 +1,5 @@
 import {
+  Bug,
   HeartPulse,
   Smartphone,
   Sparkles,
@@ -26,6 +27,7 @@ export const SETTINGS_PANES: readonly SettingsPane[] = [
   { id: "devices", label: "Devices", icon: Smartphone },
   { id: "health", label: "Health", icon: HeartPulse },
   { id: "developers", label: "For developers", icon: SquareTerminal, parent: "health" },
+  { id: "report", label: "Report a problem", icon: Bug, parent: "health" },
 ];
 
 /** One thing a search in Settings finds: where it is, and the words it's found by. */
@@ -46,15 +48,11 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   },
   {
     section: "you",
-    target: "setting-time-zone",
-    title: "Time zone",
-    words: ["timezone", "clock", "time", "schedule"],
-  },
-  {
-    section: "you",
     target: "setting-brief",
     title: "Daily brief",
-    words: ["brief", "digest", "summary", "morning", "daily", "weekdays", "schedule"],
+    words: ["brief", "digest", "summary", "morning", "daily", "weekdays", "schedule"]
+      // Its time sits at its end, on the owner's clock.
+      .concat(["time", "time zone", "timezone", "clock"]),
   },
   {
     section: "you",
@@ -89,15 +87,15 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "you",
     target: "setting-thinking",
-    title: "Show Auni's thinking",
+    title: "Show thinking",
     words: ["thinking", "reasoning", "steps", "chat"],
   },
   // The money moment.
   {
     section: "you",
     target: "setting-money-sound",
-    title: "Sound when money lands",
-    words: ["sound", "chime", "audio", "mute", "quiet", "vibrate", "haptics"],
+    title: "Sound",
+    words: ["sound", "chime", "audio", "mute", "quiet", "vibrate", "haptics", "money lands"],
   },
   {
     section: "ai",
@@ -207,14 +205,8 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   },
   {
     section: "developers",
-    target: "setting-logs",
-    title: "Logs",
-    words: ["logs", "debug", "errors", "triage", "developers"],
-  },
-  {
-    section: "developers",
     target: "setting-every-check",
-    title: "Every check",
+    title: "Checks",
     words: ["checks", "diagnostics", "all", "developers"],
   },
   {
@@ -226,8 +218,9 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "developers",
     target: "setting-files",
-    title: "Files",
-    words: ["data folder", "settings file", "env", "path", "where", "developers"],
+    title: "Logs and files",
+    words: ["logs", "debug", "errors", "data folder", "settings file", "env", "path", "where"]
+      .concat(["developers"]),
   },
   {
     section: "developers",

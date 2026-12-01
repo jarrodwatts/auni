@@ -1,13 +1,13 @@
 "use client";
 
-import type { BrainModelWire } from "@auni/shared";
-import { Check, ChevronsUpDown, LoaderCircle, Sparkles } from "lucide-react";
+import type { BrainModelWire, BrainRowWire } from "@auni/shared";
+import { Check, ChevronDown, LoaderCircle, Sparkles } from "lucide-react";
 
 import { useOwner } from "@/components/auth/owner-provider";
 import { AppMark } from "@/components/apps/app-mark";
 import { BrainRow } from "@/components/brains/brain-row";
 import { hasMark } from "@/components/integrations/integration-mark";
-import { Group, SettingsSection } from "@/components/page/page";
+import { Group, LANDING, SettingsSection, Tip } from "@/components/page/page";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import {
@@ -18,16 +18,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CoreApiError } from "@/lib/core";
 import { useBrains, useSetPreferredBrain } from "@/lib/data/brains";
+import { cn } from "@/lib/utils";
 
 import { Refusal, Setting, SettingsGroup, SETTINGS_BUTTON, useJumpTarget } from "./settings-layout";
 
 /**
- * Your AI: the AI Auni thinks with on the owner's own login, as one row, its logo and its name,
- * with the one thing the owner sets here at its end: the model new takes start on. One AI, one
- * name, one row; its login is one hover away. Then any other AI the owner can make ready from
- * here as first run does, and, with more than one, which Auni asks first.
+ * Your AI: the AI Auni thinks with on the owner's own login. One ready is the pane's hero, its
+ * logo over its name, with the one thing the owner sets here under them: the model new takes
+ * start on, as a pill that opens a menu (so the AI and its model read as one thing, top to
+ * bottom); its login is one hover away on its name. Several ready are a row each. Then any other
+ * AI the owner can make ready from here as first run does, and, with more than one, which Auni
+ * asks first.
  *
- *   [ (C)  Claude Code                 Claude Opus ⇅ ]
+ *            (logo)
+ *         Claude Code
+ *       ( Claude Opus v )
  */
 export function AiPane() {
   const me = useMe();
@@ -61,19 +66,17 @@ export function AiPane() {
           aria-label="Your AI"
           className="gap-3 outline-none"
         >
-          {ready.length > 0 ? (
+          {only ? (
+            <BrainHero row={only.row} picks={picks} />          ) : ready.length > 0 ? (
             <Group>
               {ready.map(({ row }) => (
                 <Setting
                   key={row.id}
-                  id={row === only?.row ? "setting-model" : undefined}
                   inline
-                  lead={<BrainMark id={row.id} />}
+                  lead={<BrainMark id={row.id} size={24} />}
                   label={row.name}
-                  tip={`On ${row.signedInAs ?? row.login}. Auni never reads or keeps your login.${picks ? " New takes start on the model you pick here; a chat's own picker changes it there." : ""}`}
-                >
-                  {row === only?.row && picks ? <Model brain={row.id} models={row.models} /> : null}
-                </Setting>
+                  tip={login(row, false)}
+                />
               ))}
             </Group>
           ) : null}
@@ -121,15 +124,65 @@ export function AiPane() {
 }
 
 /**
- * An AI's mark at a row's start: its own logo, or, for one with none (the demo's), the AI glyph
- * every row's icon is drawn as.
+ * The one AI Auni thinks with, as the pane's hero: its mark, its name (its login one hover
+ * away), and the model new takes start on, where it offers more than one. A search for the model
+ * lands here.
  */
-function BrainMark({ id }: { readonly id: string }) {
-  return hasMark(id) ? (
-    <AppMark id={id} size={24} />
-  ) : (
+function BrainHero({
+  row,
+  picks,
+}: {
+  readonly row: Extract<BrainRowWire, { state: "ready" }>;
+  readonly picks: boolean;
+}) {
+  const { ref, lit } = useJumpTarget<HTMLDivElement>("setting-model");
+  return (
+    <div
+      ref={ref}
+      id="setting-model"
+      tabIndex={-1}
+      data-landing={lit || undefined}
+      className={cn(
+        "flex scroll-my-24 flex-col items-center gap-3 rounded-stage pt-2 pb-1 text-center outline-none",
+        LANDING,
+      )}
+    >
+      <BrainMark id={row.id} size={48} />
+      <Tip tip={login(row, picks)}>
+        <h3 className="max-w-full text-title text-balance text-ink">
+          {row.name}
+          <span className="sr-only">. {login(row, picks)}</span>
+        </h3>
+      </Tip>
+      {picks ? <Model brain={row.id} models={row.models} /> : null}
+    </div>
+  );
+}
+
+/** Whose login an AI thinks on, and, where it offers models, what the pill under it sets. */
+function login(
+  row: { readonly signedInAs?: string | undefined; readonly login: string },
+  picks: boolean,
+) {
+  return `On ${row.signedInAs ?? row.login}. Auni never reads or keeps your login.${picks ? " New takes start on the model you pick here; a chat's own picker changes it there." : ""}`;
+}
+
+/**
+ * An AI's mark: its own logo, or, for one with none (the demo's), the AI glyph on a quiet tile of
+ * the logo's shape.
+ */
+function BrainMark({ id, size }: { readonly id: string; readonly size: 24 | 48 }) {
+  if (hasMark(id)) return <AppMark id={id} size={size} />;
+  return size === 24 ? (
     <span aria-hidden className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5">
       <Sparkles strokeWidth={1.75} />
+    </span>
+  ) : (
+    <span
+      aria-hidden
+      className="grid size-12 place-items-center rounded-field bg-wash text-ink ring-1 ring-mark-line ring-inset"
+    >
+      <Sparkles className="size-6" strokeWidth={1.5} />
     </span>
   );
 }
@@ -161,7 +214,7 @@ function Model({
         className={SETTINGS_BUTTON}
       >
         {current.name}
-        <ChevronsUpDown aria-hidden className="text-ink-2" />
+        <ChevronDown aria-hidden className="text-ink-2" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {models.map((model) => (

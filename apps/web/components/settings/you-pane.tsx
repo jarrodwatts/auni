@@ -35,6 +35,16 @@ import {
   SettingsGroup,
 } from "./settings-layout";
 
+/**
+ * A value typed in place, in a row: the name, the brief's time. One white field for both, lifted
+ * out of the group's wash, its words in ink.
+ */
+const VALUE_FIELD =
+  "h-10 min-w-[84px] rounded-field bg-well px-3 text-center text-body text-ink tabular-nums transition-colors duration-150 ease-standard outline-none focus-field disabled:opacity-40 sm:h-9 sm:text-ui";
+
+/** A segmented control on a group's wash: its track a step darker, so every choice has its edge. */
+const SEGMENTS = "bg-hover";
+
 /** Core's own words when it turns something down, else ours. */
 function refusal(error: unknown, otherwise: string): string {
   return error instanceof CoreApiError && error.detail ? error.detail : otherwise;
@@ -65,8 +75,8 @@ export function YouPane() {
 }
 
 /**
- * The owner's name, as a row whose value is a field: quiet like any row's value until it's
- * pointed at or typed in, saved as it's left.
+ * The owner's name, as a row whose value is a field, the same white field as the brief's time
+ * (every value typed in place wears it), saved as it's left.
  */
 function Name() {
   const me = useMe();
@@ -113,7 +123,7 @@ function Name() {
           value={typed ?? me.name ?? ""}
           onChange={(event) => setTyped(event.target.value)}
           onBlur={() => void saveName().catch(() => undefined)}
-          className="-my-1.5 -me-2 h-9 max-w-48 min-w-16 [field-sizing:content] rounded-inner bg-transparent px-2 text-right text-body text-ink-2 transition-colors duration-150 outline-none placeholder:text-ink-3 hover:bg-hover focus:bg-well focus:text-ink focus-field sm:text-ui"
+          className={cn(VALUE_FIELD, "max-w-48 [field-sizing:content] placeholder:text-ink-3")}
         />
       </form>
     </Setting>
@@ -121,10 +131,14 @@ function Name() {
 }
 
 /**
- * What Auni tells the owner without being asked: the daily brief, its time on their clock, and,
- * once a chat app is paired, where Auni writes besides here. TimeZoneSync keeps their time zone
- * this browser's, so the time is already local and its zone goes unsaid; only where they differ
- * (the zone saved elsewhere, not yet this browser's) is it named beside the time.
+ * What Auni tells the owner without being asked: the daily brief, its time on their clock at the
+ * end of its name (gone while it's off) and how often under it, and, once a chat app is paired,
+ * where Auni writes besides here. TimeZoneSync keeps their time zone this browser's, so the time
+ * is already local and its zone goes unsaid; only where they differ (the zone saved elsewhere,
+ * not yet this browser's) is it named beside the time.
+ *
+ *   [ Daily brief                       [08:00] ]
+ *   [ ( Every day |  Weekdays  |     Off      ) ]
  */
 function Messages() {
   const me = useMe();
@@ -148,6 +162,37 @@ function Messages() {
         id="setting-brief"
         label="Daily brief"
         tip="Your positions, watches, and anything waiting on you"
+        stacked
+        extra={
+          choice !== "off" ? (
+            <span className="ms-auto flex flex-none items-center gap-2.5 ps-3">
+              {away ? (
+                <span className="text-body text-ink-2 sm:text-ui">
+                  <span className="sr-only">Time zone: </span>
+                  {placeOf(me.timeZone)}
+                </span>
+              ) : (
+                <span className="sr-only">Time zone: {zone}</span>
+              )}
+              <input
+                type="time"
+                aria-label="Brief time"
+                title={`On your clock, in your time zone (${zone})`}
+                value={at}
+                disabled={update.isPending}
+                onChange={(event) => {
+                  if (/^\d{2}:\d{2}$/u.test(event.target.value))
+                    void setBrief(choice, event.target.value);
+                }}
+                // No browser clock: typing or the phone's own picker sets it.
+                className={cn(
+                  VALUE_FIELD,
+                  "w-[84px] [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-datetime-edit]:justify-center",
+                )}
+              />
+            </span>
+          ) : undefined
+        }
       >
         <ChoicePills
           label="Daily brief"
@@ -161,45 +206,10 @@ function Messages() {
           value={choice}
           disabled={update.isPending}
           onChange={(next) => void setBrief(next, at)}
-          // Under its name on a phone, the row's whole width: one deliberate line of choices.
-          className="w-full @lg/row:w-auto"
+          // Under its name, the row's whole width, each choice an equal share.
+          className={cn(SEGMENTS, "flex w-full")}
         />
       </Setting>
-      {choice !== "off" ? (
-        <Setting
-          id="setting-time-zone"
-          inline
-          label="Time"
-          tip={`On your clock, in your time zone (${zone})`}
-        >
-          <span className="flex items-center gap-2.5">
-            <input
-              type="time"
-              aria-label="Brief time"
-              value={at}
-              disabled={update.isPending}
-              onChange={(event) => {
-                if (/^\d{2}:\d{2}$/u.test(event.target.value))
-                  void setBrief(choice, event.target.value);
-              }}
-              // A field like the name's, in Geist's even figures; no browser clock (typing or the
-              // phone's own picker sets it).
-              className={cn(
-                SETTINGS_INPUT,
-                "h-10 w-[84px] px-0 text-center tabular-nums sm:h-9 @lg/row:w-[84px] [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-datetime-edit]:justify-center",
-              )}
-            />
-            {away ? (
-              <span className="text-body text-ink-2 sm:text-ui">
-                <span className="sr-only">Time zone: </span>
-                {placeOf(me.timeZone)}
-              </span>
-            ) : (
-              <span className="sr-only">Time zone: {zone}</span>
-            )}
-          </span>
-        </Setting>
-      ) : null}
       {/* Where Auni writes besides here, once a chat app is paired; setting one up is Devices'. */}
       {paired.length > 0 ? (
         <Setting
@@ -497,9 +507,15 @@ function Look() {
           options={LOOKS.map(({ id, name }) => ({ value: id, name }))}
           value={look ?? "light"}
           onChange={pick}
+          className={SEGMENTS}
         />
       </Setting>
-      <Setting id="setting-thinking" inline label="Show Auni's thinking" tip="On this device only">
+      <Setting
+        id="setting-thinking"
+        inline
+        label="Show thinking"
+        tip="Auni's thinking, in every chat, on this device"
+      >
         <Switch
           aria-label="Show Auni's thinking"
           checked={thinking}

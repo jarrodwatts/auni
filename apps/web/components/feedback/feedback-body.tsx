@@ -77,17 +77,26 @@ function flipped(set: ReadonlySet<string>, field: string): Set<string> {
 const KIND_PREFIX = /^(?:Bug|Idea|App request): /u;
 
 /**
- * What will be posted, as the issue itself, in a small wash preview: the app it's about as its
- * logo and name, or its subject, with Auni's version at its end (its build one hover away), then
- * each other thing it says, quiet. Anything that could point at the owner's wallet (a screen
- * reader hears that none of it goes, while nothing is ticked) is a tick under it, off until the
- * owner makes it.
+ * What will be posted, as the issue itself. In the chat's card (`FeedbackBody`), a small wash
+ * preview: the app it's about as its logo and name, or its subject, with Auni's version at its
+ * end (its build one hover away), then each other thing it says, quiet. In the report sheet
+ * (`centred`), what it's about as a hero instead: its logo (Auni's own, for a report about Auni)
+ * over its name, Auni's version one hover away on the name, since GitHub's form shows it all
+ * before anything is posted; any other thing it says sits under it, quiet. Anything that could
+ * point at the owner's wallet (a screen reader hears that none of it goes, while nothing is
+ * ticked) is a tick under it, off until the owner makes it.
  *
- *   +-------------------------------------+
- *   | (logo)  The app              0.3.0  |
- *   +-------------------------------------+
+ *   card:  +-------------------------------------+      sheet:       (logo)
+ *          | (logo)  The app              0.3.0  |                  The app
+ *          +-------------------------------------+
  */
-export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
+export function FeedbackPosted({
+  draft,
+  centred = false,
+}: {
+  readonly draft: FeedbackDraft;
+  readonly centred?: boolean;
+}) {
   const { feedback, ticked, post } = draft;
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
   const named = feedback.always.find(({ field }) => field === "app")?.value;
@@ -100,47 +109,72 @@ export function FeedbackPosted({ draft }: { readonly draft: FeedbackDraft }) {
       field !== "version" && !(field === "app" && marked) && !feedback.title.endsWith(value),
   );
   const version = feedback.always.find(({ field }) => field === "version");
+  const subject = feedback.title.replace(KIND_PREFIX, "");
+  const unsaid =
+    ticked.size === 0 ? (
+      // What the issue holds is all shown; a screen reader hears that nothing else goes.
+      <span className="sr-only">. No amounts, addresses or keys.</span>
+    ) : null;
+  const facts =
+    rows.length > 0 ? (
+      <dl className="flex flex-col gap-0.5 text-caption text-ink-2">
+        {rows.map((part) => (
+          <div key={part.field} className="flex min-w-0 flex-wrap gap-x-1.5">
+            <dt>{part.label}</dt>
+            <dd className="min-w-0 text-pretty wrap-anywhere text-ink">
+              {part.reads ?? part.value}
+              {/* The owner's words first; what is posted is the maintainers' name for it. */}
+              {part.reads ? <span className="block text-ink-2">Posted as {part.value}</span> : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    ) : null;
   return (
     <div className="flex flex-col gap-4" data-testid="feedback" data-kind={feedback.kind}>
-      <div className="min-w-0 rounded-stage bg-wash px-4 py-3.5">
-        <p className="flex min-w-0 items-center gap-3 text-body font-medium text-pretty text-ink sm:text-ui">
-          {marked ? <AppMark id={app.id} size={24} /> : null}
-          <span className="min-w-0 flex-1">
-            <span className="sr-only">GitHub issue: </span>
-            {feedback.title.replace(KIND_PREFIX, "")}
-          </span>
-          {version ? (
-            // "0.3.0 (c1f6b3fcd)": the release shown as any row's value (a version is no
-            // address, so Geist, in even figures), its build in the tip; both are posted.
-            <Tip tip={`${version.label}: ${version.value}`}>
-              <span className="flex-none text-body font-normal text-ink-2 tabular-nums sm:text-ui">
-                <span className="sr-only">{version.label}: </span>
-                {version.value.split(" ")[0]}
-              </span>
+      {centred ? (
+        <>
+          {/* A report about Auni itself names no app: Auni's own mark leads it. */}
+          <div className="flex flex-col items-center gap-3 pt-2 text-center">
+            <AppMark id={marked ? app.id : named ? "" : "auni"} size={48} />
+            <Tip tip={version ? `Also posts ${version.label.toLowerCase()}: ${version.value}` : undefined}>
+              <h3 className="max-w-full text-title text-balance text-ink">
+                <span className="sr-only">GitHub issue: </span>
+                {subject}
+                {version ? (
+                  <span className="sr-only">
+                    . {version.label}: {version.value.split(" ")[0]}
+                  </span>
+                ) : null}
+                {unsaid}
+              </h3>
             </Tip>
-          ) : null}
-        </p>
-        {ticked.size === 0 ? (
-          // What the issue holds is all shown; a screen reader hears that nothing else goes.
-          <span className="sr-only">. No amounts, addresses or keys.</span>
-        ) : null}
-        {rows.length > 0 ? (
-          <dl className="mt-2 flex flex-col gap-0.5 text-caption text-ink-2">
-            {rows.map((part) => (
-              <div key={part.field} className="flex min-w-0 flex-wrap gap-x-1.5">
-                <dt>{part.label}</dt>
-                <dd className="min-w-0 text-pretty wrap-anywhere text-ink">
-                  {part.reads ?? part.value}
-                  {/* The owner's words first; what is posted is the maintainers' name for it. */}
-                  {part.reads ? (
-                    <span className="block text-ink-2">Posted as {part.value}</span>
-                  ) : null}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-      </div>
+          </div>
+          {facts ? <div className="rounded-stage bg-wash px-4 py-3.5">{facts}</div> : null}
+        </>
+      ) : (
+        <div className="min-w-0 rounded-stage bg-wash px-4 py-3.5">
+          <p className="flex min-w-0 items-center gap-3 text-body font-medium text-pretty text-ink sm:text-ui">
+            {marked ? <AppMark id={app.id} size={24} /> : null}
+            <span className="min-w-0 flex-1">
+              <span className="sr-only">GitHub issue: </span>
+              {subject}
+            </span>
+            {version ? (
+              // "0.3.0 (c1f6b3fcd)": the release shown as any row's value (a version is no
+              // address, so Geist, in even figures), its build in the tip; both are posted.
+              <Tip tip={`${version.label}: ${version.value}`}>
+                <span className="flex-none text-body font-normal text-ink-2 tabular-nums sm:text-ui">
+                  <span className="sr-only">{version.label}: </span>
+                  {version.value.split(" ")[0]}
+                </span>
+              </Tip>
+            ) : null}
+          </p>
+          {unsaid}
+          {facts ? <div className="mt-2">{facts}</div> : null}
+        </div>
+      )}
       {feedback.optional.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {feedback.optional.map((part) => {
@@ -243,8 +277,8 @@ function FeedbackSearch({ feedback }: { readonly feedback: Feedback }) {
 }
 
 /**
- * Posting it: GitHub's form, filled in, opened for the owner to read over and post (GitHub's
- * mark on it), and a copy of the whole report. `stacked`, the open is the sheet's whole width with the copy as
+ * Posting it: GitHub's form, filled in, opened as a draft for the owner to read over and post
+ * (GitHub's mark on it, "Draft issue on GitHub"), and a copy of the whole report. `stacked`, the open is the sheet's whole width with the copy as
  * quiet words under it; else the two sit on a row, the open last.
  */
 export function FeedbackActions({
@@ -259,7 +293,7 @@ export function FeedbackActions({
   const open = (
     <Button size={size} onClick={draft.open} className={cn(stacked && "w-full")}>
       <GitHubMark className="size-4.5" />
-      {draft.opened ? "Open again" : "Review on GitHub"}
+      {draft.opened ? "Open again" : "Draft issue on GitHub"}
     </Button>
   );
   const copy = (

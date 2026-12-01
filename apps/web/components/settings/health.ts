@@ -31,10 +31,23 @@ export function healthOf(findings: readonly DoctorFindingWire[]): {
       needs.length === 0
         ? "Everything's working"
         : needs.length === 1
-          ? "1 thing to fix"
-          : `${needs.length} things to fix`,
+          ? "1 thing to check"
+          : `${needs.length} things to check`,
     needs,
   };
+}
+
+/**
+ * What needs the owner, in a few words, as the Settings list's Health row says it: the moves
+ * held in chats in Health's own words ("1 move to check", which its pane leads with), else how
+ * many things there are to check; nothing when nothing needs them.
+ */
+export function needsSaid(needs: readonly DoctorFindingWire[]): string | null {
+  const [one] = needs;
+  if (!one) return null;
+  return needs.length === 1 && one.chats.length > 0 && !one.heldMove
+    ? firstClause(one.says)
+    : `${needs.length} to check`;
 }
 
 /**

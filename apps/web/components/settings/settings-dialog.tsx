@@ -3,6 +3,7 @@
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { ReportPane } from "@/components/feedback/report-dialog";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Tips } from "@/components/page/page";
 import { useRefreshMe } from "@/components/personalization/use-me";
@@ -36,25 +37,28 @@ const PANES: Record<SettingsSection, () => React.JSX.Element> = {
   devices: DevicesPane,
   health: HealthPane,
   developers: DevelopersPane,
+  report: ReportPane,
 };
 
 /**
- * Settings, as one Halo sheet with one thing in it at a time: its list (`?settings=open`), each
- * pane's row showing how that part stands, or a pane, pushed over it. As tall as what it holds
- * (easing as that changes), its top edge fixed: 600px wide on a computer's screen, 48px from the
- * window's top, so moving between the list and a pane never moves the sheet, only its foot; on
- * a phone, up from the bottom edge as every sheet is, clear of the bar above. Its bar has one way
- * on, with the title in the middle: the list's round close, or a pane's back to what it opens
- * from (the page behind closes it too, as Escape does). The list's search opens from the
- * keyboard (`/`, Cmd/Ctrl+F): five rows need no field at rest.
+ * Settings, as one Halo sheet with one thing in it at a time: its list (`?settings=open`), the
+ * panes with what needs the owner at a row's end, or a pane, pushed over it. As tall as what it
+ * holds (easing as that changes), its top edge fixed: on a computer's screen 440px wide (Report a
+ * problem's width too, so the two read as one panel) and 48px from the window's top, so moving
+ * between the list and a pane never moves the sheet, only its foot; on a phone, up from the
+ * bottom edge as every sheet is, clear of the bar above. Its bar has one way on, with the title
+ * in the middle: the list's close, a plain ink cross, or a pane's back to what it opens from (the
+ * page behind closes it too, as Escape does). The list's search opens from the keyboard (`/`,
+ * Cmd/Ctrl+F): five rows need no field at rest.
  *
- *   +--------------------------------------+      +--------------------------------------+
- *   |              Settings            (x) |      |  <             You                   |
- *   |  [ (S) Sam                     >  ]  |      |  [ Daily brief  Every day Weekdays ] |
- *   |  [ (C) AI              Claude  >  ]  |  ->  |  [ Time                     08:00  ] |
- *   |  [ Wallet        0x3dFf...cFF3 >  ]  |      |                                      |
- *   |  [ (!) Health      1 to review >  ]  |      |  [ Name                       Sam  ] |
- *   +--------------------------------------+      +--------------------------------------+
+ *   +------------------------------+      +------------------------------+
+ *   |          Settings          x |      |  <          You              |
+ *   |  [ (S) Sam                > ]|      |  [ Daily brief       08:00 ] |
+ *   |  [ AI                     > ]|  ->  |  [ Every day  Weekdays  Off ] |
+ *   |  [ Wallet                 > ]|      |                              |
+ *   |  [ Devices                > ]|      |  [ Name              [Sam] ] |
+ *   |  [ Health    1 to check  > ]|      |                              |
+ *   +------------------------------+      +------------------------------+
  */
 export function SettingsDialog({
   open,
@@ -143,7 +147,7 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent
         sheetOnPhone
-        className="flex max-h-[calc(100dvh-96px)] w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden p-0 sm:top-12 sm:max-w-[600px] sm:translate-y-0 sm:p-0 max-sm:max-h-[calc(100dvh-72px)] max-sm:p-0"
+        className="flex max-h-[calc(100dvh-96px)] w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden p-0 sm:top-12 sm:max-w-[440px] sm:translate-y-0 sm:p-0 max-sm:max-h-[calc(100dvh-72px)] max-sm:p-0"
         showCloseButton={false}
         onOpenAutoFocus={focusDialogTitle}
         aria-describedby={undefined}
@@ -171,7 +175,9 @@ export function SettingsDialog({
               <SheetClose
                 aria-label="Close settings"
                 onClick={close}
-                className="justify-self-end"
+                variant="ghost"
+                size="icon"
+                className="justify-self-end text-ink [&_svg]:size-5"
               />
             ) : (
               <span />

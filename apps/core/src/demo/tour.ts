@@ -145,7 +145,7 @@ const STOPS: readonly Stop[] = [
   {
     title: "Asking for an app",
     follows: true,
-    does: "The card below asks the person who maintains me for a Kintsu app. It shows every word that would be posted, and leaves unticked what could point at your wallet. I send nothing: **Review on GitHub** opens a page for you to post yourself.",
+    does: "The card below asks the person who maintains me for a Kintsu app. It shows every word that would be posted, and leaves unticked what could point at your wallet. I send nothing: **Draft issue on GitHub** opens a page for you to post yourself.",
     reply: "Nothing is sent without me",
     looked: true,
   },

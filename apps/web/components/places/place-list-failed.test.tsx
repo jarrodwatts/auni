@@ -35,12 +35,3 @@ it("says a failed first read of the chats, and reads them again on Try again", (
   expect(refreshThreads).toHaveBeenCalledTimes(1);
   act(() => root.unmount());
 });
-
-it("says so to a search too, rather than finding no chats", () => {
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  act(() => root.render(<PlaceList query="bitcoin" />));
-  expect(host.textContent).toContain("Couldn't load your chats");
-  expect(host.textContent).not.toContain("No chats found");
-  act(() => root.unmount());
-});

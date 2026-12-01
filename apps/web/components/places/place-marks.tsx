@@ -1,10 +1,13 @@
 "use client";
 
-import { ChartPie, KeyRound, MessageSquare } from "lucide-react";
+import { APP_LISTINGS } from "@auni/shared";
+import { ChartPie, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { AssetLogo } from "@/components/brand/marks";
+import { AssetLogo, LogoImage, NoMark } from "@/components/brand/marks";
 import { SheetMarkFace } from "@/components/cards/dock/move-sheet";
+import type { SheetMark } from "@/components/cards/dock/sheet-model";
+import { TradeGlyph } from "@/components/integrations/integration-mark";
 import { splitCents } from "@/components/ui/money";
 import type { Thread } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
@@ -12,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { Hint } from "./sidebar-rows";
 import type { TakeValue } from "./use-takes";
 import type { ChatPlace } from "./use-places";
-import { titleSays, waitingFace } from "./waiting-face";
+import { waitingFace } from "./waiting-face";
 
 /**
  * How big each of a pair is in the square one mark takes: the first at its top left, the second
@@ -141,13 +144,29 @@ export function PlaceMarks({
       className={className}
       draw={(at, each) =>
         sheet.length > 0 ? (
-          <SheetMarkFace mark={sheet[at]!} size={each} />
+          <ListMarkFace mark={sheet[at]!} size={each} />
         ) : (
           <AssetLogo holding={holds[at]!} size={each} />
         )
       }
     />
   );
+}
+
+/**
+ * A waiting card's mark as a list wears it: round, as every logo in a list is. An app's own
+ * logo sits on the white plate a holding's does (its glyph on the wash, for a part of Auni), not
+ * on the rounded tile its sheet draws it on, which stood out as the one square in a column of
+ * circles (2026-12-02 council); one with no logo wears its first letter. The rest as the sheet.
+ */
+function ListMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size: number }) {
+  const id = mark.kind === "app" ? mark.app : mark.kind === "integration" ? mark.integration : null;
+  const app = id ? APP_LISTINGS.find((one) => one.id === id) : undefined;
+  if (!app) return <SheetMarkFace mark={mark} size={size} />;
+  const name = mark.kind === "app" ? mark.name : app.name;
+  if (!app.logo) return <NoMark size={size} name={name} />;
+  if (app.glyph) return <TradeGlyph src={app.logo} size={size} />;
+  return <LogoImage src={app.logo} size={size} fallback={<NoMark size={size} name={name} />} />;
 }
 
 /** Whether a chat has a mark to wear (see PlaceMarks). */
@@ -157,10 +176,9 @@ export function hasMarks({ thread, take }: ChatPlace): boolean {
 }
 
 /**
- * A sum of money in a list's column, as Halo sets a value at a list's size: its dollars in 500,
- * its cents always shown ("$4,000.00" under "$2,932.30") and set back as the hero figure sets
- * them, lighter (400, 60% ink) and smaller (the caption's 12px, where half size would be too
- * small to read), all tabular so a column's dollars line up.
+ * A sum of money in a list's column, by Halo's money rule at a list's size: its dollars in 500,
+ * its cents always shown ("$4,000.00" under "$2,932.30") and set as every figure's are, half
+ * size, 400, at 60% ink (`cents`), all tabular so a column's dollars line up.
  */
 export function ListMoney({
   value,
@@ -174,17 +192,17 @@ export function ListMoney({
   return (
     <span className={cn("font-medium whitespace-nowrap text-ink tabular-nums", className)}>
       {whole}
-      {shown ? <span className="text-caption font-normal text-ink-2">{shown}</span> : null}
+      {shown ? <span className="cents">{shown}</span> : null}
     </span>
   );
 }
 
 /**
- * What a chat waits on the owner for, as one figure: the waiting card's big number as its sheet
- * says it (an estimate's "about" is the sheet's to say), or nothing when the title already says
- * that sum ("Buy $250 of Nvidia": one number once); the key it asks for, quietly, as the thing
- * to do (the row opens its field); or the one thing it names (a routine); a question with no
- * card, "Asks you". Core's whole sentence is its tooltip, and what a screen reader hears.
+ * What a chat waits on the owner for, as one figure in the list's column: the waiting card's big
+ * number as its sheet says it (an estimate's "about" is the sheet's to say), or the one thing it
+ * names (a routine); a question with no card, "Asks you". A key it asks for has none: the row
+ * says it under its title (waitingRow). Core's whole sentence is its tooltip, and what a screen
+ * reader hears.
  */
 export function WaitingFigure({
   thread,
@@ -195,7 +213,7 @@ export function WaitingFigure({
 }) {
   if (!thread.waiting) return <span className={cn("text-ink-2", className)}>Asks you</span>;
   const face = waitingFace(thread.waiting);
-  if (face.money && titleSays(thread.title, face.figure))
+  if (face.secret)
     return (
       <span data-waiting-figure="" className={className}>
         <span className="sr-only">{face.says}</span>
@@ -207,11 +225,6 @@ export function WaitingFigure({
         <span aria-hidden data-figure="" className="flex min-w-0 items-baseline">
           {face.money ? (
             <ListMoney value={face.figure} />
-          ) : face.secret ? (
-            <span className="flex items-center gap-1.5 self-center text-ui font-medium whitespace-nowrap text-ink-2">
-              <KeyRound aria-hidden className="size-4 flex-none" strokeWidth={1.75} />
-              Add {face.figure}
-            </span>
           ) : (
             <span className="truncate font-normal text-ink-2">{face.figure}</span>
           )}

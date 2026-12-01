@@ -13,18 +13,21 @@ import { useSearch } from "./search-palette";
 /**
  * Search, as Auni's own bar: its field first on a wide screen and at the foot on a phone (at the
  * thumb), its words straight on the sheet, and what answers beside it. Nothing typed, what needs
- * the owner and the chats opened last, under their names when both answer, the first picked;
- * typed, what needs the owner, takes, chats, actions, apps, settings and holdings under quiet
- * labels, best first, each one line (and words said, when nothing else answers), the best picked.
- * Once there are words, the field ends in "Ask Auni", an ink pill of its own, so a search never
- * dead-ends. Arrows move, Enter opens what's picked (or asks, when nothing answers), Mod+Enter
- * asks from anywhere, Escape closes.
+ * the owner and the chats opened last, under their names when both answer; typed, what needs the
+ * owner, takes, chats, actions, apps, settings and holdings under quiet labels, best first, each
+ * one line (and words said, when nothing else answers). Once there are words, the field ends in
+ * "Ask Auni", an ink pill of its own, so a search never dead-ends.
+ *
+ * One default at a time: while the owner is in the field nothing is lit, and Enter asks Auni,
+ * the one ink thing in sight (a lit first row beside an ink pill read as two defaults, 2026-12-02
+ * council). The arrows or the pointer light a row, and then Enter opens it; a press lights it on
+ * a phone. Mod+Enter asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
   const [query, setQuery] = useState("");
-  // The first row is picked, typed or not: what Enter opens is always in sight.
-  const [active, setActive] = useState(0);
+  // Nothing is picked until the owner picks: Enter asks.
+  const [active, setActive] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
   const { withdraw } = useSearch();
   const { start } = useStartConversation();
@@ -39,10 +42,10 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
     groups.slice(0, at).reduce((sum, group) => sum + group.items.length, 0),
   );
 
-  // Each new query starts on its best match.
+  // Each new query starts back in the field.
   const type = (next: string) => {
     setQuery(next);
-    setActive(0);
+    setActive(-1);
   };
 
   useEffect(() => {
@@ -66,9 +69,8 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
       setActive(current < 0 ? (move > 0 ? 0 : count - 1) : (current + move + count) % count);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      // Asked for, or nothing answers: Auni is asked instead.
-      if (event.metaKey || event.ctrlKey || count === 0) return ask();
-      if (current < 0) return;
+      // Asked for, or nothing picked: Auni is asked.
+      if (event.metaKey || event.ctrlKey || current < 0) return ask();
       // The row does what a click on it would, modifier keys and all.
       listRef.current
         ?.querySelector<HTMLElement>(`[id="${CSS.escape(optionId(current))}"]`)
@@ -106,9 +108,9 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
           {needle ? (
             <button
               type="button"
-              aria-keyshortcuts="Meta+Enter Control+Enter"
+              aria-keyshortcuts="Enter Meta+Enter Control+Enter"
               onClick={ask}
-              className="flex h-9 flex-none items-center rounded-full bg-ink px-4 text-ui font-medium whitespace-nowrap text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-[0.97] motion-reduce:active:scale-100"
+              className="auni-touch-target flex h-8 flex-none items-center rounded-full bg-ink px-3.5 text-ui font-medium whitespace-nowrap text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-[0.97] motion-reduce:active:scale-100"
             >
               Ask Auni
             </button>
@@ -116,16 +118,17 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
         </label>
       </div>
 
+      {/* On a phone what answers keeps one height, nothing typed or typed, so the sheet's top
+          edge never moves; it rests on the field, any room left above it (the first child's
+          auto margin, which still scrolls). */}
       <div
         ref={listRef}
         id={`${id}-list`}
         role="listbox"
         aria-label="Results"
+        onPointerLeave={() => setActive(-1)}
         className={cn(
-          "auni-list-fade auni-scrollbar-none min-h-0 scroll-py-2 overflow-y-auto overscroll-contain px-2 pt-2 pb-0 md:pt-1 md:pb-2",
-          // A phone picks nothing it can see before the owner types or taps: Enter still opens
-          // the first row.
-          !needle && "max-md:[&_[aria-selected=true]]:bg-transparent",
+          "auni-list-fade auni-scrollbar-none flex min-h-0 scroll-py-2 flex-col overflow-y-auto overscroll-contain px-2 pt-2 pb-0 max-md:min-h-[min(20.5rem,calc(100dvh-6rem))] max-md:[&>:first-child]:mt-auto md:pt-2 md:pb-2",
           !open && "hidden",
         )}
       >
@@ -165,9 +168,12 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   );
 }
 
-/** A result: the pointer and the arrow keys light it alike, on the wash; nothing else does. */
+/**
+ * A result: the pointer and the arrow keys light it alike, on the wash, and a press on a phone;
+ * nothing else does.
+ */
 const ROW_CLASS_NAME =
-  "flex min-h-11 w-full items-center gap-3 rounded-field px-3 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard aria-selected:bg-wash sm:min-h-10 sm:text-ui";
+  "flex min-h-11 w-full flex-none items-center gap-3 rounded-field px-3 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard active:bg-wash aria-selected:bg-wash sm:min-h-10 sm:text-ui";
 
 /**
  * A mark's square, 20px, a pair sharing it as in every list, so every mark starts on one edge
@@ -203,7 +209,7 @@ function Option({
         ) : null}
       </span>
       {item.end ? (
-        <span className="ml-auto flex flex-none items-center pl-3 text-ui whitespace-nowrap text-ink tabular-nums">
+        <span className="ml-auto flex flex-none items-center pl-3 text-ui whitespace-nowrap text-ink-2">
           {item.end}
         </span>
       ) : null}

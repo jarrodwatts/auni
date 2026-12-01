@@ -35,11 +35,12 @@ network on purpose, as a later `-H` wins.
   on core's `GET /brains` (`lib/data/brains.ts`): installing its CLI, or its own sign-in (a page
   and code, or its prompt as a terminal, typed into by its private field). First run's ask for a
   brain and a brain's sheet both show it.
-- A new take (`/app/new`): `components/app/conversation-welcome.tsx`, T3's new-thread hero
-  (`TakeHero`: the box's top 5rem above the middle, Auni and the question over it, nothing moving
-  it), the chat's own box with Spending in it (sent with the first message as `actMode` and
-  `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, T3 palette rows). First
-  run's box has a chip row under it (`start-strip.tsx`: where Auni runs, the wallet).
+- A new take (`/app/new`): `components/app/conversation-welcome.tsx`, the hero (`TakeHero`: the
+  box's top 5rem above the middle, Auni and the question over it, nothing moving it), the chat's
+  own box with Spending in it (sent with the first message as `actMode` and `budgetUsd`), and the
+  starting points core wrote (`starting-points.tsx`, each row centred, stepping aside while a
+  sheet the box opened is up). First run's box has a chip row under it (`start-strip.tsx`: where
+  Auni runs, the wallet).
 - A chat's timeline is T3 Code's (`components/conversation/`): each answer opens on one line
   (`turn-line.tsx`, Auni at 20px and the time, no rule), "12s" counting while it runs (from core's start: the answer's
   `createdAt`, else the thread's `runningSince`), then "Worked for 41s" (`workDurationMs`). Its
@@ -77,22 +78,24 @@ network on purpose, as a later `-H` wins.
   page), Takes while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot
   Apps, Settings and Money's total. A row (`chat-row.tsx`) is one line: marks (`place-marks.tsx`),
   title, and only Auni working or Failed at its end (`attention.ts`). Under 768px the floating
-  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as Auni with its count, More's three tiles, a
-  round New take); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`):
-  a tile per card from 768px, a row on a phone. The shell sets `--sidebar-width`,
-  `--header-start` and `--tab-bar-room`; a page under the bar marks itself `data-under-tabs`.
+  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as Auni with its count, More's menu, an ink
+  New take); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`): a row
+  per card on the paper, under its title. The shell sets `--sidebar-width`, `--header-start`
+  and `--tab-bar-room`, which every page keeps clear: nothing scrolls under the bar.
   Every place wears `PlaceHeader`. A chat (`chat-place.tsx`) has the details card
   (`details-card.tsx`, `thread-inspector-pane.tsx`): holdings, Auto, watches, notes, moves.
   Mod+K opens the palette (`search-palette.tsx`, `search-panel.tsx`), Ask Auni last.
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card at
-  every width, `controls` before Send (an ink circle), `below` it first run's chips, and a `dock`
+  every width, `controls` along its foot, then Send (an ink circle), `below` it first run's chips, and a `dock`
   slot on its top edge, out of its flow and behind it, where a chat's money sheet rises from
   (`resetKey` starts the box afresh, never the dock: a sheet mid-move carries on). A chat's
-  controls (`composer-controls.tsx`): Spending (`autonomy-picker.tsx`, also in its inspector)
-  and the AI picker (`model-picker.tsx`, T3's: rail, search, stars, Effort).
-- Pages (Apps, Settings) speak Halo's page language, `components/page/page.tsx`: `PageScroll`,
-  `SettingsSection`, `Group`, `SettingRow`, `DefLine`, and `Tip`, an explanation one hover or tap
-  away (and read aloud) in place of a line of words.
+  controls (`composer-controls.tsx`): Spending at the foot's start (`autonomy-picker.tsx`, also
+  in its inspector; Auto is granted only by the hold) and the AI by Send (`model-picker.tsx`:
+  models, Effort a slider). Their sheets stand 8px off the box (`composer-popover.tsx`), over a
+  chat's, under a new take's: Spending's as wide as the box, the AI's by its chip.
+- Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
+  `PageScroll`, `PageSection`/`SettingsSection`, `Group`, `SettingRow`, `Fold`, `DefLine`, and
+  `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.
 - Money (`/app`, `components/portfolio/money-screen.tsx`): one centred column under a bar that
   only names it. The total, its change, Withdraw and Add money, the value's calm line
   (`value-chart.tsx`, `calmLine`) and its periods (`money-overview.tsx`); one list on the paper

@@ -1,27 +1,29 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
-// ProviderModelPicker.tsx, ModelPickerSidebar.tsx, ModelPickerContent.tsx, ModelListRow.tsx and
-// ComposerModelEffort.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
-// THIRD_PARTY_NOTICES.md.
 "use client";
 
 import type { BrainModelWire, BrainRowWire, ModelSelectionWire } from "@auni/shared";
-import { Check, Plus, Search, Star } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Check, ChevronDown, Plus } from "lucide-react";
+import { Popover, Slider } from "radix-ui";
 import {
+  Fragment,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
 } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { ComposerControl } from "@/components/app/composer-control";
-import { ComposerPopoverContent, isComposerShortcut } from "@/components/app/composer-popover";
+import {
+  BoxAnchor,
+  ComposerPopoverContent,
+  isComposerShortcut,
+  type BoxSheet,
+} from "@/components/app/composer-popover";
 import { AppMark } from "@/components/apps/app-mark";
+import { hasMark } from "@/components/integrations/integration-mark";
 import { useMe } from "@/components/personalization/use-me";
-import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useBrains } from "@/lib/data/brains";
 import { cn } from "@/lib/utils";
@@ -45,9 +47,9 @@ function isUsable(row: BrainRowWire): row is UsableBrain {
 }
 
 /**
- * A model's name beside its brain's mark, as T3 shortens it: "Claude Opus 5.5" from Claude Code
- * reads "Opus 5.5", the mark already saying whose it is. A name that doesn't start with the
- * brain's own first word keeps it whole ("GPT-5.5" from Codex).
+ * A model's name beside its brain's mark: "Claude Opus 5.5" from Claude Code reads "Opus 5.5",
+ * the mark already saying whose it is. A name that doesn't start with the brain's own first word
+ * keeps it whole ("GPT-5.5" from Codex).
  */
 export function shortModelName(model: string, brain: string): string {
   const family = brain.split(/\s+/u)[0] ?? "";
@@ -55,6 +57,20 @@ export function shortModelName(model: string, brain: string): string {
   return family && model.toLowerCase().startsWith(`${family.toLowerCase()} `) && rest
     ? rest
     : model;
+}
+
+/**
+ * The models' names as the sheet lists them: each as `shortModelName` says it, less a first word
+ * every one of them shares ("Claude Opus", "Claude Sonnet" read "Opus", "Sonnet"), which the
+ * chip the sheet opened from already says.
+ */
+export function listedModelNames(models: readonly string[], brain: string): string[] {
+  const names = models.map((model) => shortModelName(model, brain));
+  const family = names[0]?.split(" ")[0] ?? "";
+  const shared =
+    names.length > 1 &&
+    names.every((name) => name.startsWith(`${family} `) && name.length > family.length + 1);
+  return shared ? names.map((name) => name.slice(family.length + 1)) : names;
 }
 
 function defaultModelFor(brain: UsableBrain): BrainModelWire | undefined {
@@ -96,72 +112,51 @@ interface Entry {
   readonly key: string;
 }
 
-const entryKey = (brain: string, model: string) => `${brain}:${model}`;
+/** Past this many models in all, the list has a search over it. */
+const SEARCH_FROM = 9;
 
-/**
- * The models the list shows: those matching a search, across every brain; the starred ones; or
- * one brain's.
- */
-export function shownModels(
-  brains: readonly UsableBrain[],
-  view: string,
-  query: string,
-  favourites: readonly string[],
-): Entry[] {
+/** The models the list shows: every brain's, or those a search matches by model or brain. */
+export function shownModels(brains: readonly UsableBrain[], query: string): Entry[] {
   const all = brains.flatMap((brain) =>
-    brain.models.map((model) => ({ brain, model, key: entryKey(brain.id, model.id) })),
+    brain.models.map((model) => ({ brain, model, key: `${brain.id}:${model.id}` })),
   );
   const words = query.trim().toLowerCase();
-  if (words)
-    return all.filter(({ brain, model }) =>
-      `${model.name} ${brain.name}`.toLowerCase().includes(words),
-    );
-  if (view === FAVOURITES) return all.filter(({ key }) => favourites.includes(key));
-  return all.filter(({ brain }) => brain.id === view);
-}
-
-const FAVOURITES = "favourites";
-const FAVOURITES_STORE = "auni:model-favourites";
-
-/** The starred models on this device: a convenience of this browser's, read safely. */
-function readFavourites(): string[] {
-  try {
-    const stored: unknown = JSON.parse(window.localStorage.getItem(FAVOURITES_STORE) ?? "[]");
-    return Array.isArray(stored) ? stored.filter((key) => typeof key === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeFavourites(keys: readonly string[]): void {
-  try {
-    window.localStorage.setItem(FAVOURITES_STORE, JSON.stringify(keys));
-  } catch {
-    // Storage blocked: the stars last as long as the page.
-  }
+  if (!words) return all;
+  return all.filter(({ brain, model }) =>
+    `${model.name} ${brain.name}`.toLowerCase().includes(words),
+  );
 }
 
 /**
- * Which AI answers and how hard it thinks, as T3's model picker: the chip shows the AI's mark,
- * the model and the effort; it opens over the box onto a rail of the owner's AIs (their starred
- * models first), a searchable list of models, and an Effort column. Switching saves to this chat,
- * or on a new take to the owner's default.
+ * Which AI answers and how hard it thinks. The chip, by Send, is the AI's mark and the model in
+ * quiet ink. Its sheet (where `box` says, tucked to the chip's end) is the models, the picked one
+ * ticked in Auni's cobalt and a search only once there are many, then Effort as a slider: one
+ * plain track, ink up to the knob, which snaps from level to level, the level it is on named
+ * beside "Effort" as it moves.
+ *
+ *   * Opus                      v     <- picked
+ *   * Sonnet
+ *   Effort                   High
+ *   =========(o)--------------
  */
 export function ModelPicker({
   value,
   onChange,
   disabled = false,
   shortcut = false,
+  box = "over",
 }: {
   readonly value: ModelSelectionWire | null | undefined;
   readonly onChange: (next: ModelSelectionWire) => void;
   readonly disabled?: boolean;
   /** Opens with Ctrl+Shift+M (Cmd on a Mac). */
   readonly shortcut?: boolean;
+  readonly box?: BoxSheet;
 }) {
   const me = useMe();
   const brainsQuery = useBrains();
   const [open, setOpen] = useState(false);
+  const chip = useRef<HTMLButtonElement>(null);
 
   const usable = useMemo(
     () => (brainsQuery.data?.rows ?? []).map(({ row }) => row).filter(isUsable),
@@ -191,33 +186,48 @@ export function ModelPicker({
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
+      <BoxAnchor chip={chip} />
       <Tooltip>
         <TooltipTrigger asChild>
-          <Popover.Trigger asChild>
+          <Popover.Trigger asChild ref={chip}>
             <ComposerControl
               disabled={disabled}
               aria-haspopup="dialog"
               aria-label={`${active.brain.name}, ${active.model.name}${effort ? `, ${effortLabel(effort)} effort` : ""}. Change the AI.`}
-              className="group max-w-48 sm:max-w-56"
+              // The AI stands by Send, apart from what the take may spend.
+              className="ms-auto max-w-48 sm:max-w-56"
             >
-              <AppMark id={active.brain.id} name={active.brain.name} size={16} />
+              {hasMark(active.brain.id) ? <AppMark id={active.brain.id} size={16} /> : null}
               <span className="truncate">{name}</span>
-              {effort ? (
-                <span className="-ms-0.5 flex-none text-ink-2 transition-colors duration-150 group-hover:text-ink group-data-[state=open]:text-ink">
-                  {effortLabel(effort)}
-                </span>
-              ) : null}
+              {/* Says the name opens a choice, not a label. */}
+              <ChevronDown aria-hidden className="-ms-0.5 size-3.5 text-ink-3" />
             </ComposerControl>
           </Popover.Trigger>
         </TooltipTrigger>
         <TooltipContent side="top">
-          {active.brain.name}, {name}
+          {active.brain.name}
+          {effort ? `, ${effortLabel(effort)} effort` : ""}
         </TooltipContent>
       </Tooltip>
       <ComposerPopoverContent
+        box={box}
         ease
         aria-label="Choose the AI"
-        className="w-[calc(100vw-1.5rem)] bg-sheet sm:w-[552px]"
+        // With a search, it takes the keys at once (not on touch, where the keyboard would cover
+        // the list); else the sheet itself, and Tab or ↓ reaches the rows.
+        onOpenAutoFocus={(event) => {
+          const search = (event.currentTarget as HTMLElement | null)?.querySelector("input");
+          if (!search || matchMedia("(pointer: coarse)").matches) return;
+          event.preventDefault();
+          search.focus();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" || event.target !== event.currentTarget) return;
+          event.preventDefault();
+          event.currentTarget.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
+        }}
+        align="end"
+        className="w-(--radix-popover-trigger-width) rounded-stage p-2 sm:w-72"
       >
         <PickerBody
           brains={usable}
@@ -245,24 +255,19 @@ function PickerBody({
   readonly onChange: (next: ModelSelectionWire) => void;
 }) {
   const { openSettings } = useAppDialogs();
-  const [view, setView] = useState(active.brain.id);
   const [query, setQuery] = useState("");
-  const [favourites, setFavourites] = useState(readFavourites);
-  // The row the keys are on: none until an arrow or a search lights one.
-  const [highlight, setHighlight] = useState<number | null>(null);
-  const search = useRef<HTMLInputElement>(null);
-  const effortColumn = useRef<HTMLDivElement>(null);
-  const rows = shownModels(brains, view, query, favourites);
-  const lit = highlight === null ? null : Math.min(highlight, Math.max(rows.length - 1, 0));
-  const picked = rows.findIndex(
-    ({ brain, model }) => brain.id === active.brain.id && model.id === active.model.id,
-  );
+  const searchable = brains.reduce((sum, brain) => sum + brain.models.length, 0) >= SEARCH_FROM;
+  const rows = shownModels(brains, searchable ? query : "");
   const efforts = active.model.efforts;
-
-  // The search takes the keys at once, except on touch, where the keyboard would cover the list.
-  useEffect(() => {
-    if (!matchMedia("(pointer: coarse)").matches) search.current?.focus();
-  }, []);
+  // A heading for each AI only when there are two: one's own mark and models say whose they are.
+  const headed = brains.length > 1;
+  const listed = ({ brain, model }: Entry) => {
+    const names = listedModelNames(
+      brain.models.map(({ name }) => name),
+      brain.name,
+    );
+    return names[brain.models.indexOf(model)] ?? model.name;
+  };
 
   const pickModel = ({ brain, model }: Entry) => {
     const effort =
@@ -271,273 +276,170 @@ function PickerBody({
         : (model.defaultEffort ?? model.efforts[0]);
     onChange({ brain: brain.id, model: model.id, ...(effort ? { effort } : {}) });
     setQuery("");
-    setView(brain.id);
   };
 
-  const pickEffort = (effort: string) => {
+  // The sheet stays open, as for a model: the slider steps by keys, each step a pick.
+  const pickEffort = (effort: string) =>
     onChange({ brain: active.brain.id, model: active.model.id, effort });
-    onClose();
-  };
 
-  const star = (key: string) => {
-    const next = favourites.includes(key)
-      ? favourites.filter((one) => one !== key)
-      : [...favourites, key];
-    setFavourites(next);
-    writeFavourites(next);
-  };
-
-  // In the search: ↑/↓ light a model, Enter takes it, → goes over to Effort.
-  const onSearchKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      // The first press lights the picked model, or the first.
-      const from = lit ?? (picked >= 0 ? picked - step : -step);
-      setHighlight(Math.max(0, Math.min(rows.length - 1, from + step)));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      const entry = lit === null ? undefined : rows[lit];
-      if (entry) pickModel(entry);
-    } else if (event.key === "ArrowRight" && event.currentTarget.selectionStart === query.length) {
-      const target =
-        effortColumn.current?.querySelector<HTMLElement>('[aria-checked="true"]') ??
-        effortColumn.current?.querySelector<HTMLElement>('[role="menuitemradio"]');
-      if (!target) return;
-      event.preventDefault();
-      target.focus();
-    }
-  };
-
-  // In Effort: ↑/↓ move, ← goes back to the search.
-  const onEffortKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      search.current?.focus();
-    } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && at >= 0) {
-      event.preventDefault();
-      items[
-        Math.max(0, Math.min(items.length - 1, at + (event.key === "ArrowDown" ? 1 : -1)))
-      ]?.focus();
-    }
-  };
-
-  const viewing = query.trim() ? null : view;
+  const picked = rows.findIndex(
+    ({ brain, model }) => brain.id === active.brain.id && model.id === active.model.id,
+  );
+  // The row Tab lands on: the picked model, or the first.
+  const home = picked >= 0 ? picked : 0;
 
   return (
     <div className="flex flex-col">
-      <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] grid-rows-[218px_auto] sm:flex sm:h-[300px]">
-        {/* The rail: the starred models, then each AI. */}
-        <div
-          role="tablist"
-          aria-label="Your AI"
-          aria-orientation="vertical"
-          className="flex w-11 flex-none flex-col items-center gap-1 bg-wash/30 p-1"
-        >
-          <RailButton
-            label="Starred"
-            current={viewing === FAVOURITES}
-            onPick={() => {
-              setQuery("");
-              setView(FAVOURITES);
-            }}
-          >
-            <Star aria-hidden className="size-5 fill-current text-ink" />
-          </RailButton>
-          <span aria-hidden className="my-0.5 h-px w-7 bg-hairline/70" />
-          {brains.map((brain) => (
-            <RailButton
-              key={brain.id}
-              label={brain.state === "resting" ? `${brain.name}, limit reached` : brain.name}
-              current={viewing === brain.id}
-              dim={brain.state === "resting"}
-              onPick={() => {
-                setQuery("");
-                setView(brain.id);
-              }}
-            >
-              <AppMark id={brain.id} name={brain.name} size={20} />
-            </RailButton>
-          ))}
-        </div>
-
-        {/* The models, with T3's search over them. */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col border-l border-hairline/70 bg-wash/40 sm:max-w-[360px]">
-          <label className="mx-3 mt-2.5 flex h-[33px] flex-none cursor-text items-center gap-2 border-b border-hairline/70 px-0.5 pb-1.5 text-ink-3 focus-within:border-auni">
-            <Search aria-hidden className="size-4 flex-none" />
-            <input
-              ref={search}
-              value={query}
-              placeholder="Search"
-              aria-label="Search models"
-              aria-controls="auni-model-list"
-              aria-activedescendant={lit !== null && rows[lit] ? `auni-model-${lit}` : undefined}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                // A search lights its first match, for Enter to take.
-                setHighlight(event.target.value.trim() ? 0 : null);
-              }}
-              onKeyDown={onSearchKey}
-              className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2 sm:text-ui"
-            />
-          </label>
-          <div
-            id="auni-model-list"
-            role="listbox"
-            aria-label="Models"
-            className="min-h-0 flex-1 overflow-y-auto px-2 pt-2.5 pb-2"
-          >
-            {rows.length === 0 ? (
-              <p className="px-2 py-4 text-caption text-ink-2">
-                {query.trim() ? "No models match." : "Star a model to keep it here."}
-              </p>
-            ) : (
-              rows.map((entry, index) => {
-                const on = entry.brain.id === active.brain.id && entry.model.id === active.model.id;
-                const starred = favourites.includes(entry.key);
-                return (
-                  <div
-                    key={entry.key}
-                    id={`auni-model-${index}`}
-                    role="option"
-                    aria-selected={on}
-                    data-highlighted={index === lit ? "" : undefined}
-                    onClick={() => pickModel(entry)}
-                    onPointerMove={() => setHighlight(index)}
-                    className={cn(
-                      "group/model flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-inner px-2 py-1 text-body text-ink hover:bg-ink/[0.09] data-[highlighted]:bg-ink/[0.09] sm:min-h-7 sm:text-ui",
-                      on && "bg-ink/[0.07]",
-                    )}
-                  >
-                    <AppMark id={entry.brain.id} name={entry.brain.name} size={16} />
-                    <span className="min-w-0 truncate leading-snug">
-                      {entry.model.name}
-                      <span className="sr-only">, {entry.brain.name}</span>
-                    </span>
-                    {on ? <Check aria-hidden className="size-3.5 flex-none text-ink-2" /> : null}
-                    {entry.brain.state === "resting" ? (
-                      <Badge tone="neutral" size="sm" className="flex-none">
-                        Limit reached
-                      </Badge>
-                    ) : null}
-                    <button
-                      type="button"
-                      aria-pressed={starred}
-                      aria-label={starred ? "Unstar" : "Star"}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        star(entry.key);
-                      }}
-                      className={cn(
-                        "ms-auto -me-1 grid size-6 flex-none place-items-center rounded-inner text-ink-2 opacity-0 transition-opacity duration-150 focus-ring-inset group-hover/model:opacity-100 group-data-[highlighted]/model:opacity-100 hover:bg-ink/[0.08] hover:text-ink focus-visible:opacity-100 pointer-coarse:opacity-100",
-                        (starred || on) && "opacity-100",
-                      )}
-                    >
-                      <Star
-                        aria-hidden
-                        className={cn("size-3.5", starred && "fill-current text-ink")}
-                      />
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* How hard the picked model thinks. */}
-        {efforts.length > 1 ? (
-          <div
-            ref={effortColumn}
-            role="menu"
-            aria-label="Effort"
-            onKeyDown={onEffortKey}
-            className="col-span-2 flex min-h-0 flex-none flex-col border-t border-hairline/70 bg-wash/40 sm:w-48 sm:border-t-0 sm:border-l"
-          >
-            <p className="mx-3 mt-2.5 flex h-[33px] flex-none items-center border-b border-hairline/70 pb-1.5 text-body text-ink-2 sm:text-ui">
-              Effort
-            </p>
-            <div className="flex flex-col px-2 pt-1.5 pb-2 sm:pt-2.5">
-              {efforts.map((effort) => {
-                const on = effort === active.effort;
-                return (
-                  <button
-                    key={effort}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={on}
-                    onClick={() => pickEffort(effort)}
-                    className="flex h-[34px] w-full items-center gap-2 rounded-inner px-2 text-left text-body text-ink hover:bg-ink/[0.09] focus-ring-inset sm:h-8 sm:text-ui"
-                  >
-                    {effortLabel(effort)}
-                    {on ? <Check aria-hidden className="ms-auto size-3.5 text-ink-2" /> : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
+      {searchable ? (
+        <input
+          value={query}
+          placeholder="Search"
+          aria-label="Search models"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown") return;
+            event.preventDefault();
+            event.currentTarget.parentElement
+              ?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')
+              ?.focus();
+          }}
+          className="mb-1 h-10 w-full rounded-inner bg-wash px-3 text-body text-ink outline-none placeholder:text-ink-2 sm:h-9 sm:text-ui"
+        />
+      ) : null}
+      <div role="radiogroup" aria-label="Models" onKeyDown={moveAlong("ArrowUp", "ArrowDown")}>
+        {rows.length === 0 ? (
+          <p className="px-2.5 py-2 text-ui text-ink-2">No models match</p>
+        ) : (
+          rows.map((entry, index) => {
+            const on = entry.brain.id === active.brain.id && entry.model.id === active.model.id;
+            const resting = entry.brain.state === "resting";
+            const first = index === 0 || rows[index - 1]!.brain.id !== entry.brain.id;
+            return (
+              <Fragment key={entry.key}>
+                {headed && first ? (
+                  <p className="px-2.5 pt-2 pb-1 text-caption font-medium text-ink-2">
+                    {entry.brain.name}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  tabIndex={index === home ? 0 : -1}
+                  onClick={() => pickModel(entry)}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-inner px-2.5 text-left text-body text-ink transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset sm:min-h-9 sm:text-ui"
+                >
+                  {hasMark(entry.brain.id) ? <AppMark id={entry.brain.id} size={16} /> : null}
+                  <span className={cn("min-w-0 truncate", resting && "text-ink-2")}>
+                    {listed(entry)}
+                    {headed ? null : <span className="sr-only">, {entry.brain.name}</span>}
+                  </span>
+                  {resting ? (
+                    <span className="ms-auto flex-none text-caption text-ink-2">Limit reached</span>
+                  ) : null}
+                  {on ? (
+                    <Check
+                      aria-hidden
+                      className={cn("size-4 flex-none text-auni", !resting && "ms-auto")}
+                    />
+                  ) : null}
+                </button>
+              </Fragment>
+            );
+          })
+        )}
       </div>
 
-      {/* T3's footer, while there's another AI to connect: what a chat may spend is its own
-          chip, beside this one. */}
+      {efforts.length > 1 ? (
+        <EffortScale efforts={efforts} value={active.effort} onPick={pickEffort} />
+      ) : null}
+
       {canConnect ? (
-        <div className="flex items-center border-t border-hairline/70 bg-wash/40 px-3 py-2">
+        <>
+          <div aria-hidden className="mx-2.5 my-1.5 h-px bg-hairline" />
           <button
             type="button"
             onClick={() => {
               onClose();
               openSettings("brains");
             }}
-            className="inline-flex h-7 items-center gap-1.5 rounded-field bg-wash px-2.5 text-caption font-medium text-ink-2 transition-colors duration-150 hover:text-ink focus-ring"
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-inner px-2.5 text-body text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring-inset sm:min-h-9 sm:text-ui [&_svg]:size-4"
           >
-            <Plus aria-hidden className="size-3.5" />
-            Connect AI
+            <Plus aria-hidden />
+            Connect an AI
           </button>
-        </div>
+        </>
       ) : null}
     </div>
   );
 }
 
-/** One square on the rail; the one being shown carries T3's blue bar at its edge. */
-function RailButton({
-  label,
-  current,
-  dim = false,
+/**
+ * How hard the model thinks, as a slider rather than a list of words: one plain track, filled in
+ * ink to a white knob that snaps from level to level as it is dragged, tapped or stepped by the
+ * arrow keys, with no marks drawn along it. The level's word stands beside "Effort" and follows
+ * the knob as it moves; letting go keeps it.
+ */
+function EffortScale({
+  efforts,
+  value,
   onPick,
-  children,
 }: {
-  readonly label: string;
-  readonly current: boolean;
-  readonly dim?: boolean;
-  readonly onPick: () => void;
-  readonly children: ReactNode;
+  readonly efforts: readonly string[];
+  readonly value: string | undefined;
+  readonly onPick: (effort: string) => void;
 }) {
+  const at = Math.max(0, value ? efforts.indexOf(value) : 0);
+  // Where the knob is while it moves, before it is let go.
+  const [moving, setMoving] = useState<number | null>(null);
+  const named = useId();
+  const shown = efforts[moving ?? at]!;
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={current}
-          aria-label={label}
-          onClick={onPick}
-          className={cn(
-            "relative grid size-9 flex-none place-items-center rounded-inner hover:bg-ink/10 focus-ring-inset",
-            dim && "opacity-50",
-            current &&
-              "after:absolute after:top-2 after:-right-0.5 after:h-5 after:w-[3px] after:rounded-full after:bg-auni",
-          )}
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="left">{label}</TooltipContent>
-    </Tooltip>
+    <div className="flex flex-col gap-1 px-2.5 pt-3 pb-1">
+      <p className="flex items-baseline justify-between text-caption font-medium">
+        <span id={named} className="text-ink-2">
+          Effort
+        </span>
+        <span aria-hidden className="text-ink">
+          {effortLabel(shown)}
+        </span>
+      </p>
+      <Slider.Root
+        aria-labelledby={named}
+        min={0}
+        max={efforts.length - 1}
+        step={1}
+        value={[moving ?? at]}
+        onValueChange={([index]) => setMoving(index ?? null)}
+        onValueCommit={([index]) => {
+          setMoving(null);
+          const effort = index === undefined ? undefined : efforts[index];
+          if (effort && index !== at) onPick(effort);
+        }}
+        className="relative flex h-10 w-full cursor-pointer touch-none items-center select-none"
+      >
+        <Slider.Track className="relative h-1 grow overflow-hidden rounded-full bg-hairline">
+          <Slider.Range className="absolute h-full rounded-full bg-ink" />
+        </Slider.Track>
+        <Slider.Thumb
+          aria-valuetext={effortLabel(shown)}
+          className="block size-5 rounded-full bg-raised shadow-knob outline-none focus-ring"
+        />
+      </Slider.Root>
+    </div>
   );
+}
+
+/** Arrow keys step the focus along a group's radios, without picking (Enter or Space picks). */
+function moveAlong(back: string, on: string) {
+  return (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key !== back && event.key !== on) return;
+    const radios = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const now = radios.indexOf(document.activeElement as HTMLElement);
+    if (now < 0) return;
+    event.preventDefault();
+    radios[Math.max(0, Math.min(radios.length - 1, now + (event.key === on ? 1 : -1)))]?.focus();
+  };
 }

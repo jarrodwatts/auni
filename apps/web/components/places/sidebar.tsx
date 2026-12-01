@@ -49,10 +49,10 @@ export function sidebarWidthFor(stored: string | null, viewport: number): number
 }
 
 /**
- * The sidebar's glyph: a soft window whose narrow left pane is filled, the sidebar's hide, and
- * its show while it is hidden.
+ * The sidebar's glyph: a soft window and its narrow left pane, filled while the sidebar shows
+ * (its hide), drawn as a line while it is hidden (its show), so the glyph says the state.
  */
-export function SidebarGlyph() {
+export function SidebarGlyph({ shown }: { readonly shown: boolean }) {
   return (
     <svg aria-hidden viewBox="0 0 20 20" fill="none" className="size-5">
       <rect
@@ -64,10 +64,14 @@ export function SidebarGlyph() {
         stroke="currentColor"
         strokeWidth={1.5}
       />
-      <path
-        d="M2.25 7a3.25 3.25 0 0 1 3.25-3.25H8v12.5H5.5A3.25 3.25 0 0 1 2.25 13Z"
-        fill="currentColor"
-      />
+      {shown ? (
+        <path
+          d="M2.25 7a3.25 3.25 0 0 1 3.25-3.25H8v12.5H5.5A3.25 3.25 0 0 1 2.25 13Z"
+          fill="currentColor"
+        />
+      ) : (
+        <path d="M8 4v12" stroke="currentColor" strokeWidth={1.5} />
+      )}
     </svg>
   );
 }
@@ -75,8 +79,8 @@ export function SidebarGlyph() {
 /**
  * A wide screen's way around, Halo's sidebar on the wash: the wordmark, with search (the
  * palette, Mod+K) and the hide quietly at its end; New take and Needs you (Auni asking, and how
- * many); then every chat (PlaceList); and at the foot Apps, Settings and Money with its total. Its edge drags to resize, double-clicks back to its width, and dragged nearly
- * shut hides it.
+ * many); then every chat (PlaceList); and at the foot Apps, Settings and Money with its total.
+ * Its edge drags to resize, double-clicks back to its width, and dragged nearly shut hides it.
  */
 export function Sidebar({
   open,
@@ -144,7 +148,7 @@ export function Sidebar({
               onClick={onHide}
               className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink [&_svg]:size-5")}
             >
-              <SidebarGlyph />
+              <SidebarGlyph shown />
             </button>
           </Hint>
         </div>
@@ -201,10 +205,7 @@ export function Sidebar({
           title="Money"
           end={
             portfolio && !onMoney ? (
-              <ListMoney
-                value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))}
-                className="font-medium"
-              />
+              <ListMoney value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))} />
             ) : null
           }
           className="font-medium text-ink"

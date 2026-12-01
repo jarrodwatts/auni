@@ -84,10 +84,16 @@ export function LogoImage({
   );
 }
 
+/** The letter a thing without a logo wears: the first letter or digit of its name. */
+function markLetter(name: string | null | undefined): string | null {
+  const letter = name ? /[\p{L}\p{N}]/u.exec(name)?.[0] : undefined;
+  return letter ? letter.toLocaleUpperCase() : null;
+}
+
 /**
- * What stands where a logo would when there is none: a wash disc with the first letter of its
- * name in ink, so two such things side by side still read apart ("T" for Tether Gold, "K" for
- * Kintsu Staked Monad). With no name to letter, a neutral coin.
+ * What stands where a logo would when there is none: the first letter of its `name` on a wash
+ * disc, in ink (Halo's audit: a missing mark is a lettered disc, never a placeholder glyph). With
+ * no name to take a letter from, a neutral coin.
  */
 export function NoMark({
   size,
@@ -95,26 +101,29 @@ export function NoMark({
   className,
 }: {
   readonly size: number;
-  /** What it is, whose first letter or digit it shows. */
   readonly name?: string | null;
   readonly className?: string;
 }) {
-  const letter = name ? (/[\p{L}\p{N}]/u.exec(name)?.[0]?.toLocaleUpperCase() ?? null) : null;
+  const letter = markLetter(name);
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-wash leading-none font-medium text-ink ring-1 ring-mark-line ring-inset select-none",
+        "inline-flex flex-none items-center justify-center rounded-full bg-wash leading-none font-medium text-ink ring-1 ring-mark-line ring-inset",
         className,
       )}
-      style={{ width: size, height: size, ...(letter ? { fontSize: Math.round(size * 0.44) } : {}) }}
+      style={{
+        width: size,
+        height: size,
+        ...(letter ? { fontSize: Math.round(size * 0.45) } : {}),
+      }}
     >
       {letter ?? <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />}
     </span>
   );
 }
 
-/** A holding's logo; without one it can serve, the first letter of its name on a wash disc. */
+/** A holding's logo; without one it can serve, the first letter of its name. */
 export function AssetLogo({
   holding,
   size = 40,

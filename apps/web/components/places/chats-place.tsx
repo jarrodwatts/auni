@@ -10,15 +10,15 @@ import { PlaceHeader } from "./place-header";
 import { PlaceList } from "./place-list";
 
 /**
- * A phone's Chats tab: the sidebar's list as a page on paper, each group a wash stage of rows,
- * under a search field that finds chats in place. What waits on the owner is the Needs you tab's,
- * and a new take is the round button beside the tab bar. On a wide screen the sidebar holds the
- * same.
+ * A phone's Chats tab: the sidebar's list as a page, its groups' rows on the paper, under a
+ * search field that finds chats in place. What waits on the owner is the Needs you tab's, and a
+ * new take is the round button beside the tab bar. The list ends above the bar, which floats on
+ * plain paper. On a wide screen the sidebar holds the same.
  */
 export function ChatsPlace() {
   const [query, setQuery] = useState("");
   return (
-    <section data-under-tabs className="flex h-full min-h-0 min-w-0 flex-col">
+    <section className="flex h-full min-h-0 min-w-0 flex-col">
       <PlaceHeader root title="Chats" />
       <div className="mx-auto flex min-h-0 w-full max-w-[680px] flex-1 flex-col">
         <div className="flex-none px-4 pt-1 pb-3">
@@ -54,7 +54,7 @@ export function ChatsPlace() {
         </div>
         <nav
           aria-label="Chats"
-          className="auni-under-tabs auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-4"
+          className="auni-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4"
         >
           <PlaceList page query={query} />
         </nav>

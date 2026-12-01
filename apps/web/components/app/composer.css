@@ -1,0 +1,26 @@
+/*
+ * Where a chat's thread meets its reply box.
+ *
+ * While a sheet a chip in the box opened stands over the chat (composer-popover.tsx), the
+ * conversation steps back far enough that nothing behind the sheet still reads: no half an
+ * amount or a sliced sentence beside it, only the faint shape of the thread. It comes back as
+ * the sheet closes. A new take's starting points step aside the same way (TakeHero).
+ */
+[data-slot="conversation-content"] {
+  transition: opacity var(--motion-duration-quick) var(--motion-standard);
+}
+
+:root:has([data-slot="composer-box"] [data-slot="composer-control"][aria-expanded="true"])
+  [data-slot="conversation-content"] {
+  opacity: 0.1;
+}
+
+/*
+ * At rest the thread's foot fades clear over the last 16px above the box, so a line scrolled to
+ * that edge melts into it rather than being cut in half. At the thread's end that is only its own
+ * 16px of room under the last row, so nothing there fades (ai-elements/conversation.css draws
+ * the fade; the jump control's wider one wins while it shows).
+ */
+.auni-transcript {
+  --auni-transcript-fade: 1rem;
+}

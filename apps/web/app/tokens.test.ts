@@ -41,9 +41,6 @@ const WRITTEN_IN: Readonly<Record<string, { readonly why: string; readonly colou
   },
 };
 
-/** Whole drawings: every colour in them is the picture's own, the same in every look. */
-const DRAWINGS: readonly string[] = ["components/brand/auni-art.tsx"];
-
 /** The colour names Halo retired, T3's and shadcn's, which no component may say. */
 const RETIRED: readonly string[] = [
   "background",
@@ -151,7 +148,7 @@ const SEEN: readonly string[] = [
     filesUnder(join(WEB, dir), (name) => /\.(?:tsx?|css)$/u.test(name) && !name.includes(".test.")),
   ),
   ...filesUnder(APPS, (name) => name.endsWith(".tsx")),
-].filter((path) => ![...DRAWINGS, ...TOKENS].includes(relative(WEB, path)));
+].filter((path) => !TOKENS.includes(relative(WEB, path)));
 
 describe("colours", () => {
   it("come from a token, never written into a component", () => {

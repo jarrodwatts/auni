@@ -33,7 +33,7 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
   if (step === "opening")
     return (
       <BootShell
-        pose="idle"
+        pose="opening"
         label={`Opening Auni${on}`}
         status={<span>Opening Auni</span>}
         statusLate

@@ -1,11 +1,11 @@
 import { renderScene, SKY_ROWS, standingX, type ColorMode, type SceneState } from "./scene.ts";
-import type { Face } from "./sprite.ts";
+import type { Pose } from "./sprite.ts";
 
 // The terminal moment as `auni` starts, played (scene.ts draws each frame): Auni drops onto its
 // first stone, then hops each one as what it stands for really comes up, its memory (the
 // database), its brain (your AI) and your page (the web app), and the moment the page is ready
 // it says goodbye and leaps off the terminal's right edge, as the browser opens on it (it takes
-// a moment to come up, which the leap fills). With no AI here it frowns at the brain's empty
+// a moment to come up, which the leap fills). With no AI here it turns into a "!" at the brain's empty
 // stone and hops over it. After the leap the empty sky folds away and what
 // to know is left under the stones; a brain the owner signs in later fills its stone there.
 //
@@ -55,7 +55,7 @@ const TYPE_MS = 22;
 const HOP_MS = 560;
 const HOP_PIXELS = 7;
 const LEAP_PIXELS = 9;
-const BLINK_EVERY_MS = 2_600;
+const BREATH_EVERY_MS = 2_600;
 /** The longest Auni waits on a brain check still running once the browser is ready to open. */
 export const BRAIN_WAIT_MS = 3_000;
 
@@ -90,7 +90,7 @@ export class Stage {
   private auni: Auni | null = {
     x: standingX(STONE.memory),
     lift: SKY_PIXELS,
-    face: "open",
+    pose: "idle",
     look: 0,
     squash: 0,
   };
@@ -111,7 +111,7 @@ export class Stage {
   private queue: Beat[] = [];
   private beat: { readonly beat: Beat; readonly ms: number; done: number } | null = null;
   private lastFrame: number;
-  private lastBlink: number;
+  private lastBreath: number;
 
   private step: Step = "waking";
   // What really happened.
@@ -133,7 +133,7 @@ export class Stage {
     this.options = options;
     this.columns = options.columns;
     this.lastFrame = options.now;
-    this.lastBlink = options.now;
+    this.lastBreath = options.now;
     this.say("Starting Auni");
     this.then(520, (t) => this.move({ lift: SKY_PIXELS * (1 - t) ** 2 }));
     this.then(200, (t) => this.move({ squash: 0.45 * (1 - t) }));
@@ -235,12 +235,12 @@ export class Stage {
       if (t < 1) break;
       this.beat = null;
     }
-    // Waiting for what comes next, Auni blinks now and then.
-    if (this.idle && this.auni?.face === "open" && now - this.lastBlink > BLINK_EVERY_MS) {
-      this.lastBlink = now;
-      this.face("shut", this.auni.look);
-      this.then(130);
-      this.face("open", this.auni.look);
+    // Waiting for what comes next, Auni breathes now and then: its head dips and comes back.
+    if (this.idle && this.auni?.pose === "idle" && now - this.lastBreath > BREATH_EVERY_MS) {
+      this.lastBreath = now;
+      this.pose("bob", this.auni.look);
+      this.then(260);
+      this.pose("idle", this.auni.look);
     }
     this.draw();
     this.next(now);
@@ -266,20 +266,20 @@ export class Stage {
         this.step = "memory";
         this.cheer();
         this.say("Let me see who's here");
-        this.face("open", 1);
+        this.pose("idle", 1);
         return;
       }
       case "memory": {
         if (this.brain?.name) {
           this.say("There it is!");
-          this.face("open", 0);
+          this.pose("idle", 0);
           this.hop(standingX(STONE.brain));
           // Behind a page already waiting, it doesn't stop to cheer.
           if (!this.page) this.cheer();
         } else if (this.brain) {
-          // To the edge of the empty stone, to frown at it.
+          // To the edge of the empty stone, a "!" at it.
           this.hop(EDGE);
-          this.face("worry", 1);
+          this.pose("needs-you", 1);
           this.say("I need an AI to think with");
           // Long enough to read, and shorter with the browser already opening on its page.
           this.then(this.quick || this.leaveAsked ? 700 : 1_400);
@@ -299,7 +299,7 @@ export class Stage {
                 ? "Building the web app"
                 : "Starting the web app",
         );
-        this.face("open", 0);
+        this.pose("idle", 0);
         // From the memory's stone, over the brain's, it's a long way: a bigger hop.
         const far = standingX(STONE.page) - (this.auni?.x ?? 0) > standingX(STONE.brain);
         this.hop(standingX(STONE.page), far ? 1.5 : 1);
@@ -314,7 +314,7 @@ export class Stage {
         } else if (this.up && !this.up.opened && (this.brain || this.gaveUpOnBrain(now))) {
           const words = "Come find me at the address below";
           this.say(words);
-          this.face("open", 0);
+          this.pose("idle", 0);
           // Typed in full before the scene ends.
           this.then(words.length * TYPE_MS);
           this.step = "staying";
@@ -382,7 +382,7 @@ export class Stage {
   /** Its goodbye, then off the stone and out through the terminal's right edge. */
   private leap(): void {
     this.say(this.goodbye);
-    this.face("open", 1);
+    this.pose("idle", 1);
     // Long enough to read it whole: the rest of its typing, and a moment.
     this.then(() => this.typingLeft() + 150);
     let from = 0;
@@ -437,8 +437,8 @@ export class Stage {
     });
   }
 
-  private face(pulled: Face, look: -1 | 0 | 1 = 0): void {
-    this.then(0, () => this.move({ face: pulled, look }));
+  private pose(pose: Pose, look: -1 | 0 | 1 = 0): void {
+    this.then(0, () => this.move({ pose, look }));
   }
 
   /**
@@ -464,12 +464,12 @@ export class Stage {
     this.then(180 * scale, (t) => this.move({ lift: 0, squash: 0.4 * (1 - t) }));
   }
 
-  /** A happy moment: eyes shut in a smile, a little bounce. A flourish, dropped on the way out. */
+  /** A happy moment: it straightens, head high, a little bounce. A flourish, dropped on the way out. */
   private cheer(): void {
     if (this.quick) return;
-    this.then(0, () => this.move({ face: "joy", look: 0 }), true);
+    this.then(0, () => this.move({ pose: "done", look: 0 }), true);
     this.then(320, (t) => this.move({ squash: -0.12 * Math.sin(Math.PI * t) }), true);
-    this.face("open");
+    this.pose("idle");
   }
 }
 

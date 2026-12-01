@@ -1,313 +1,286 @@
-/* Auni's motion (components/brand/auni.tsx), by state, on the parts its art draws (auni-art.tsx).
-   Four nested layers, so a state's pose never fights a loop: hop (body loops), pose (body pose),
-   look (face loops), follow (a point it watches), gaze (face pose), then each eye. A pose changes
-   on a 520ms spring; an eye's form cross-fades in 120ms; a blink is 170ms (67 to shut, 100 to
-   open) on a 5.6s cycle with a double blink later in it. Under reduced motion, all of it stops. */
+/* Tittle's motion (components/brand/auni.tsx), on the parts its art draws (auni-art.tsx).
+   Each part is placed in the art's own units (px here are the 100-unit box's), turning about its
+   own origin: the body about its foot, the head about its centre, the whole figure about the
+   floor under it. The art sets each pose; a new pose tweens in on a spring. Each state's loop
+   rides a layer inside the pose (`-move`), relative to it, so the two never fight. One meaning
+   for each motion: a breath is "here", a tap is "working", a pulse is "needs you", the hop is
+   "the move you allowed is done". Under reduced motion it holds its pose, still. */
 
 .auni-mascot {
   overflow: visible;
 }
 
-.auni-mascot g {
-  transform-box: fill-box;
+.auni-mascot :is(g, rect) {
+  transform-box: view-box;
+  transform-origin: 0 0;
 }
 
-.auni-mascot :is(.auni-hop, .auni-pose) {
-  transform-origin: 50% 100%;
+.auni-mascot .auni-stem {
+  fill: var(--ink);
 }
 
-.auni-mascot :is(.auni-look, .auni-follow, .auni-gaze, .auni-eye, .auni-lid) {
-  transform-origin: 50% 50%;
+/* The head, and the hold's light rising through the body: Auni's cobalt. */
+.auni-mascot :is(.auni-dot, .auni-fill) {
+  fill: var(--auni);
 }
 
-.auni-mascot :is(.auni-pose, .auni-gaze, .auni-eye) {
+/* A pose change: a spring that overshoots a little and settles. */
+.auni-mascot :is(.auni-body, .auni-head) {
   transition: transform 520ms cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 
-/* Where it looks when it follows something: the art's units, set by `<Auni>`. */
+/* Following a point (the pointer, the caret): the figure leans toward it about the floor under
+   it, a few degrees, and the head reaches a little further. Set by `<Auni>`. */
 .auni-mascot .auni-follow {
-  transform: translate(var(--auni-eye-x, 0px), var(--auni-eye-y, 0px));
-  transition: transform 240ms var(--motion-settle);
+  transform-origin: 46px 97px;
+  transform: rotate(var(--auni-lean, 0deg));
+  transition: transform 320ms var(--motion-settle);
+}
+.auni-mascot .auni-crane {
+  transform: translate(var(--auni-crane-x, 0px), var(--auni-crane-y, 0px));
+  transition: transform 320ms var(--motion-settle);
 }
 
-.auni-mascot .auni-open {
-  transition: opacity 120ms;
+/* The hold: cobalt rises through the body from the head end as `--auni-fill` goes 0 to 1. It
+   follows the owner's finger, so it never eases; it fades as the ! turns over. */
+.auni-mascot .auni-fill {
+  transform: translate(0, calc(var(--auni-fill, 0) * 44px));
+  transition: opacity 240ms var(--motion-standard);
 }
-
-.auni-mascot :is(.auni-joy, .auni-shut, .auni-wince) {
-  opacity: 0;
-  transition: opacity 120ms;
-}
-
-.auni-mascot .auni-lid {
-  animation: auni-mascot-blink 5.6s 1.6s infinite;
-}
-
-/* Idle: still, breathing, a glance now and then. */
-.auni-mascot[data-state="idle"] .auni-hop {
-  animation: auni-mascot-breathe 3.6s ease-in-out infinite;
-}
-.auni-mascot[data-state="idle"] .auni-look {
-  animation: auni-mascot-glance 9s 2.4s infinite;
-}
-
-/* Thinking: leans back, looks up and away, its eyes drifting across. */
-.auni-mascot[data-state="thinking"] .auni-pose {
-  transform: rotate(-5deg);
-}
-.auni-mascot[data-state="thinking"] .auni-gaze {
-  transform: translate(-5px, -7px);
-}
-.auni-mascot[data-state="thinking"] .auni-eye {
-  transform: scaleY(0.84);
-}
-.auni-mascot[data-state="thinking"] .auni-look {
-  animation: auni-mascot-ponder 4.8s 1.2s ease-in-out infinite;
-}
-
-/* Working: leans in, eyes narrowed and down, reading line by line. */
-.auni-mascot[data-state="working"] .auni-pose {
-  transform: rotate(4deg);
-}
-.auni-mascot[data-state="working"] .auni-gaze {
-  transform: translate(1px, 7px);
-}
-.auni-mascot[data-state="working"] .auni-eye {
-  transform: scaleY(0.5);
-}
-.auni-mascot[data-state="working"] .auni-look {
-  animation: auni-mascot-scan 1.8s 1.2s infinite;
-}
-
-/* Needs you: stands tall, eyes wide and on the owner, one small hop to ask. */
-.auni-mascot[data-state="needs-you"] .auni-pose {
-  transform: scale(0.97, 1.06);
-}
-.auni-mascot[data-state="needs-you"] .auni-gaze {
-  transform: translate(-2px, 0);
-}
-.auni-mascot[data-state="needs-you"] .auni-eye {
-  transform: scale(1.28);
-}
-.auni-mascot[data-state="needs-you"] .auni-hop {
-  animation: auni-mascot-ask 3.2s 1.4s infinite;
-}
-
-/* Done: its eyes turn to happy arches, and it squash-hops. */
-.auni-mascot[data-state="done"] .auni-gaze {
-  transform: translate(0, -4px);
-}
-.auni-mascot[data-state="done"] .auni-open {
+.auni-mascot:not([data-state="needs-you"]) .auni-fill {
   opacity: 0;
 }
-.auni-mascot[data-state="done"] .auni-joy {
-  opacity: 1;
+
+/* Idle: here, listening. The head bobs toward the owner, the body rocks back and stretches. */
+.auni-mascot[data-state="idle"] .auni-body-move {
+  animation: auni-breathe-body 3.6s ease-in-out infinite;
 }
-.auni-mascot[data-state="done"] .auni-hop {
-  animation: auni-mascot-hop 2.4s 1.4s infinite;
+.auni-mascot[data-state="idle"] .auni-head-move {
+  animation: auni-breathe-head 3.6s ease-in-out infinite;
 }
 
-/* Oops: slumps, squeezes its eyes shut, shakes its head. */
-.auni-mascot[data-state="oops"] .auni-pose {
-  transform: rotate(-4deg) scale(1.03, 0.95);
+/* Thinking: reclined, its head drifting up and back, looking off. */
+.auni-mascot[data-state="thinking"] .auni-body-move {
+  animation: auni-breathe-body 4.8s ease-in-out infinite;
 }
-.auni-mascot[data-state="oops"] .auni-gaze {
-  transform: translate(-2px, 2px);
-}
-.auni-mascot[data-state="oops"] .auni-open {
-  opacity: 0;
-}
-.auni-mascot[data-state="oops"] .auni-wince {
-  opacity: 1;
-}
-.auni-mascot[data-state="oops"] .auni-hop {
-  animation: auni-mascot-shake 3.2s 1.4s infinite;
+.auni-mascot[data-state="thinking"] .auni-head-move {
+  animation: auni-ponder 4.8s ease-in-out infinite;
 }
 
-/* Asleep: lids shut and curving down, head drooped, slow deep breaths, no blink. */
-.auni-mascot[data-state="asleep"] .auni-pose {
-  transform: rotate(-7deg) scale(1.02, 0.96);
+/* Working: the head taps down onto the body and back, every 0.56s. */
+.auni-mascot[data-state="working"] .auni-head-move {
+  animation: auni-tap 0.56s cubic-bezier(0.5, 0, 0.5, 1) infinite;
 }
-.auni-mascot[data-state="asleep"] .auni-gaze {
-  transform: translate(-1px, 8px);
+
+/* Needs you: the ! pulses, its dot swelling on the floor as the bar lifts, then waits. Still
+   while the owner holds: the fill is the motion then. */
+.auni-mascot[data-state="needs-you"] .auni-body-move {
+  animation: auni-pulse-bar 2.4s 0.6s infinite;
 }
-.auni-mascot[data-state="asleep"] .auni-open {
-  opacity: 0;
+.auni-mascot[data-state="needs-you"] .auni-head-move {
+  animation: auni-pulse-dot 2.4s 0.6s infinite;
 }
-.auni-mascot[data-state="asleep"] .auni-shut {
-  opacity: 1;
-}
-.auni-mascot[data-state="asleep"] .auni-lid {
+.auni-mascot[data-holding] :is(.auni-body-move, .auni-head-move) {
   animation: none;
 }
-.auni-mascot[data-state="asleep"] .auni-hop {
-  animation: auni-mascot-sleep 4.2s ease-in-out infinite;
+
+/* Done: the hop. It springs into the top of it as it arrives, lands with a squash, sits back,
+   and hops again: 1.8s of motion in a 3s loop. Every frame is relative to the done pose. */
+.auni-mascot[data-state="done"] .auni-body-move {
+  animation: auni-hop-body 3s 0.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.auni-mascot[data-state="done"] .auni-head-move {
+  animation: auni-hop-head 3s 0.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-/* At 20px and under a state shows only its pose and the two open eyes: the other forms smear. */
-.auni-mascot[data-small] .auni-open {
-  opacity: 1;
+/* Oops: the head drops from where it sat to the floor and bounces once; the body bends to it.
+   The drop carries the head there, so its pose doesn't tween. */
+.auni-mascot[data-state="oops"] .auni-head {
+  transition: none;
 }
-.auni-mascot[data-small] :is(.auni-joy, .auni-shut, .auni-wince) {
-  opacity: 0;
-}
-
-@keyframes auni-mascot-blink {
-  0%,
-  40%,
-  43%,
-  86%,
-  89%,
-  92.2%,
-  100% {
-    transform: scaleY(1);
-  }
-  41.2%,
-  87.2%,
-  90.4% {
-    transform: scaleY(0.08);
-  }
+.auni-mascot[data-state="oops"] .auni-head-move {
+  animation: auni-drop 0.9s both;
 }
 
-@keyframes auni-mascot-breathe {
+/* Asleep: lying down, slow deep breaths. */
+.auni-mascot[data-state="asleep"] .auni-body-move {
+  animation: auni-sleep-body 4.2s ease-in-out infinite;
+}
+.auni-mascot[data-state="asleep"] .auni-head-move {
+  animation: auni-sleep-head 4.2s ease-in-out infinite;
+}
+
+@keyframes auni-breathe-body {
   0%,
   100% {
-    transform: scale(1, 1);
+    transform: rotate(0deg) scale(1, 1);
   }
-  55% {
-    transform: scale(1.006, 1.016);
-  }
-}
-
-@keyframes auni-mascot-glance {
-  0%,
-  30%,
-  55%,
-  73%,
-  100% {
-    transform: translate(0, 0);
-    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
-  }
-  4%,
-  26% {
-    transform: translate(-5px, -1px);
-    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
-  }
-  58%,
-  70% {
-    transform: translate(3px, -3px);
-    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  50% {
+    transform: rotate(-1.5deg) scale(1, 1.02);
   }
 }
 
-@keyframes auni-mascot-ponder {
+@keyframes auni-breathe-head {
   0%,
   100% {
     transform: translate(0, 0);
   }
-  35%,
-  55% {
-    transform: translate(8px, 1px);
+  50% {
+    transform: translate(1.2px, 2px);
   }
 }
 
-@keyframes auni-mascot-scan {
+@keyframes auni-ponder {
   0%,
-  22% {
-    transform: translate(-4px, 0);
-  }
-  30%,
-  52% {
+  100% {
     transform: translate(0, 0);
   }
-  60%,
-  84% {
-    transform: translate(4px, 0);
-  }
-  94%,
-  100% {
-    transform: translate(-4px, 0);
+  50% {
+    transform: translate(-2.5px, -2px);
   }
 }
 
-@keyframes auni-mascot-ask {
+/* From the working pose's gap of 13 down to 3, the neck 5° further forward. */
+@keyframes auni-tap {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  45% {
+    transform: translate(-5.19px, 9.13px) scale(1.08, 0.92);
+  }
+}
+
+/* The bar is upside down: its own +y is up the screen. */
+@keyframes auni-pulse-bar {
   0%,
   30%,
   100% {
-    transform: translateY(0) scale(1, 1);
+    transform: translate(0, 0);
   }
-  5% {
-    transform: translateY(0) scale(1.07, 0.93);
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
-  }
-  12% {
-    transform: translateY(-7px) scale(0.97, 1.04);
-    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
-  }
-  19% {
-    transform: translateY(0) scale(1.05, 0.95);
-  }
-  24% {
-    transform: translateY(0) scale(0.99, 1.01);
-  }
-}
-
-@keyframes auni-mascot-hop {
-  0%,
-  36%,
-  100% {
-    transform: translateY(0) scale(1, 1);
-  }
-  5% {
-    transform: translateY(0) scale(1.12, 0.86);
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
-  }
-  13% {
-    transform: translateY(-16px) scale(0.93, 1.09);
-    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  8% {
+    transform: translate(0, 5px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
   }
   18% {
-    transform: translateY(-20px) scale(1, 1);
-    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
-  }
-  24% {
-    transform: translateY(0) scale(1.1, 0.9);
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
-  }
-  29% {
-    transform: translateY(0) scale(0.97, 1.04);
+    transform: translate(0, -1px);
   }
 }
 
-@keyframes auni-mascot-shake {
+/* The dot stays on the floor as it swells: its centre rises as much as its radius grows. */
+@keyframes auni-pulse-dot {
   0%,
-  16%,
+  30%,
   100% {
-    transform: translateX(0);
+    transform: translate(0, 0) scale(1, 1);
   }
-  3% {
-    transform: translateX(-3px);
+  8% {
+    transform: translate(0, -2.66px) scale(1.14, 1.14);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
   }
-  6% {
-    transform: translateX(3px);
-  }
-  9% {
-    transform: translateX(-2.5px);
-  }
-  12% {
-    transform: translateX(2px);
+  18% {
+    transform: translate(0, 0.95px) scale(1.05, 0.95);
   }
 }
 
-@keyframes auni-mascot-sleep {
+/* The hop, as the sheet's timeline started at its top (done). Each body frame undoes the done
+   pose's tilt (rotate 2deg), then moves the foot and tilts as that frame does; each head frame
+   is that frame's head less done's. done: the top; land: body 82%, head squashed, gap 1; over:
+   back 22°, neck 44°; idle: rest; crouch: back 5°, body 80%, head squashed, gap 2; spring:
+   body 108%, head stretched, gap 14. */
+@keyframes auni-hop-body {
+  0%,
+  6% {
+    transform: rotate(2deg) translate(0, 0) rotate(-2deg) scale(1, 1);
+  }
+  15% {
+    transform: rotate(2deg) translate(-1px, 0) rotate(-6deg) scale(1, 0.82);
+  }
+  25% {
+    transform: rotate(2deg) translate(-2px, 0) rotate(-22deg) scale(1, 1);
+  }
+  34%,
+  74% {
+    transform: rotate(2deg) translate(-2px, 0) rotate(-18deg) scale(1, 1);
+  }
+  84% {
+    transform: rotate(2deg) translate(-1px, 0) rotate(-5deg) scale(1, 0.8);
+  }
+  92% {
+    transform: rotate(2deg) translate(0, 0) rotate(-5deg) scale(1, 1.08);
+  }
+  100% {
+    transform: rotate(2deg) translate(0, 0) rotate(-2deg) scale(1, 1);
+  }
+}
+
+@keyframes auni-hop-head {
+  0%,
+  6% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  15% {
+    transform: translate(-16.63px, 21.02px) scale(1.16, 0.86);
+  }
+  25% {
+    transform: translate(-8.3px, 16.06px) scale(1, 1);
+  }
+  34%,
+  74% {
+    transform: translate(-6.77px, 9.35px) scale(1, 1);
+  }
+  84% {
+    transform: translate(-18.87px, 19.97px) scale(1.14, 0.86);
+  }
+  92% {
+    transform: translate(-9.6px, 2.08px) scale(0.92, 1.1);
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+/* From where idle's head sits, falling to the floor, a squash, one bounce, and still. */
+@keyframes auni-drop {
+  0% {
+    transform: translate(-18.42px, -48.01px) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  42% {
+    transform: translate(0, 3.42px) scale(1.18, 0.82);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+  62% {
+    transform: translate(0, -7px) scale(0.96, 1.04);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  78% {
+    transform: translate(0, 1.14px) scale(1.06, 0.94);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+/* Lying down, its own x is up the screen: the body swells as it breathes in. */
+@keyframes auni-sleep-body {
   0%,
   100% {
     transform: scale(1, 1);
-    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
-  58% {
-    transform: scale(0.992, 1.03);
-    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  55% {
+    transform: scale(1.08, 1.01);
+  }
+}
+
+@keyframes auni-sleep-head {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  55% {
+    transform: translate(0.6px, -0.8px);
   }
 }
 

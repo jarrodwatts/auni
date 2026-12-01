@@ -49,14 +49,25 @@ export function sidebarWidthFor(stored: string | null, viewport: number): number
 }
 
 /**
- * The sidebar's glyph, Halo's own: its narrow rail and the wide page beside it, as two soft
- * tiles, no outline. The sidebar's hide, and its show while it is hidden.
+ * The sidebar's glyph: a soft window whose narrow left pane is filled, the sidebar's hide, and
+ * its show while it is hidden.
  */
 export function SidebarGlyph() {
   return (
-    <svg aria-hidden viewBox="0 0 20 20" fill="currentColor" className="size-5">
-      <rect x="2" y="3.5" width="4.5" height="13" rx="1.75" />
-      <rect x="8" y="3.5" width="10" height="13" rx="2.5" opacity="0.4" />
+    <svg aria-hidden viewBox="0 0 20 20" fill="none" className="size-5">
+      <rect
+        x="2.25"
+        y="3.75"
+        width="15.5"
+        height="12.5"
+        rx="3.25"
+        stroke="currentColor"
+        strokeWidth={1.5}
+      />
+      <path
+        d="M2.25 7a3.25 3.25 0 0 1 3.25-3.25H8v12.5H5.5A3.25 3.25 0 0 1 2.25 13Z"
+        fill="currentColor"
+      />
     </svg>
   );
 }

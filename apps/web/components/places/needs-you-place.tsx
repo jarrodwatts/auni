@@ -31,7 +31,7 @@ export function NeedsYouPlace() {
         <PageScroll className="auni-under-tabs pt-1 sm:pt-4">
           <ul
             aria-label="Waiting on you"
-            className="mx-auto w-full max-w-[720px] overflow-hidden rounded-stage py-1 wash-surface [--mark-ring:var(--wash)] [&>li]:list-none"
+            className="mx-auto w-full max-w-[600px] overflow-hidden rounded-stage py-1 wash-surface [--mark-ring:var(--wash)] [&>li]:list-none"
           >
             {waiting.map((place) => (
               <li key={place.thread.id}>

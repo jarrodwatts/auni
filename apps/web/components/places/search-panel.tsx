@@ -98,14 +98,11 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             key={group.label}
             role="group"
             aria-label={group.label}
-            className="flex flex-col [&+&]:mt-3"
+            className="flex flex-col [&+&]:mt-2"
           >
-            {/* What waits on the owner says so; every other group is plain from its marks. */}
-            {group.label === "Needs you" ? (
-              <p aria-hidden className="px-3 pt-1 pb-1 text-caption font-medium text-ink-2">
-                Needs you
-              </p>
-            ) : null}
+            <p aria-hidden className="px-3 pt-1 pb-1 text-caption font-medium text-ink-2">
+              {group.label}
+            </p>
             {group.items.map((item, itemAt) => {
               const at = (starts[groupAt] ?? 0) + itemAt;
               return (

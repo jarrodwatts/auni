@@ -17,6 +17,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WithdrawDialog } from "@/components/withdraw/withdraw-dialog";
+import { cn } from "@/lib/utils";
 
 import { CashRow, OtherRow } from "./holding-groups";
 import { moneyView } from "./money-groups";
@@ -50,7 +51,7 @@ export function MoneyScreen({ openTake }: { readonly openTake: ThreadId | null }
         <PlaceHeader
           root
           title="Money"
-          className={PAGE_BAR}
+          className={MONEY_BAR}
           actions={
             page === "overview" ? <MoneyActions onWithdraw={() => setWithdrawing(true)} /> : null
           }
@@ -96,8 +97,10 @@ function Overview({
 
   return (
     // On a phone the page runs under the floating tab bar (the shell's `data-under-tabs`), and its
-    // first screen ends on Recent's first move. A phone's scroller keeps no gutter for a bar it
-    // doesn't draw, so the list stands on the screen's own 16px edges.
+    // first screen ends on Recent's first move, whole above the bar's fade (the line 88px tall
+    // there, and Recent 8px under the list: still further from it than from its own rows). A
+    // phone's scroller keeps no gutter for a bar it doesn't draw, so the list stands on the
+    // screen's own 16px edges.
     <PageScroll className={PHONE_SCROLL}>
       <div className={PAGE_COLUMN}>
         {unread ? (
@@ -123,7 +126,7 @@ function Overview({
           <CashRow places={takes.data?.cash ?? []} />
           <OtherRow loose={takes.data?.loose ?? []} />
         </section>
-        <div className="mt-3 sm:mt-6">
+        <div className="mt-2 sm:mt-6">
           <Recent activity={activity} onOpen={open} />
         </div>
       </div>
@@ -139,6 +142,13 @@ function Overview({
     </PageScroll>
   );
 }
+
+/**
+ * Money's bar: on a wide screen the page's (`PAGE_BAR`); on a phone its title and its pills on the
+ * list's own edges too, 28px in (the screen's 16px gutter and a row's 12px), where every mark
+ * starts and every figure ends.
+ */
+const MONEY_BAR = cn(PAGE_BAR, "max-md:px-7");
 
 /**
  * Money's scroller on a phone: no gutter kept for a scrollbar, which a phone draws over the page,
@@ -197,7 +207,7 @@ function MoneyLoading() {
         <div className="flex flex-col items-center">
           <Skeleton className="h-16 w-64 rounded-field" />
           <Skeleton className="mt-3 h-4 w-28" />
-          <Skeleton className="mt-5 h-24 w-full rounded-stage sm:h-32" />
+          <Skeleton className="mt-5 h-22 w-full rounded-stage sm:h-32" />
         </div>
         <div className="mt-8">
           <SkeletonRows count={4} />

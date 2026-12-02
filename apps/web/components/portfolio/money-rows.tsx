@@ -180,7 +180,9 @@ export function FoldingRow({
         <div className="min-h-0 overflow-hidden" inert={!open}>
           {/* Under the row's name: its sides on the name's edge and the figure's. */}
           {children ? (
-            <div className={cn("flex flex-col pb-2.5 [--mark-ring:var(--wash)]", INSIDE)}>
+            <div
+              className={cn("flex flex-col pb-2.5 [--mark-ring:var(--wash)] max-md:pb-2", INSIDE)}
+            >
               {children}
             </div>
           ) : null}
@@ -243,15 +245,16 @@ export function Line({
 /**
  * How what an opened row holds splits, as one thin bar under its second line, from the names' edge
  * to the figures': a segment each, in the order its lines go under it (the largest first), the
- * first in ink and each after it lighter. The lines, each with its logo and worth, say which is
- * which by their order; a bar of its own under each read as unfilled progress (council,
- * 2026-12-02).
+ * first in ink and each after it lighter, the second at 45% so it never reads as the empty track
+ * of a meter (a faint one did). The lines, each with its logo and worth, say which is which by
+ * their order; a bar of its own under each read as unfilled progress, and a swatch by each name
+ * as a status prefix (councils, 2026-12-02).
  */
 export function SplitBar({ values }: { readonly values: readonly bigint[] }) {
   const total = values.reduce((all, value) => all + value, 0n);
   if (values.length < 2 || total <= 0n) return null;
   return (
-    <span aria-hidden className="mt-2 mb-1 flex h-1 gap-0.5">
+    <span aria-hidden className="mt-2 mb-1 flex h-1 gap-0.5 max-md:mt-1.5 max-md:mb-0.5">
       {values.map((value, index) => (
         <span
           key={index}
@@ -264,11 +267,15 @@ export function SplitBar({ values }: { readonly values: readonly bigint[] }) {
 }
 
 /** Each segment's ink, the largest darkest; past the fourth, the lightest. */
-const SPLIT_INK = ["bg-ink", "bg-ink/30", "bg-ink/15", "bg-ink/10"] as const;
+const SPLIT_INK = ["bg-ink", "bg-ink-3", "bg-ink/25", "bg-ink/15"] as const;
 
-/** A line inside an opened row: as tall as a touch, its content on the row's own edges. */
+/**
+ * A line inside an opened row, its content on the row's own edges: as tall as a touch, and on a
+ * phone, where an opened card must leave the rest of the list in view, 36px with a touch's 44px
+ * reach still round it (`auni-touch-target`).
+ */
 const LINE =
-  "-mx-1.5 flex min-h-11 w-[calc(100%+12px)] min-w-0 items-center gap-3 rounded-field px-1.5 py-1.5 text-left";
+  "auni-touch-target -mx-1.5 flex min-h-11 w-[calc(100%+12px)] min-w-0 items-center gap-3 rounded-field px-1.5 py-1.5 text-left max-md:min-h-9 max-md:py-1";
 
 /** What a line that presses adds: a fill on the wash while pointed at, the keyboard's ring inside. */
 const PRESSES =

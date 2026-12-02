@@ -74,6 +74,9 @@
      all that stands out. */
   --shade: light-dark(#0e1014, #000000);
   --scrim: light-dark(rgb(14 16 20 / 18%), rgb(0 0 0 / 56%));
+  /* Under a record opened from the row it repeats (a move's receipt over Recent), deeper, so its
+     words and figure don't read twice. */
+  --scrim-deep: light-dark(rgb(14 16 20 / 30%), rgb(0 0 0 / 66%));
 
   /* What a logo or a QR code is printed on, and what is printed: the same in every look, as a
      logo is. A line around a mark, so a white logo doesn't melt into a white page or a dark one
@@ -150,6 +153,7 @@
   --color-danger: var(--danger);
   --color-shade: var(--shade);
   --color-scrim: var(--scrim);
+  --color-scrim-deep: var(--scrim-deep);
   --color-plate: var(--plate);
   --color-plate-ink: var(--plate-ink);
   --color-code-plate: var(--code-plate);

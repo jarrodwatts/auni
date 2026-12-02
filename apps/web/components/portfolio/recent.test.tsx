@@ -89,7 +89,7 @@ describe("a move the owner closed while it was held", () => {
     const name = spans.find((span) => span.textContent === "Bought Nvidia")!;
     expect(words.parentElement).toBe(name.parentElement);
     const amount = spans.find(
-      (span) => span.className.includes("whitespace-nowrap") && span.textContent === "$1,800",
+      (span) => span.className.includes("whitespace-nowrap") && span.textContent === "$1,800.00",
     )!;
     expect(amount).toBeDefined();
     expect(amount.closest("button")).not.toBeNull();
@@ -104,5 +104,71 @@ describe("a move the owner closed while it was held", () => {
   it("says nothing of a move that wasn't closed", () => {
     const row = recent([move({ title: "Bought Nvidia", unconfirmed: null })]);
     expect(row).not.toContain("not confirmed");
+  });
+});
+
+// Recent's figures meant three things: "$30" spent, "−$76.51" a close's result, "$500" moved, some
+// with cents and some without (council, 2026-12-02). The column is money moved, set as every
+// list's is; what a close locked in follows its day.
+describe("Recent's figures", () => {
+  it("are money moved, whole to the cent, and a close's result follows its day", () => {
+    document.body.innerHTML = recent([
+      move({
+        id: "buy",
+        title: "Bought Tether Gold",
+        amount: { usd: "30.00", direction: null, tone: "neutral" },
+        unconfirmed: null,
+      }),
+      move({
+        id: "close",
+        title: "Closed ETH short",
+        amount: { usd: "76.51", direction: "out", tone: "loss" },
+        unconfirmed: null,
+      }),
+    ]);
+    const [buy, close] = [...document.querySelectorAll("button")];
+    expect(buy!.querySelector('[data-slot="money"]')?.textContent).toBe("$30.00");
+    expect(close!.querySelector('[data-slot="money"]')).toBeNull();
+    expect(close!.textContent).toContain("Nov 20, −$76.51");
+  });
+
+  it("keep a long name to one line, its verb first and the figure whole", () => {
+    const title = "Tried to sell “Will the Fed cut rates in December?”";
+    document.body.innerHTML = recent([move({ title })]);
+    const name = [...document.querySelectorAll("span")].find((span) => span.textContent === title)!;
+    expect(name.className).toContain("truncate");
+  });
+});
+
+// A receipt drew its one thing as a big lettered disc, a placeholder (council, 2026-12-02): a buy
+// with cash is a tiny scene instead, cash, an arrow, then what it bought.
+describe("a receipt's head", () => {
+  const story = (gave: string, got: string) => ({
+    gave: { label: "You paid", value: gave, place: "Monad", tone: "neutral" as const },
+    got: { label: "You got", value: got, place: "Monad", tone: "neutral" as const },
+    levels: [],
+    facts: [],
+    links: [],
+  });
+  const bought = (gave: string) =>
+    move({
+      title: "Bought Tether Gold",
+      amount: { usd: "30.00", direction: null, tone: "neutral" },
+      logo: { src: null, name: "Tether Gold" },
+      unconfirmed: null,
+      receipt: { steps: [], story: story(gave, "0.007738 XAUt0") },
+    });
+
+  it("shows cash going to what it bought", () => {
+    const sheet = renderToStaticMarkup(<ActivityReceipt item={bought("$30")} thread={undefined} />);
+    expect(sheet).toContain("usdc.svg");
+    expect(sheet).toContain("lucide-arrow-right");
+  });
+
+  it("keeps one mark for a move that wasn't cash for a thing", () => {
+    const sheet = renderToStaticMarkup(
+      <ActivityReceipt item={bought("0.5 SOL")} thread={undefined} />,
+    );
+    expect(sheet).not.toContain("lucide-arrow-right");
   });
 });

@@ -308,6 +308,27 @@ const OPEN_RECEIPT: Opener = {
 };
 
 /**
+ * Frames Money for the README, one window at each width. A computer's from the top: the total,
+ * its week, and the take opened where it stands, what it holds. A phone's from the top of the
+ * list, under the bar that names the page: the take opened, the rest of the list and Recent's
+ * newest moves above the tab bar, rather than the hero again with the list cut off by the bar
+ * (council, 2026-12-02).
+ */
+const README_MONEY: Opener = {
+  does: `(() => {
+  const scroller = document.querySelector("[data-page-scroller]");
+  const list = scroller?.querySelector('[aria-label="Where your money is"]');
+  if (!scroller || !list) return false;
+  scroller.scrollTop =
+    innerWidth >= 768
+      ? 0
+      : scroller.scrollTop + list.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  return true;
+})()`,
+  shows: "true",
+};
+
+/**
  * What core answers a browser that isn't let in, by the picture it makes: null is no answer,
  * "hang" one that never comes (the page still asking who this browser is).
  */
@@ -1149,11 +1170,18 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       // The README shows this one on a phone alone, as step 2 of three phone pictures: what
       // the README shows is what is taken, with no desktop beside it to shrink the receipt.
       await take(page, out, "readme-allowed", chat, "end", undefined, { only: "phone" });
-      // Money from its top, as a newcomer meets it and the README shows it, one window: the
-      // total, its week, and the take opened where it stands in the list, what it holds.
-      await take(page, out, "readme-money", `${origin}/app?take=${story.id}`, "top", undefined, {
-        once: true,
-      });
+      // Money as a newcomer meets it and the README shows it, one window at each width.
+      await take(
+        page,
+        out,
+        "readme-money",
+        `${origin}/app?take=${story.id}`,
+        "here",
+        README_MONEY,
+        {
+          once: true,
+        },
+      );
     }
     // A turn at work ("Working for", the thought it began on, the step under way with its shine,
     // held there), and one that fails, with the banner it pins over the chat. Late, as each adds

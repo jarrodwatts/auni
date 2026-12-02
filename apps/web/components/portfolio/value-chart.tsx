@@ -95,7 +95,7 @@ export function ValueChart({
         role="group"
         aria-label="Account value"
         // Its end stands a dot's half in, so the dot's edge meets the figures' edge below.
-        className="relative me-[5px] h-24 min-w-0 touch-pan-y sm:h-32"
+        className="relative me-[5px] h-22 min-w-0 touch-pan-y sm:h-32"
         onPointerMove={point}
         onPointerDown={(event) => {
           if (event.pointerType !== "mouse") point(event);

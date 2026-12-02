@@ -15,8 +15,10 @@ it("says what a take made, signed, over what went in", () => {
 });
 
 // A savings take read "$0 (0.0%)" in grey, as if it had lost its chance to earn (2026-11-25),
-// then "No interest yet", a sentence where a figure belongs (council, 2026-12-02).
-it("says what savings earned, from their first day", () => {
+// then "No interest yet", a sentence where a figure belongs, then "$0 earned", a zero where the
+// owner looks for a result (councils, 2026-12-02).
+it("says what savings earned once they have, and nothing before", () => {
   expect(text(1502n, true)).toBe("+$15.02 earned");
-  expect(text(0n, true)).toBe("$0 earned");
+  expect(text(1n, true)).toBe("+$0.01 earned");
+  expect(text(0n, true)).toBe("");
 });

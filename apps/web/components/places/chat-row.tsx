@@ -16,18 +16,21 @@ import { ChatMenu, heldBy, MAX_TITLE_CHARS, useTidyChat } from "./chat-menu";
 import { useLongPress } from "./long-press";
 import { PlaceLink } from "./open-place";
 import { PlaceMarks } from "./place-marks";
-import { Hint, SIDE_ROW_CLASS_NAME, WordLine } from "./sidebar-rows";
-import type { ChatPlace } from "./use-places";
+import { Hint, SIDE_ROW_CLASS_NAME } from "./sidebar-rows";
+import { type ChatPlace, usePlaceRoute } from "./use-places";
 
 /**
- * One chat, as a line, the same in the sidebar (`side`) and on a phone's Chats (`page`), only
+ * One chat, as a row, the same in the sidebar (`side`) and on a phone's Chats (`page`), only
  * sized for each: its marks (what waits in it, else what it holds) in one mark's square when
- * its group wears marks, its title on one line ending on a whole word (WordLine), and at its end
- * Auni at work or asking, else a take's worth. A chat that holds nothing wears no glyph: its
- * group's titles start on one edge. A pinned chat says so by leading its group. A chat Auni
- * answered since the owner looked reads in ink, the rest in ink-2; a take always in ink, its
- * money live. Pointed at, a sidebar row offers Archive; a right click or a long press opens its
- * menu.
+ * its group wears marks, its name (a long one wrapping to a second line, never cut short:
+ * 2026-12-02 shell council), and at its end Auni at work or asking, else a take's worth, both
+ * on the name's first line. A take wears the name Money gives it (its title,
+ * or its one holding's name when that's shorter), so one take reads alike in both, and its worth
+ * steps aside while Money, which says it, is open: one number once. A chat that holds nothing
+ * wears no glyph: its group's titles start on one edge. A pinned chat says so by leading its
+ * group. A chat Auni answered since the owner looked reads in ink, the rest in ink-2; a take
+ * always in ink, its money live. Pointed at, a sidebar row offers Archive; a right click or a
+ * long press opens its menu.
  */
 export function ChatRow({
   place,
@@ -42,6 +45,8 @@ export function ChatRow({
   readonly slot?: boolean;
 }) {
   const { thread, take } = place;
+  const name = take?.name ?? thread.title;
+  const onMoney = usePlaceRoute().kind === "portfolio";
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState(false);
   const linkRef = useRef<HTMLAnchorElement>(null);
@@ -66,9 +71,10 @@ export function ChatRow({
     if (active) linkRef.current?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
+  // Renaming starts from the name the row shows, and changes the chat only when it's changed.
   const finishEditing = (next: string | null, byKey: boolean) => {
     const trimmed = next?.trim();
-    if (trimmed && trimmed !== thread.title) void tidy.rename(trimmed);
+    if (trimmed && trimmed !== name) void tidy.rename(trimmed);
     refocus.current = byKey;
     setEditing(false);
   };
@@ -76,7 +82,7 @@ export function ChatRow({
   const end =
     mood && status ? (
       <StatusEnd mood={mood} label={status.label} />
-    ) : take ? (
+    ) : take && !onMoney ? (
       <ListMoney value={formatUsdcBalance(take.value)} />
     ) : null;
 
@@ -87,7 +93,7 @@ export function ChatRow({
     >
       {editing ? (
         <div className={cn("flex items-center", page ? "min-h-12 px-2" : "h-9 px-3")}>
-          <TitleField title={thread.title} onDone={finishEditing} />
+          <TitleField title={name} onDone={finishEditing} />
         </div>
       ) : (
         <PlaceLink
@@ -105,20 +111,22 @@ export function ChatRow({
                 )
               : cn(
                   SIDE_ROW_CLASS_NAME,
-                  "group-data-menu/item:bg-hover aria-[current=page]:[--mark-ring:var(--raised)]",
+                  // A name on two lines keeps its mark and its figure on its first.
+                  "items-start group-data-menu/item:bg-hover aria-[current=page]:[--mark-ring:var(--raised)]",
                 ),
             lit && "text-ink",
           )}
         >
           <PlaceMarks place={place} size={page ? 32 : 20} slot={slot} />
-          <span className="min-w-0 flex-1">
-            <WordLine text={thread.title} />
+          <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
+            {name}
             {thread.pinned ? <span className="sr-only">, pinned</span> : null}
           </span>
           {end ? (
             <span
               className={cn(
                 "flex flex-none items-center",
+                !page && "h-5",
                 canArchive &&
                   "transition-opacity duration-150 ease-standard [@media(any-hover:hover)]:group-hover/item:opacity-0",
               )}
@@ -135,9 +143,9 @@ export function ChatRow({
               <button
                 type="button"
                 tabIndex={-1}
-                aria-label={`Archive ${thread.title}`}
+                aria-label={`Archive ${name}`}
                 onClick={() => tidy.archive((why) => toast.error(why))}
-                className="pointer-events-none absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-3 opacity-0 transition-opacity duration-150 ease-standard hover:bg-hover hover:text-ink [@media(any-hover:hover)]:group-hover/item:pointer-events-auto [@media(any-hover:hover)]:group-hover/item:opacity-100"
+                className="pointer-events-none absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full text-ink-3 opacity-0 transition-opacity duration-150 ease-standard hover:bg-hover hover:text-ink [@media(any-hover:hover)]:group-hover/item:pointer-events-auto [@media(any-hover:hover)]:group-hover/item:opacity-100"
               >
                 <Archive aria-hidden className="size-3.5" />
               </button>

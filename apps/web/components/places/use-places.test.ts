@@ -26,7 +26,7 @@ const says = (line: string) => ({ says: line, card: null });
 
 const titles = (places: readonly { readonly thread: Thread }[]) =>
   places.map(({ thread }) => thread.title);
-const take = (value: bigint) => ({ value, change: null, holds: [] });
+const take = (value: bigint) => ({ value, change: null, holds: [], name: "A take" });
 
 describe("placesOf", () => {
   it("puts each chat in one place: waiting on the owner, holding positions, or the rest", () => {

@@ -20,6 +20,11 @@ interface DemoToken {
   readonly asset: AssetSymbol | null;
   /** Its picture on LI.FI's listing; null for none there. */
   readonly logo: string | null;
+  /**
+   * Its picture on CoinGecko's page for it (its `image.large`), which core asks for when LI.FI's
+   * listing has none it can show, as the live pages give it.
+   */
+  readonly pictured?: string;
   /** How CoinGecko's list writes it, where that isn't its own symbol and name. */
   readonly listedAs?: { readonly symbol: string; readonly name: string };
 }
@@ -46,7 +51,11 @@ const STOCKS = [
   stock("NVO", "Novo Nordisk"),
 ];
 
-/** What staking MON with the demo's Kintsu gives back (world/kintsu.ts): worth a MON each. */
+/**
+ * What staking MON with the demo's Kintsu gives back (world/kintsu.ts): worth a MON each. Its
+ * picture is CoinGecko's, as a live owner's is: LI.FI's (MON's here) is one core never takes from
+ * a listing, which only ever names an https picture on a reviewed host.
+ */
 export const STAKED_MON: DemoToken = {
   chain: "monad",
   address: addressOf("sMON"),
@@ -55,12 +64,15 @@ export const STAKED_MON: DemoToken = {
   decimals: 18,
   asset: "MON",
   logo: "/brand/tokens/mon.png",
+  pictured:
+    "https://coin-images.coingecko.com/coins/images/70835/large/sMON_%281%29.png?1764091581",
 };
 
 /**
  * Tether Gold on Monad, as the live lists have it: its contract and LI.FI name it by its symbol,
  * and CoinGecko's list calls it Tether Gold Tokens, its symbol in capitals. LI.FI's picture of it
- * is on a host the demo doesn't reach, so it has none here, and draws as its initials.
+ * is on a host the web doesn't take, so it has none here, and core shows CoinGecko's, as it does
+ * for a live owner.
  */
 const TETHER_GOLD: DemoToken = {
   chain: "monad",
@@ -70,6 +82,8 @@ const TETHER_GOLD: DemoToken = {
   decimals: 6,
   asset: "XAU",
   logo: null,
+  pictured:
+    "https://coin-images.coingecko.com/coins/images/66560/large/XAUt0_Token_Icon_Gold.png?1749747942",
   listedAs: { symbol: "XAUT0", name: "Tether Gold Tokens" },
 };
 
@@ -169,10 +183,16 @@ export const coingecko: Service = {
           id: NETWORKS[name].coingecko,
           chain_identifier: id,
         }));
-      // A token's page, asked for its picture: the demo's tokens have none there.
-      return /^\/api\/v3\/coins\/[^/]+\/contract\//u.test(url.pathname)
-        ? refuse(404, { error: "coin not found" })
-        : undefined;
+      // A token's page, asked for its picture: the live page's, for a token that has one there.
+      const page = /^\/api\/v3\/coins\/([^/]+)\/contract\/([^/]+)$/u.exec(url.pathname);
+      if (!page) return undefined;
+      const token = TOKENS.find(
+        ({ chain, address }) =>
+          NETWORKS[chain].coingecko === page[1] && address.toLowerCase() === page[2]!.toLowerCase(),
+      );
+      return token?.pictured
+        ? { image: { large: token.pictured } }
+        : refuse(404, { error: "coin not found" });
     }
     const platform = url.pathname.split("/")[1];
     return {

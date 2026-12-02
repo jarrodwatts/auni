@@ -9,7 +9,7 @@ import { APPS_HREF, CHATS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import type { Thread } from "@/lib/data/views";
 
 import { attentionOf } from "./attention";
-import { useTakeValues, type TakeValue } from "./use-takes";
+import { useTakeValues, type NamedTake } from "./use-takes";
 
 /**
  * Where the person is: Money, Activity, Apps, Needs you, Chats, a new take, a thread, or an
@@ -52,8 +52,8 @@ export interface ChatPlace {
   readonly thread: Thread;
   /** A card or a question in it waits on the person. */
   readonly waiting: boolean;
-  /** A take's worth and its day; null for a chat that holds nothing, a closed take among them. */
-  readonly take: TakeValue | null;
+  /** A take's worth, its day and its name; null for a chat that holds nothing, a closed take among them. */
+  readonly take: NamedTake | null;
 }
 
 const MINUTE_MS = 60_000;
@@ -90,7 +90,7 @@ const newestPinned = (a: Thread, b: Thread) =>
  */
 export function placesOf(
   threads: readonly Thread[],
-  takes: ReadonlyMap<ThreadId, TakeValue> | undefined,
+  takes: ReadonlyMap<ThreadId, NamedTake> | undefined,
 ) {
   const toPlace = (thread: Thread): ChatPlace => ({
     thread,

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ActivityItemWire, ActivityStoryWire } from "@auni/shared";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 
@@ -13,6 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, focusDialogTitle } from "@/components/ui/dialog";
 import { Money, splitCents } from "@/components/ui/money";
 import { chatHref } from "@/lib/app-links";
+import { coinArt } from "@/lib/coin-art";
 import type { Thread } from "@/lib/data/views";
 import { formatUsd } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -86,18 +87,23 @@ function saysAmount(item: ActivityItemWire): boolean {
   return new RegExp(`${figure}(?![\\d]|[.,]\\d)`, "u").test(item.title);
 }
 
+/** An item's figure, unless its name says it already ("Withdrew $40"). */
+export function shownAmount(item: ActivityItemWire): ActivityItemWire["amount"] {
+  return item.amount && !saysAmount(item) ? item.amount : null;
+}
+
 /**
  * What an item moved, unless its name says it already: "$30", "+$29.53", "−$76.51", its cents
  * set as a list's are.
  */
-export function ItemAmount({
+function ItemAmount({
   item,
   className,
 }: {
   readonly item: ActivityItemWire;
   readonly className?: string;
 }) {
-  const amount = item.amount && !saysAmount(item) ? item.amount : null;
+  const amount = shownAmount(item);
   if (!amount) return null;
   const [whole, cents] = splitCents(amountText(amount));
   return (
@@ -122,7 +128,7 @@ export function ItemValue({
 }) {
   const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
   const amount = <ItemAmount item={item} />;
-  if (!unconfirmed && !(item.amount && !saysAmount(item))) return null;
+  if (!unconfirmed && !shownAmount(item)) return null;
   return (
     <span
       className={cn(
@@ -139,9 +145,10 @@ export function ItemValue({
 }
 
 /**
- * A move's receipt in Halo's own sheet: centred on the window over the dialog's light scrim on a
- * computer, its float shadow carrying it; up from the screen's foot on a phone; the quiet round
- * close in its corner, and a press outside it or Escape put it away too.
+ * A move's receipt in Halo's own sheet: centred on the window on a computer, its float shadow
+ * carrying it, over the deeper scrim, as it opens from the row whose words and figure it repeats;
+ * up from the screen's foot on a phone; the quiet round close in its corner, and a press outside
+ * it or Escape put it away too.
  */
 export function ReceiptSheet({
   item,
@@ -160,6 +167,7 @@ export function ReceiptSheet({
         sheetOnPhone
         aria-describedby={undefined}
         onOpenAutoFocus={focusDialogTitle}
+        overlayClassName="bg-scrim-deep"
         className="sm:max-w-sm"
       >
         <ActivityReceipt item={item} thread={thread} Title={DialogTitle} />
@@ -169,16 +177,18 @@ export function ReceiptSheet({
 }
 
 /**
- * A move's receipt, on one centred axis: its mark, what it was, the amount (what it became and
- * at what price one hover or tap away on it), the prices a position turned at, and when, which
- * opens the chain's own record (`When`); then its chat, the one ink pill. The services it went
- * through are the record's to say. What of a move nothing confirmed is said under its head.
+ * A move's receipt, on one centred axis: what it did as a tiny scene (`ReceiptMark`), what it
+ * was, the amount (what it became and at what price one hover or tap away on it), the prices a
+ * position turned at, and when, which opens the chain's own record (`When`); then its chat, the
+ * one ink pill, sized to its words: a way back to a conversation, lighter than a money approval.
+ * The services it went through are the record's to say. What of a move nothing confirmed is said
+ * under its head.
  *
- *              (logo)
+ *          (cash) → (logo)
  *        Bought Tether Gold
  *               $30                 (0.007738 XAUt0 at $3,876.97 per XAUt0)
  *         Nov 10, 4:30 pm ↗          the chain's record
- *   [          Open chat          ]
+ *            [ Open chat ]
  */
 export function ActivityReceipt({
   item,
@@ -190,7 +200,7 @@ export function ActivityReceipt({
   /** What the title is drawn as: a sheet's own title, so it names the sheet. */
   readonly Title?: ComponentType<{ className?: string; children?: ReactNode }> | "h2";
 }) {
-  const shown = item.amount && !saysAmount(item) ? item.amount : null;
+  const shown = shownAmount(item);
   const said = (text: string) => item.amount !== null && sameFigure(text, Number(item.amount.usd));
   const toChat = thread && !(item.kind === "outside" && item.decision) ? thread : null;
   const links = item.kind === "move" ? (item.receipt.story?.links ?? []) : [];
@@ -202,7 +212,7 @@ export function ActivityReceipt({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col items-center px-6 pt-2 text-center">
-        <ItemMark item={item} size={48} />
+        <ReceiptMark item={item} />
         <Title className="mt-3 text-heading text-balance text-ink">{item.title}</Title>
         {amount ? (
           <p className="mt-1 text-money text-ink">
@@ -259,7 +269,7 @@ export function ActivityReceipt({
         <PlaceLink
           href={chatHref(toChat.id)}
           thread={toChat.id}
-          className={buttonVariants({ size: "lg", className: "w-full" })}
+          className={buttonVariants({ className: "min-w-36 self-center" })}
         >
           Open chat
           <span className="sr-only">: {toChat.title}</span>
@@ -267,6 +277,35 @@ export function ActivityReceipt({
       ) : null}
     </div>
   );
+}
+
+/**
+ * What a move of one step did, as a tiny scene where it was cash for a thing or a thing for cash:
+ * what it gave, an arrow, what it got, cash wearing Cash's own mark ("$30" → Tether Gold reads
+ * "bought" without a word). Anything else wears its one mark.
+ */
+function ReceiptMark({ item }: { readonly item: ActivityItemWire }) {
+  const story = item.kind === "move" ? item.receipt.story : null;
+  const paid = isCash(story?.gave);
+  const sold = isCash(story?.got);
+  if (paid === sold) return <ItemMark item={item} size={48} />;
+  const cash = <LogoImage src={CASH} size={40} fallback={<NoMark size={40} name="Cash" />} />;
+  const thing = <ItemMark item={item} size={40} />;
+  return (
+    <span aria-hidden className="flex items-center gap-2">
+      {paid ? cash : thing}
+      <ArrowRight className="size-4 text-ink-3" strokeWidth={1.75} />
+      {paid ? thing : cash}
+    </span>
+  );
+}
+
+/** Cash's own mark, as Money's Cash row wears it. */
+const CASH = coinArt("USDC");
+
+/** Whether a move's side was cash: dollars ("$30"), or the dollar token itself ("30 USDC"). */
+function isCash(side: ActivityStoryWire["gave"] | undefined): boolean {
+  return !!side && /^\$|\sUSDC$/u.test(side.value);
 }
 
 /**

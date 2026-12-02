@@ -1,38 +1,16 @@
 import type { Take } from "@/lib/data/takes";
 import { formatUsdcChange } from "@/lib/money";
-import { cn } from "@/lib/utils";
 
 /**
- * What a take or one of its holdings made since it was bought, in ink with its sign as Halo sets
- * every gain and loss: "+$232.29 (8.6%)". A screen reader hears "since entry" after it, so it is
- * never read as the day's move the sidebar shows. Savings made only what they earned: "+$15.02
- * earned", or "No interest yet".
+ * What a take made since it was bought, with its sign as Halo sets every gain and loss, and since
+ * when, in words: "+$232.30 since you bought". Under a chart of a chosen period its figure alone
+ * read as that period's (council, 2026-12-02), and a take's own is only ever since it bought; its
+ * percent went, unsigned beside a signed figure (the hero's change keeps its own).
  */
-export function TakeChange({
-  change,
-  savings = false,
-  className,
-}: {
-  readonly change: NonNullable<Take["change"]>;
-  readonly savings?: boolean;
-  readonly className?: string;
-}) {
-  // Read by the rounded amount, so a move under a cent reads as no move at all.
-  const amount = formatUsdcChange(change.amount);
-  const up = amount.startsWith("+");
-  if (savings) {
-    return (
-      <span
-        className={cn("whitespace-nowrap tabular-nums", up ? "text-ink" : "text-ink-2", className)}
-      >
-        {up ? `${amount} earned` : "No interest yet"}
-      </span>
-    );
-  }
+export function TakeChange({ change }: { readonly change: NonNullable<Take["change"]> }) {
   return (
-    <span className={cn("whitespace-nowrap tabular-nums", className)}>
-      {amount} ({Math.abs(change.percent).toFixed(1)}%)
-      <span className="sr-only"> since entry</span>
+    <span className="whitespace-nowrap tabular-nums">
+      {formatUsdcChange(change.amount)} since you bought
     </span>
   );
 }

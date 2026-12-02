@@ -35,6 +35,7 @@ export function PlaceHeader({
   root = false,
   details,
   preview = false,
+  phoneActions = false,
   className,
 }: {
   /** What the place holds, before its name; a page has none. */
@@ -46,6 +47,12 @@ export function PlaceHeader({
   readonly details?: DetailsToggle;
   /** A stand-in drawn during a handoff: same footprint, nothing live. */
   readonly preview?: boolean;
+  /**
+   * Actions that stand for the place on a phone (Money's money out and in): there its title is
+   * said to a screen reader alone, as the tab bar's selected tab already names it, and the
+   * actions take the bar's whole width.
+   */
+  readonly phoneActions?: boolean;
   readonly className?: string;
 }) {
   return (
@@ -57,13 +64,24 @@ export function PlaceHeader({
       )}
     >
       {root ? null : <BackToChats preview={preview} />}
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-heading">
+      <nav
+        aria-label="Breadcrumb"
+        className={cn(
+          "flex min-w-0 items-center gap-2 text-heading",
+          phoneActions && "max-md:sr-only",
+        )}
+      >
         {icon ? <span className="flex flex-none items-center">{icon}</span> : null}
         <h1 className="flex min-w-0 text-ink">
           {typeof title === "string" ? <span className="truncate">{title}</span> : title}
         </h1>
       </nav>
-      <div className="ml-auto flex min-w-0 flex-none items-center gap-0.5">
+      <div
+        className={cn(
+          "ml-auto flex min-w-0 flex-none items-center gap-0.5",
+          phoneActions && "max-md:ml-0 max-md:flex-1",
+        )}
+      >
         {actions}
         {details && !preview ? (
           <Hint label="Details" keys={shortcut({ mod: true, shift: true, key: "B" })}>

@@ -4,7 +4,8 @@ import { NOT_CONFIRMED, type ActivityItemWire, type ActivityWire } from "@auni/s
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { ItemAmount, ItemMark } from "@/components/activity/activity-receipt";
+import { amountText, movedAmount, resultText } from "@/components/activity/activity-groups";
+import { ItemMark, shownAmount } from "@/components/activity/activity-receipt";
 import { useSeeActivity } from "@/components/activity/use-activity";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -16,9 +17,18 @@ import { stampAt } from "./value-chart-scale";
 const PAGE = 6;
 
 /**
- * Every move, newest first, as rows like the rest of Money's: its mark, what it was and on what
- * day, and what it moved, each opening its receipt, under a heading on the marks' edge. Six show
+ * Every move, newest first, as rows like the rest of Money's: its mark, what it was (its verb
+ * first, on two lines if it must, so a market keeps its name) and on what day, and what it moved,
+ * each opening its receipt, under a heading on the marks' edge. The figure column means one thing,
+ * money moved, set as every list's column is: what a buy put in, what came home, and what a close
+ * brought back ("$529.40"); what a close locked in follows its day ("Nov 6, +$29.53"). A move
+ * that moved nothing (stops set, a sale nothing confirmed) leaves the column empty. Six show
  * until the owner asks for more.
+ *
+ *   (₮)  Bought Tether Gold                 $30.00
+ *        Nov 10
+ *   (₿)  Closed part of BTC long           $529.40
+ *        Nov 6, +$29.53
  */
 export function Recent({
   activity,
@@ -34,17 +44,15 @@ export function Recent({
     <section aria-label="Recent" className="flex min-w-0 flex-col gap-1">
       {/* Every group's label (Takes, Chats, a settings group, search's): 12/500 in ink-2, on the
           marks' edge, the list's own left edge. */}
-      <h2 className="flex min-h-7 items-center px-[18px] text-caption font-medium text-ink-2 sm:px-[22px]">
-        Recent
-      </h2>
+      <h2 className="flex min-h-7 items-center px-3 text-caption font-medium text-ink-2">Recent</h2>
       {activity.isError && !activity.data ? (
-        <p className="px-2 text-ui text-ink-2 sm:px-3">
+        <p className="px-3 text-ui text-ink-2">
           Couldn&apos;t load your recent moves. Your money is untouched.
         </p>
       ) : !activity.data ? (
         <div className="auni-appear-late">
           {[0, 1, 2].map((key) => (
-            <div key={key} className="flex min-h-13 items-center gap-3 px-2 py-2 sm:px-3">
+            <div key={key} className="flex min-h-13 items-center gap-3 px-3 py-2">
               <span className={MARK}>
                 <Skeleton className="size-8 rounded-full" />
               </span>
@@ -57,7 +65,7 @@ export function Recent({
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="px-2 text-ui text-ink-2 sm:px-3">No moves yet.</p>
+        <p className="px-3 text-ui text-ink-2">No moves yet.</p>
       ) : (
         <>
           <ul className="flex flex-col">
@@ -72,7 +80,7 @@ export function Recent({
               type="button"
               onClick={() => setCount(count + PAGE * 2)}
               // A link, in cobalt, on the names' edge: the list's words begin on one line.
-              className="ms-[72px] inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline sm:ms-[76px]"
+              className="ms-[66px] inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline"
             >
               Show more
             </button>
@@ -93,29 +101,39 @@ function RecentRow({
   readonly onOpen: () => void;
 }) {
   // What nothing confirmed of a move follows its day, under its name, never beside it: it was
-  // sent, and nothing says whether it landed.
+  // sent, and nothing says whether it landed. So does what a close made or lost.
   const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
-  const day = stampAt(Date.parse(item.at), "day");
+  const moved = shownAmount(item, movedAmount(item));
+  const day = [
+    stampAt(Date.parse(item.at), "day"),
+    unconfirmed ? afterDay(unconfirmed) : null,
+    resultText(item),
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-13 w-full min-w-0 cursor-pointer items-center gap-3 rounded-stage px-2 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover sm:px-3"
+      className="flex min-h-13 w-full min-w-0 cursor-pointer items-center gap-3 rounded-stage px-3 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
     >
       <span className={MARK}>
         <ItemMark item={item} size={32} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("text-ui font-medium text-pretty text-ink", fresh && "font-semibold")}>
+        <span
+          className={cn(
+            "line-clamp-2 text-ui font-medium text-pretty text-ink",
+            fresh && "font-semibold",
+          )}
+        >
           {fresh ? <span className="sr-only">New: </span> : null}
           {item.title}
         </span>
-        <span className="text-caption text-pretty text-ink-2">
-          {unconfirmed ? `${day}, ${afterDay(unconfirmed)}` : day}
-        </span>
+        <span className="text-caption text-pretty text-ink-2 tabular-nums">{day}</span>
       </span>
-      {/* Its figure on the list's one edge, the slot a row that opens wears a chevron in kept. */}
-      <RowEnd value={<ItemAmount item={item} />} />
+      {/* What it moved, on the list's one edge. */}
+      {moved ? <RowEnd value={amountText(moved)} /> : null}
     </button>
   );
 }

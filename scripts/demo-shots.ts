@@ -319,16 +319,19 @@ const OPEN_RECEIPT: Opener = {
   shows: `document.querySelector('[role="dialog"]')`,
 };
 
-/** Money with a take opened, its card brought to the top of the page's scroller. */
-const AT_OPEN_TAKE: Opener = {
+/**
+ * Frames Money for the README, one window at each width, from the top: the total, its week, its
+ * line and the take opened where it stands, what it holds, all above a phone's tab bar. A phone's
+ * picture scrolled to the list lost the hero, the page's strongest picture (council, 2026-12-02).
+ */
+const README_MONEY: Opener = {
   does: `(() => {
-  const card = document.querySelector('[data-page-scroller] button[aria-expanded="true"]')?.parentElement;
-  const scroller = card?.closest("[data-page-scroller]");
-  if (!card || !scroller) return false;
-  scroller.scrollTop += card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12;
+  const scroller = document.querySelector("[data-page-scroller]");
+  if (!scroller?.querySelector('[aria-label="Where your money is"] [aria-expanded="true"]')) return false;
+  scroller.scrollTop = 0;
   return true;
 })()`,
-  shows: `document.querySelector('[data-page-scroller]').scrollTop > 0`,
+  shows: "true",
 };
 
 /**
@@ -897,7 +900,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     }>("threads");
 
     await take(page, out, "money", `${origin}/app`, "top");
-    // Money with its largest take opened up, and a move's receipt open over it.
+    // Money as a link to its largest take leaves it (one of one thing, which opens nothing: its
+    // row is its chat), then with the largest of several opened up, and a move's receipt open
+    // over it.
     const { takes } = await core<{ takes: { threadId: string; holdings: unknown[] }[] }>("takes");
     if (takes[0])
       await take(page, out, "money-take", `${origin}/app?take=${takes[0].threadId}`, "top");
@@ -1187,7 +1192,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     // chat-... picture); the owner holds it until it fills and lets go, it folds into its receipt,
     // and Money holds it as a take. Late, as it changes Money for every picture after it.
     const story = threads.find((thread) => /double down on ai/iu.test(thread.title ?? ""));
-    if (story && (!ONLY || ONLY.test("readme"))) {
+    if (story && (!ONLY || ONLY.test("readme-allowed") || ONLY.test("readme-money"))) {
       const chat = `${origin}/app/chat/${story.id}`;
       await page.open(chat);
       await page.until(`document.querySelector("[data-money-dock] [data-pill]")`, 10_000);
@@ -1201,9 +1206,18 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       // The README shows this one on a phone alone, as step 2 of three phone pictures: what
       // the README shows is what is taken, with no desktop beside it to shrink the receipt.
       await take(page, out, "readme-allowed", chat, "end", undefined, { only: "phone" });
-      // Framed at the take, as the README pictures it: what it holds, the cash after it, and
-      // the move that made it.
-      await take(page, out, "readme-money", `${origin}/app?take=${story.id}`, "here", AT_OPEN_TAKE);
+      // Money as a newcomer meets it and the README shows it, one window at each width.
+      await take(
+        page,
+        out,
+        "readme-money",
+        `${origin}/app?take=${story.id}`,
+        "here",
+        README_MONEY,
+        {
+          once: true,
+        },
+      );
     }
     // A turn at work ("Working for", the thought it began on, the step under way with its shine,
     // held there), and one that fails, with the banner it pins over the chat. Late, as each adds

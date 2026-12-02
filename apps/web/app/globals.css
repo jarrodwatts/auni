@@ -202,6 +202,21 @@ button:not(:disabled),
   animation: var(--animate-skeleton);
 }
 
+/* A page's edge under its header once what it holds has gone under it (`PageScroll`): a hairline
+   its own scroll draws in, past the scroller's top padding, so it never moves with the page.
+   Without scroll-driven animations there is none, and the header's paper cuts the page alone. */
+.auni-scroll-edge {
+  opacity: 0;
+}
+
+@supports (animation-timeline: scroll()) {
+  .auni-scroll-edge {
+    animation: auni-fade-in linear both;
+    animation-timeline: scroll();
+    animation-range: 24px 40px;
+  }
+}
+
 /* A placeholder for what usually arrives in a blink: it only shows once the wait is real. */
 .auni-appear-late {
   animation: auni-fade-in 200ms 150ms ease-out both;
@@ -310,7 +325,6 @@ button:not(:disabled),
     box-shadow: inset 0 0 0 2px transparent;
   }
 }
-
 
 /* A dialog stands in the middle of the page beside the sidebar (the shell's <main>,
    `--auni-main`), as search does, so what the page centres sits under it, never beside it. A

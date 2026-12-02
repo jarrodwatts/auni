@@ -15,18 +15,13 @@ export interface TakeValue {
   readonly change: bigint | null;
   /** Its holdings, largest first, as their logos and names: a row's mark, a search's words. */
   readonly holds: readonly Pick<Holding, "id" | "name" | "logoUrl">[];
-  /**
-   * What it is called in a list, as Money calls it (`takeNames`): the shorter of its title and,
-   * for a take of one thing, that thing's name ("BTC 3x long" for "I want to go long bitcoin").
-   */
-  readonly name: string;
 }
 
 /**
  * A thread's holdings as one take: their value summed, and their day's change summed only when
  * every holding's is known, as a part of it would understate the move. Null when it holds nothing.
  */
-export function takeValue(holdings: readonly Holding[]): Omit<TakeValue, "name"> | null {
+export function takeValue(holdings: readonly Holding[]): TakeValue | null {
   let value = 0n;
   let change: bigint | null = 0n;
   for (const holding of holdings) {
@@ -43,12 +38,22 @@ export function takeValue(holdings: readonly Holding[]): Omit<TakeValue, "name">
   return { value, change, holds };
 }
 
+/** A take as its chat's row wears it: its worth and day, and the name Money gives it. */
+export interface NamedTake extends TakeValue {
+  /**
+   * What it is called in a list, as Money calls it (`takeNames`): the shorter of its title and,
+   * for a take of one thing, that thing's name ("BTC 3x long" for "I want to go long bitcoin").
+   */
+  readonly name: string;
+}
+
 /**
- * Each take's worth and its day, by thread, from core's `GET /takes`: Money's one rule for what a
- * take is, a chat whose own fills still hold something, savings among them. Undefined until it
- * is first read; empty when that read failed, so every chat still has a place.
+ * Each take's worth, its day and its name, by thread, from core's `GET /takes`: Money's one rule
+ * for what a take is, a chat whose own fills still hold something, savings among them, and for
+ * what it's called, so the sidebar and Money name a take alike. Undefined until it is first read;
+ * empty when that read failed, so every chat still has a place.
  */
-export function useTakeValues(): ReadonlyMap<ThreadId, TakeValue> | undefined {
+export function useTakeValues(): ReadonlyMap<ThreadId, NamedTake> | undefined {
   const { data, isError } = useTakes();
   return useMemo(() => {
     if (!data) return isError ? new Map() : undefined;

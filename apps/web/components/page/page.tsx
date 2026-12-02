@@ -26,12 +26,6 @@ import { cn } from "@/lib/utils";
  */
 
 /**
- * The page's scroller: its top 24px fade as the page slides under the header, its column 896px
- * in the middle, its sections 32px apart. `data-page-scroller` names it, for a part that scrolls
- * itself into view. On a phone it runs under the floating tab bar (`data-under-tabs`), its end
- * padded clear of it (`--tab-bar-room`, the shell's).
- */
-/**
  * The one column a page of lists stands in (Money, Needs you, Apps): 36rem in the middle of the
  * page, so its rows' names and figures read as one line on any screen. A page whose rows are
  * short (Needs you: a name and one figure) sets a narrower `--page-column` round its bar and
@@ -40,25 +34,46 @@ import { cn } from "@/lib/utils";
 export const PAGE_COLUMN = "mx-auto flex w-full max-w-[var(--page-column,36rem)] min-w-0 flex-col";
 
 /**
- * The bar over a page in that column (PlaceHeader's `className`): on a wide screen its title on
- * the column's own left edge, 12px in where its rows' marks start, and its actions ending on the
- * column's right edge, so title, list and actions share one axis on every page (a title at the
- * pane's edge over a centred list read as two). Still clear of the sidebar's toggle.
+ * The bar over a page in that column (PlaceHeader's `className`): on a wide screen its title and
+ * its actions on the column's two inner edges, 12px in, where its rows' marks start and their
+ * figures end, so title, list and actions share one axis on every page (a title at the pane's
+ * edge over a centred list read as two; actions on the column's outer edge overshot the figures
+ * by 12px). Still clear of the sidebar's toggle.
  */
 export const PAGE_BAR =
-  "md:pl-[max(var(--header-start,20px),calc((100%-var(--page-column,36rem))/2+12px))] md:pr-[max(12px,calc((100%-var(--page-column,36rem))/2))]";
+  "md:pl-[max(var(--header-start,20px),calc((100%-var(--page-column,36rem))/2+12px))] md:pr-[max(12px,calc((100%-var(--page-column,36rem))/2+12px))]";
 
+/**
+ * The page's scroller: its column 896px in the middle, its sections 32px apart. What scrolls up
+ * goes under the header's own paper and is cut there, cleanly, with no fade (a fade left the row
+ * under the header washed out, half there: its name and worth faint under Money's pills, an
+ * opened card's "Open chat" whole under its faded name: councils, 2026-12-02), and once it has,
+ * a hairline draws in along the cut (`auni-scroll-edge`), so a row half gone reads as under the
+ * header, not as a scrap.
+ * `data-page-scroller` names it, for a part that scrolls itself into view. On a phone it runs
+ * under the floating tab bar (`data-under-tabs`), its end padded clear of it (`--tab-bar-room`,
+ * the shell's), and what scrolls under the bar fades out over the 16px above it, so the list ends
+ * there: no scrap of a row shows round the bar's ends or in the strip below it.
+ */
 export function PageScroll({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-page-scroller
       data-under-tabs=""
       className={cn(
-        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-5 pb-12 [scrollbar-gutter:stable_both-edges] mask-t-from-[calc(100%-24px)] max-md:pb-[calc(48px+var(--tab-bar-room,0px))] sm:px-6 sm:pt-6",
+        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-(--page-top) pb-12 [--page-top:20px] [scrollbar-gutter:stable_both-edges] max-md:mask-b-from-[calc(100%-var(--tab-bar-room,0px)-4px)] max-md:mask-b-to-[calc(100%-var(--tab-bar-room,0px)+12px)] max-md:pb-[calc(48px+var(--tab-bar-room,0px))] sm:px-6 sm:[--page-top:24px]",
         className,
       )}
       {...props}
     >
+      {/* Its top edge, once something has gone under the header: one hairline across the pane,
+          held at the scroller's own top (a sticky box stops at its padding, `--page-top`). */}
+      <div
+        aria-hidden
+        className="pointer-events-none sticky top-[calc(-1*var(--page-top))] z-10 h-0"
+      >
+        <div className="auni-scroll-edge absolute -inset-x-4 top-0 h-px bg-hairline sm:-inset-x-6" />
+      </div>
       <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-8">{children}</div>
     </div>
   );

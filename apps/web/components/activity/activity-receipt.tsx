@@ -1,7 +1,7 @@
 "use client";
 
 import type { ActivityItemWire, ActivityStoryWire } from "@auni/shared";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 
@@ -13,6 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, focusDialogTitle } from "@/components/ui/dialog";
 import { Money, splitCents } from "@/components/ui/money";
 import { chatHref } from "@/lib/app-links";
+import { coinArt } from "@/lib/coin-art";
 import type { Thread } from "@/lib/data/views";
 import { formatUsd } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ import { sameFigure } from "@/components/portfolio/money-groups";
 import { LogoStack } from "@/components/portfolio/money-rows";
 import { stampAt } from "@/components/portfolio/value-chart-scale";
 
-import { amountText, TONE_CLASS_NAME } from "./activity-groups";
+import { amountText, movedAmount, resultText, TONE_CLASS_NAME } from "./activity-groups";
 
 type ThreadRef = Pick<Thread, "id" | "title"> | undefined;
 
@@ -77,27 +78,37 @@ export function ItemMark({
 }
 
 /**
- * Whether an item's name already says what it moved ("Withdrew $40"), so its figure isn't said a
- * second time beside it: the same dollars, not a figure that merely starts with them ($4 in $40).
+ * Whether an item's name already says a figure ("Withdrew $40"), so it isn't said a second time
+ * beside it: the same dollars, not a figure that merely starts with them ($4 in $40).
  */
-function saysAmount(item: ActivityItemWire): boolean {
-  if (!item.amount) return false;
-  const figure = formatUsd(item.amount.usd).replace(/[$.]/gu, "\\$&");
-  return new RegExp(`${figure}(?![\\d]|[.,]\\d)`, "u").test(item.title);
+function saysAmount(title: string, amount: NonNullable<ActivityItemWire["amount"]>): boolean {
+  const figure = formatUsd(amount.usd).replace(/[$.]/gu, "\\$&");
+  return new RegExp(`${figure}(?![\\d]|[.,]\\d)`, "u").test(title);
+}
+
+/**
+ * An item's figure (or `amount`, another of its figures), unless its name says it already
+ * ("Withdrew $40").
+ */
+export function shownAmount(
+  item: ActivityItemWire,
+  amount: ActivityItemWire["amount"] = item.amount,
+): ActivityItemWire["amount"] {
+  return amount && !saysAmount(item.title, amount) ? amount : null;
 }
 
 /**
  * What an item moved, unless its name says it already: "$30", "+$29.53", "−$76.51", its cents
  * set as a list's are.
  */
-export function ItemAmount({
+function ItemAmount({
   item,
   className,
 }: {
   readonly item: ActivityItemWire;
   readonly className?: string;
 }) {
-  const amount = item.amount && !saysAmount(item) ? item.amount : null;
+  const amount = shownAmount(item);
   if (!amount) return null;
   const [whole, cents] = splitCents(amountText(amount));
   return (
@@ -122,7 +133,7 @@ export function ItemValue({
 }) {
   const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
   const amount = <ItemAmount item={item} />;
-  if (!unconfirmed && !(item.amount && !saysAmount(item))) return null;
+  if (!unconfirmed && !shownAmount(item)) return null;
   return (
     <span
       className={cn(
@@ -139,9 +150,10 @@ export function ItemValue({
 }
 
 /**
- * A move's receipt in Halo's own sheet: centred on the window over the dialog's light scrim on a
- * computer, its float shadow carrying it; up from the screen's foot on a phone; the quiet round
- * close in its corner, and a press outside it or Escape put it away too.
+ * A move's receipt in Halo's own sheet: centred on the window on a computer, its float shadow
+ * carrying it, over the deeper scrim, as it opens from the row whose words and figure it repeats;
+ * up from the screen's foot on a phone; the quiet round close in its corner, and a press outside
+ * it or Escape put it away too.
  */
 export function ReceiptSheet({
   item,
@@ -160,6 +172,7 @@ export function ReceiptSheet({
         sheetOnPhone
         aria-describedby={undefined}
         onOpenAutoFocus={focusDialogTitle}
+        overlayClassName="bg-scrim-deep"
         className="sm:max-w-sm"
       >
         <ActivityReceipt item={item} thread={thread} Title={DialogTitle} />
@@ -169,16 +182,20 @@ export function ReceiptSheet({
 }
 
 /**
- * A move's receipt, on one centred axis: its mark, what it was, the amount (what it became and
- * at what price one hover or tap away on it), the prices a position turned at, and when, with the
- * chain's own record a small arrow beside it; then its chat, the one ink pill. The services it
- * went through are the record's to say. What of a move nothing confirmed is said under its head.
+ * A move's receipt, on one centred axis: what it did as a tiny scene (`ReceiptMark`), what it
+ * was, what it moved (what it became and at what price one hover or tap away on it; for a close,
+ * what came back, what it locked in under it), the prices a position turned at, and when; then
+ * its chat, the one ink pill, sized to its words (a way back to a conversation, lighter than a
+ * money approval), and under it the chain's own record, named as the explorer it opens. The
+ * services it went through are the record's to say. What of a move nothing confirmed is said
+ * under its head.
  *
- *              (logo)
+ *          (cash) → (logo)
  *        Bought Tether Gold
  *               $30                 (0.007738 XAUt0 at $3,876.97 per XAUt0)
- *         Nov 10, 4:30 PM ^
- *   [          Open chat          ]
+ *          Nov 10, 4:30 pm
+ *            [ Open chat ]
+ *        View on Monadscan ↗
  */
 export function ActivityReceipt({
   item,
@@ -190,8 +207,16 @@ export function ActivityReceipt({
   /** What the title is drawn as: a sheet's own title, so it names the sheet. */
   readonly Title?: ComponentType<{ className?: string; children?: ReactNode }> | "h2";
 }) {
-  const shown = item.amount && !saysAmount(item) ? item.amount : null;
-  const said = (text: string) => item.amount !== null && sameFigure(text, Number(item.amount.usd));
+  const moved = movedAmount(item);
+  // A close whose record says what came back leads with that, as Recent's row does, and says what
+  // it locked in under it; one whose record doesn't leads with what it locked in.
+  const figure = moved ?? item.amount;
+  const result = moved && moved !== item.amount ? resultText(item) : null;
+  const shown = shownAmount(item, figure);
+  const said = (text: string) =>
+    [figure, result ? item.amount : null].some(
+      (one) => one !== null && sameFigure(text, Number(one.usd)),
+    );
   const toChat = thread && !(item.kind === "outside" && item.decision) ? thread : null;
   const links = item.kind === "move" ? (item.receipt.story?.links ?? []) : [];
   const story = item.kind === "move" ? item.receipt.story : null;
@@ -202,8 +227,8 @@ export function ActivityReceipt({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col items-center px-6 pt-2 text-center">
-        <ItemMark item={item} size={48} />
-        <Title className="mt-4 text-heading text-balance text-ink">{item.title}</Title>
+        <ReceiptMark item={item} />
+        <Title className="mt-3 text-heading text-balance text-ink">{item.title}</Title>
         {amount ? (
           <p className="mt-1 text-money text-ink">
             {became && shown ? (
@@ -218,23 +243,14 @@ export function ActivityReceipt({
             )}
           </p>
         ) : null}
+        {result ? (
+          <p className="mt-1 text-ui font-medium text-ink tabular-nums">
+            {result}
+            <span className="sr-only"> locked in</span>
+          </p>
+        ) : null}
         {story ? <Told story={story} said={said} sides={!shown} /> : null}
-        <p className="mt-1 flex items-center gap-1 text-ui text-ink-2">
-          {stampAt(Date.parse(item.at), "day-time")}
-          {links.map(({ label, url }) => (
-            <Tip key={url} tip={label}>
-              <a
-                href={url}
-                rel="noreferrer"
-                target="_blank"
-                aria-label={label}
-                className="auni-touch-target relative grid size-6 place-items-center rounded-full text-auni focus-ring hover:bg-hover"
-              >
-                <ArrowUpRight aria-hidden className="size-4" />
-              </a>
-            </Tip>
-          ))}
-        </p>
+        <p className="mt-1 text-ui text-ink-2">{stampAt(Date.parse(item.at), "day-time")}</p>
         {item.kind === "move" && item.unconfirmed ? (
           <p className="mt-3 text-ui font-medium text-ink">{item.unconfirmed}</p>
         ) : null}
@@ -270,17 +286,80 @@ export function ActivityReceipt({
           ]}
         />
       )}
-      {toChat ? (
-        <PlaceLink
-          href={chatHref(toChat.id)}
-          thread={toChat.id}
-          className={buttonVariants({ size: "lg", className: "w-full" })}
-        >
-          Open chat
-          <span className="sr-only">: {toChat.title}</span>
-        </PlaceLink>
+      {toChat || links.length > 0 ? (
+        <footer className="flex flex-col items-center gap-1">
+          {toChat ? (
+            <PlaceLink
+              href={chatHref(toChat.id)}
+              thread={toChat.id}
+              className={buttonVariants({ className: "min-w-36" })}
+            >
+              Open chat
+              <span className="sr-only">: {toChat.title}</span>
+            </PlaceLink>
+          ) : null}
+          <Records links={links} />
+        </footer>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * What a move of one step did, as a tiny scene where it was cash for a thing or a thing for cash:
+ * what it gave, an arrow, what it got, cash wearing Cash's own mark ("$30" → Tether Gold reads
+ * "bought" without a word). Anything else wears its one mark.
+ */
+function ReceiptMark({ item }: { readonly item: ActivityItemWire }) {
+  const story = item.kind === "move" ? item.receipt.story : null;
+  const paid = isCash(story?.gave);
+  const sold = isCash(story?.got);
+  if (paid === sold) return <ItemMark item={item} size={48} />;
+  const cash = <LogoImage src={CASH} size={40} fallback={<NoMark size={40} name="Cash" />} />;
+  const thing = <ItemMark item={item} size={40} />;
+  return (
+    <span aria-hidden className="flex items-center gap-2">
+      {paid ? cash : thing}
+      <ArrowRight className="size-4 text-ink-3" strokeWidth={1.75} />
+      {paid ? thing : cash}
+    </span>
+  );
+}
+
+/** Cash's own mark, as Money's Cash row wears it. */
+const CASH = coinArt("USDC");
+
+/** Whether a move's side was cash: dollars ("$30"), or the dollar token itself ("30 USDC"). */
+function isCash(side: ActivityStoryWire["gave"] | undefined): boolean {
+  return !!side && /^\$|\sUSDC$/u.test(side.value);
+}
+
+/**
+ * Where a move can be seen on its chains, each the explorer's own words for it ("View on
+ * Monadscan"), in cobalt as every link is, its arrow saying it leaves the app, a touch's height:
+ * its own control, saying where it leads, under the chat's pill.
+ */
+function Records({
+  links,
+}: {
+  readonly links: readonly { readonly label: string; readonly url: string }[];
+}) {
+  if (links.length === 0) return null;
+  return (
+    <p className="flex flex-wrap justify-center gap-x-2">
+      {links.map(({ label, url }) => (
+        <a
+          key={url}
+          href={url}
+          rel="noreferrer"
+          target="_blank"
+          className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline"
+        >
+          {label}
+          <ArrowUpRight aria-hidden className="size-4" />
+        </a>
+      ))}
+    </p>
   );
 }
 

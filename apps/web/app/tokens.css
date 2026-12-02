@@ -78,6 +78,9 @@
      (with an 8px blur behind it), so the page steps back without greying, and the sheet's one
      float shadow is what lifts it. */
   --frost: light-dark(rgb(255 255 255 / 70%), rgb(14 16 20 / 72%));
+  /* Under a record opened from the row it repeats (a move's receipt over Recent), deeper, so its
+     words and figure don't read twice. */
+  --scrim-deep: light-dark(rgb(14 16 20 / 30%), rgb(0 0 0 / 66%));
 
   /* What a logo or a QR code is printed on, and what is printed: the same in every look, as a
      logo is. A line around a mark, so a white logo doesn't melt into a white page or a dark one
@@ -155,6 +158,7 @@
   --color-shade: var(--shade);
   --color-scrim: var(--scrim);
   --color-frost: var(--frost);
+  --color-scrim-deep: var(--scrim-deep);
   --color-plate: var(--plate);
   --color-plate-ink: var(--plate-ink);
   --color-code-plate: var(--code-plate);
@@ -382,10 +386,12 @@
   --well: var(--raised);
 }
 
-/* Money's cents: half size, 400, at 60% of whatever ink the figure wears, just after the point.
-   The `Money` primitive (components/ui/money.tsx) sets them; a figure split by hand wears this. */
+/* Money's cents: half size, 400, at 60% of whatever ink the figure wears, just after the point,
+   and never under the caption's size: a list's 14px figure keeps 12px cents, readable, where half
+   was 7px (council, 2026-12-02). The `Money` primitive (components/ui/money.tsx) sets them; a
+   figure split by hand wears this. */
 @utility cents {
-  font-size: 0.5em;
+  font-size: max(0.5em, var(--text-caption));
   font-weight: 400;
   opacity: 0.6;
   margin-left: 0.02em;

@@ -89,7 +89,7 @@ describe("a move the owner closed while it was held", () => {
     const name = spans.find((span) => span.textContent === "Bought Nvidia")!;
     expect(words.parentElement).toBe(name.parentElement);
     const amount = spans.find(
-      (span) => span.className.includes("whitespace-nowrap") && span.textContent === "$1,800",
+      (span) => span.className.includes("whitespace-nowrap") && span.textContent === "$1,800.00",
     )!;
     expect(amount).toBeDefined();
     expect(amount.closest("button")).not.toBeNull();
@@ -104,5 +104,114 @@ describe("a move the owner closed while it was held", () => {
   it("says nothing of a move that wasn't closed", () => {
     const row = recent([move({ title: "Bought Nvidia", unconfirmed: null })]);
     expect(row).not.toContain("not confirmed");
+  });
+});
+
+// Recent's figures meant three things: "$30" spent, "−$76.51" a close's result, "$500" moved, some
+// with cents and some without (council, 2026-12-02); then a close's result went under its day and
+// left its figure's place empty (council, 2026-12-02). The column is money moved, set as every
+// list's is: a close's is what came back, where its record says, and what it locked in follows its
+// day.
+describe("Recent's figures", () => {
+  const close = (amountUsd: string | null) =>
+    move({
+      id: "close",
+      title: "Closed part of BTC long",
+      amount: { usd: "29.53", direction: "in", tone: "gain" },
+      unconfirmed: null,
+      receipt: {
+        steps: [{ text: "Closed part of BTC, 3x long", amountUsd, logoUrl: null }],
+        story: null,
+      },
+    });
+
+  it("are money moved, whole to the cent, and a close's result follows its day", () => {
+    document.body.innerHTML = recent([
+      move({
+        id: "buy",
+        title: "Bought Tether Gold",
+        amount: { usd: "30.00", direction: null, tone: "neutral" },
+        unconfirmed: null,
+      }),
+      close("529.40"),
+    ]);
+    const [buy, closed] = [...document.querySelectorAll("button")];
+    expect(buy!.querySelector('[data-slot="money"]')?.textContent).toBe("$30.00");
+    expect(closed!.querySelector('[data-slot="money"]')?.textContent).toBe("$529.40");
+    expect(closed!.textContent).toContain("Nov 20, +$29.53");
+  });
+
+  it("leave a close's place empty when nothing records what came back", () => {
+    document.body.innerHTML = recent([close(null)]);
+    const [closed] = [...document.querySelectorAll("button")];
+    expect(closed!.querySelector('[data-slot="money"]')).toBeNull();
+    expect(closed!.textContent).toContain("Nov 20, +$29.53");
+  });
+
+  // Cut to one line, a market lost the words that name it ("Will the Fed cut rates in De…": all
+  // three judges, 2026-12-02).
+  it("let a long name take two lines, the figure whole", () => {
+    const title = "Tried to sell “Will the Fed cut rates in December?”";
+    document.body.innerHTML = recent([move({ title })]);
+    const name = [...document.querySelectorAll("span")].find((span) => span.textContent === title)!;
+    expect(name.className).toContain("line-clamp-2");
+    expect(name.className).not.toContain("truncate");
+  });
+
+  it("lead a close's receipt with what came back, what it locked in under it", () => {
+    const sheet = renderToStaticMarkup(
+      <ActivityReceipt item={close("529.40")} thread={undefined} />,
+    ).replace(/<[^>]+>/g, " ");
+    expect(sheet).toMatch(/\$529 \s*\.40/u);
+    expect(sheet).toContain("+$29.53");
+  });
+});
+
+// A receipt drew its one thing as a big lettered disc, a placeholder (council, 2026-12-02): a buy
+// with cash is a tiny scene instead, cash, an arrow, then what it bought.
+describe("a receipt's head", () => {
+  const story = (gave: string, got: string) => ({
+    gave: { label: "You paid", value: gave, place: "Monad", tone: "neutral" as const },
+    got: { label: "You got", value: got, place: "Monad", tone: "neutral" as const },
+    levels: [],
+    facts: [],
+    links: [],
+  });
+  const bought = (gave: string) =>
+    move({
+      title: "Bought Tether Gold",
+      amount: { usd: "30.00", direction: null, tone: "neutral" },
+      logo: { src: null, name: "Tether Gold" },
+      unconfirmed: null,
+      receipt: { steps: [], story: story(gave, "0.007738 XAUt0") },
+    });
+
+  it("shows cash going to what it bought", () => {
+    const sheet = renderToStaticMarkup(<ActivityReceipt item={bought("$30")} thread={undefined} />);
+    expect(sheet).toContain("usdc.svg");
+    expect(sheet).toContain("lucide-arrow-right");
+  });
+
+  // A cobalt time with an arrow said there was somewhere to go, not where (council, 2026-12-02):
+  // the time is words, and the record is a link of its own, named as the explorer it opens.
+  it("says the time in words and names where its record is", () => {
+    const item = bought("$30");
+    if (item.kind !== "move" || !item.receipt.story) throw new Error("a move");
+    const links = [{ label: "View on Monadscan", url: "https://monadscan.com/tx/0x1" }];
+    const sheet = renderToStaticMarkup(
+      <ActivityReceipt
+        item={{ ...item, receipt: { ...item.receipt, story: { ...item.receipt.story, links } } }}
+        thread={undefined}
+      />,
+    );
+    expect(sheet).toMatch(/<a[^>]*href="https:\/\/monadscan.com\/tx\/0x1"[^>]*>View on Monadscan/u);
+    expect(sheet).not.toMatch(/<a[^>]*>Nov 20/u);
+  });
+
+  it("keeps one mark for a move that wasn't cash for a thing", () => {
+    const sheet = renderToStaticMarkup(
+      <ActivityReceipt item={bought("0.5 SOL")} thread={undefined} />,
+    );
+    expect(sheet).not.toContain("lucide-arrow-right");
   });
 });

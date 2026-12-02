@@ -22,7 +22,7 @@ import { sameFigure } from "@/components/portfolio/money-groups";
 import { LogoStack } from "@/components/portfolio/money-rows";
 import { stampAt } from "@/components/portfolio/value-chart-scale";
 
-import { amountText, TONE_CLASS_NAME } from "./activity-groups";
+import { amountText, movedAmount, resultText, TONE_CLASS_NAME } from "./activity-groups";
 
 type ThreadRef = Pick<Thread, "id" | "title"> | undefined;
 
@@ -78,18 +78,23 @@ export function ItemMark({
 }
 
 /**
- * Whether an item's name already says what it moved ("Withdrew $40"), so its figure isn't said a
- * second time beside it: the same dollars, not a figure that merely starts with them ($4 in $40).
+ * Whether an item's name already says a figure ("Withdrew $40"), so it isn't said a second time
+ * beside it: the same dollars, not a figure that merely starts with them ($4 in $40).
  */
-function saysAmount(item: ActivityItemWire): boolean {
-  if (!item.amount) return false;
-  const figure = formatUsd(item.amount.usd).replace(/[$.]/gu, "\\$&");
-  return new RegExp(`${figure}(?![\\d]|[.,]\\d)`, "u").test(item.title);
+function saysAmount(title: string, amount: NonNullable<ActivityItemWire["amount"]>): boolean {
+  const figure = formatUsd(amount.usd).replace(/[$.]/gu, "\\$&");
+  return new RegExp(`${figure}(?![\\d]|[.,]\\d)`, "u").test(title);
 }
 
-/** An item's figure, unless its name says it already ("Withdrew $40"). */
-export function shownAmount(item: ActivityItemWire): ActivityItemWire["amount"] {
-  return item.amount && !saysAmount(item) ? item.amount : null;
+/**
+ * An item's figure (or `amount`, another of its figures), unless its name says it already
+ * ("Withdrew $40").
+ */
+export function shownAmount(
+  item: ActivityItemWire,
+  amount: ActivityItemWire["amount"] = item.amount,
+): ActivityItemWire["amount"] {
+  return amount && !saysAmount(item.title, amount) ? amount : null;
 }
 
 /**
@@ -178,17 +183,19 @@ export function ReceiptSheet({
 
 /**
  * A move's receipt, on one centred axis: what it did as a tiny scene (`ReceiptMark`), what it
- * was, the amount (what it became and at what price one hover or tap away on it), the prices a
- * position turned at, and when, which opens the chain's own record (`When`); then its chat, the
- * one ink pill, sized to its words: a way back to a conversation, lighter than a money approval.
- * The services it went through are the record's to say. What of a move nothing confirmed is said
+ * was, what it moved (what it became and at what price one hover or tap away on it; for a close,
+ * what came back, what it locked in under it), the prices a position turned at, and when; then
+ * its chat, the one ink pill, sized to its words (a way back to a conversation, lighter than a
+ * money approval), and under it the chain's own record, named as the explorer it opens. The
+ * services it went through are the record's to say. What of a move nothing confirmed is said
  * under its head.
  *
  *          (cash) → (logo)
  *        Bought Tether Gold
  *               $30                 (0.007738 XAUt0 at $3,876.97 per XAUt0)
- *         Nov 10, 4:30 pm ↗          the chain's record
+ *          Nov 10, 4:30 pm
  *            [ Open chat ]
+ *        View on Monadscan ↗
  */
 export function ActivityReceipt({
   item,
@@ -200,8 +207,16 @@ export function ActivityReceipt({
   /** What the title is drawn as: a sheet's own title, so it names the sheet. */
   readonly Title?: ComponentType<{ className?: string; children?: ReactNode }> | "h2";
 }) {
-  const shown = shownAmount(item);
-  const said = (text: string) => item.amount !== null && sameFigure(text, Number(item.amount.usd));
+  const moved = movedAmount(item);
+  // A close whose record says what came back leads with that, as Recent's row does, and says what
+  // it locked in under it; one whose record doesn't leads with what it locked in.
+  const figure = moved ?? item.amount;
+  const result = moved && moved !== item.amount ? resultText(item) : null;
+  const shown = shownAmount(item, figure);
+  const said = (text: string) =>
+    [figure, result ? item.amount : null].some(
+      (one) => one !== null && sameFigure(text, Number(one.usd)),
+    );
   const toChat = thread && !(item.kind === "outside" && item.decision) ? thread : null;
   const links = item.kind === "move" ? (item.receipt.story?.links ?? []) : [];
   const story = item.kind === "move" ? item.receipt.story : null;
@@ -228,8 +243,14 @@ export function ActivityReceipt({
             )}
           </p>
         ) : null}
+        {result ? (
+          <p className="mt-1 text-ui font-medium text-ink tabular-nums">
+            {result}
+            <span className="sr-only"> locked in</span>
+          </p>
+        ) : null}
         {story ? <Told story={story} said={said} sides={!shown} /> : null}
-        <When at={item.at} links={links} />
+        <p className="mt-1 text-ui text-ink-2">{stampAt(Date.parse(item.at), "day-time")}</p>
         {item.kind === "move" && item.unconfirmed ? (
           <p className="mt-3 text-ui font-medium text-ink">{item.unconfirmed}</p>
         ) : null}
@@ -265,15 +286,20 @@ export function ActivityReceipt({
           ]}
         />
       )}
-      {toChat ? (
-        <PlaceLink
-          href={chatHref(toChat.id)}
-          thread={toChat.id}
-          className={buttonVariants({ className: "min-w-36 self-center" })}
-        >
-          Open chat
-          <span className="sr-only">: {toChat.title}</span>
-        </PlaceLink>
+      {toChat || links.length > 0 ? (
+        <footer className="flex flex-col items-center gap-1">
+          {toChat ? (
+            <PlaceLink
+              href={chatHref(toChat.id)}
+              thread={toChat.id}
+              className={buttonVariants({ className: "min-w-36" })}
+            >
+              Open chat
+              <span className="sr-only">: {toChat.title}</span>
+            </PlaceLink>
+          ) : null}
+          <Records links={links} />
+        </footer>
       ) : null}
     </div>
   );
@@ -309,48 +335,29 @@ function isCash(side: ActivityStoryWire["gave"] | undefined): boolean {
 }
 
 /**
- * When a move happened, and the way to its record on its chain's explorer: the time itself is the
- * link, in cobalt as every link is, its arrow saying it leaves the app and the explorer's name one
- * hover away (and read aloud), a touch's height to press. A move recorded on more than one chain
- * keeps an arrow for each record after the first. One with no record is just its time, in ink-2.
+ * Where a move can be seen on its chains, each the explorer's own words for it ("View on
+ * Monadscan"), in cobalt as every link is, its arrow saying it leaves the app, a touch's height:
+ * its own control, saying where it leads, under the chat's pill.
  */
-function When({
-  at,
+function Records({
   links,
 }: {
-  readonly at: string;
   readonly links: readonly { readonly label: string; readonly url: string }[];
 }) {
-  const time = stampAt(Date.parse(at), "day-time");
-  const [first, ...rest] = links;
-  if (!first) return <p className="mt-1 text-ui text-ink-2">{time}</p>;
+  if (links.length === 0) return null;
   return (
-    // A touch's height, its words where a line of them would sit.
-    <p className="-my-2 flex items-center gap-1 text-ui text-ink-2">
-      <Tip tip={first.label}>
+    <p className="flex flex-wrap justify-center gap-x-2">
+      {links.map(({ label, url }) => (
         <a
-          href={first.url}
+          key={url}
+          href={url}
           rel="noreferrer"
           target="_blank"
-          className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-auni underline-offset-4 focus-ring hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline"
         >
-          {time}
+          {label}
           <ArrowUpRight aria-hidden className="size-4" />
-          <span className="sr-only">, on {first.label}</span>
         </a>
-      </Tip>
-      {rest.map(({ label, url }) => (
-        <Tip key={url} tip={label}>
-          <a
-            href={url}
-            rel="noreferrer"
-            target="_blank"
-            aria-label={label}
-            className="auni-touch-target relative grid size-6 place-items-center rounded-full text-auni focus-ring hover:bg-hover"
-          >
-            <ArrowUpRight aria-hidden className="size-4" />
-          </a>
-        </Tip>
       ))}
     </p>
   );

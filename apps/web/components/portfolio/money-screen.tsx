@@ -51,6 +51,7 @@ export function MoneyScreen({ openTake }: { readonly openTake: ThreadId | null }
         <PlaceHeader
           root
           title="Money"
+          phoneActions={page === "overview"}
           className={MONEY_BAR}
           actions={
             page === "overview" ? <MoneyActions onWithdraw={() => setWithdrawing(true)} /> : null
@@ -144,17 +145,25 @@ function Overview({
 }
 
 /**
- * Money's bar: on a wide screen the page's (`PAGE_BAR`); on a phone its title and its pills on the
- * list's own edges too, 28px in (the screen's 16px gutter and a row's 12px), where every mark
- * starts and every figure ends.
+ * Money's bar. On a wide screen the page's (`PAGE_BAR`), 64px tall so its pills stand 16px clear of
+ * the window's top (52px left them 10px). On a phone the selected tab names the page, so the bar is
+ * money out and in alone: two 44px pills sharing the list's own edges, 28px in (the screen's 16px
+ * gutter and a row's 12px), 16px under the screen's top, and 8px of paper under them, where what
+ * scrolls up is cut.
+ *
+ *   phone   [ ^ Withdraw ][ v Add money ]
+ *   wide    Money                [ ^ Withdraw ][ v Add money ]
  */
-const MONEY_BAR = cn(PAGE_BAR, "max-md:px-7");
+const MONEY_BAR = cn(PAGE_BAR, "md:h-16 max-md:h-auto max-md:px-7 max-md:pt-4 max-md:pb-2");
 
 /**
  * Money's scroller on a phone: no gutter kept for a scrollbar, which a phone draws over the page,
- * so the list's edges are the screen's own and its marks stand where the page's title does.
+ * so the list's edges are the screen's own and its marks stand on the pills' edges; and its
+ * total 12px under the pills (the bar's own 8px under them and 4px), the bar already clear of the
+ * screen's top.
  */
-const PHONE_SCROLL = "max-md:[scrollbar-gutter:auto] max-md:[scrollbar-width:none]";
+const PHONE_SCROLL =
+  "max-md:[--page-top:4px] max-md:[scrollbar-gutter:auto] max-md:[scrollbar-width:none]";
 
 /**
  * Balances that couldn't be read, where the total would be: Auni sorry (a failure told, 48, as a

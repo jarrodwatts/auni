@@ -42,14 +42,16 @@ export const PAGE_BAR =
   "md:pl-[max(var(--header-start,20px),calc((100%-36rem)/2+12px))] md:pr-[max(12px,calc((100%-36rem)/2+12px))]";
 
 /**
- * The page's scroller: its column 896px in the middle, its sections 32px apart, and what slides
- * under the header softened over its last 12px. Shorter than a line of words, so a fade never
- * erases one line and leaves the line under it floating, as 24px did (an opened card's name gone,
- * its "Open chat" left: council, 2026-12-02). `data-page-scroller` names it, for a part that
- * scrolls itself into view. On a phone it runs under the floating tab bar (`data-under-tabs`),
- * its end padded clear of it (`--tab-bar-room`, the shell's), and what scrolls under the bar
- * fades out over the 16px above it, so the list ends there: no scrap of a row shows round the
- * bar's ends or in the strip below it.
+ * The page's scroller: its column 896px in the middle, its sections 32px apart. What scrolls up
+ * goes under the header's own paper and is cut there, cleanly, with no fade (a fade left the row
+ * under the header washed out, half there: its name and worth faint under Money's pills, an
+ * opened card's "Open chat" whole under its faded name: councils, 2026-12-02), and once it has,
+ * a hairline draws in along the cut (`auni-scroll-edge`), so a row half gone reads as under the
+ * header, not as a scrap.
+ * `data-page-scroller` names it, for a part that scrolls itself into view. On a phone it runs
+ * under the floating tab bar (`data-under-tabs`), its end padded clear of it (`--tab-bar-room`,
+ * the shell's), and what scrolls under the bar fades out over the 16px above it, so the list ends
+ * there: no scrap of a row shows round the bar's ends or in the strip below it.
  */
 export function PageScroll({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
@@ -57,11 +59,19 @@ export function PageScroll({ className, children, ...props }: React.ComponentPro
       data-page-scroller
       data-under-tabs=""
       className={cn(
-        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-5 pb-12 [scrollbar-gutter:stable_both-edges] mask-t-from-[calc(100%-12px)] max-md:mask-b-from-[calc(100%-var(--tab-bar-room,0px)-4px)] max-md:mask-b-to-[calc(100%-var(--tab-bar-room,0px)+12px)] max-md:pb-[calc(48px+var(--tab-bar-room,0px))] sm:px-6 sm:pt-6",
+        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-(--page-top) pb-12 [--page-top:20px] [scrollbar-gutter:stable_both-edges] max-md:mask-b-from-[calc(100%-var(--tab-bar-room,0px)-4px)] max-md:mask-b-to-[calc(100%-var(--tab-bar-room,0px)+12px)] max-md:pb-[calc(48px+var(--tab-bar-room,0px))] sm:px-6 sm:[--page-top:24px]",
         className,
       )}
       {...props}
     >
+      {/* Its top edge, once something has gone under the header: one hairline across the pane,
+          held at the scroller's own top (a sticky box stops at its padding, `--page-top`). */}
+      <div
+        aria-hidden
+        className="pointer-events-none sticky top-[calc(-1*var(--page-top))] z-10 h-0"
+      >
+        <div className="auni-scroll-edge absolute -inset-x-4 top-0 h-px bg-hairline sm:-inset-x-6" />
+      </div>
       <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-8">{children}</div>
     </div>
   );

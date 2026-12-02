@@ -12,16 +12,25 @@ import type { Take } from "@/lib/data/takes";
 import { formatUsdcBalance } from "@/lib/money";
 
 import { sameFigure, takeNames } from "./money-groups";
-import { FoldingRow, Line, LogoStack, MARK, ROW_LINK, SplitBar } from "./money-rows";
+import {
+  FoldingRow,
+  Line,
+  LogoStack,
+  MARK,
+  MoneyRow,
+  ROW_LINK,
+  Shade,
+  SplitBar,
+} from "./money-rows";
 import { TakeChange } from "./take-change";
 
 /**
  * Each take as a row of Money's list, as plain as Cash's: its logos, its name (`takeNames`) and
- * what it's worth (its day is the sidebar's to say, the account's period the chart's). A row opens
- * in place, where it stands in the list, to the same shape for every take: the way to its chat
- * under its name and what it made under its worth, then what it holds (its split as one bar over
- * each thing, for a take of several). A take linked to (from its chat) opens as the page does,
- * brought into view.
+ * what it's worth (its day is the sidebar's to say, the account's period the chart's). A take of
+ * one thing has nothing to open on Money, so the row is its chat, one tap (all a card of it held
+ * was the way there: councils, 2026-12-02). A take of several opens in place, where it stands, to
+ * the way to its chat under its name, what it made under its worth, and its split as one bar over
+ * each thing it holds. A take linked to (from its chat) is brought into view, opened when it opens.
  */
 export function TakeRows({
   takes,
@@ -70,63 +79,68 @@ function TakeRow({
   }
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Opened by a link, it comes into view where it stands, through the page's own scroller,
-    // never the layout around it: the whole card, or its top when it's taller than the view.
+    // Linked to, it comes into view where it stands, through the page's own scroller, never the
+    // layout around it: the whole card, or its top when it's taller than the view. On a phone the
+    // view ends above the tab bar the page runs under.
     const node = row.current;
     const scroller = node?.closest("[data-page-scroller]");
     if (!initiallyOpen || !node || !scroller) return;
     const box = node.getBoundingClientRect();
     const view = scroller.getBoundingClientRect();
-    if (box.top >= view.top && box.bottom <= view.bottom) return;
-    scroller.scrollTop += Math.min(box.top - view.top - 16, box.bottom - view.bottom + 16);
+    const bar = Number.parseFloat(getComputedStyle(scroller).getPropertyValue("--tab-bar-room"));
+    const bottom = view.bottom - (Number.isFinite(bar) ? bar : 0);
+    if (box.top >= view.top && box.bottom <= bottom) return;
+    scroller.scrollTop += Math.min(box.top - view.top - 16, box.bottom - bottom + 16);
   }, [initiallyOpen]);
   const several = take.holdings.length > 1;
-  const [only] = take.holdings;
+  const chat = (
+    <PlaceLink href={chatHref(take.threadId)} thread={take.threadId} className={ROW_LINK}>
+      Open chat
+      <span className="sr-only">: {take.title}</span>
+    </PlaceLink>
+  );
   return (
     <div ref={row} className="scroll-mt-4">
-      <FoldingRow
-        id={`take-${take.threadId}`}
-        open={open}
-        onOpenChange={setOpen}
-        mark={<LogoStack holdings={take.holdings} />}
-        name={named.name}
-        value={formatUsdcBalance(take.value)}
-        second={{
-          start: (
-            <PlaceLink href={chatHref(take.threadId)} thread={take.threadId} className={ROW_LINK}>
-              Open chat
-              <span className="sr-only">: {take.title}</span>
-            </PlaceLink>
-          ),
-          end: <Made take={take} />,
-        }}
-      >
-        {several ? (
-          <>
-            <SplitBar values={take.holdings.map(({ value }) => BigInt(value.baseUnits))} />
-            {take.holdings.map((holding) => (
-              <Holding key={holding.id} holding={holding} />
-            ))}
-          </>
-        ) : only && named.sub ? (
-          // A take named by its title says what its one holding is.
-          <Line mark={<AssetLogo holding={only} size={24} />} name={only.name} />
-        ) : null}
-      </FoldingRow>
+      {several ? (
+        <FoldingRow
+          id={`take-${take.threadId}`}
+          open={open}
+          onOpenChange={setOpen}
+          mark={<LogoStack holdings={take.holdings} />}
+          name={named.name}
+          value={formatUsdcBalance(take.value)}
+          second={{ start: chat, end: <Made take={take} /> }}
+        >
+          <SplitBar values={take.holdings.map(({ value }) => BigInt(value.baseUnits))} />
+          {take.holdings.map((holding, index) => (
+            <Holding key={holding.id} holding={holding} index={index} />
+          ))}
+        </FoldingRow>
+      ) : (
+        <MoneyRow
+          mark={<LogoStack holdings={take.holdings} />}
+          name={named.name}
+          sub={named.sub}
+          value={formatUsdcBalance(take.value)}
+          to={{
+            href: chatHref(take.threadId),
+            thread: take.threadId,
+            says: `Open chat: ${take.title}`,
+          }}
+        />
+      )}
     </div>
   );
 }
 
 /**
- * What a take has made since Auni bought it, its one number besides its worth, under it while the
- * take is open: "+$73.47 (14.7%)"; savings, the interest they earned. It stands in the row's own
- * button, so a screen reader hears it with the take's name and worth. Nothing when nothing
- * records what it cost.
+ * What a take of several has made since Auni bought it, its one number besides its worth, under it
+ * while the take is open: "+$232.30 since you bought". It stands in the row's own button, so a
+ * screen reader hears it with the take's name and worth. Nothing when nothing records what it
+ * cost.
  */
 function Made({ take }: { readonly take: Take }) {
-  const [only, second] = take.holdings;
-  if (!take.change) return null;
-  return <TakeChange change={take.change} savings={only?.savings === true && !second} />;
+  return take.change ? <TakeChange change={take.change} /> : null;
 }
 
 /** How much of a holding there is, unless that's just its worth again ("4,000 USDC" worth $4,000). */
@@ -136,10 +150,17 @@ function unsaid(holding: Take["holdings"][number]): string | undefined {
 }
 
 /**
- * One of a take's several holdings, in the split's order: its logo, its name and worth, and how
- * much of it there is one hover or tap away (or a keyboard's focus).
+ * One of a take's several holdings, in the split's order: its logo, its name with its segment's
+ * shade beside it, its worth, and how much of it there is one hover or tap away (or a keyboard's
+ * focus).
  */
-function Holding({ holding }: { readonly holding: Take["holdings"][number] }) {
+function Holding({
+  holding,
+  index,
+}: {
+  readonly holding: Take["holdings"][number];
+  readonly index: number;
+}) {
   const detail = unsaid(holding);
   const line = (
     <Line
@@ -147,6 +168,7 @@ function Holding({ holding }: { readonly holding: Take["holdings"][number] }) {
       name={
         <>
           {holding.name}
+          <Shade index={index} />
           {detail ? <span className="sr-only">, {detail}</span> : null}
         </>
       }

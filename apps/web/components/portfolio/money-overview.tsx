@@ -117,15 +117,15 @@ const RANGE_NAMES: Readonly<Record<ChartRange, string>> = {
 /**
  * Money out, then money in, at the bar's end, their arrows a pair: adding money is the ink pill,
  * its arrow down, at the end, and Withdraw the wash one before it, its arrow up, both named at
- * every width. Withdraw waits until the wallet exists, as
- * Settings does, since there is nothing to send from before that. "+" is a new take's alone. On a
- * phone each pill is 4px narrower a side, so both fit between the list's own edges beside the title.
+ * every width. Withdraw waits until the wallet exists, as Settings does, since there is nothing to
+ * send from before that. "+" is a new take's alone. On a phone they are the bar: two halves of it,
+ * each a touch tall.
  */
 export function MoneyActions({ onWithdraw }: { readonly onWithdraw: () => void }) {
   const { addMoneyHref } = useAppDialogs();
   const { wallets } = useMe();
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 max-md:w-full">
       <Button
         variant="secondary"
         size="sm"
@@ -148,8 +148,8 @@ export function MoneyActions({ onWithdraw }: { readonly onWithdraw: () => void }
   );
 }
 
-/** A bar pill on a phone, where the title and two pills share 334px. */
-const PHONE_PILL = "max-md:px-3";
+/** A bar pill on a phone: half the bar, as tall as a touch. */
+const PHONE_PILL = "max-md:h-11 max-md:flex-1";
 
 /** The total in Halo's money role: its digits roll, proportional, and its cents are half size at 60%. */
 function TotalFigure({ figure }: { readonly figure: string }) {

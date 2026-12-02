@@ -1,29 +1,32 @@
 "use client";
 
+import type { ThreadId } from "@auni/shared";
 import type { ReactNode } from "react";
 
 import { AssetLogo } from "@/components/brand/marks";
 import { Tip } from "@/components/page/page";
+import { PlaceLink } from "@/components/places/open-place";
 import { ListMoney } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 
 /**
  * Money's one list, as Halo draws it: rows straight on the paper, no stage, no rules and no
- * chevrons, each a mark column, a name and a figure, every figure on the list's one edge. A row
- * that opens does so in place, into a wash card (the card is what says it's open): it keeps its
- * marks and its place in the list, a take's second line comes in (the way to its chat under its
- * name, what it made under its worth), and what it holds hangs under its name, its split one bar
- * over the lines in their order:
+ * chevrons, each a mark column, a name and a figure, every figure on the list's one edge. A take
+ * of one thing is a way to its chat, the whole row. A row of several things opens in place, into
+ * a wash card (the card is what says it's open): it keeps its marks and its place in the list, a
+ * take's second line comes in (the way to its chat under its name, what it made under its worth),
+ * and what it holds hangs under its name, its split one bar of segments over the lines in their
+ * order, each line wearing its segment's shade beside its name:
  *
  *   (nv/t)  AI buildout                 $2,932.30      shut
  *
- *  +--------------------------------------------+
- *  | (nv/t)  AI buildout          $2,932.30     |      open
- *  |         Open chat       +$232.30 (8.6%)    |
- *  |         ================== ========        |
- *  |         (nv) Nvidia          $1,984.62     |
- *  |         (t)  Tesla             $947.68     |
- *  +--------------------------------------------+
+ *  +--------------------------------------------------+
+ *  | (nv/t)  AI buildout                $2,932.30     |      open
+ *  |         Open chat    +$232.30 since you bought   |
+ *  |         ███████████████████████  ████████        |
+ *  |         (nv) Nvidia ━                $1,984.62   |
+ *  |         (t)  Tesla ━                   $947.68   |
+ *  +--------------------------------------------------+
  *
  * Every mark stands 12px in from the row's edge, so a 32px logo is concentric with the open
  * card's corner, and the page's title (`PAGE_BAR`) stands on the same edge on a wide screen.
@@ -62,31 +65,48 @@ export function RowEnd({
   );
 }
 
-/** A row that opens nothing: its mark, its name (its tip one hover away), its figure. */
+/**
+ * A row that opens nothing in place: its mark, its name (its tip one hover away, or on a line under
+ * it what it holds), its figure. Given `to`, the whole row is the way there, its fill coming up
+ * while pointed at (a take of one thing, to its chat), and a screen reader hears where after it.
+ */
 export function MoneyRow({
   mark,
   name,
   tip,
+  sub,
   value,
+  to,
 }: {
   readonly mark: ReactNode;
   readonly name: string;
   readonly tip?: string;
+  readonly sub?: string | null;
   readonly value?: ReactNode;
+  readonly to?: { readonly href: string; readonly thread: ThreadId; readonly says: string };
 }) {
-  return (
-    <div className={ROW}>
+  const body = (
+    <>
       <span className={MARK}>{mark}</span>
-      <span className="flex min-w-0 flex-1">
+      <span className="flex min-w-0 flex-1 flex-col">
         <Tip tip={tip}>
           <span className={NAME}>
             {name}
             {tip ? <span className="sr-only">. {tip}</span> : null}
           </span>
         </Tip>
+        {sub ? <span className="truncate text-caption text-ink-2">{sub}</span> : null}
       </span>
       <RowEnd value={value} />
-    </div>
+      {to ? <span className="sr-only">. {to.says}</span> : null}
+    </>
+  );
+  return to ? (
+    <PlaceLink href={to.href} thread={to.thread} className={cn(ROW, PRESSES)}>
+      {body}
+    </PlaceLink>
+  ) : (
+    <div className={ROW}>{body}</div>
   );
 }
 
@@ -243,22 +263,22 @@ export function Line({
 }
 
 /**
- * How what an opened row holds splits, as one thin bar under its second line, from the names' edge
- * to the figures': a segment each, in the order its lines go under it (the largest first), the
- * first in ink and each after it lighter, the second at 45% so it never reads as the empty track
- * of a meter (a faint one did). The lines, each with its logo and worth, say which is which by
- * their order; a bar of its own under each read as unfilled progress, and a swatch by each name
- * as a status prefix (councils, 2026-12-02).
+ * How what an opened row holds splits, as one bar under its second line, from the names' edge to
+ * the figures': a rounded segment each, 4px apart, in the order its lines go under it (the largest
+ * first), the first in ink and each after it lighter (`SPLIT_SHADES`), and each line wears its
+ * segment's shade beside its name (`Shade`), so which part is which is drawn, not inferred from
+ * order. Apart and each rounded, the segments read as parts, never a meter's fill and its empty
+ * track; a bar of its own under each line read as unfilled progress (councils, 2026-12-02).
  */
 export function SplitBar({ values }: { readonly values: readonly bigint[] }) {
   const total = values.reduce((all, value) => all + value, 0n);
   if (values.length < 2 || total <= 0n) return null;
   return (
-    <span aria-hidden className="mt-2 mb-1 flex h-1 gap-0.5 max-md:mt-1.5 max-md:mb-0.5">
+    <span aria-hidden className="mt-2.5 mb-1.5 flex h-1.5 gap-1 max-md:mt-2 max-md:mb-1">
       {values.map((value, index) => (
         <span
           key={index}
-          className={cn("min-w-1 rounded-full", SPLIT_INK[Math.min(index, SPLIT_INK.length - 1)])}
+          className={cn("min-w-1.5 rounded-full", splitShade(index))}
           style={{ flexGrow: Number((value * 1000n) / total) }}
         />
       ))}
@@ -267,7 +287,22 @@ export function SplitBar({ values }: { readonly values: readonly bigint[] }) {
 }
 
 /** Each segment's ink, the largest darkest; past the fourth, the lightest. */
-const SPLIT_INK = ["bg-ink", "bg-ink-3", "bg-ink/25", "bg-ink/15"] as const;
+const SPLIT_SHADES = ["bg-ink", "bg-ink-3", "bg-ink/25", "bg-ink/15"] as const;
+
+const splitShade = (index: number) => SPLIT_SHADES[Math.min(index, SPLIT_SHADES.length - 1)];
+
+/**
+ * A line's piece of its row's split, beside its name: the segment's own shape and shade, short (a
+ * swatch of the bar, not a status dot before a name).
+ */
+export function Shade({ index }: { readonly index: number }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("ms-2 inline-block h-1.5 w-4 rounded-full align-middle", splitShade(index))}
+    />
+  );
+}
 
 /**
  * A line inside an opened row, its content on the row's own edges: as tall as a touch, and on a

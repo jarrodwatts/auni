@@ -4,7 +4,7 @@ import { NOT_CONFIRMED, type ActivityItemWire, type ActivityWire } from "@auni/s
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { amountText, isResult } from "@/components/activity/activity-groups";
+import { amountText, movedAmount, resultText } from "@/components/activity/activity-groups";
 import { ItemMark, shownAmount } from "@/components/activity/activity-receipt";
 import { useSeeActivity } from "@/components/activity/use-activity";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,12 +17,18 @@ import { stampAt } from "./value-chart-scale";
 const PAGE = 6;
 
 /**
- * Every move, newest first, as rows like the rest of Money's: its mark, what it was on one line
- * (its verb first, so only the end of a long name gives way, whole on its receipt) and on what
- * day, and what it moved, each opening its receipt, under a heading on the marks' edge. The figure
- * column means one thing, money moved, set as every list's column is ("$30.00"); what a close
- * locked in is said after its day instead ("Nov 10, −$76.51"). Six show until the owner asks for
- * more.
+ * Every move, newest first, as rows like the rest of Money's: its mark, what it was (its verb
+ * first, on two lines if it must, so a market keeps its name) and on what day, and what it moved,
+ * each opening its receipt, under a heading on the marks' edge. The figure column means one thing,
+ * money moved, set as every list's column is: what a buy put in, what came home, and what a close
+ * brought back ("$529.40"); what a close locked in follows its day ("Nov 6, +$29.53"). A move
+ * that moved nothing (stops set, a sale nothing confirmed) leaves the column empty. Six show
+ * until the owner asks for more.
+ *
+ *   (₮)  Bought Tether Gold                 $30.00
+ *        Nov 10
+ *   (₿)  Closed part of BTC long           $529.40
+ *        Nov 6, +$29.53
  */
 export function Recent({
   activity,
@@ -97,13 +103,11 @@ function RecentRow({
   // What nothing confirmed of a move follows its day, under its name, never beside it: it was
   // sent, and nothing says whether it landed. So does what a close made or lost.
   const unconfirmed = item.kind === "move" ? item.unconfirmed : null;
-  const amount = shownAmount(item);
-  const result = amount && isResult(item) ? amountText(amount) : null;
-  const moved = amount && !result ? amountText(amount) : null;
+  const moved = shownAmount(item, movedAmount(item));
   const day = [
     stampAt(Date.parse(item.at), "day"),
     unconfirmed ? afterDay(unconfirmed) : null,
-    result,
+    resultText(item),
   ]
     .filter(Boolean)
     .join(", ");
@@ -117,14 +121,19 @@ function RecentRow({
         <ItemMark item={item} size={32} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("truncate text-ui font-medium text-ink", fresh && "font-semibold")}>
+        <span
+          className={cn(
+            "line-clamp-2 text-ui font-medium text-pretty text-ink",
+            fresh && "font-semibold",
+          )}
+        >
           {fresh ? <span className="sr-only">New: </span> : null}
           {item.title}
         </span>
         <span className="text-caption text-pretty text-ink-2 tabular-nums">{day}</span>
       </span>
       {/* What it moved, on the list's one edge. */}
-      {moved ? <RowEnd value={moved} /> : null}
+      {moved ? <RowEnd value={amountText(moved)} /> : null}
     </button>
   );
 }

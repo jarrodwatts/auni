@@ -308,21 +308,15 @@ const OPEN_RECEIPT: Opener = {
 };
 
 /**
- * Frames Money for the README, one window at each width. A computer's from the top: the total,
- * its week, and the take opened where it stands, what it holds. A phone's from the top of the
- * list, under the bar that names the page: the take opened, the rest of the list and Recent's
- * newest moves above the tab bar, rather than the hero again with the list cut off by the bar
- * (council, 2026-12-02).
+ * Frames Money for the README, one window at each width, from the top: the total, its week, its
+ * line and the take opened where it stands, what it holds, all above a phone's tab bar. A phone's
+ * picture scrolled to the list lost the hero, the page's strongest picture (council, 2026-12-02).
  */
 const README_MONEY: Opener = {
   does: `(() => {
   const scroller = document.querySelector("[data-page-scroller]");
-  const list = scroller?.querySelector('[aria-label="Where your money is"]');
-  if (!scroller || !list) return false;
-  scroller.scrollTop =
-    innerWidth >= 768
-      ? 0
-      : scroller.scrollTop + list.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  if (!scroller?.querySelector('[aria-label="Where your money is"] [aria-expanded="true"]')) return false;
+  scroller.scrollTop = 0;
   return true;
 })()`,
   shows: "true",
@@ -869,7 +863,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     }>("threads");
 
     await take(page, out, "money", `${origin}/app`, "top");
-    // Money with its largest take opened up, and a move's receipt open over it.
+    // Money as a link to its largest take leaves it (one of one thing, which opens nothing: its
+    // row is its chat), then with the largest of several opened up, and a move's receipt open
+    // over it.
     const { takes } = await core<{ takes: { threadId: string; holdings: unknown[] }[] }>("takes");
     if (takes[0])
       await take(page, out, "money-take", `${origin}/app?take=${takes[0].threadId}`, "top");

@@ -398,14 +398,15 @@ function Conversing({
               ) : null}
               {/* Money in, Auni offers the spare key here, wherever the owner is talking to it. */}
               {historyReady && !turnLive ? <SpareKey /> : null}
-              {/* Room at the thread's foot for the whole dock, less 16px of the last turn's own
-                  32px end: at the end of the thread its last turn sits clear above the sheet,
-                  however it ends and however tall the sheet grows, so opening its details pushes
-                  the thread up. */}
+              {/* Room at the thread's foot for the whole dock, less 32px of the last turn's own
+                  end: at the end of the thread its last turn's words stand 16px over the sheet,
+                  one block with it (Auni is on their first line, not in the gap), however it
+                  ends and however tall the sheet grows, so opening its details pushes the thread
+                  up. */}
               <div
                 aria-hidden
                 data-dock-room=""
-                className="h-[max(0px,calc(var(--money-dock,0px)-16px))] flex-none"
+                className="h-[max(0px,calc(var(--money-dock,0px)-32px))] flex-none"
               />
             </ConversationContent>
             <ConversationViewportFollow />

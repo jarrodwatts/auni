@@ -301,9 +301,8 @@ export function MoneyDock({
   const stack = useRef<HTMLDivElement>(null);
   const fly = useRef<HTMLDivElement>(null);
   // The room the dock takes, as an element: what a sheet in front tells Auni's director it is
-  // docked at, so the chat's mark comes down to just over the dock's top, whatever stands there
-  // (the sheet, its details opened, or the cards waiting behind it), and is never cut off with
-  // the words under it.
+  // docked at, so the chat's mark looks toward the whole dock (the sheet, its details opened, or
+  // the cards waiting behind it), and the thread's foot keeps clear of it.
   const [room, setRoom] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     stage.attach({

@@ -47,12 +47,8 @@ describe("the director's rules", () => {
     expect(direct([]).mood).toBe("idle");
   });
 
-  it("waits on the owner while a card waits, looking toward it, beside it", () => {
-    expect(direct([{ kind: "card", at: dock }])).toEqual({
-      mood: "waiting",
-      lookAt: dock,
-      near: dock,
-    });
+  it("waits on the owner while a card waits, looking toward it", () => {
+    expect(direct([{ kind: "card", at: dock }])).toEqual({ mood: "waiting", lookAt: dock });
     expect(direct([{ kind: "card" }])).toEqual({ mood: "waiting" });
   });
 
@@ -78,26 +74,16 @@ describe("the director's rules", () => {
   });
 
   it("works while an allowed move is on its way, and is glad only once it really landed", () => {
-    expect(direct([{ kind: "move", moment: "sending", at: dock }])).toEqual({
-      mood: "working",
-      task: "do",
-      near: dock,
-    });
+    expect(direct([{ kind: "move", moment: "sending" }])).toEqual({ mood: "working", task: "do" });
     expect(direct([{ kind: "move", moment: "landed" }], { landed: true }).mood).toBe("glad");
     // Glad holds its moment after the sheet that said so has gone, over a turn starting.
     expect(direct([turn("thinking")], { landed: true }).mood).toBe("glad");
-    // Its moment over, it is here, beside the sheet until it folds.
-    expect(direct([{ kind: "move", moment: "landed", at: dock }])).toEqual({
-      mood: "idle",
-      near: dock,
-    });
+    // Its moment over, it is here.
+    expect(direct([{ kind: "move", moment: "landed" }])).toEqual({ mood: "idle" });
   });
 
   it("lets its breath go when the owner lets go early, then waits on the card again", () => {
-    expect(direct([{ kind: "card", at: dock }], { relief: true })).toEqual({
-      mood: "idle",
-      near: dock,
-    });
+    expect(direct([{ kind: "card", at: dock }], { relief: true })).toEqual({ mood: "idle" });
     expect(direct([{ kind: "card", at: dock }]).mood).toBe("waiting");
     // Held again, it leans in at once.
     expect(direct([{ kind: "card" }, { kind: "hold", hold }], { relief: true }).mood).toBe(

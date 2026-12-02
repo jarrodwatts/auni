@@ -22,7 +22,8 @@ describe("several cards in one chat", () => {
   });
 
   // Behind the front, a card showed as a 20px sliver 4% smaller, which read as a toast stack, or
-  // as nothing (council r2): each now shows as its own line over the front, full size.
+  // as nothing (council r2): each now shows its whole line over the front. A second floating card
+  // there fought the front (move-sheet-2 r1): the line is the back card, tucked under the front.
   it("shows two behind the front, each as its line over the one before, and the rest not at all", () => {
     expect(placeOf(0, 300, 300)).toEqual({ y: 0, shown: true });
     // A taller card behind still shows only its line above the front's top.

@@ -10,22 +10,10 @@
   animation: auni-dock-spin 800ms linear infinite;
 }
 
-/* While the owner holds a sheet's pill, the pill is the one thing alive: the box the sheet
-   stands on empties until the press lets go, its words and Send gone and its wash faint, holding
-   its place so nothing moves. Its wash fades into the page rather than turning see-through or
-   vanishing, so the sheet's shadow, clipped where the box begins, still ends on the box's edge. */
-[data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] {
-  background-color: color-mix(in srgb, var(--wash) 30%, var(--paper));
-  transition: background-color 160ms ease-out;
-}
-[data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] > * {
-  opacity: 0;
-  transition: opacity 160ms ease-out;
-}
-
-/* And Decline's place says the simplest way out at each moment, as plainly as Decline did:
-   filling, letting go cancels; full, letting go would send, so dragging off cancels, by a mouse
-   or a finger alike, and a key's hold lets go on Escape. */
+/* While the owner holds a sheet's pill, the box under it stays as it is (emptied, it read as a
+   control gone missing), and Decline's place says the simplest way out at each moment, as
+   plainly as Decline did: filling, letting go cancels; full, letting go would send, so dragging
+   off cancels, by a mouse or a finger alike, and a key's hold lets go on Escape. */
 [data-sheet]:has([data-part="hold"][data-pressed]) [data-part="decline"] > [data-says="decline"] {
   visibility: hidden;
 }
@@ -41,10 +29,10 @@
   display: flex;
 }
 
-/* A card waiting behind the front shows only as its own row (WaitingLine): a sheet folded to one
-   line, in the room it takes over the front (stack.ts), 12px clear of the front's top, so the
-   card in front stands whole and alone and nothing of another sheet peeks behind it. What it
-   hides fades on its own transition. */
+/* A card waiting behind the front shows only as its own row (WaitingLine): the back card of a
+   stack, a wash row tucked under the front's top edge in the room it takes over it (stack.ts), so
+   the card in front stands whole and alone and nothing more of another sheet shows behind it.
+   What it hides fades on its own transition. */
 [data-sheet] > [data-part="surface"] {
   /* Opacity too: a sheet folded to its one line fades its surfaces out (compact). */
   transition:

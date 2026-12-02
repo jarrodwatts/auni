@@ -56,7 +56,7 @@ export function SecretSheet({
   /** How far behind the front it waits: 0 in front, else its edge shows (MoveSheetProps.edge). */
   readonly edge: number;
   readonly compact?: boolean;
-  /** The dock's room, which Auni comes down beside (MoveSheetProps.docked). */
+  /** The dock's room, which Auni looks toward (MoveSheetProps.docked). */
   readonly docked: Element | null;
   /** A chat app's link opened the chat for this card: the cursor goes in its field. */
   readonly linked: boolean;

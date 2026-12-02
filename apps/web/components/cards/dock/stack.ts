@@ -1,13 +1,13 @@
 /**
  * Several cards waiting in one chat (direction.md 3): one sheet, the newest in front, since it
- * answers the chat's last words. Each waiting behind it shows as its own row over it, the box's
- * width and 12px clear of the one before it: its marks, what it does, its money and a chevron,
- * which brings it forward on a tap; two at most. Its sheet is whole behind the front, and only its
- * row is drawn, so the card in front stands whole and alone, and a queue of orders reads as cards
- * folded in line over it, never as part of it.
+ * answers the chat's last words. Each waiting behind it is the back card of a stack: a plain wash
+ * row, no float of its own, a step narrower each card back and tucked under the top edge of the
+ * one in front, so only the front sheet floats. It says its marks, what it does, its money and
+ * Review, and brings it forward on a tap; two at most. Its sheet is whole behind the front, and
+ * only its row is drawn, so the card in front stands whole and alone.
  *
- *   ( (C) Buy Coinbase                              $400  ^ )   <- second: 112px over the front
- *   ( (N) Buy Nvidia                                $250  ^ )   <- first: 56px over the front
+ *        ( (C) Buy Coinbase                   $400  Review )      <- second: 88px over the front
+ *      ( (N) Buy Nvidia                         $250  Review )    <- first: 44px over the front
  *   .--------------------------------------------------------.
  *   |                Buy Coinbase and Nvidia v                 |   <- the front, at rest
  *   |                          $500                            |
@@ -15,11 +15,8 @@
 
 /** How many waiting cards show behind the front. */
 const BEHIND_SHOWN = 2;
-/**
- * How much room each waiting card takes over the one in front of it, in px: its row, 44px to
- * tap, and the 12px clear under it that a sheet stands over the box with.
- */
-export const EDGE_PX = 56;
+/** How much room each waiting card takes over the one in front of it, in px: its row, 44 to tap. */
+export const EDGE_PX = 44;
 
 /**
  * The stack's order, front first: the cards the owner brought forward (`brought`, the latest

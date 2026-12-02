@@ -14,9 +14,8 @@ import { APP_SHEET_PARAM, appHref, dialogClosedHref } from "@/lib/app-links";
 import { useApps } from "@/lib/data/apps";
 import { cn } from "@/lib/utils";
 
-import { AppMark } from "./app-mark";
+import { AppBadge, NeedMark } from "./app-badge";
 import { AppSheet } from "./app-sheet";
-import { AppBadge } from "./app-badge";
 import { appStanding } from "./app-standing";
 import { BehindTheScenes, isYours } from "./runs-on";
 
@@ -29,19 +28,20 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
 }
 
 /**
- * Apps: the services the owner acts through, each a tile with its logo, its name, and under it
- * what they hold there and what it waits for (a key); under them, a section of its own, folded,
- * the services Auni uses on its own. Their AI, their wallet and their chats live in Settings. Any
- * app opens its sheet, which the address keeps (`?app=<id>`), so a link can open one. All of it
- * stands in the page's one column (PAGE_COLUMN), its title on the tiles' edge, the tiles a shelf
- * of near-squares, four to a line where the column has room and two on a phone.
+ * Apps: the services the owner acts through, each a tile of one shape, its logo, its name and
+ * one value line (what they hold there, else what it waits for), the keys it still needs a badge
+ * on its logo; under them, a section of its own, folded, the services Auni uses on its own. Their
+ * AI, their wallet and their chats live in Settings. Any app opens its sheet, which the address
+ * keeps (`?app=<id>`), so a link can open one. All of it stands in the page's one column
+ * (PAGE_COLUMN), its title on the tiles' edge, the tiles a shelf of near-squares, four to a line
+ * where the column has room and two on a phone.
  *
  *   Apps
  *   +------------+ +------------+ +------------+ +------------+
  *   | [logo]     | | [logo]     | | [logo]     | | [logo]     |
+ *   |            | |            | |     (k)    | |     (k)    |
  *   | A venue    | | Another    | | Bets       | | A feed     |
- *   | $4,000.00  | | $1,523.49  | | $408.58    | | 🔑 Needs a  |
- *   |            | |            | | 🔑 Needs   | |    key     |
+ *   | $4,000.00  | | $1,523.49  | | $408.58    | | Needs a key|
  *   +------------+ +------------+ +------------+ +------------+
  *
  *   Behind the scenes                                         ⌄
@@ -106,14 +106,18 @@ export function AppsScreen() {
             <Loading />
           ) : (
             <div className={cn(PAGE_COLUMN, "@container gap-8")}>
-              <ul aria-label="Your apps" className={TILES}>
-                {yours.map((app) => (
-                  <li key={app.id} className="flex min-w-0">
-                    <AppTile app={app} onOpen={() => open(app.id)} />
-                  </li>
-                ))}
-              </ul>
-              <BehindTheScenes apps={all} onOpen={open} />
+              {/* The fold sits 16px under the tiles, part of the same page, not a line adrift
+                  (2026-12-02, Halo council, apps-2 round 2). */}
+              <div className="flex flex-col gap-4">
+                <ul aria-label="Your apps" className={TILES}>
+                  {yours.map((app) => (
+                    <li key={app.id} className="flex min-w-0">
+                      <AppTile app={app} onOpen={() => open(app.id)} />
+                    </li>
+                  ))}
+                </ul>
+                <BehindTheScenes apps={all} onOpen={open} />
+              </div>
               <StarAsk />
             </div>
           )}
@@ -143,12 +147,25 @@ export function AppsScreen() {
 const TILES = "grid grid-cols-2 gap-3 @lg:grid-cols-4";
 
 /**
- * One app the owner acts through, as a tile as tall as what it holds: its logo; 16px under it its
- * name, and under that, read in one pass with it, what they hold there and what it waits on the
- * owner for. Off, its logo is faded.
+ * One app the owner acts through, as a tile of one shape whatever it holds: its logo (the keys it
+ * still needs a badge on its corner, NeedMark); 16px under it its name, and under that, read in
+ * one pass with it, one value line: what keeps going wrong for it, which is what to act on (its
+ * worth is on its sheet), else what they hold there, else what it waits for. Off, its logo is
+ * faded and its worth quieter, and the word is read aloud.
  */
 function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () => void }) {
-  const { money } = appStanding(app);
+  const { money, badge } = appStanding(app);
+  const value =
+    badge?.tone === "loss" || !money ? (
+      <AppBadge app={app} className="text-ui" />
+    ) : (
+      <>
+        {/* A worth held, written whole as every list writes one ("$4,000.00", as the sidebar
+            beside it does). */}
+        <ListMoney value={money} className={cn("text-ui", !app.on && "text-ink-2")} />
+        {badge ? <span className="sr-only">. {badge.says}</span> : null}
+      </>
+    );
   return (
     <button
       type="button"
@@ -158,21 +175,13 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
       onClick={onOpen}
       className="flex w-full min-w-0 cursor-pointer flex-col gap-4 rounded-stage wash-surface p-4 text-left transition-[background-color,scale] duration-150 ease-standard focus-ring hover:bg-ink/6 active:scale-[0.98] motion-reduce:active:scale-100"
     >
-      <span className={cn("flex flex-none", !app.on && "opacity-55 grayscale")}>
-        <AppMark id={app.id} name={app.name} size={40} />
-      </span>
+      <NeedMark app={app} size={40} faded={!app.on} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-body font-medium text-ink sm:text-ui">
           {app.name}
           {app.does ? <span className="sr-only">. {app.does}</span> : null}
         </span>
-        {/* What they hold there, then what it waits on, each a line of its own, so neither is
-            ever cut short beside the other on a phone's narrow tile. A worth held, written whole
-            as every list writes one ("$4,000.00", as the sidebar beside it does). */}
-        {money ? (
-          <ListMoney value={money} className={cn("text-ui", !app.on && "text-ink-2")} />
-        ) : null}
-        <AppBadge app={app} />
+        <span className="flex min-h-5 min-w-0">{value}</span>
       </span>
     </button>
   );

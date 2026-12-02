@@ -13,7 +13,9 @@
 }
 
 /* A title on one line that ends on a whole word (WordLine): words that don't fit wrap onto a
-   second line, which is never shown, so the line never stops mid-word. */
+   second line, which is never shown, so the line never stops mid-word. Cut (`data-cut`), it keeps
+   room at its end for the ellipsis drawn after the last word it shows (`data-last`), which takes
+   no room of the words' own, so it never moves one to the second line. */
 .auni-word-line {
   display: flex;
   flex-wrap: wrap;
@@ -22,8 +24,22 @@
   overflow: hidden;
 }
 
+.auni-word-line[data-cut] {
+  padding-inline-end: 0.9em;
+}
+
 .auni-word-line > span {
   white-space: nowrap;
+}
+
+.auni-word-line > [data-last] {
+  position: relative;
+}
+
+.auni-word-line > [data-last]::after {
+  content: "\2026";
+  position: absolute;
+  inset-inline-start: 100%;
 }
 
 /* A line too long for its row fades out over its last 20px instead of ending in an ellipsis. */

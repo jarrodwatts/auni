@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ export const ICON_BUTTON_CLASS_NAME =
 
 /**
  * One row of the sidebar, Halo's: 36px, one line (a title too long for it ends on its last whole
- * word, WordLine, never mid-word, an ellipsis or a second line), its words 14/20 in ink-2 until it is pointed at or open,
+ * word and an ellipsis, WordLine, never mid-word or a second line), its words 14/20 in ink-2 until it is pointed at or open,
  * when it sits on paper out of the wash, its words ink at 500. On a phone a row is 44px with
  * 16px words.
  */
@@ -26,9 +26,12 @@ export const SIDE_ROW_CLASS_NAME =
   "group/side flex min-h-9 w-full min-w-0 items-center gap-2 rounded-inner px-3 py-2 text-left text-ui text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring-inset aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-ink max-md:min-h-11 max-md:text-body";
 
 /**
- * A title on one line that ends on a whole word when it can't all fit ("Every Friday, tell me
- * how the", never "how the we"): its words wrap onto a second line that is never shown. The
- * whole title is what a screen reader hears.
+ * A title on one line that ends on a whole word and an ellipsis when it can't all fit ("Every
+ * Friday, tell me how the…", never "how the we" or "how the we…"): its words wrap onto a second
+ * line that is never shown, and once one has, the line keeps room at its end for the ellipsis
+ * after the last word it shows (a title cut with nothing to say so read as finished, "Keep my
+ * idle"; 2026-12-02, Halo council, apps-2 round 2). Measured as it lays out and whenever its
+ * row or its words change size. The whole title is what a screen reader hears.
  */
 export function WordLine({
   text,
@@ -37,9 +40,30 @@ export function WordLine({
   readonly text: string;
   readonly className?: string;
 }) {
+  const line = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const words = line.current;
+    if (!words) return;
+    const mark = () => {
+      const all = [...words.children] as HTMLElement[];
+      words.removeAttribute("data-cut");
+      for (const word of all) word.removeAttribute("data-last");
+      const top = all[0]?.offsetTop ?? 0;
+      if (all.every((word) => word.offsetTop === top)) return;
+      words.setAttribute("data-cut", "");
+      all.findLast((word) => word.offsetTop === top)?.setAttribute("data-last", "");
+    };
+    mark();
+    // The row resizing (the sidebar dragged), or the words (their font arriving): never the
+    // ellipsis's own room, which changes neither.
+    const watch = new ResizeObserver(mark);
+    watch.observe(words, { box: "border-box" });
+    for (const word of words.children) watch.observe(word);
+    return () => watch.disconnect();
+  }, [text]);
   return (
     <>
-      <span aria-hidden className={cn("auni-word-line", className)}>
+      <span ref={line} aria-hidden className={cn("auni-word-line", className)}>
         {text.split(/\s+/u).map((word, at) => (
           <span key={at}>{word}</span>
         ))}

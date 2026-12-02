@@ -2,7 +2,7 @@ import type { AppWire } from "@auni/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 
-import { CameOn, Linked } from "./app-keys";
+import { CameOn, keyNames, Linked } from "./app-keys";
 
 // Polymarket's keys said where to get them, "your builder profile on polymarket.com", with no way
 // there (2026-11-25).
@@ -75,4 +75,21 @@ it("says an app turned on from its sheet is on", () => {
   const drawn = renderToStaticMarkup(<CameOn app={aave} by="switch" />);
   expect(drawn).toContain("Turned on");
   expect(drawn).not.toContain("Connected");
+});
+
+// Polymarket's three fields said "Builder" three times down the sheet (2026-12-02, Halo council,
+// apps-2 round 2): the word they share is said once, over them.
+it("says the word several keys share once, as their group", () => {
+  expect(
+    keyNames(["Builder API key", "Builder secret", "Builder passphrase"], { name: "Polymarket" }),
+  ).toEqual({ group: "Builder", names: ["API key", "Secret", "Passphrase"] });
+  // One key, or keys that share no word, have no group; the app's own name is never said.
+  expect(keyNames(["Elfa API key"], { name: "Elfa" })).toEqual({
+    group: null,
+    names: ["API key"],
+  });
+  expect(keyNames(["API key", "API secret", "Passphrase"])).toEqual({
+    group: null,
+    names: ["API key", "API secret", "Passphrase"],
+  });
 });

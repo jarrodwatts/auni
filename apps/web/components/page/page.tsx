@@ -36,10 +36,12 @@ export const PAGE_COLUMN = "mx-auto flex w-full max-w-xl min-w-0 flex-col";
  * the column's own left edge, 12px in where its rows' marks start, and its actions ending on the
  * column's right edge, so title, list and actions share one axis on every page (a title at the
  * pane's edge over a centred list read as two). Still clear of the sidebar's toggle. A page whose
- * list is wash tiles, their edge the one the eye follows, sets `--bar-inset` to 0 (Apps).
+ * list is wash tiles, their edge the one the eye follows, sets `--bar-inset` to 0 (Apps). As tall
+ * as the sidebar's head beside it (60px), so the title stands on the wordmark's line, not 4px
+ * over it pinned to the window's top (2026-12-02, Halo council, apps-2 round 2).
  */
 export const PAGE_BAR =
-  "md:pl-[max(var(--header-start,20px),calc((100%-36rem)/2+var(--bar-inset,12px)))] md:pr-[max(12px,calc((100%-36rem)/2))]";
+  "md:h-[60px] md:pl-[max(var(--header-start,20px),calc((100%-36rem)/2+var(--bar-inset,12px)))] md:pr-[max(12px,calc((100%-36rem)/2))]";
 
 /**
  * The page's scroller: its top 24px fade as the page slides under the header, its column 896px

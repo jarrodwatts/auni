@@ -6,7 +6,12 @@ import { useState, type ReactNode, type Ref } from "react";
 
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Group } from "@/components/page/page";
-import { KEY_SHAPE, SecretInput, secretRefusal } from "@/components/private-input/secret-input";
+import {
+  GetKey,
+  KEY_SHAPE,
+  SecretInput,
+  secretRefusal,
+} from "@/components/private-input/secret-input";
 import { Button } from "@/components/ui/button";
 import { clearAppSecret, saveAppSecrets, useRefreshApps } from "@/lib/data/apps";
 
@@ -39,26 +44,35 @@ export function keysFrom(app: AppWire): {
  * for each, drawn as a chat's key card draws its own (the one key field, SecretInput): its name
  * inside it, without the app's name its sheet says already, Paste at its end, and once what's
  * pasted has a key's shape, the app's logo and a tick. Where to get them is the sheet's head's
- * (GetKey), and its close the way back. Save, the one main action, the ink pill, comes in once
- * something is pasted.
+ * (GetKey) while the key is the whole sheet; with the app's money in the head (`getKey`), it is
+ * the fields' own, at the end of their line, so nothing parts the name from its worth. Its close
+ * is the way back. Save, the one main action, the ink pill, comes in once something is pasted.
  *
  *   [ API key                         (Paste) ]
  *   [                 Save                    ]      once pasted
+ *
+ *   Builder                         Get keys ↗       keys sharing a name, the money over them
+ *   [ API key                         (Paste) ]
+ *   [ Secret                          (Paste) ]
+ *   [ Passphrase                      (Paste) ]
  */
 export function AppKeysNeeded({
   app,
   focusRef,
+  getKey = false,
   onSaved,
 }: {
   readonly app: AppWire;
   /** The first field, for a sheet that puts the cursor in it. */
   readonly focusRef?: Ref<HTMLInputElement>;
+  /** Where to get them, by the fields: the sheet's head holds its money, not the link. */
+  readonly getKey?: boolean;
   /** Told once every key it asked for is saved. */
   readonly onSaved?: () => void;
 }) {
   const needed = keysNeeded(app);
   if (needed.length === 0) return null;
-  const { link, help } = keysFrom(app);
+  const { link, help, many } = keysFrom(app);
   return (
     <section aria-label={`${needed.length > 1 ? "Keys" : "Key"} to use ${app.name}`}>
       <KeyForm
@@ -67,6 +81,7 @@ export function AppKeysNeeded({
         focusRef={focusRef}
         onSaved={onSaved}
         help={link ? [] : help}
+        getKey={getKey && link ? <GetKey href={link} many={many} /> : null}
         size="lg"
       />
     </section>
@@ -162,12 +177,37 @@ export function AppSettings({
 /** What was typed for each key, by the key's name. */
 type TypedKeys = Readonly<Record<string, string>>;
 
+/** `words` with its first letter up: "secret" is "Secret". */
+function capital(words: string): string {
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** A key's name as its field says it, without the app's name the sheet says already: "API key". */
 function fieldName(label: string, app: Pick<AppWire, "name"> | undefined): string {
   const named = app ? `${app.name} ` : null;
   if (!named || !label.startsWith(named) || label.length === named.length) return label;
-  const rest = label.slice(named.length);
-  return rest.charAt(0).toUpperCase() + rest.slice(1);
+  return capital(label.slice(named.length));
+}
+
+/**
+ * The fields' names, with the word all of several share said once over them, as their group:
+ * "Builder API key", "Builder secret" and "Builder passphrase" are "Builder" over "API key",
+ * "Secret" and "Passphrase" (2026-12-02, Halo council, apps-2 round 2: the word three times down
+ * the fields). One key, or keys sharing no word, have no group.
+ */
+export function keyNames(
+  labels: readonly string[],
+  app?: Pick<AppWire, "name">,
+): { readonly group: string | null; readonly names: readonly string[] } {
+  const names = labels.map((label) => fieldName(label, app));
+  const first = names[0]?.split(" ")[0] ?? "";
+  const shared =
+    names.length > 1 &&
+    first !== "" &&
+    names.every((name) => name.startsWith(`${first} `) && name.length > first.length + 1);
+  return shared
+    ? { group: first, names: names.map((name) => capital(name.slice(first.length + 1))) }
+    : { group: null, names };
 }
 
 /**
@@ -184,6 +224,7 @@ function KeyForm({
   app,
   focusRef,
   help = [],
+  getKey = null,
   cancel,
   size = "md",
   onSaved,
@@ -195,6 +236,8 @@ function KeyForm({
   readonly focusRef?: Ref<HTMLInputElement> | undefined;
   /** Where to get them, said under the fields where no link to the site does. */
   readonly help?: readonly string[];
+  /** The link to where they come from, at the end of the fields' line. */
+  readonly getKey?: ReactNode;
   readonly cancel?: ReactNode;
   /** How big Save is: `lg` where the form is the sheet's foot, `md` inside a row. */
   readonly size?: "md" | "lg";
@@ -229,8 +272,21 @@ function KeyForm({
     if (saved) onDone?.();
   };
 
+  const { group, names } = keyNames(
+    settings.map(({ label }) => label),
+    app,
+  );
   return (
     <div className="flex flex-col gap-3" data-testid="app-key-form">
+      {group || getKey ? (
+        // Their line: the name they share, at the fields' edge, and where to get them at its end.
+        <div className="-mb-1 flex min-h-6 items-center justify-between gap-3 ps-4 pe-1">
+          <span aria-hidden className="text-caption font-medium text-ink-2">
+            {group}
+          </span>
+          {getKey}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-3">
         {settings.map((setting, index) => {
           const value = typed[setting.key] ?? "";
@@ -243,7 +299,7 @@ function KeyForm({
               disabled={saving}
               labelHidden
               paste
-              placeholder={fieldName(setting.label, app)}
+              placeholder={names[index]!}
               format={KEY_SHAPE}
               mark={looksRight && app ? <AppMark id={app.id} name={app.name} size={24} /> : null}
               {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}

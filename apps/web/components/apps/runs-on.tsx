@@ -8,9 +8,8 @@ import { Tip } from "@/components/page/page";
 import { cn } from "@/lib/utils";
 
 import { JOBS } from "./app-jobs";
-import { AppMark } from "./app-mark";
+import { AppBadge, NeedMark } from "./app-badge";
 import { needOf } from "./app-standing";
-import { AppBadge } from "./app-badge";
 
 /**
  * The jobs Apps shows the services for. Thinking and keeping the keys are the owner's AI and
@@ -68,7 +67,7 @@ export function byJob(apps: readonly AppWire[]): readonly {
  *   +----------------------------------------+      open
  *   | Swaps                                  |
  *   | (o) A router            (o) Another    |
- *   |     🔑 Needs a key                     |
+ *   |   (k) Needs a key                      |
  *   +----------------------------------------+
  */
 export function BehindTheScenes({
@@ -148,8 +147,8 @@ export function BehindTheScenes({
 
 /**
  * One service Auni uses: its logo and its name; the other jobs it does and what it is one hover
- * away; what it needs, if anything, on a line of its own under its name, as a tile says it, so
- * neither is cut short beside the other ("Jupit... Needs a ..."; 2026-12-02).
+ * away; what it needs, if anything, on a line of its own under its name, so neither is cut short
+ * beside the other ("Jupit... Needs a ..."; 2026-12-02), its keys a badge on its logo as a tile's.
  */
 function Plumbing({
   app,
@@ -176,9 +175,7 @@ function Plumbing({
         onClick={onOpen}
         className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-3 rounded-field px-2 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
       >
-        <span className={cn("flex flex-none", !app.inUse && "opacity-55 grayscale")}>
-          <AppMark id={app.id} name={app.name} size={24} />
-        </span>
+        <NeedMark app={app} size={24} faded={!app.inUse} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-body text-ink sm:text-ui">
             {app.name}

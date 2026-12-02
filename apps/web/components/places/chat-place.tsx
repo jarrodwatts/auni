@@ -93,8 +93,8 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
 /**
  * The chat's name in the header, a title in Halo's 16/600 on one line: pointed at it shows a
  * chevron, and it opens the chat's menu. A phone, where nothing points, keeps no room for the
- * chevron, so the name has all of it; a name longer than the bar ends on its last whole word, as
- * a long name does in the sidebar (WordLine), never mid-word, a second line or dots.
+ * chevron, so the name has all of it; a name longer than the bar ends on its last whole word and
+ * an ellipsis, as a long name does in the sidebar (WordLine), never mid-word or a second line.
  */
 function TitleMenu({ thread }: { readonly thread: Thread }) {
   return (

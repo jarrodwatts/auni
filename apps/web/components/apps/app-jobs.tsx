@@ -32,7 +32,7 @@ const MON = "/brand/tokens/mon.png";
 export const JOBS: Record<
   AppJob,
   {
-    /** Its name over the apps that do it in Apps, and beside its scene: "Swaps". */
+    /** Its name over the apps that do it in Apps, and its scene's, read aloud: "Swaps". */
     readonly short: string;
     /** The job said after "Also", for an app shown under another of its jobs: "prices tokens". */
     readonly does: string;
@@ -107,17 +107,17 @@ export const JOBS: Record<
 };
 
 /**
- * What an app does for Auni itself, in one stage, a row for each job: its scene, the steps with
- * an arrow between, carries the row, and the job's name stands just before it in quieter ink,
- * the names one column as wide as the longest, so each name sits by its own scene (2026-12-02,
- * Halo council: a centred heading over a centred scene, twice, stood tall and read as a settings
- * page; apps-2 round 1: a name at the start and its scene at the far end read as a stretched
- * settings table). Each row's own space parts it from the next, so no hairline does. The other
- * apps that do the same job are in Apps, behind the scenes, not here. One that another app is
- * doing the job of says who, in place of a scene that isn't playing.
+ * What an app does for Auni itself, as one scene in the middle of one stage, under its name: what
+ * goes in and what comes out, the app itself the arrow between them, its logo the sheet's above.
+ * It is what the app can do, not what it did lately, so it is the things alone, with no time and
+ * no figure. Its first job only: a second scene repeated a coin and said nothing the owner acts on,
+ * and each job's name to the left of its scene read as a settings table (2026-12-02, Halo
+ * council, apps-2 round 2). What it does in words is read aloud with the sheet, and each step's
+ * whole sentence is one hover away. The other apps that do the same job are in Apps, behind the
+ * scenes, not here. One that another app is doing the job of says who, in place of a scene that
+ * isn't playing.
  *
- *   | Swaps    (usdc) USDC  ->  (mon) MON      |
- *   | Prices   (mon) MON/USD                   |
+ *   |        (usdc) USDC  ->  (mon) MON        |
  */
 export function AppJobs({
   app,
@@ -159,42 +159,34 @@ export function AppJobs({
       </Section>
     );
   }
+  const job = app.jobs[0];
+  if (!job) return null;
   return (
-    <div className="grid min-w-0 grid-cols-[auto_1fr] gap-x-6 overflow-hidden rounded-stage wash-surface px-4 py-2">
-      {app.jobs.map((job, index) => (
-        <section
-          key={job}
-          aria-label={JOBS[job].short}
-          className="col-span-2 grid grid-cols-subgrid items-center gap-y-1 py-2"
-        >
-          <h3 className="text-body font-medium text-ink-2 sm:text-ui">{JOBS[job].short}</h3>
-          <ol className="flex min-h-10 min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-            {JOBS[job].scene(app.name).map((step, at) => (
-              <Fragment key={step.says}>
-                {at > 0 ? (
-                  <li aria-hidden className="grid place-items-center text-ink-3">
-                    <ArrowRight className="size-4" />
-                  </li>
-                ) : null}
-                <Tip tip={step.says}>
-                  <li tabIndex={0} className="flex min-h-10 items-center rounded-inner focus-ring">
-                    <StepPicture step={step} />
-                    <span className="sr-only">{step.says}</span>
-                  </li>
-                </Tip>
-              </Fragment>
-            ))}
-          </ol>
-          {/* How it stands now: the login it thinks on, when its limit lifts. */}
-          {index === 0 && app.standing ? (
-            <p className="col-start-2 text-caption text-ink-2">{app.standing}</p>
-          ) : null}
-          {job === "thinks" && rule ? (
-            <p className="col-start-2 text-caption text-ink-2">{rule}</p>
-          ) : null}
-        </section>
-      ))}
-    </div>
+    <section
+      aria-label={JOBS[job].short}
+      className="flex min-w-0 flex-col items-center gap-2 rounded-stage wash-surface px-4 py-5 text-center"
+    >
+      <ol className="flex min-h-10 min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        {JOBS[job].scene(app.name).map((step, at) => (
+          <Fragment key={step.says}>
+            {at > 0 ? (
+              <li aria-hidden className="grid place-items-center text-ink-3">
+                <ArrowRight className="size-4" />
+              </li>
+            ) : null}
+            <Tip tip={step.says}>
+              <li tabIndex={0} className="flex min-h-10 items-center rounded-inner focus-ring">
+                <StepPicture step={step} />
+                <span className="sr-only">{step.says}</span>
+              </li>
+            </Tip>
+          </Fragment>
+        ))}
+      </ol>
+      {/* How it stands now: the login it thinks on, when its limit lifts; and which brain answers. */}
+      {app.standing ? <p className="text-caption text-ink-2">{app.standing}</p> : null}
+      {rule ? <p className="text-caption text-pretty text-ink-2">{rule}</p> : null}
+    </section>
   );
 }
 
@@ -224,7 +216,7 @@ function StepPicture({ step }: { readonly step: Step }) {
     case "coin":
       return (
         <span aria-hidden className="flex items-center gap-2">
-          <LogoImage src={step.src} size={24} fallback={<NoMark size={24} />} />
+          <LogoImage src={step.src} size={28} fallback={<NoMark size={28} />} />
           <span className="text-body font-medium text-ink sm:text-ui">{step.name}</span>
         </span>
       );

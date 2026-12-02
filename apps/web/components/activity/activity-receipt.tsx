@@ -170,14 +170,14 @@ export function ReceiptSheet({
 
 /**
  * A move's receipt, on one centred axis: its mark, what it was, the amount (what it became and
- * at what price one hover or tap away on it), the prices a position turned at, and when, with the
- * chain's own record a small arrow beside it; then its chat, the one ink pill. The services it
- * went through are the record's to say. What of a move nothing confirmed is said under its head.
+ * at what price one hover or tap away on it), the prices a position turned at, and when, which
+ * opens the chain's own record (`When`); then its chat, the one ink pill. The services it went
+ * through are the record's to say. What of a move nothing confirmed is said under its head.
  *
  *              (logo)
  *        Bought Tether Gold
  *               $30                 (0.007738 XAUt0 at $3,876.97 per XAUt0)
- *         Nov 10, 4:30 PM ^
+ *         Nov 10, 4:30 pm ↗          the chain's record
  *   [          Open chat          ]
  */
 export function ActivityReceipt({
@@ -219,22 +219,7 @@ export function ActivityReceipt({
           </p>
         ) : null}
         {story ? <Told story={story} said={said} sides={!shown} /> : null}
-        <p className="mt-1 flex items-center gap-1 text-ui text-ink-2">
-          {stampAt(Date.parse(item.at), "day-time")}
-          {links.map(({ label, url }) => (
-            <Tip key={url} tip={label}>
-              <a
-                href={url}
-                rel="noreferrer"
-                target="_blank"
-                aria-label={label}
-                className="auni-touch-target relative grid size-6 place-items-center rounded-full text-auni focus-ring hover:bg-hover"
-              >
-                <ArrowUpRight aria-hidden className="size-4" />
-              </a>
-            </Tip>
-          ))}
-        </p>
+        <When at={item.at} links={links} />
         {item.kind === "move" && item.unconfirmed ? (
           <p className="mt-3 text-ui font-medium text-ink">{item.unconfirmed}</p>
         ) : null}
@@ -281,6 +266,54 @@ export function ActivityReceipt({
         </PlaceLink>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * When a move happened, and the way to its record on its chain's explorer: the time itself is the
+ * link, in cobalt as every link is, its arrow saying it leaves the app and the explorer's name one
+ * hover away (and read aloud), a touch's height to press. A move recorded on more than one chain
+ * keeps an arrow for each record after the first. One with no record is just its time, in ink-2.
+ */
+function When({
+  at,
+  links,
+}: {
+  readonly at: string;
+  readonly links: readonly { readonly label: string; readonly url: string }[];
+}) {
+  const time = stampAt(Date.parse(at), "day-time");
+  const [first, ...rest] = links;
+  if (!first) return <p className="mt-1 text-ui text-ink-2">{time}</p>;
+  return (
+    // A touch's height, its words where a line of them would sit.
+    <p className="-my-2 flex items-center gap-1 text-ui text-ink-2">
+      <Tip tip={first.label}>
+        <a
+          href={first.url}
+          rel="noreferrer"
+          target="_blank"
+          className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-auni underline-offset-4 focus-ring hover:underline"
+        >
+          {time}
+          <ArrowUpRight aria-hidden className="size-4" />
+          <span className="sr-only">, on {first.label}</span>
+        </a>
+      </Tip>
+      {rest.map(({ label, url }) => (
+        <Tip key={url} tip={label}>
+          <a
+            href={url}
+            rel="noreferrer"
+            target="_blank"
+            aria-label={label}
+            className="auni-touch-target relative grid size-6 place-items-center rounded-full text-auni focus-ring hover:bg-hover"
+          >
+            <ArrowUpRight aria-hidden className="size-4" />
+          </a>
+        </Tip>
+      ))}
+    </p>
   );
 }
 

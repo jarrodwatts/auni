@@ -377,10 +377,12 @@
   --well: var(--raised);
 }
 
-/* Money's cents: half size, 400, at 60% of whatever ink the figure wears, just after the point.
-   The `Money` primitive (components/ui/money.tsx) sets them; a figure split by hand wears this. */
+/* Money's cents: half size, 400, at 60% of whatever ink the figure wears, just after the point,
+   and never under the caption's size: a list's 14px figure keeps 12px cents, readable, where half
+   was 7px (council, 2026-12-02). The `Money` primitive (components/ui/money.tsx) sets them; a
+   figure split by hand wears this. */
 @utility cents {
-  font-size: 0.5em;
+  font-size: max(0.5em, var(--text-caption));
   font-weight: 400;
   opacity: 0.6;
   margin-left: 0.02em;

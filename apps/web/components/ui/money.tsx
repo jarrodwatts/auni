@@ -36,8 +36,8 @@ export function Money({
 /**
  * A sum in a list, a row or a line of words, the one way every list sets money (Money's rows,
  * the sidebar and Chats, Needs you, receipts, Apps, a step's findings): its dollars as the row
- * says (500 unless told), its cents set as every figure's are, half size, 400, at 60% ink
- * (`cents`), all tabular so a column's dollars line up. `pad` writes a holding's worth whole
+ * says (500 unless told), its cents set as every figure's are, 400, at 60% ink, half size but
+ * never under the caption's 12px (`cents`), all tabular so a column's dollars line up. `pad` writes a holding's worth whole
  * ("$4,000.00" under "$2,932.30", a column of values); a sum moved keeps the cents it has ("$30").
  * An estimate's tilde stays in front: "~$573.34".
  */

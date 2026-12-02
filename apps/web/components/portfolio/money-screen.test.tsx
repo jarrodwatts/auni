@@ -132,4 +132,27 @@ describe("MoneyScreen", () => {
     expect(gold).toContain('Open chat<span class="sr-only">: Buy $30 of gold</span>');
     expect(page.match(/aria-expanded="true"/gu)).toHaveLength(1);
   });
+
+  // An opened take says the way to its chat under its name, beside what it made (council,
+  // 2026-12-02): the link stands over the row's button, never inside it, and the button is named
+  // by the take's name and worth.
+  it("keeps a take's way to its chat beside its row's button, not inside it", () => {
+    reads.takes = [
+      {
+        threadId: TAKE,
+        title: "Double down on AI",
+        value: 2_697_300_000n,
+        change: { amount: -2_700_000n, percent: -0.1 },
+        holdings: [],
+      },
+    ];
+
+    const page = renderToStaticMarkup(<MoneyScreen openTake={TAKE} />);
+
+    const button = /<button[^>]*aria-expanded="true"[^>]*>(.*?)<\/button>/u.exec(page);
+    expect(button?.[0]).toContain(`aria-labelledby="take-${TAKE}-name take-${TAKE}-value"`);
+    expect(button?.[1]).toBe("");
+    expect(page).toContain('Open chat<span class="sr-only">: Double down on AI</span>');
+    expect(page).toContain("−$2.70 (0.1%)");
+  });
 });

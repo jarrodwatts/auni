@@ -88,7 +88,7 @@ export function MoneyOverview({
         onOpenMove={onOpenMove}
         // On the list's own edges: from its marks to its figures. A phone keeps its first
         // screenful for the list, so the line sits closer under the figure there.
-        className="mt-1 w-full px-2 sm:mt-3 sm:px-3"
+        className="mt-1 w-full px-3 sm:mt-3"
       />
       {ranges.length > 1 ? (
         <ChoicePills

@@ -1,20 +1,20 @@
 "use client";
 
 import type { ActivityItemWire, ThreadId } from "@auni/shared";
-import { ArrowDown, SquarePen } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import { ReceiptSheet } from "@/components/activity/activity-receipt";
 import { useActivity } from "@/components/activity/use-activity";
 import { useAppDialogs } from "@/components/app/app-dialogs";
-import { useStartNew } from "@/components/app/use-start-conversation";
 import { Auni } from "@/components/brand/auni";
 import { useMoney } from "@/components/money/money-provider";
 import { PAGE_BAR, PAGE_COLUMN, PageScroll, Tips } from "@/components/page/page";
 import { PlaceHeader } from "@/components/places/place-header";
 import { usePlaces } from "@/components/places/use-places";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WithdrawDialog } from "@/components/withdraw/withdraw-dialog";
 
@@ -96,8 +96,9 @@ function Overview({
 
   return (
     // On a phone the page runs under the floating tab bar (the shell's `data-under-tabs`), and its
-    // first screen ends on Recent's first move.
-    <PageScroll>
+    // first screen ends on Recent's first move. A phone's scroller keeps no gutter for a bar it
+    // doesn't draw, so the list stands on the screen's own 16px edges.
+    <PageScroll className={PHONE_SCROLL}>
       <div className={PAGE_COLUMN}>
         {unread ? (
           <ReadFailure onRetry={() => void balances.refetch()} />
@@ -113,7 +114,7 @@ function Overview({
             onOpenMove={open}
           />
         )}
-        <section aria-label="Where your money is" className="flex min-w-0 flex-col sm:mt-2">
+        <section aria-label="Where your money is" className="mt-2 flex min-w-0 flex-col">
           <TakeRows
             takes={takes.data?.takes ?? null}
             failed={takes.isError && !takes.data}
@@ -139,14 +140,23 @@ function Overview({
   );
 }
 
-/** Balances that couldn't be read: Auni's exact sentence on a wash stage, and a retry. */
+/**
+ * Money's scroller on a phone: no gutter kept for a scrollbar, which a phone draws over the page,
+ * so the list's edges are the screen's own and its marks stand where the page's title does.
+ */
+const PHONE_SCROLL = "max-md:[scrollbar-gutter:auto] max-md:[scrollbar-width:none]";
+
+/**
+ * Balances that couldn't be read, where the total would be: Auni sorry (a failure told, 48, as a
+ * thread's is), its exact sentence on a wash stage, and a retry.
+ */
 function ReadFailure({ onRetry }: { readonly onRetry: () => void }) {
   return (
     <div
       role="alert"
       className="flex flex-col items-center gap-4 rounded-stage bg-wash px-6 py-8 text-center"
     >
-      <Auni mood="sorry" size={40} />
+      <Auni mood="sorry" size={48} />
       <p className="text-ui font-medium text-ink">
         Couldn&apos;t load your balances. Your money is untouched.
       </p>
@@ -157,29 +167,25 @@ function ReadFailure({ onRetry }: { readonly onRetry: () => void }) {
   );
 }
 
-/** Nothing anywhere yet: the mascot, and the two ways it starts. */
+/**
+ * Nothing anywhere yet: Halo's empty state, Auni idle (an empty page's, 56) over its title, and
+ * the one way in from Money, Add money. A new take is the bar's and the tab bar's own.
+ */
 function NothingYet() {
-  const startNew = useStartNew();
   const { addMoneyHref } = useAppDialogs();
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto px-6 pt-[12vh] pb-16 text-center">
-      <Auni size={72} />
-      <h2 className="text-title text-ink">No money yet</h2>
-      <div className="-mt-2 flex gap-2">
-        <Link href="/app/new" onClick={startNew} className={buttonVariants({ size: "sm" })}>
-          <SquarePen aria-hidden />
-          New take
-        </Link>
-        <Link
-          href={addMoneyHref}
-          scroll={false}
-          className={buttonVariants({ variant: "secondary", size: "sm" })}
-        >
+    <Empty>
+      <EmptyMedia mascot>
+        <Auni size={56} />
+      </EmptyMedia>
+      <EmptyTitle>No money yet</EmptyTitle>
+      <EmptyContent>
+        <Link href={addMoneyHref} scroll={false} className={buttonVariants()}>
           <ArrowDown aria-hidden />
           Add money
         </Link>
-      </div>
-    </div>
+      </EmptyContent>
+    </Empty>
   );
 }
 

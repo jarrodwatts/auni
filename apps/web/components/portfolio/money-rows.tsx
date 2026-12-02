@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AssetLogo } from "@/components/brand/marks";
@@ -9,67 +8,57 @@ import { ListMoney } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 
 /**
- * Money's one list, as Halo draws it: rows straight on the paper, no stage and no rules, each a
- * mark column, a name, a figure, and at its end a slot that holds a chevron when the row opens
- * (empty when it doesn't, so every figure on the page ends on one edge). A row that opens does so
- * in place, into a wash card, its chevron turned: it keeps its marks and its place in the list,
- * and what it opens to hangs under its name:
+ * Money's one list, as Halo draws it: rows straight on the paper, no stage, no rules and no
+ * chevrons, each a mark column, a name and a figure, every figure on the list's one edge. A row
+ * that opens does so in place, into a wash card (the card is what says it's open): it keeps its
+ * marks and its place in the list, a take's second line comes in (the way to its chat under its
+ * name, what it made under its worth), and what it holds hangs under its name, each thing with
+ * its share of the take as a bar:
  *
- *   (nv/t)  AI buildout                $2,932.30 v      shut
+ *   (nv/t)  AI buildout                 $2,932.30      shut
  *
  *  +--------------------------------------------+
- *  | (nv/t)  AI buildout          $2,932.30 ^   |      open: the row as it was, then under its
- *  |         ======================= ======     |      name the split, each line its segment's
- *  |         | Nvidia             $1,984.62     |      tick and its worth, then what it made and
- *  |         | Tesla                $947.68     |      the way to its chat on one line
- *  |         +$232.30 (8.6%)      Open chat     |
+ *  | (nv/t)  AI buildout          $2,932.30     |      open
+ *  |         Open chat       +$232.30 (8.6%)    |
+ *  |         (nv) Nvidia          $1,984.62     |
+ *  |              ==================-------     |
+ *  |         (t)  Tesla             $947.68     |
+ *  |              =========----------------     |
  *  +--------------------------------------------+
+ *
+ * Every mark stands 12px in from the row's edge, so a 32px logo is concentric with the open
+ * card's corner, and the page's title (`PAGE_BAR`) stands on the same edge on a wide screen.
  */
 
 /**
- * The mark column every row shares, so their names stand on one edge: every mark starts 10px in,
- * a single one centred in it and a pair reaching on towards the name.
+ * The mark column every row shares, so their names stand on one edge: a single mark at its start,
+ * a pair filling it.
  */
-export const MARK = "flex w-[52px] flex-none items-center justify-start ps-2.5";
+export const MARK = "flex w-[42px] flex-none items-center justify-start";
 
-/** A row's height and its sides, the same open or shut. */
-const ROW =
-  "flex min-h-13 w-full min-w-0 items-center gap-3 rounded-stage px-2 py-2 text-left sm:px-3";
+/** A row's height and its sides, the same open or shut: 12px in on both edges. */
+const ROW = "flex min-h-13 w-full min-w-0 items-center gap-3 rounded-stage px-3 py-2 text-left";
+
+/** Where what an opened row holds stands: under the name (12px + the mark column + 12px). */
+const INSIDE = "ps-[66px] pe-3";
 
 /** A row's name: whole, on two lines if it must, never cut short. */
 const NAME = "line-clamp-2 text-ui font-medium text-pretty text-ink";
 
 /**
  * A row's end: its figure in 500, the strongest figure on its line, its cents set as every list's
- * are (`ListMoney`, the Chats list's too); then the slot a chevron stands in, turned while the
- * row is open, empty for a row that opens nothing.
+ * are (`ListMoney`, the Chats list's too).
  */
 export function RowEnd({
   value,
-  open,
 }: {
   /** A sum ("$2,932.30"), or a figure drawn its own way (a move's signed amount). */
   readonly value?: string | ReactNode;
-  /** Whether the row opens, and if so whether it is open; undefined for one that doesn't. */
-  readonly open?: boolean;
 }) {
+  if (value === undefined || value === null) return null;
   return (
-    <span className="flex flex-none items-center gap-2">
-      {value === undefined ? null : (
-        <span className="text-right text-ui font-medium whitespace-nowrap text-ink tabular-nums">
-          {typeof value === "string" ? <ListMoney value={value} /> : value}
-        </span>
-      )}
-      <span aria-hidden className="flex w-4 flex-none justify-end text-ink-3">
-        {open === undefined ? null : (
-          <ChevronDown
-            className={cn(
-              "size-4 transition-transform duration-200 ease-standard motion-reduce:transition-none",
-              open && "rotate-180",
-            )}
-          />
-        )}
-      </span>
+    <span className="flex-none text-right text-ui font-medium whitespace-nowrap text-ink tabular-nums">
+      {typeof value === "string" ? <ListMoney value={value} /> : value}
     </span>
   );
 }
@@ -104,8 +93,9 @@ export function MoneyRow({
 
 /**
  * A row that opens in place: pressed, it becomes a wash card holding what's inside it (`children`,
- * drawn only once it has first opened), which eases open under its name. A `sub` is a second line
- * under the name while it's open: where a take of one holding keeps its money.
+ * drawn only once it has first opened), which eases open under its name. A take's row says more
+ * on a second line while it's open (`second`): the way to its chat under its name, what it made
+ * under its worth. The whole row is the button; the link on its second line stands over it.
  */
 export function FoldingRow({
   id,
@@ -113,8 +103,8 @@ export function FoldingRow({
   onOpenChange,
   mark,
   name,
-  sub,
   value,
+  second,
   children,
 }: {
   /** The id of what it opens to. */
@@ -123,44 +113,64 @@ export function FoldingRow({
   readonly onOpenChange: (open: boolean) => void;
   readonly mark: ReactNode;
   readonly name: string;
-  readonly sub?: ReactNode;
-  readonly value?: ReactNode;
-  readonly children: ReactNode;
+  readonly value?: string;
+  /** Its second line while open: a link on the name's edge, a figure on the figure's. */
+  readonly second?: { readonly start: ReactNode; readonly end?: ReactNode };
+  readonly children?: ReactNode;
 }) {
   return (
     <div
       data-open={open || undefined}
       className="rounded-stage transition-colors duration-200 ease-standard data-open:bg-wash"
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => onOpenChange(!open)}
-        className={cn(
-          ROW,
-          "cursor-pointer transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
-        )}
-      >
-        {/* Marks cut from the wash they sit on, where a pair overlaps. */}
-        <span className={cn(MARK, open && "[--mark-ring:var(--wash)]")}>{mark}</span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className={NAME}>{name}</span>
-          {sub ? (
-            <span
-              className={cn(
-                "grid transition-[grid-template-rows,opacity] duration-200 ease-standard motion-reduce:transition-none",
-                open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-              )}
-            >
-              <span className="min-h-0 overflow-hidden text-caption text-pretty text-ink-2">
-                {sub}
+      <div className="relative">
+        {/* The row's button lies under its words, so the link on its second line can stand over
+            it rather than inside it; the row's name and worth name it. */}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          aria-labelledby={`${id}-name ${id}-value`}
+          onClick={() => onOpenChange(!open)}
+          className="absolute inset-0 cursor-pointer rounded-stage transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+        />
+        <div className={cn(ROW, "pointer-events-none relative")}>
+          {/* Marks cut from the wash they sit on, where a pair overlaps. */}
+          <span className={cn(MARK, open && "[--mark-ring:var(--wash)]")}>{mark}</span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="flex min-w-0 items-center gap-3">
+              <span id={`${id}-name`} className={cn(NAME, "min-w-0 flex-1")}>
+                {name}
+              </span>
+              <span id={`${id}-value`} className="flex-none">
+                <RowEnd value={value} />
               </span>
             </span>
-          ) : null}
-        </span>
-        <RowEnd value={value} open={open} />
-      </button>
+            {second ? (
+              <span
+                className={cn(
+                  "grid transition-[grid-template-rows,opacity] duration-200 ease-standard motion-reduce:transition-none",
+                  // Its words come in once the line has room; the link's touch reaches past the
+                  // line only while it's open.
+                  open
+                    ? "grid-rows-[1fr] opacity-100 delay-75 *:overflow-visible"
+                    : "grid-rows-[0fr] opacity-0",
+                )}
+              >
+                <span
+                  className="flex min-h-0 items-baseline justify-between gap-3 overflow-hidden"
+                  inert={!open}
+                >
+                  <span className="pointer-events-auto">{second.start}</span>
+                  <span className="text-right text-caption whitespace-nowrap text-ink-2 tabular-nums">
+                    {second.end}
+                  </span>
+                </span>
+              </span>
+            ) : null}
+          </span>
+        </div>
+      </div>
       <div
         id={id}
         className={cn(
@@ -170,9 +180,11 @@ export function FoldingRow({
       >
         <div className="min-h-0 overflow-hidden" inert={!open}>
           {/* Under the row's name: its sides on the name's edge and the figure's. */}
-          <div className="flex flex-col ps-[68px] pe-7 pb-1.5 [--mark-ring:var(--wash)] sm:ps-[70px] sm:pe-[30px]">
-            {children}
-          </div>
+          {children ? (
+            <div className={cn("flex flex-col pb-2.5 [--mark-ring:var(--wash)]", INSIDE)}>
+              {children}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -180,66 +192,16 @@ export function FoldingRow({
 }
 
 /**
- * How what an opened row holds splits, as one thin bar of ink under its name: a segment each, in
- * the order its lines go, the first in full ink and each after it lighter. Each line under it
- * starts with its segment's tick (`SplitLine`), which says which is which; its figures are the
- * lines' to say.
- */
-export function SplitBar({ values }: { readonly values: readonly bigint[] }) {
-  const total = values.reduce((all, value) => all + value, 0n);
-  if (values.length < 2 || total <= 0n) return null;
-  return (
-    <span aria-hidden className="mx-1 mt-1 mb-1 flex h-1 gap-0.5 sm:mx-1.5">
-      {values.map((value, index) => (
-        <span
-          key={index}
-          className={cn("min-w-1 rounded-full", splitInk(index))}
-          style={{ flexGrow: Number((value * 1000n) / total) }}
-        />
-      ))}
-    </span>
-  );
-}
-
-/** Each segment's ink, the largest darkest; past the fourth, the lightest. */
-const SPLIT_INK = ["bg-ink", "bg-ink/35", "bg-ink/20", "bg-ink/10"] as const;
-const splitInk = (index: number) => SPLIT_INK[Math.min(index, SPLIT_INK.length - 1)];
-
-/**
- * One part of a split, under its bar: its segment's tick on the bar's own left edge, its name,
- * its worth on the figures' edge. The row above already wears the logos; the tick ties each
- * line to its share of the bar, however many there are.
- */
-export function SplitLine({
-  index,
-  name,
-  value,
-}: {
-  /** Its place in the split, as the bar's segments go. */
-  readonly index: number;
-  readonly name: ReactNode;
-  /** Its worth ("$1,984.62"), its cents set as a list's are. */
-  readonly value: string;
-}) {
-  return (
-    <div className={cn(LINE, "gap-2.5")}>
-      <span aria-hidden className={cn("h-4 w-[3px] flex-none rounded-full", splitInk(index))} />
-      <span className="line-clamp-2 min-w-0 flex-1 text-ui text-pretty text-ink">{name}</span>
-      <ListMoney value={value} className="flex-none text-right text-ui font-normal" />
-    </div>
-  );
-}
-
-/**
- * One line inside an opened row: a mark (a 24px logo, a glyph), a name with maybe a line under
- * it, and maybe a figure, a step lighter than the row's. Given `onClick` the whole line presses,
- * its fill hugging it.
+ * One line inside an opened row: a mark (a 24px logo, a glyph) on the names' edge, a name with
+ * maybe a line under it, and maybe a figure on the figures' edge, a step lighter than the row's.
+ * Given `onClick` the whole line presses, its fill reaching a little past its sides.
  */
 export function Line({
   mark,
   name,
   sub,
   value,
+  share,
   quiet = false,
   onClick,
 }: {
@@ -248,13 +210,14 @@ export function Line({
   readonly sub?: ReactNode;
   /** A sum ("$1,984.62"), its cents set as a list's are. */
   readonly value?: string;
+  /** Its share of what the row holds, 0 to 1, as a bar under its name (`Share`). */
+  readonly share?: number;
   /** Words that lead somewhere rather than name a thing: "2 small balances". */
   readonly quiet?: boolean;
   readonly onClick?: () => void;
 }) {
-  const body = (
+  const words = (
     <>
-      <span className="flex size-6 flex-none items-center justify-center">{mark}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span
           className={cn(
@@ -271,6 +234,19 @@ export function Line({
       )}
     </>
   );
+  const body = (
+    <>
+      <span className="flex size-6 flex-none items-center justify-center">{mark}</span>
+      {share === undefined ? (
+        words
+      ) : (
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="flex min-w-0 items-center gap-3">{words}</span>
+          <Share share={share} />
+        </span>
+      )}
+    </>
+  );
   return onClick ? (
     <button type="button" onClick={onClick} className={cn(LINE, PRESSES)}>
       {body}
@@ -280,37 +256,42 @@ export function Line({
   );
 }
 
-/** A line inside an opened row: as tall as a touch, its sides inside the row's. */
+/**
+ * A line's share of what its row holds: a soft bar under its name, as long as its share of the
+ * width from the name's edge to the figure's. Each sits under the thing it measures, so there is
+ * no key to read, and the bars' lengths compare as the split: no track, so nothing reads as a
+ * bar left unfilled.
+ *
+ *   (nv) Nvidia                $1,984.62
+ *        ====================
+ *   (t)  Tesla                   $947.68
+ *        ==========
+ */
+function Share({ share }: { readonly share: number }) {
+  return (
+    <span
+      aria-hidden
+      className="block h-[3px] min-w-[3px] rounded-full bg-ink-3"
+      style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
+    />
+  );
+}
+
+/** A line inside an opened row: as tall as a touch, its content on the row's own edges. */
 const LINE =
-  "flex min-h-11 w-full min-w-0 items-center gap-3 rounded-field px-1 py-1.5 text-left sm:px-1.5";
+  "-mx-1.5 flex min-h-11 w-[calc(100%+12px)] min-w-0 items-center gap-3 rounded-field px-1.5 py-1.5 text-left";
 
 /** What a line that presses adds: a fill on the wash while pointed at, the keyboard's ring inside. */
 const PRESSES =
   "cursor-pointer transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover";
 
 /**
- * An opened take's last line: what it made, on the names' edge, and the way to its chat at the
- * figures' edge, a link in cobalt with a touch's height of its own.
+ * The words that lead from an opened take to its chat ("Open chat"): a link in cobalt on its row's
+ * second line, under the name, set as the line is (12/16, beside what the take made), a touch's
+ * height to press.
  */
-export function RowFoot({
-  made,
-  children,
-}: {
-  readonly made?: ReactNode;
-  /** The link. */
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className="flex min-h-11 items-center justify-between gap-3 ps-1 sm:ps-1.5">
-      <span className="min-w-0 text-ui text-ink tabular-nums">{made}</span>
-      {children}
-    </div>
-  );
-}
-
-/** The words that lead from an opened row to somewhere else ("Open chat"): a link, in cobalt. */
 export const ROW_LINK =
-  "-me-1 inline-flex min-h-11 flex-none items-center rounded-full px-2 text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline sm:-me-0.5";
+  "auni-touch-target rounded-full text-caption font-medium text-auni underline-offset-4 focus-ring hover:underline";
 
 /** A line's mark that is a glyph rather than a logo: a plain outline in ink-2, a logo's size. */
 export function Glyph({ children }: { readonly children: ReactNode }) {

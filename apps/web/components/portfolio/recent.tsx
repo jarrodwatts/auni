@@ -34,17 +34,15 @@ export function Recent({
     <section aria-label="Recent" className="flex min-w-0 flex-col gap-1">
       {/* Every group's label (Takes, Chats, a settings group, search's): 12/500 in ink-2, on the
           marks' edge, the list's own left edge. */}
-      <h2 className="flex min-h-7 items-center px-[18px] text-caption font-medium text-ink-2 sm:px-[22px]">
-        Recent
-      </h2>
+      <h2 className="flex min-h-7 items-center px-3 text-caption font-medium text-ink-2">Recent</h2>
       {activity.isError && !activity.data ? (
-        <p className="px-2 text-ui text-ink-2 sm:px-3">
+        <p className="px-3 text-ui text-ink-2">
           Couldn&apos;t load your recent moves. Your money is untouched.
         </p>
       ) : !activity.data ? (
         <div className="auni-appear-late">
           {[0, 1, 2].map((key) => (
-            <div key={key} className="flex min-h-13 items-center gap-3 px-2 py-2 sm:px-3">
+            <div key={key} className="flex min-h-13 items-center gap-3 px-3 py-2">
               <span className={MARK}>
                 <Skeleton className="size-8 rounded-full" />
               </span>
@@ -57,7 +55,7 @@ export function Recent({
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="px-2 text-ui text-ink-2 sm:px-3">No moves yet.</p>
+        <p className="px-3 text-ui text-ink-2">No moves yet.</p>
       ) : (
         <>
           <ul className="flex flex-col">
@@ -72,7 +70,7 @@ export function Recent({
               type="button"
               onClick={() => setCount(count + PAGE * 2)}
               // A link, in cobalt, on the names' edge: the list's words begin on one line.
-              className="ms-[72px] inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline sm:ms-[76px]"
+              className="ms-[66px] inline-flex min-h-11 items-center self-start rounded-full text-ui font-medium text-auni underline-offset-4 focus-ring hover:underline"
             >
               Show more
             </button>
@@ -100,7 +98,7 @@ function RecentRow({
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-13 w-full min-w-0 cursor-pointer items-center gap-3 rounded-stage px-2 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover sm:px-3"
+      className="flex min-h-13 w-full min-w-0 cursor-pointer items-center gap-3 rounded-stage px-3 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
     >
       <span className={MARK}>
         <ItemMark item={item} size={32} />
@@ -114,7 +112,7 @@ function RecentRow({
           {unconfirmed ? `${day}, ${afterDay(unconfirmed)}` : day}
         </span>
       </span>
-      {/* Its figure on the list's one edge, the slot a row that opens wears a chevron in kept. */}
+      {/* Its figure on the list's one edge. */}
       <RowEnd value={<ItemAmount item={item} />} />
     </button>
   );

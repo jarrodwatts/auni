@@ -1,8 +1,9 @@
 "use client";
 
-import { listed, type ThreadId } from "@auni/shared";
+import type { ThreadId } from "@auni/shared";
 import { useEffect, useRef, useState } from "react";
 
+import { AssetLogo } from "@/components/brand/marks";
 import { Tip } from "@/components/page/page";
 import { PlaceLink } from "@/components/places/open-place";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,14 +12,16 @@ import type { Take } from "@/lib/data/takes";
 import { formatUsdcBalance } from "@/lib/money";
 
 import { sameFigure, takeNames } from "./money-groups";
-import { FoldingRow, LogoStack, MARK, ROW_LINK, RowFoot, SplitBar, SplitLine } from "./money-rows";
+import { FoldingRow, Line, LogoStack, MARK, ROW_LINK } from "./money-rows";
 import { TakeChange } from "./take-change";
 
 /**
  * Each take as a row of Money's list, as plain as Cash's: its logos, its name (`takeNames`) and
  * what it's worth (its day is the sidebar's to say, the account's period the chart's). A row opens
- * in place, where it stands in the list, to how it splits, what it made and a way to its chat. A
- * take linked to (from its chat) opens as the page does, brought into view.
+ * in place, where it stands in the list, to the same shape for every take: the way to its chat
+ * under its name and what it made under its worth, then what it holds (each thing and its share,
+ * for a take of several). A take linked to (from its chat) opens as the page does, brought into
+ * view.
  */
 export function TakeRows({
   takes,
@@ -33,7 +36,7 @@ export function TakeRows({
 }) {
   if (failed)
     return (
-      <p className="px-2 py-3 text-ui text-ink-2 sm:px-3">
+      <p className="px-3 py-3 text-ui text-ink-2">
         Couldn&apos;t load your takes. Your money is untouched.
       </p>
     );
@@ -78,58 +81,56 @@ function TakeRow({
     scroller.scrollTop += Math.min(box.top - view.top - 16, box.bottom - view.bottom + 16);
   }, [initiallyOpen]);
   const several = take.holdings.length > 1;
+  const worth = take.holdings.reduce((all, { value }) => all + BigInt(value.baseUnits), 0n);
+  const [only] = take.holdings;
   return (
     <div ref={row} className="scroll-mt-4">
       <FoldingRow
         id={`take-${take.threadId}`}
         open={open}
         onOpenChange={setOpen}
-        mark={
-          <Tip tip={listed(take.holdings.map(({ name }) => name))}>
-            <span className="flex">
-              <LogoStack holdings={take.holdings} />
-            </span>
-          </Tip>
-        }
+        mark={<LogoStack holdings={take.holdings} />}
         name={named.name}
-        // A take named by its title says where its one holding is under it.
-        sub={named.sub ?? undefined}
         value={formatUsdcBalance(take.value)}
+        second={{
+          start: (
+            <PlaceLink href={chatHref(take.threadId)} thread={take.threadId} className={ROW_LINK}>
+              Open chat
+              <span className="sr-only">: {take.title}</span>
+            </PlaceLink>
+          ),
+          end: <Made take={take} />,
+        }}
       >
         {several ? (
-          <>
-            <SplitBar values={take.holdings.map(({ value }) => BigInt(value.baseUnits))} />
-            {take.holdings.map((holding, index) => (
-              <Holding key={holding.id} holding={holding} index={index} />
-            ))}
-          </>
+          take.holdings.map((holding) => (
+            <Holding
+              key={holding.id}
+              holding={holding}
+              share={
+                worth > 0n ? Number((BigInt(holding.value.baseUnits) * 1000n) / worth) / 1000 : 0
+              }
+            />
+          ))
+        ) : only && named.sub ? (
+          // A take named by its title says what its one holding is.
+          <Line mark={<AssetLogo holding={only} size={24} />} name={only.name} />
         ) : null}
-        <RowFoot made={<Made take={take} />}>
-          <PlaceLink href={chatHref(take.threadId)} thread={take.threadId} className={ROW_LINK}>
-            Open chat
-            <span className="sr-only">: {take.title}</span>
-          </PlaceLink>
-        </RowFoot>
       </FoldingRow>
     </div>
   );
 }
 
 /**
- * What a take has made since Auni bought it, its one number besides its worth: "+$73.47
- * (14.7%)"; savings, what they earned. Nothing when nothing records what it cost.
+ * What a take has made since Auni bought it, its one number besides its worth, under it while the
+ * take is open: "+$73.47 (14.7%)"; savings, the interest they earned. It stands in the row's own
+ * button, so a screen reader hears it with the take's name and worth. Nothing when nothing
+ * records what it cost.
  */
 function Made({ take }: { readonly take: Take }) {
   const [only, second] = take.holdings;
   if (!take.change) return null;
-  if (only?.savings && !second) return <TakeChange change={take.change} savings />;
-  return (
-    <Tip tip="Since Auni bought it">
-      <span tabIndex={0} className="rounded-inner focus-ring">
-        <TakeChange change={take.change} />
-      </span>
-    </Tip>
-  );
+  return <TakeChange change={take.change} savings={only?.savings === true && !second} />;
 }
 
 /** How much of a holding there is, unless that's just its worth again ("4,000 USDC" worth $4,000). */
@@ -139,20 +140,21 @@ function unsaid(holding: Take["holdings"][number]): string | undefined {
 }
 
 /**
- * One of a take's several holdings, under the split: its segment's tick, its name and worth, and
- * how much of it there is one hover or tap away (or a keyboard's focus).
+ * One of a take's several holdings, largest first: its logo, its name and worth, its share of the
+ * take as a bar under them, and how much of it there is one hover or tap away (or a keyboard's
+ * focus).
  */
 function Holding({
   holding,
-  index,
+  share,
 }: {
   readonly holding: Take["holdings"][number];
-  readonly index: number;
+  readonly share: number;
 }) {
   const detail = unsaid(holding);
   const line = (
-    <SplitLine
-      index={index}
+    <Line
+      mark={<AssetLogo holding={holding} size={24} />}
       name={
         <>
           {holding.name}
@@ -160,6 +162,7 @@ function Holding({
         </>
       }
       value={formatUsdcBalance(BigInt(holding.value.baseUnits))}
+      share={share}
     />
   );
   return detail ? (
@@ -178,7 +181,7 @@ export function SkeletonRows({ count }: { readonly count: number }) {
   return (
     <>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="flex min-h-13 items-center gap-3 px-2 py-2 sm:px-3">
+        <div key={index} className="flex min-h-13 items-center gap-3 px-3 py-2">
           <span className={MARK}>
             <Skeleton className="size-8 rounded-full" />
           </span>

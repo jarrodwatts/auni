@@ -89,9 +89,10 @@ export const HERO_AUNI = 72;
  * Where every take begins, first run's and each new take's (conversation-welcome.tsx): on a computer
  * the box's top edge 5rem above the middle of the page, Auni and the question just over it and
  * the starting points just under it, neither in its flow. On a phone the box is at the thumb,
- * where a chat's is, the points just over it, and Auni and the question in the middle of the room
- * over them (the points' room measured, so a different count of them never overlaps, and a
- * sheet's, which takes theirs while it's open). With
+ * where a chat's is, the points just over it, and Auni and the question in the room over them,
+ * two parts of it above and one below, so the question and its points read together (the points'
+ * room measured, so a different count of them never overlaps; a sheet the box opens takes their
+ * place, and Auni moves only for one taller than the room under the question). With
  * none under it (a start that was lost), the box and what's over it are the whole page, centred
  * on a computer as any step is (the launch that failed covered the page, so nothing is seen to
  * move). One axis: all of it centred, in a column of 40rem. A way in that is not a take (Bring
@@ -160,14 +161,17 @@ export function TakeStage({
         >
           <div
             className={cn(
-              // On a phone, Auni and the question stand in the middle of the room over what the
-              // box keeps at the thumb: the starting points (--points-room), or a sheet the box
-              // opened, whichever is taller (--sheet-room, composer-popover.tsx), so a sheet
-              // never cuts across the question; they glide up when one needs the room.
-              "flex flex-1 flex-col items-center justify-center pb-[calc(max(var(--points-room,0px),var(--sheet-room,0px))+2rem)] transition-[padding] duration-300 ease-standard motion-reduce:transition-none",
+              // On a phone, Auni and the question stand in the room over what the box keeps at
+              // the thumb (the starting points, --points-room), twice as much of it over them as
+              // under, so the question reads with the points it asks about and neither floats.
+              "flex flex-1 flex-col items-center pb-(--points-room)",
               anchored ? "sm:absolute sm:inset-x-0 sm:bottom-full sm:pb-4" : "sm:flex-none sm:pb-4",
             )}
           >
+            <div
+              aria-hidden
+              className={cn(anchored ? "flex-[2_1_0]" : "flex-[1_1_0]", "sm:hidden")}
+            />
             {/* One mascot a view: a dialog that brings its own (Bring your wallet) hides this. Its
                 place is where a take's Auni flies from into the chat's turn mark as it's sent. */}
             <div data-hero-mascot="">
@@ -179,6 +183,13 @@ export function TakeStage({
               />
             </div>
             <h1 className="text-center text-question text-balance text-ink">{question}</h1>
+            {/* A sheet the box opens (--sheet-room, composer-popover.tsx) takes the points' place
+                and as much of this room as it needs: Auni and the question hold still while it
+                fits, 2rem clear of it, and glide up only for one taller than that. */}
+            <div
+              aria-hidden
+              className="min-h-[max(2rem,calc(var(--sheet-room,0px)+2rem-var(--points-room,0px)))] flex-[1_1_0] transition-[min-height] duration-300 ease-standard motion-reduce:transition-none sm:hidden"
+            />
           </div>
           <div className="group/hero relative flex flex-col">
             {box}
@@ -187,7 +198,7 @@ export function TakeStage({
               // the box opened stands here, they step aside: the sheet never cuts across them.
               <div
                 ref={pointsRoom}
-                className="absolute inset-x-0 bottom-full pb-3 transition-opacity duration-150 ease-standard group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:pointer-events-none group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:opacity-0 sm:static sm:pt-6 sm:pb-0 [@media(max-height:35rem)]:static [@media(max-height:35rem)]:pt-3 [@media(max-height:35rem)]:pb-0"
+                className="absolute inset-x-0 bottom-full pb-4 transition-opacity duration-150 ease-standard group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:pointer-events-none group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:opacity-0 sm:static sm:pt-6 sm:pb-0 [@media(max-height:35rem)]:static [@media(max-height:35rem)]:pt-3 [@media(max-height:35rem)]:pb-0"
               >
                 {points}
               </div>

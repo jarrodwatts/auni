@@ -86,15 +86,15 @@ network on purpose, as a later `-H` wins.
   `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
   Every place wears `PlaceHeader`; every chat's names it. A chat (`chat-place.tsx`) has details
   (`details-card.tsx`, a float column at its right, `thread-inspector-pane.tsx`): its worth,
-  Auto, watches, notes, moves, AI.
+  watches, notes, moves, Spending, AI.
   Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`).
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,
   one line at rest, the words, `controls`, then Send (an ink circle), and a `dock` slot behind
   its top edge, where a chat's money sheet rises from (`resetKey` starts the box afresh, never
-  the dock). Its chips wait for focus (`data-reveal`, `composer.css`): Ask first or Auto
-  (`autonomy-picker.tsx`; Auto is granted only by the hold, and always shows), and in a new
-  take's box the AI (`model-picker.tsx`; a chat's is in its details). Sheets hang off the box
-  (`composer-popover.tsx`).
+  the dock). Its chips show together once focused (`data-reveal`, `composer.css`; a phone's two
+  get a row): Ask first or Auto (`autonomy-picker.tsx`; Auto is granted only by the hold, and
+  always shows), and in a new take's box the AI (`model-picker.tsx`; a chat's is in its
+  details). Its sheets: `composer-popover.tsx`.
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `SettingsSection`, `Group`, `SettingRow`, `PressRow`, `Fold`, `FoldedSection`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.

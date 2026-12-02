@@ -1,6 +1,6 @@
 "use client";
 
-import type { ThreadId } from "@auni/shared";
+import type { ThreadActMode, ThreadId } from "@auni/shared";
 import { Brain } from "lucide-react";
 import type { ComponentProps } from "react";
 import { toast } from "sonner";
@@ -16,8 +16,9 @@ import { useThreadState } from "@/components/portfolio/use-portfolio";
  * A chat's box: one line at rest, the words and Send, as a new take's is. What the chat may spend
  * is the same chip in the same place as a new take's box: Ask first beside Send once the owner is
  * in the box (`data-reveal`, composer.css), Auto always, as the bolt and its word, the setting
- * that isn't the default being the one the box says at rest. Which AI answers is in the chat's
- * details (ChatModel), and an archived chat offers only Restore. While a card waits docked on the
+ * that isn't the default being the one the box says at rest; the chat's details carry it too, as
+ * a row folding open to the same choices. Which AI answers is in the details (ChatModel), and an
+ * archived chat offers only Restore. While a card waits docked on the
  * box, the box is only the words and Send: the card is the thing to decide, and a question about
  * it the thing to write. Send waits while a change to what the chat may spend is being saved: a
  * message sent first ran under the Spending the owner had just left, Auto buying with no sheet
@@ -52,8 +53,8 @@ export function ChatComposer({
 
 /**
  * What a chat may spend on its own (Ask first, or Auto), its mark and its word, as the box's chip,
- * its one place, as a new take's is: its sheet hangs over the box. Its word never repeats the
- * budget: the sheet and the details' meter say it. It saves to the chat at once.
+ * as a new take's is: its sheet hangs over the box. Its word never repeats the budget: the sheet
+ * and the details' Spending row say it.
  */
 function ChatSpending({
   threadId,
@@ -62,26 +63,30 @@ function ChatSpending({
   readonly threadId: ThreadId;
   readonly disabled?: boolean;
 }) {
+  const spending = useChatSpending(threadId);
+  if (!spending) return null;
+  return <AutonomyPicker shortcut box="over" disabled={disabled} {...spending} />;
+}
+
+/**
+ * A chat's Spending as its chip and its details' row both show it: what it may spend now, what
+ * Auto has left, and a change saved to the chat at once (a toast if it didn't save).
+ */
+export function useChatSpending(threadId: ThreadId) {
   const thread = useThread(threadId);
   const changeThread = useChangeThread();
   const state = useThreadState(threadId);
   if (!thread) return null;
-  return (
-    <AutonomyPicker
-      shortcut
-      box="over"
-      actMode={thread.actMode}
-      budgetUsd={thread.budgetUsd}
-      freeBudgetUsd={state.data?.freeBudgetUsd ?? null}
-      threadTitle={thread.title}
-      disabled={disabled}
-      onChange={(next) =>
-        void changeThread(threadId, next).catch(() =>
-          toast.error("Couldn't save what this chat may spend. Nothing changed. Try again."),
-        )
-      }
-    />
-  );
+  return {
+    actMode: thread.actMode,
+    budgetUsd: thread.budgetUsd,
+    freeBudgetUsd: state.data?.freeBudgetUsd ?? null,
+    threadTitle: thread.title,
+    onChange: (next: { readonly actMode: ThreadActMode; readonly budgetUsd?: string }) =>
+      void changeThread(threadId, next).catch(() =>
+        toast.error("Couldn't save what this chat may spend. Nothing changed. Try again."),
+      ),
+  };
 }
 
 /**
@@ -93,7 +98,7 @@ function ChatSpending({
  *       Opus                        ✓
  *       Sonnet
  *       Effort  High
- *       ====== ====== ====== ------ ------
+ *       (  .    .   (.)   .    .  )
  */
 export function ChatModel({ threadId }: { readonly threadId: ThreadId }) {
   const thread = useThread(threadId);
@@ -101,7 +106,7 @@ export function ChatModel({ threadId }: { readonly threadId: ThreadId }) {
   const name = useModelName(thread?.modelSelection);
   if (!name) return null;
   return (
-    <FoldRow mark={<Brain />} label="AI" end={name} quiet>
+    <FoldRow mark={<Brain />} label="AI" end={name}>
       {/* The choices' words under the row's own ("AI"), their tick under its chevron. */}
       <div className="ps-[42px] pe-1 pb-2">
         <ModelChoices

@@ -28,9 +28,9 @@ async function draw(value: string, onPick: (effort: string) => void) {
 
 const stops = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>('[role="radio"]')];
 
-// Effort is a meter of one stop a level: a tap on a stop picks it, the arrow keys step it, and
+// Effort is a track of one stop a level: a tap on a stop picks it, the arrow keys step it, and
 // the level it is on is the one checked, named beside "Effort".
-describe("Effort's meter", () => {
+describe("Effort's track", () => {
   it("names each stop, checks the level it is on, and picks a stop tapped", async () => {
     const onPick = vi.fn();
     const host = await draw("high", onPick);

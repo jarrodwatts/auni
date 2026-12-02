@@ -1,7 +1,6 @@
 "use client";
 
 import { appListing, STARTING_POINTS, type FactSource } from "@auni/shared";
-import { Compass } from "lucide-react";
 import { useEffect } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
@@ -125,21 +124,37 @@ export function StartingPointsReady() {
 
 /**
  * What a point is about: its picture in a circle, as the portfolio shows a logo. One about Auni
- * itself (its first steps), or a picture that won't load, is a compass drawn as a neutral logo
- * is, an ink glyph on a wash disc ringed as the logos are: never a second Auni under the one
- * over the question (a 16px Auni read as a blue dot), never a grey glyph beside full-colour
- * logos, and never a solid ink disc, which outweighed them (2026-12-02 council).
+ * itself (its first steps), or a picture that won't load, is a compass drawn as a logo is: the
+ * filled grey disc is its face and an ink needle its glyph. Never a second Auni under the one over
+ * the question (a 16px Auni read as a blue dot), never a grey glyph beside full-colour logos,
+ * never a solid ink disc, which outweighed them, and never a ring round a compass's own circle,
+ * which read as "@" (2026-12-02 councils).
  */
 function PointImage({ image }: { readonly image: string | null }) {
   const way = (
-    <span className="grid size-5 place-items-center rounded-full bg-wash text-ink ring-1 ring-mark-line ring-inset">
-      <Compass className="size-3" strokeWidth={2} />
+    <span className="grid size-5 place-items-center rounded-full bg-ink/7 text-ink">
+      <CompassNeedle />
     </span>
   );
   return (
     <span aria-hidden className="flex h-5 flex-none items-center">
       {image ? <LogoImage src={image} size={PICTURE} fallback={way} /> : way}
     </span>
+  );
+}
+
+/** A compass's needle, lucide's own, without the compass's circle: the disc it sits on is that. */
+function CompassNeedle() {
+  return (
+    <svg width="12" height="12" viewBox="6 6 12 12" aria-hidden>
+      <path
+        d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

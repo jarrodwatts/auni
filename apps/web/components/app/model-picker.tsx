@@ -167,13 +167,13 @@ function useModelChoice(value: ModelSelectionWire | null | undefined) {
 /**
  * Which AI answers and how hard it thinks, in a new take's box. The chip, by Send, is the AI's
  * mark and the model's one name (modelName) in quiet ink. Its sheet (where `box` says, hung from
- * the box's end) is the models, the picked one ticked in Auni's cobalt and a search only once
+ * the chip) is the models, the picked one ticked in Auni's cobalt and a search only once
  * there are many, then Effort (EffortScale).
  *
  *   * Opus                      v     <- picked
  *   * Sonnet
  *   Effort  High
- *   ====== ====== ====== ------ ------
+ *   (  .    .   (.)   .    .  )
  */
 export function ModelPicker({
   value,
@@ -214,7 +214,7 @@ export function ModelPicker({
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <BoxAnchor chip={chip} />
+      <BoxAnchor chip={chip} byChip />
       <Tooltip>
         <TooltipTrigger asChild>
           <Popover.Trigger asChild ref={chip}>
@@ -428,14 +428,16 @@ function PickerBody({
   );
 }
 /**
- * How hard the model thinks, as a level: one capsule a level, in ink up to the level it is on and
- * a hairline's grey after, its name beside "Effort". Each capsule is its own stop to tap, wide
- * enough to see and hit (a dot on a track was dust); pointing at one names it and shows its fill
- * before it is picked, and a drag along the row picks each level it crosses. The arrow keys step
- * it, each step a pick. The sheet stays open, as it does for a model.
+ * How hard the model thinks, as Halo's segmented track (the board's Ask first | Auto), a stop a
+ * level: the level it is on is the raised white segment, the knob, and a pip in each stop is ink
+ * up to it and faint after, so it reads as a choice to move and as how far up it is. Its name sits
+ * beside "Effort", on the rows' own line, and follows the knob (or the stop pointed at, whose
+ * pips toward it show faint before it is picked). Each stop is a segment to tap, 40px tall (44 to
+ * a finger); a drag along the track picks each level it crosses; the arrow keys step it, each step
+ * a pick. The sheet stays open, as it does for a model.
  *
  *   Effort  High
- *   ====== ====== ====== ------ ------
+ *   (  .    .   (.)   .    .  )     <- wash track, the knob on High, pips ink up to it
  */
 export function EffortScale({
   efforts,
@@ -447,8 +449,8 @@ export function EffortScale({
   readonly onPick: (effort: string) => void;
 }) {
   const at = Math.max(0, value ? efforts.indexOf(value) : 0);
-  // The level a mouse points at, named before it is picked, what it would add or take away
-  // from the fill drawn faint.
+  // The level a mouse points at, named before it is picked, the pips it would add or take away
+  // drawn faint.
   const [pointed, setPointed] = useState<number | null>(null);
   // The level a drag last picked, so a drag picks each level it crosses once.
   const dragged = useRef<number | null>(null);
@@ -457,7 +459,7 @@ export function EffortScale({
   const pick = (index: number) => {
     if (index !== at) onPick(efforts[index]!);
   };
-  // The capsule under the pointer.
+  // The stop under the pointer.
   const under = (event: ReactPointerEvent<HTMLElement>) => {
     const row = event.currentTarget.getBoundingClientRect();
     const share = (event.clientX - row.left) / row.width;
@@ -481,14 +483,13 @@ export function EffortScale({
   };
   const shown = pointed ?? at;
   return (
-    // Last in the sheet, its capsules' own room stands in for part of the sheet's padding under
-    // them, so the space under the row is the space over the first model's words.
-    <div className="flex flex-col px-2.5 pt-3 last:-mb-1">
-      <p className="flex items-baseline gap-1.5 text-caption font-medium">
+    // Last in the sheet, it keeps a little of its own room under the track.
+    <div className="flex flex-col last:pb-1">
+      <p className="flex min-h-11 items-center gap-1.5 px-2.5 text-body sm:min-h-9 sm:text-ui">
         <span id={named} className="text-ink-2">
           Effort
         </span>
-        <span aria-hidden className="text-ink">
+        <span aria-hidden className="font-medium text-ink">
           {effortLabel(efforts[shown]!)}
         </span>
       </p>
@@ -497,7 +498,7 @@ export function EffortScale({
         aria-labelledby={named}
         onKeyDown={onKey}
         // A press picks the level under it and holds the pointer, so a drag picks along the
-        // row; the click it ends in comes to the row, not a capsule (only keys click one).
+        // track; the click it ends in comes to the track, not a stop (only keys click one).
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -516,7 +517,7 @@ export function EffortScale({
         onPointerUp={() => (dragged.current = null)}
         onPointerCancel={() => (dragged.current = null)}
         onPointerLeave={() => setPointed(null)}
-        className="grid touch-none gap-1"
+        className="grid h-10 touch-none rounded-full bg-wash p-[3px]"
         style={{ gridTemplateColumns: `repeat(${stops}, minmax(0, 1fr))` }}
       >
         {efforts.map((effort, index) => (
@@ -527,20 +528,23 @@ export function EffortScale({
             aria-checked={index === at}
             aria-label={effortLabel(effort)}
             tabIndex={index === at ? 0 : -1}
-            // A key's click (Enter, Space) has no pointer under it; a press is the row's.
+            // A key's click (Enter, Space) has no pointer under it; a press is the track's.
             onClick={(event) => {
               if (event.detail === 0) pick(index);
             }}
-            className="auni-touch-target flex h-10 cursor-pointer items-center rounded-inner focus-ring-inset sm:h-9"
+            className={cn(
+              "auni-touch-target grid cursor-pointer place-items-center rounded-full transition-[background-color,box-shadow] duration-150 ease-standard focus-ring-inset motion-reduce:transition-none",
+              index === at && "bg-raised shadow-knob",
+            )}
           >
             <span
               className={cn(
-                "h-1.5 w-full rounded-full transition-colors duration-150 ease-standard",
+                "size-1.5 rounded-full transition-colors duration-150 ease-standard",
                 index <= Math.min(at, shown)
                   ? "bg-ink"
                   : index <= Math.max(at, shown)
                     ? "bg-ink/35"
-                    : "bg-ink/10",
+                    : "bg-ink/15",
               )}
             />
           </button>

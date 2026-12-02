@@ -176,6 +176,33 @@ describe("Spending in a chat's box", () => {
     expect(changed).toHaveBeenCalledWith({ actMode: "within_limits", budgetUsd: "5000" });
   });
 
+  // "$5,000" alone read as the budget already in force; the hold grants the difference.
+  it("says what a new figure adds or takes away, and nothing at the budget Auto has", async () => {
+    const host = await draw(
+      <AutonomyPicker
+        box="over"
+        actMode="within_limits"
+        budgetUsd="4000"
+        freeBudgetUsd="1300"
+        onChange={() => undefined}
+      />,
+    );
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
+    );
+    const sheet = () => document.querySelector('[role=dialog][aria-label="Spending"]')!;
+    const press = (label: string) =>
+      act(async () =>
+        document.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click(),
+      );
+    expect(sheet().textContent).not.toMatch(/[+−]\$/u);
+    await press("Raise the budget");
+    expect(sheet().textContent).toContain("+$1,000");
+    // A step down from $5,000 is $2,500.
+    await press("Lower the budget");
+    expect(sheet().textContent).toContain("−$1,500");
+  });
+
   it("offers the budget Auto had when it is turned back on", async () => {
     // Auto was on at $100, then paused to Ask first: core keeps its budget for next time.
     const host = await draw(

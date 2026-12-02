@@ -365,9 +365,14 @@ function ComposerBox({
           <ComposerLeadContext value={leadControls}>{lead}</ComposerLeadContext>
         </div>
       ) : null}
-      <div className={COMPOSER_PILL_ROW_CLASS_NAME}>
+      {/* Two chips on a phone take a row of their own under the words (composer.css). */}
+      <div data-composer-row="" className={COMPOSER_PILL_ROW_CLASS_NAME}>
         {words}
-        {controls ? <div className="flex h-10 flex-none items-center">{controls}</div> : null}
+        {controls ? (
+          <div data-composer-controls="" className="flex h-10 flex-none items-center">
+            {controls}
+          </div>
+        ) : null}
         <span className="flex h-10 flex-none items-center">{send}</span>
       </div>
     </form>

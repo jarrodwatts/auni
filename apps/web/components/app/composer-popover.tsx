@@ -18,16 +18,16 @@ export const COMPOSER_BOX_SLOT = "composer-box";
  *           points step aside meanwhile (TakeHero)
  *
  * Side to side each sheet is as wide as what it holds, placed by its caller (`align`): the AI's
- * menu hangs from the box's end, by its chip; Spending's sits centred under a new take's box, on
- * the hero's axis, and over a chat from the box's end, above its chip there. On a phone every
- * sheet is the box's width.
+ * menu hangs from its chip, its end at the chip's (BoxAnchor's `byChip`); Spending's sits centred
+ * under a new take's box, on the hero's axis, and over a chat from the box's end, above its chip
+ * there. On a phone every sheet is the box's width.
  *
- *   .----------------------------------------.
- *   | (hand) Ask first          Opus v   (^) |
- *   '----------------------------------------'
- *           .--------------.    .------------.
- *           |  Spending's  |    |   the AI's |
- *           '--------------'    '------------'
+ *   .------------------------------------------.
+ *   | I think…   (hand) Ask first v  Opus v (^) |
+ *   '------------------------------------------'
+ *           .--------------.     .----------.
+ *           |  Spending's  |     | the AI's |     <- its end at the chip's
+ *           '--------------'     '----------'
  */
 export type BoxSheet = "over" | "under";
 
@@ -37,26 +37,41 @@ const OFF_BOX = { over: 8, under: 16 } as const;
 /**
  * What a chip's sheet is placed by: the box the chip sits in, whose edges the sheet stands off
  * and hangs from (`align`), and whose width a phone's sheet takes (`--radix-popover-trigger-width`).
- * Measured afresh each time the sheet is placed; its context element lets the placing follow the
- * box's scrolling ancestors.
+ * A menu (`byChip`) hangs from its own chip's side instead, wider than a phone: under the box, its
+ * end at the chip's. Measured afresh each time the sheet is placed; its context element lets the
+ * placing follow the box's scrolling ancestors.
  */
-export function BoxAnchor({ chip }: { readonly chip: RefObject<HTMLElement | null> }) {
+export function BoxAnchor({
+  chip,
+  byChip = false,
+}: {
+  readonly chip: RefObject<HTMLElement | null>;
+  readonly byChip?: boolean;
+}) {
   const box = useMemo(
     () => ({
       current: {
-        getBoundingClientRect: () =>
-          (
-            chip.current?.closest(`[data-slot="${COMPOSER_BOX_SLOT}"]`) ?? chip.current
-          )?.getBoundingClientRect() ?? new DOMRect(),
+        getBoundingClientRect: () => {
+          const own = chip.current?.getBoundingClientRect() ?? new DOMRect();
+          const frame = chip.current
+            ?.closest(`[data-slot="${COMPOSER_BOX_SLOT}"]`)
+            ?.getBoundingClientRect();
+          if (!frame) return own;
+          if (!byChip || matchMedia(PHONE).matches) return frame;
+          return new DOMRect(own.x, frame.y, own.width, frame.height);
+        },
         get contextElement() {
           return chip.current ?? undefined;
         },
       },
     }),
-    [chip],
+    [byChip, chip],
   );
   return <Popover.Anchor virtualRef={box} />;
 }
+
+/** Where every sheet is the box's width (the `sm` breakpoint). */
+const PHONE = "(width < 40rem)";
 
 /**
  * While a chip's `sheet` is open, the room it takes off what the box stands under, so nothing

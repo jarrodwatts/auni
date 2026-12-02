@@ -145,8 +145,8 @@ export function hasMarks({ thread, take }: ChatPlace): boolean {
  * What a chat waits on the owner for, as one figure in the list's column: the waiting card's big
  * number as its sheet says it, an estimate's "about" as the sheet's tilde ("~$573.34"), or the one thing it
  * names (a routine); a question with no card, "Asks you". A key it asks for says so, quietly,
- * "Key needed" (the row's logo names whose; the whole row is the way to its field, so its end
- * is a state like every figure, never a button of its own), so every row ends in one thing.
+ * "Elfa key needed" (the whole row is the way to its field, so its end is a state like every
+ * figure, never a button of its own), so every row ends in one thing.
  * Core's whole sentence is its tooltip, and what a screen reader hears.
  */
 export function WaitingFigure({
@@ -162,7 +162,7 @@ export function WaitingFigure({
     return (
       <span data-waiting-figure="" className={cn("flex", className)}>
         <span aria-hidden className="font-normal whitespace-nowrap text-ink-2">
-          Key needed
+          {face.figure} needed
         </span>
         <span className="sr-only">{face.says}</span>
       </span>

@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
-import { SELL } from "@/components/cards/dock/fixtures.test-data";
+import { SECRET, SELL } from "@/components/cards/dock/fixtures.test-data";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { NeedsYouPlace } from "./needs-you-place";
 
 const SALE = "Sell up to 310 shares, at least $191.68 back if all 310 sell";
+const KEY = "Auni needs your Elfa key to read this week";
 
 vi.mock("./use-places", () => ({
   usePlaces: () => ({
@@ -17,6 +18,10 @@ vi.mock("./use-places", () => ({
         take: null,
       },
       { thread: { id: "t2", title: "Pearl?", waiting: null, asking: true }, take: null },
+      {
+        thread: { id: "t3", title: "What's the story with SOL?", waiting: { says: KEY, card: SECRET } },
+        take: null,
+      },
     ],
   }),
 }));
@@ -49,4 +54,14 @@ it("shows a waiting card's logo and its one figure, the sentence only for its to
 
 it("says a question with no card waits on the owner", () => {
   expect(page()).toContain("Asks you");
+});
+
+// The key was a second line under its question, the one two-line row, then a pill that looked
+// like a button of its own (2026-12-02 shell council): it is the row's quiet state now, whose
+// key it is named, the whole row the way to its field.
+it("says whose key a chat needs at its row's end, as a state, not a button", () => {
+  const html = page();
+  expect(html).toContain("Elfa key needed");
+  expect(html).not.toContain("Add Elfa key");
+  expect(html).toContain(`<span class="sr-only">${KEY}</span>`);
 });

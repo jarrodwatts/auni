@@ -86,9 +86,10 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   return (
     <div className="flex min-h-0 flex-col max-md:flex-col-reverse">
       {/* The field: words straight on the sheet, at the title's size; once there are words it
-          ends in Ask Auni. Only the picked row wears the wash. On a phone 12px stand between it
-          and the last answer, so the empty field never reads as one more of them. */}
-      <div className="flex-none px-2 pt-2 max-md:pt-3 max-md:pb-2">
+          ends in Ask Auni. Only the picked row wears the wash. On a phone 8px stand between it
+          and the last answer: enough that the empty field never reads as one more of them, not
+          so much that it reads as a footer. */}
+      <div className="flex-none px-2 pt-2 max-md:pb-2">
         <label className="flex h-14 cursor-text items-center gap-3 pr-1.5 pl-3">
           <span aria-hidden className={MARK_CLASS_NAME}>
             <Search className="text-ink-3" />

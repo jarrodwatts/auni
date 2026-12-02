@@ -107,15 +107,17 @@ export const JOBS: Record<
 };
 
 /**
- * What an app does for Auni itself, in one stage, a row for each job: its name at the start and
- * its scene at the end, the steps with an arrow between (2026-12-02, Halo council: a centred
- * heading over a centred scene, twice, stood tall and read as a settings page). Each row's name
- * parts it from the next, so no hairline does (round 4). The other apps that do the same job are
- * in Apps, behind the scenes, not here. One that another app is doing the job of says who, in
- * place of a scene that isn't playing.
+ * What an app does for Auni itself, in one stage, a row for each job: its scene, the steps with
+ * an arrow between, carries the row, and the job's name stands just before it in quieter ink,
+ * the names one column as wide as the longest, so each name sits by its own scene (2026-12-02,
+ * Halo council: a centred heading over a centred scene, twice, stood tall and read as a settings
+ * page; apps-2 round 1: a name at the start and its scene at the far end read as a stretched
+ * settings table). Each row's own space parts it from the next, so no hairline does. The other
+ * apps that do the same job are in Apps, behind the scenes, not here. One that another app is
+ * doing the job of says who, in place of a scene that isn't playing.
  *
- *   | Swaps          (usdc) USDC  ->  (mon) MON |
- *   | Prices                     (mon) MON/USD |
+ *   | Swaps    (usdc) USDC  ->  (mon) MON      |
+ *   | Prices   (mon) MON/USD                   |
  */
 export function AppJobs({
   app,
@@ -158,37 +160,38 @@ export function AppJobs({
     );
   }
   return (
-    <div className="min-w-0 overflow-hidden rounded-stage wash-surface py-2">
+    <div className="grid min-w-0 grid-cols-[auto_1fr] gap-x-6 overflow-hidden rounded-stage wash-surface px-4 py-2">
       {app.jobs.map((job, index) => (
-        <section key={job} aria-label={JOBS[job].short} className="flex flex-col gap-1 px-4 py-2">
-          <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h3 className="text-body font-medium text-ink sm:text-ui">{JOBS[job].short}</h3>
-            <ol className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-              {JOBS[job].scene(app.name).map((step, at) => (
-                <Fragment key={step.says}>
-                  {at > 0 ? (
-                    <li aria-hidden className="grid place-items-center text-ink-3">
-                      <ArrowRight className="size-4" />
-                    </li>
-                  ) : null}
-                  <Tip tip={step.says}>
-                    <li
-                      tabIndex={0}
-                      className="flex min-h-10 items-center rounded-inner focus-ring"
-                    >
-                      <StepPicture step={step} />
-                      <span className="sr-only">{step.says}</span>
-                    </li>
-                  </Tip>
-                </Fragment>
-              ))}
-            </ol>
-          </div>
+        <section
+          key={job}
+          aria-label={JOBS[job].short}
+          className="col-span-2 grid grid-cols-subgrid items-center gap-y-1 py-2"
+        >
+          <h3 className="text-body font-medium text-ink-2 sm:text-ui">{JOBS[job].short}</h3>
+          <ol className="flex min-h-10 min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            {JOBS[job].scene(app.name).map((step, at) => (
+              <Fragment key={step.says}>
+                {at > 0 ? (
+                  <li aria-hidden className="grid place-items-center text-ink-3">
+                    <ArrowRight className="size-4" />
+                  </li>
+                ) : null}
+                <Tip tip={step.says}>
+                  <li tabIndex={0} className="flex min-h-10 items-center rounded-inner focus-ring">
+                    <StepPicture step={step} />
+                    <span className="sr-only">{step.says}</span>
+                  </li>
+                </Tip>
+              </Fragment>
+            ))}
+          </ol>
           {/* How it stands now: the login it thinks on, when its limit lifts. */}
           {index === 0 && app.standing ? (
-            <p className="text-caption text-ink-2">{app.standing}</p>
+            <p className="col-start-2 text-caption text-ink-2">{app.standing}</p>
           ) : null}
-          {job === "thinks" && rule ? <p className="text-caption text-ink-2">{rule}</p> : null}
+          {job === "thinks" && rule ? (
+            <p className="col-start-2 text-caption text-ink-2">{rule}</p>
+          ) : null}
         </section>
       ))}
     </div>

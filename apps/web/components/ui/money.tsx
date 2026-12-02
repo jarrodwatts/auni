@@ -11,20 +11,33 @@ export function splitCents(figure: string): readonly [string, string] {
 }
 
 /**
+ * A figure's whole and the cents it shows: its own, or, `pad`ded, ".00" for a whole amount
+ * ("$4,000" shows "$4,000.00"), as a holding's worth is written wherever it is said.
+ */
+function centsShown(value: string, pad: boolean): readonly [string, string] {
+  const [whole, cents] = splitCents(value);
+  return [whole, cents || (pad && /\d$/u.test(whole) ? ".00" : "")];
+}
+
+/**
  * An amount as Halo's money roles set it (`text-money` 44/48 or `text-money-hero` 64/64, light
  * 300): its `$` set as a digit, and its cents half size, 400, at 60% of its ink. Give it the role
- * in `className`; anything at a list's size is plain words in `tabular-nums` instead.
+ * in `className`; anything at a list's size is plain words in `tabular-nums` instead. `pad`
+ * writes a worth held whole, as its row in a list writes it (ListMoney), so "$4,000.00" on a
+ * tile is "$4,000.00" in the sheet it opens; a sum moved keeps the cents it has.
  *
  *   $19,149.95     <Money value="$19,149.95" className="text-money-hero" />
  */
 export function Money({
   value,
+  pad = false,
   className,
 }: {
   readonly value: string;
+  readonly pad?: boolean;
   readonly className?: string;
 }) {
-  const [whole, cents] = splitCents(value);
+  const [whole, cents] = centsShown(value, pad);
   return (
     <span data-slot="money" className={cn("text-ink", className)}>
       {whole}
@@ -50,15 +63,14 @@ export function ListMoney({
   readonly pad?: boolean;
   readonly className?: string;
 }) {
-  const [whole, cents] = splitCents(value);
-  const shown = cents || (pad && /\d$/u.test(whole) ? ".00" : "");
+  const [whole, cents] = centsShown(value, pad);
   return (
     <span
       data-slot="money"
       className={cn("font-medium whitespace-nowrap text-ink tabular-nums", className)}
     >
       {whole}
-      {shown ? <span className="cents">{shown}</span> : null}
+      {cents ? <span className="cents">{cents}</span> : null}
     </span>
   );
 }

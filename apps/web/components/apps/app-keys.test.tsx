@@ -48,11 +48,9 @@ it("says an app is connected once its key is in only when it's on", () => {
     stays: null,
   };
   const off = renderToStaticMarkup(<CameOn app={elfa} />);
-  expect(off).not.toContain("is connected");
+  expect(off).not.toContain("Connected");
   expect(off).toContain("Key saved");
-  expect(renderToStaticMarkup(<CameOn app={{ ...elfa, on: true }} />)).toContain(
-    "Elfa is connected",
-  );
+  expect(renderToStaticMarkup(<CameOn app={{ ...elfa, on: true }} />)).toContain("Connected");
 });
 
 // An off app turned on from its sheet came on with nothing said, while one whose key went in was
@@ -75,6 +73,6 @@ it("says an app turned on from its sheet is on", () => {
     stays: null,
   };
   const drawn = renderToStaticMarkup(<CameOn app={aave} by="switch" />);
-  expect(drawn).toContain("Aave is on");
-  expect(drawn).not.toContain("is connected");
+  expect(drawn).toContain("Turned on");
+  expect(drawn).not.toContain("Connected");
 });

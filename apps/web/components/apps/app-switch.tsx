@@ -197,11 +197,11 @@ export function DecisionAnswers({
         </Button>
       ) : decision.fix ? (
         // A chat that plans the close, whose move is a card of its own to hold: never a close at
-        // once. Named for what it closes, the position over it ("Close to turn off" read as
-        // closing the sheet; 2026-12-02, Halo council round 4), with Keep on under it saying
-        // what the close is for.
+        // once. Named for where the tap leads, Auni, and what it closes, the position over it
+        // ("Close to turn off" read as closing the sheet, round 4; "Close position" as closing
+        // it at once, 2026-12-02, Halo council, apps-2 round 1), with Keep on under it.
         <Button size="lg" className="w-full" disabled={busy} onClick={() => onAsk(decision.fix!)}>
-          {open === 1 ? "Close position" : "Close positions"}
+          {open === 1 ? "Ask Auni to close it" : "Ask Auni to close them"}
         </Button>
       ) : (
         <Button size="lg" className="w-full" disabled={pending} onClick={turning.confirm}>
@@ -225,7 +225,7 @@ export function DecisionAnswers({
  * What turning an app off asks, as a part of a stage, as Settings draws it: its one line, then
  * the answers.
  *
- *   | Stays put                               |
+ *   | Stays in <app>                          |
  *   | [          Turn off          ]          |
  *   |              Keep on                    |
  */

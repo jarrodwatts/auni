@@ -53,17 +53,17 @@ export function byJob(apps: readonly AppWire[]): readonly {
 }
 
 /**
- * The services Auni uses on its own, as a section of its own under the owner's apps: a hairline
- * as wide as the tiles, then its heading at the start and a chevron at the end, pointing down,
- * since it opens in place and goes nowhere (2026-12-02, Halo council: a row the size of a tile sat
- * in the grid as one of them; grey words alone under the grid floated as a link). How many there
- * are, and any that waits on the owner, are read aloud. Open, one stage holds a part for each job
+ * The services Auni uses on its own, as a section of its own under the owner's apps: its heading
+ * on the tiles' edge and a chevron at the end, pointing down, since it opens in place and goes
+ * nowhere, the space over it the fold (2026-12-02, Halo council: a row the size of a tile sat in
+ * the grid as one of them; grey words alone under the grid floated as a link; apps-2 round 1: a
+ * hairline over it as well was one line too many). How many there are, and any that waits on the
+ * owner, are read aloud. Open, one stage holds a part for each job
  * (routing a swap, moving cash across chains, pricing a token, watching the clock and the market)
  * under its name, each service as its logo and name, and what it waits for beside it. None has a
  * switch, since turning one off would quietly break what depends on it. Any of them opens its
  * sheet, which shows the job as a scene.
  *
- *   ------------------------------------------
  *   Behind the scenes                        ⌄
  *   +----------------------------------------+      open
  *   | Swaps                                  |
@@ -85,7 +85,7 @@ export function BehindTheScenes({
   const waiting = all.filter((app) => app.inUse && needOf(app) !== null);
   const says = waiting.map((app) => `${app.name}: ${needOf(app)!.toLowerCase()}`).join(". ");
   return (
-    <section aria-labelledby="apps-behind" className="flex flex-col border-t border-hairline pt-3">
+    <section aria-labelledby="apps-behind" className="flex flex-col">
       <button
         type="button"
         aria-expanded={open}

@@ -33,16 +33,18 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
  * what they hold there and what it waits for (a key); under them, a section of its own, folded,
  * the services Auni uses on its own. Their AI, their wallet and their chats live in Settings. Any
  * app opens its sheet, which the address keeps (`?app=<id>`), so a link can open one. All of it
- * stands in the page's one column (PAGE_COLUMN), the tiles two to a line.
+ * stands in the page's one column (PAGE_COLUMN), its title on the tiles' edge, the tiles a shelf
+ * of near-squares, four to a line where the column has room and two on a phone.
  *
- *   +---------------------+ +---------------------+
- *   | [logo]              | | [logo]              |
- *   | A venue             | | Another             |
- *   | $4,000.00           | | $408.58             |
- *   +---------------------+ | 🔑 Needs keys       |
- *                           +---------------------+
- *   ---------------------------------------------
- *   Behind the scenes                           ⌄
+ *   Apps
+ *   +------------+ +------------+ +------------+ +------------+
+ *   | [logo]     | | [logo]     | | [logo]     | | [logo]     |
+ *   | A venue    | | Another    | | Bets       | | A feed     |
+ *   | $4,000.00  | | $1,523.49  | | $408.58    | | 🔑 Needs a  |
+ *   |            | |            | | 🔑 Needs   | |    key     |
+ *   +------------+ +------------+ +------------+ +------------+
+ *
+ *   Behind the scenes                                         ⌄
  *
  *   ((gh) Star on GitHub)  x                     the one-time ask, when it's on
  */
@@ -95,14 +97,15 @@ export function AppsScreen() {
   return (
     <Tips>
       <section className="relative flex h-full min-h-0 min-w-0 flex-col">
-        <PlaceHeader root title="Apps" className={PAGE_BAR} />
+        {/* The title on the tiles' own edge, which the eye follows down the page. */}
+        <PlaceHeader root title="Apps" className={cn(PAGE_BAR, "[--bar-inset:0px]")} />
         <PageScroll>
           {apps.isError && !apps.data ? (
             <ThreadFailureNotice failure={READ_FAILURE} onRetry={() => void apps.refetch()} />
           ) : !apps.data ? (
             <Loading />
           ) : (
-            <div className={cn(PAGE_COLUMN, "gap-6")}>
+            <div className={cn(PAGE_COLUMN, "@container gap-8")}>
               <ul aria-label="Your apps" className={TILES}>
                 {yours.map((app) => (
                   <li key={app.id} className="flex min-w-0">
@@ -131,8 +134,13 @@ export function AppsScreen() {
   );
 }
 
-/** The tiles' grid: two to a line at every width, in the page's one column (PAGE_COLUMN). */
-const TILES = "grid grid-cols-2 gap-3";
+/**
+ * The tiles' grid, in the page's one column (PAGE_COLUMN): four to a line once the column is
+ * 32rem wide, so each is near square and the line reads as one shelf (two to a line, the column's
+ * whole width, drew wide flat slabs with their words in a corner; 2026-12-02, Halo council,
+ * apps-2 round 1), and two on a phone's.
+ */
+const TILES = "grid grid-cols-2 gap-3 @lg:grid-cols-4";
 
 /**
  * One app the owner acts through, as a tile as tall as what it holds: its logo; 16px under it its
@@ -172,7 +180,7 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
 
 function Loading() {
   return (
-    <div className={cn(PAGE_COLUMN, "auni-appear-late gap-3")}>
+    <div className={cn(PAGE_COLUMN, "@container auni-appear-late gap-3")}>
       <div className={TILES}>
         {[0, 1, 2, 3].map((key) => (
           <div key={key} className="flex flex-col gap-4 rounded-stage bg-wash p-4">

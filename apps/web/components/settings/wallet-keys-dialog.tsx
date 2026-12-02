@@ -22,10 +22,11 @@ const SHOWN_FOR_MS = 60_000;
  * How long the key shows, and what to do with a copy, one tap away by the warning (audit section
  * 5). A page can't tell a copy from something copied after it without asking to read the
  * clipboard, so Auni never empties it on its own: emptying it could wipe something newer (codex on
- * #34). The owner clears it, as they'd clear any secret they copied.
+ * #34). Copying something else only replaces the clipboard's current entry; a clipboard history or
+ * sync can keep the key, so the owner is told to delete it there too.
  */
 const MINUTE =
-  "It hides again after 60 seconds. Once it's saved, copy something else to clear your clipboard.";
+  "It hides again after 60 seconds. Once it's saved, copy something else, and delete the key from any clipboard history.";
 
 /** What else a screen reader hears of the sheet, in place of lines under its title. */
 const ABOUT =
@@ -260,9 +261,7 @@ function KeyAction({
             size="lg"
             variant={variant}
             className="w-full"
-            aria-label={
-              copied ? "Copied. Once it's saved, copy something else." : `Copy the ${key.label} key`
-            }
+            aria-label={copied ? "Copied" : `Copy the ${key.label} key`}
             onClick={() => clipboard.copy(key.value)}
           >
             {copied ? <Check aria-hidden /> : <Copy aria-hidden />}

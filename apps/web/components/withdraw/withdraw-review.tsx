@@ -148,14 +148,12 @@ export function WithdrawReview({
         ) : null}
 
         {/* Money sent on a network the other side doesn't take is lost for good, so the question
-            stays in sight, by the hold that sends it (codex on #29 and #34). A lookalike's
-            warning above already stops the owner. */}
-        {review.lookalike ? null : (
-          <NetworkQuestion
-            className="mx-auto text-center text-body sm:text-ui"
-            text={networkQuestion(review.destination, "USDC", network)}
-          />
-        )}
+            stays in sight, by the hold that sends it (codex on #29 and #34). A lookalike's warning
+            guards a different mistake, so it never takes this one's place. */}
+        <NetworkQuestion
+          className="mx-auto text-center text-body sm:text-ui"
+          text={networkQuestion(review.destination, "USDC", network)}
+        />
 
         {pairAgain ? <PairAgain then="Then hold to withdraw again. Nothing was sent." /> : null}
 

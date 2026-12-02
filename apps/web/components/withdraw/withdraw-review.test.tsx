@@ -142,6 +142,17 @@ describe("Withdraw's commit is the hold, and never an accident", () => {
     expect(host.querySelector(".sr-only")?.textContent ?? "").not.toContain("must take");
   });
 
+  // A lookalike's warning took the question's place, though they guard different mistakes: a
+  // right address can still be an exchange that doesn't take USDC there (codex on #34).
+  it("asks it beside a lookalike's warning too", () => {
+    show({
+      ...WITHDRAWAL,
+      review: { ...WITHDRAWAL.review, lookalike: "0x8ba1f109551bD432803012645Ac136ddd64DBA73" },
+    } as unknown as Withdrawal);
+    expect(host.textContent).toContain("an address you sent to before");
+    expect(host.textContent).toContain("Your exchange must take USDC on Monad.");
+  });
+
   // A withdrawal moved between networks showed what leaves and its fee, but not what lands or
   // when, as the bridge quoted it (codex on #34).
   it("says what lands and when, of one moved between networks", () => {

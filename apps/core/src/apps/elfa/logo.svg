@@ -1,7 +1,7 @@
 <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g clip-path="url(#elfa-clip0)">
 <rect width="26" height="26" rx="13" fill="#7008E7"/>
-<g clip-path="url(#elfa-clip1)">
+<g transform="translate(2.034 3.786) scale(0.72)">
 <path d="M0.507812 21.0054H29.9538L26.1931 17.5048L22.3105 3.5025L15.1593 8.31579L6.3255 3.5025L3.3809 17.0672L0.507812 21.0054Z" fill="#080708"/>
 <path d="M3.7355 21.0106L1.69531 26.2615H27.1535L25.3489 21.0106H3.7355Z" fill="#080708"/>
 <path d="M14.1939 20.5721C14.1939 22.4537 12.73 23.9765 10.9212 23.9765C9.11233 23.9765 7.64844 22.4537 7.64844 20.5721" fill="white"/>
@@ -13,9 +13,6 @@
 <defs>
 <clipPath id="elfa-clip0">
 <rect width="26" height="26" rx="13" fill="white"/>
-</clipPath>
-<clipPath id="elfa-clip1">
-<rect width="29.446" height="22.7537" fill="white" transform="translate(0.507812 3.50232)"/>
 </clipPath>
 </defs>
 </svg>

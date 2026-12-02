@@ -39,8 +39,8 @@ network on purpose, as a later `-H` wins.
 - A new take (`/app/new`): `components/app/conversation-welcome.tsx`, on first run's own stage
   (`TakeStage`: the box's top 5rem above the middle, at a phone's foot, Auni and the question
   over it), the chat's own box with Spending in it (sent with the first message as `actMode`
-  and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, a centred block
-  of rows, stepping aside while a sheet the box opened is up).
+  and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, rows under the
+  box's words, stepping aside while a sheet the box opened is up).
 - A chat's timeline (`components/conversation/`): each answer is its words, the latest with the
   chat's one Auni in its margin (`turn-mark.tsx`); while it runs, one line of
   the step under way. Once it ends, its steps fold behind the marks of where it went and how
@@ -80,8 +80,8 @@ network on purpose, as a later `-H` wins.
   page), Takes while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot
   Apps, Settings and Money's total. A row (`chat-row.tsx`) is one line: marks (`place-marks.tsx`),
   title, and only Auni working or Failed at its end (`attention.ts`). Under 768px the floating
-  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as its count, More's sheet, an ink New take,
-  one pill); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`): a row
+  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as Auni waiting, More growing it, an ink New
+  take, one pill); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`): a row
   per card in a centred column. The shell sets `--sidebar-width`, `--header-start` and
   `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
   Every place wears `PlaceHeader`; every chat's names it. A chat (`chat-place.tsx`) has details
@@ -92,9 +92,9 @@ network on purpose, as a later `-H` wins.
   one line at rest, the words, `controls`, then Send (an ink circle), and a `dock` slot behind
   its top edge, where a chat's money sheet rises from (`resetKey` starts the box afresh, never
   the dock). Its chips wait for focus (`data-reveal`, `composer.css`): Ask first or Auto
-  (`autonomy-picker.tsx`; Auto is granted only by the hold, and always shows), and in a new
-  take's box the AI (`model-picker.tsx`; a chat's is in its details). Sheets hang off the box
-  (`composer-popover.tsx`).
+  (`autonomy-picker.tsx`; Auto is granted only by the hold, and always shows), and once words
+  are in a new take's box its AI (`model-picker.tsx`; a chat's in its details). Sheets hang off
+  the box (`composer-popover.tsx`).
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `SettingsSection`, `Group`, `SettingRow`, `PressRow`, `Fold`, `FoldedSection`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.

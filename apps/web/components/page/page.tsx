@@ -33,9 +33,11 @@ import { cn } from "@/lib/utils";
  */
 /**
  * The one column a page of lists stands in (Money, Needs you, Apps): 36rem in the middle of the
- * page, so its rows' names and figures read as one line on any screen.
+ * page, so its rows' names and figures read as one line on any screen. A page whose rows are
+ * short (Needs you: a name and one figure) sets a narrower `--page-column` round its bar and
+ * list alike, so a figure never sits a long way from its name.
  */
-export const PAGE_COLUMN = "mx-auto flex w-full max-w-xl min-w-0 flex-col";
+export const PAGE_COLUMN = "mx-auto flex w-full max-w-[var(--page-column,36rem)] min-w-0 flex-col";
 
 /**
  * The bar over a page in that column (PlaceHeader's `className`): on a wide screen its title on
@@ -44,7 +46,7 @@ export const PAGE_COLUMN = "mx-auto flex w-full max-w-xl min-w-0 flex-col";
  * pane's edge over a centred list read as two). Still clear of the sidebar's toggle.
  */
 export const PAGE_BAR =
-  "md:pl-[max(var(--header-start,20px),calc((100%-36rem)/2+12px))] md:pr-[max(12px,calc((100%-36rem)/2))]";
+  "md:pl-[max(var(--header-start,20px),calc((100%-var(--page-column,36rem))/2+12px))] md:pr-[max(12px,calc((100%-var(--page-column,36rem))/2))]";
 
 export function PageScroll({ className, children, ...props }: React.ComponentProps<"div">) {
   return (

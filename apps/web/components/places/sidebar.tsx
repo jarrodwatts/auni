@@ -2,7 +2,7 @@
 
 import "./sidebar.css";
 
-import { Inbox, LayoutGrid, Plus, Search, Settings2 } from "lucide-react";
+import { LayoutGrid, Plus, Search, Settings2 } from "lucide-react";
 import { useRef, type PointerEvent, type Ref } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
@@ -15,6 +15,7 @@ import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
+import { NeedsYouAuni } from "./needs-you-auni";
 import { PlaceList } from "./place-list";
 import { PortfolioMark } from "./place-marks";
 import { useSearch } from "./search-palette";
@@ -23,6 +24,7 @@ import {
   ICON_BUTTON_CLASS_NAME,
   NavRow,
   shortcut,
+  SIDE_MARK_CLASS_NAME,
   SIDE_ROW_CLASS_NAME,
 } from "./sidebar-rows";
 import { usePlaceRoute, usePlaces } from "./use-places";
@@ -49,10 +51,12 @@ export function sidebarWidthFor(stored: string | null, viewport: number): number
 }
 
 /**
- * The sidebar's glyph: a soft window and its narrow left pane, filled while the sidebar shows
- * (its hide), drawn as a line while it is hidden (its show), so the glyph says the state.
+ * The sidebar's glyph, its hide and its show alike: a soft window and its narrow left pane, drawn
+ * as lines of 1.5px, the weight of the search glyph beside it, so the sidebar's head is one
+ * weight and one ink (2026-12-02 shell council: a filled pane beside an outline read as two
+ * kinds of thing). Its name says which way it goes.
  */
-export function SidebarGlyph({ shown }: { readonly shown: boolean }) {
+export function SidebarGlyph() {
   return (
     <svg aria-hidden viewBox="0 0 20 20" fill="none" className="size-5">
       <rect
@@ -64,22 +68,15 @@ export function SidebarGlyph({ shown }: { readonly shown: boolean }) {
         stroke="currentColor"
         strokeWidth={1.5}
       />
-      {shown ? (
-        <path
-          d="M2.25 7a3.25 3.25 0 0 1 3.25-3.25H8v12.5H5.5A3.25 3.25 0 0 1 2.25 13Z"
-          fill="currentColor"
-        />
-      ) : (
-        <path d="M8 4v12" stroke="currentColor" strokeWidth={1.5} />
-      )}
+      <path d="M7.75 4v12" stroke="currentColor" strokeWidth={1.5} />
     </svg>
   );
 }
 
 /**
  * A wide screen's way around, Halo's sidebar on the wash: the wordmark, with search (the
- * palette, Mod+K) and the hide quietly at its end; New take and Needs you (an inbox, and how
- * many); then every chat (PlaceList); and at the foot Apps, Settings and Money with its total.
+ * palette, Mod+K) and the hide quietly at its end; New take and Needs you (Auni waiting on the
+ * owner, and how many); then every chat (PlaceList); and at the foot Apps, Settings and Money with its total.
  * Its edge drags to resize, double-clicks back to its width, and dragged nearly shut hides it.
  */
 export function Sidebar({
@@ -149,9 +146,9 @@ export function Sidebar({
               aria-expanded={open}
               aria-keyshortcuts="Meta+B Control+B"
               onClick={onHide}
-              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink [&_svg]:size-5")}
+              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink-2 [&_svg]:size-5")}
             >
-              <SidebarGlyph shown />
+              <SidebarGlyph />
             </button>
           </Hint>
         </div>
@@ -164,7 +161,9 @@ export function Sidebar({
           aria-keyshortcuts="Shift+Meta+O Shift+Control+O"
           className={cn(SIDE_ROW_CLASS_NAME, "font-medium text-ink")}
         >
-          <Plus aria-hidden className="size-4 flex-none" />
+          <span className={cn(SIDE_MARK_CLASS_NAME, "text-ink")}>
+            <Plus aria-hidden />
+          </span>
           New take
         </PlaceLink>
         {/* Everything that waits, as one counted way to it; the page holds each. A place, as the
@@ -174,9 +173,9 @@ export function Sidebar({
         <NavRow
           href={NEEDS_YOU_HREF}
           active={route.kind === "needs-you" || inNeedsYou}
-          // A plain inbox, the count beside it: at 16px Auni's waiting marks are a crop mark,
-          // and the chats under it show who waits (their rows' Auni).
-          icon={<Inbox strokeWidth={1.75} />}
+          // Needs you's own face, as a phone's tab wears it: Auni waiting on the owner while
+          // anything waits, asleep while nothing does.
+          icon={<NeedsYouAuni count={waitingCount} size={16} />}
           title="Needs you"
           end={
             waitingCount > 0 ? (
@@ -204,15 +203,15 @@ export function Sidebar({
           title="Apps"
         />
         <button type="button" onClick={() => openSettings()} className={SIDE_ROW_CLASS_NAME}>
-          <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">
+          <span className={SIDE_MARK_CLASS_NAME}>
             <Settings2 aria-hidden strokeWidth={1.75} />
           </span>
           Settings
         </button>
-        {/* The total, except while Money itself shows it: one number once. It fades in as soon
-            as it's read, whatever the list above is doing (what's known stays in place); set
-            solid (its half-size cents would otherwise deepen the row), so nothing moves as it
-            lands. */}
+        {/* The total, except while Money itself shows it: one number once. Its name is set as
+            Apps' and Settings' are, the figure carrying the weight. It fades in as soon as it's
+            read, whatever the list above is doing (what's known stays in place); set solid (its
+            half-size cents would otherwise deepen the row), so nothing moves as it lands. */}
         <NavRow
           href="/app"
           active={onMoney}
@@ -225,7 +224,6 @@ export function Sidebar({
               </span>
             ) : null
           }
-          className="font-medium text-ink"
         />
       </div>
 

@@ -11,23 +11,28 @@ import { type SearchItem, useSearchGroups } from "./search-items";
 import { useSearch } from "./search-palette";
 
 /**
- * Search, as Auni's own bar: its field first on a wide screen and at the foot on a phone (at the
- * thumb), its words straight on the sheet, and what answers beside it. Nothing typed, what needs
- * the owner and the chats opened last, under their names when both answer; typed, what needs the
- * owner, takes, chats, actions, apps, settings and holdings under quiet labels, best first, each
- * one line (and words said, when nothing else answers). Once there are words, the field ends in
- * "Ask Auni", an ink pill of its own, so a search never dead-ends.
+ * Search, as Auni's own ask bar: the composer's wash pill, first on a wide screen and at the foot
+ * on a phone (at the thumb), and what answers beside it. Nothing typed, what needs the owner and
+ * the chats opened last, under their names when both answer; typed, what needs the owner, takes,
+ * chats, actions, apps, settings and holdings under quiet labels, best first, each one line (and
+ * words said, when nothing else answers). Once there are words, the pill ends in "Ask Auni", its
+ * ink action as the composer's Send is, so a search never dead-ends.
  *
- * One default at a time: while the owner is in the field nothing is lit, and Enter asks Auni,
- * the one ink thing in sight (a lit first row beside an ink pill read as two defaults, 2026-12-02
- * council). The arrows or the pointer light a row, and then Enter opens it; a press lights it on
- * a phone. Mod+Enter asks from anywhere, Escape closes.
+ *   ( (magnifier) ai                     (Ask Auni) )
+ *     Needs you
+ *     (logos)  Double down on AI
+ *
+ * Nothing is lit until the owner moves into the list: the arrows or the pointer light a row on
+ * the wash, and Enter opens it, Ask Auni stepping back to plain words; a press lights it on a
+ * phone. Until then Enter asks Auni once there are words, the one ink thing, and does nothing
+ * without (a row lit before any move read as a launcher's, 2026-12-02 shell council). Mod+Enter
+ * asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
   const [query, setQuery] = useState("");
-  // Nothing is picked until the owner picks: Enter asks.
-  const [active, setActive] = useState(-1);
+  // What the owner picked, by the arrows or the pointer; until then nothing is lit (above).
+  const [picked, setPicked] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const { withdraw } = useSearch();
   const { start } = useStartConversation();
@@ -35,17 +40,17 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const needle = query.trim();
   const items = groups.flatMap((group) => group.items);
   const count = items.length;
-  const current = Math.min(active, count - 1);
+  const current = Math.min(picked ?? -1, count - 1);
   const optionId = (index: number) => `${id}-option-${index}`;
   // Where each group's rows start in the one list the arrows walk.
   const starts = groups.map((_, at) =>
     groups.slice(0, at).reduce((sum, group) => sum + group.items.length, 0),
   );
 
-  // Each new query starts back in the field.
+  // Each new query starts back with nothing lit.
   const type = (next: string) => {
     setQuery(next);
-    setActive(-1);
+    setPicked(null);
   };
 
   useEffect(() => {
@@ -66,7 +71,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
     const move = ({ ArrowDown: 1, ArrowUp: -1 } as Readonly<Record<string, number>>)[event.key];
     if (move && count > 0) {
       event.preventDefault();
-      setActive(current < 0 ? (move > 0 ? 0 : count - 1) : (current + move + count) % count);
+      setPicked(current < 0 ? (move > 0 ? 0 : count - 1) : (current + move + count) % count);
     } else if (event.key === "Enter") {
       event.preventDefault();
       // Asked for, or nothing picked: Auni is asked.
@@ -81,10 +86,12 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const open = count > 0 || needle.length > 0;
   return (
     <div className="flex min-h-0 flex-col max-md:flex-col-reverse">
-      {/* The field: words straight on the sheet, at the title's size; once there are words it
-          ends in Ask Auni. Only the picked row wears the wash. */}
-      <div className="flex-none px-2 pt-2 max-md:pt-1 max-md:pb-2">
-        <label className="flex h-14 cursor-text items-center gap-3 pr-1.5 pl-3">
+      {/* The field: the composer's wash pill, its words 16/24 as the box's are, 8px in from the
+          sheet's edge so its curve runs with the sheet's corner; once there are words it ends in
+          Ask Auni, 6px in from its own end. Its glyph and words stand on the rows' marks' and
+          titles' edges. */}
+      <div className="flex-none p-2">
+        <label className="flex h-12 cursor-text items-center gap-3 rounded-full bg-wash ps-4 pe-1.5">
           <span aria-hidden className={MARK_CLASS_NAME}>
             <Search className="text-ink-3" />
           </span>
@@ -103,14 +110,21 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             spellCheck={false}
             enterKeyHint="go"
             placeholder="Search or ask Auni"
-            className="h-full min-w-0 flex-1 bg-transparent text-title font-normal text-ink outline-none placeholder:text-ink-2"
+            className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2"
           />
           {needle ? (
+            // Ink while Enter asks, as Send is in the box; plain words while a lit row has Enter
+            // instead, so one thing at a time says what Enter does.
             <button
               type="button"
-              aria-keyshortcuts="Enter Meta+Enter Control+Enter"
+              aria-keyshortcuts={
+                current < 0 ? "Enter Meta+Enter Control+Enter" : "Meta+Enter Control+Enter"
+              }
               onClick={ask}
-              className="auni-touch-target flex h-8 flex-none items-center rounded-full bg-ink px-3.5 text-ui font-medium whitespace-nowrap text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-[0.97] motion-reduce:active:scale-100"
+              className={cn(
+                "auni-touch-target flex h-9 flex-none items-center rounded-full px-4 text-ui font-medium whitespace-nowrap transition-[scale,background-color,color] duration-150 ease-standard focus-ring active:scale-[0.97] motion-reduce:active:scale-100",
+                current < 0 ? "bg-ink text-paper" : "text-ink-2 hover:bg-hover hover:text-ink",
+              )}
             >
               Ask Auni
             </button>
@@ -118,22 +132,23 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
         </label>
       </div>
 
-      {/* On a phone what answers keeps one height, nothing typed or typed, so the sheet's top
-          edge never moves; it rests on the field, any room left above it (the first child's
-          auto margin, which still scrolls). */}
+      {/* On a phone the sheet is as tall as what answers, its foot (the field) staying put: a
+          sheet kept at the empty state's height stood a band of nothing over fewer answers
+          (2026-12-02 shell council). There the pill's own 8px stand between it and the last
+          answer. */}
       <div
         ref={listRef}
         id={`${id}-list`}
         role="listbox"
         aria-label="Results"
-        onPointerLeave={() => setActive(-1)}
+        onPointerLeave={() => setPicked(null)}
         className={cn(
-          "auni-list-fade auni-scrollbar-none flex min-h-0 scroll-py-2 flex-col overflow-y-auto overscroll-contain px-2 pt-2 pb-0 max-md:min-h-[min(20.5rem,calc(100dvh-6rem))] max-md:[&>:first-child]:mt-auto md:pt-2 md:pb-2",
+          "auni-list-fade auni-scrollbar-none flex min-h-0 scroll-py-2 flex-col overflow-y-auto overscroll-contain px-2 pt-2 pb-0 md:pt-0 md:pb-2",
           !open && "hidden",
         )}
       >
         {needle && count === 0 ? (
-          <p className="px-3 py-3 text-body text-ink-2 sm:text-ui">Nothing here. Ask Auni.</p>
+          <p className="px-4 py-3 text-body text-ink-2 sm:text-ui">Nothing here. Ask Auni.</p>
         ) : null}
         {groups.map((group, groupAt) => (
           <div
@@ -144,7 +159,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
           >
             {/* A group says what it is when there is more than one, or words were typed. */}
             {needle || groups.length > 1 ? (
-              <p aria-hidden className="px-3 pt-1 pb-1 text-caption font-medium text-ink-2">
+              <p aria-hidden className="px-4 pt-1 pb-1 text-caption font-medium text-ink-2">
                 {group.label}
               </p>
             ) : null}
@@ -156,7 +171,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
                   id={optionId(at)}
                   item={item}
                   active={at === current}
-                  onPoint={() => setActive(at)}
+                  onPoint={() => setPicked(at)}
                   onDone={onDone}
                 />
               );
@@ -170,14 +185,15 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
 
 /**
  * A result: the pointer and the arrow keys light it alike, on the wash, and a press on a phone;
- * nothing else does.
+ * nothing else does. Its mark stands 16px in, under the field's glyph.
  */
 const ROW_CLASS_NAME =
-  "flex min-h-11 w-full flex-none items-center gap-3 rounded-field px-3 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard active:bg-wash aria-selected:bg-wash sm:min-h-10 sm:text-ui";
+  "flex min-h-11 w-full flex-none items-center gap-3 rounded-field px-4 py-2 text-left text-body text-ink outline-none transition-colors duration-100 ease-standard active:bg-wash aria-selected:bg-wash sm:min-h-10 sm:text-ui";
 
 /**
  * A mark's square, 20px, a pair sharing it as in every list, so every mark starts on one edge
- * and every title on another; the field's glyph stands in it too, over them.
+ * and every title on another; the field's glyph stands in it too, over them, and its words on
+ * the titles' edge.
  */
 const MARK_CLASS_NAME =
   "flex size-5 flex-none items-center justify-center text-ink-2 [&>svg]:size-5";

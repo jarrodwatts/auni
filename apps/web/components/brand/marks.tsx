@@ -9,6 +9,7 @@ import {
   logoPlate,
   TradeGlyph,
 } from "@/components/integrations/integration-mark";
+import { namedArt } from "@/lib/coin-art";
 import type { Holding } from "@/lib/data/views";
 import { formatPercentChange } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -85,6 +86,30 @@ export function LogoImage({
   );
 }
 
+/**
+ * A mark of Auni's own where no logo stands (a way into Auni, an AI with no logo): its glyph in
+ * ink on a wash disc, round as every logo in a list is, and with no ring, which is a logo's, so
+ * a white one holds its edge (2026-12-02 shell council: a glyph on a hairline disc or tile beside
+ * the logos read as a placeholder).
+ */
+export function WashMark({
+  size,
+  children,
+}: {
+  readonly size: number;
+  readonly children: ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden
+      className="inline-flex flex-none items-center justify-center rounded-full bg-wash text-ink"
+      style={{ width: size, height: size }}
+    >
+      {children}
+    </span>
+  );
+}
+
 /** The letter a thing without a logo wears: the first letter or digit of its name. */
 function markLetter(name: string | null | undefined): string | null {
   const letter = name ? /[\p{L}\p{N}]/u.exec(name)?.[0] : undefined;
@@ -92,11 +117,12 @@ function markLetter(name: string | null | undefined): string | null {
 }
 
 /**
- * What stands where a logo would when there is none: a token of Auni's own, the first letter of
- * its `name` ("Tether Gold" reads T, at every size, so the bar's mark and the receipt's match)
- * set in paper on a disc of ink, so it reads as that thing's mark, drawn on purpose, and never as
- * a broken picture or an empty plate (Halo's audit: a missing mark is a lettered disc). With no
- * name to take a letter from, a coin.
+ * What stands where a logo would when there is none: the art Auni ships for it, where it has some
+ * (`namedArt`: Tether Gold, Kintsu), since a thing's own logo, never its initial, is how the owner
+ * knows it; otherwise a token of Auni's own, the first letter of its `name` set in paper on a
+ * disc of ink, so it reads as that thing's mark, drawn on purpose, and never as a broken picture
+ * or an empty plate (Halo's audit: a missing mark is a lettered disc). With no name to take a
+ * letter from, a coin.
  */
 export function NoMark({
   size,
@@ -105,6 +131,21 @@ export function NoMark({
 }: {
   readonly size: number;
   /** What it stands for, by name or ticker: "Tether Gold", "Kintsu". */
+  readonly name?: string | null;
+  readonly className?: string;
+}) {
+  const art = namedArt(name);
+  const letter = <Letter size={size} name={name} className={className} />;
+  return art ? <LogoImage src={art} size={size} fallback={letter} className={className} /> : letter;
+}
+
+/** A thing's first letter, or a coin, in paper on a disc of ink (see NoMark). */
+function Letter({
+  size,
+  name,
+  className,
+}: {
+  readonly size: number;
   readonly name?: string | null;
   readonly className?: string;
 }) {

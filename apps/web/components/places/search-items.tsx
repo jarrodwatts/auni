@@ -21,6 +21,7 @@ import { useSearchActions } from "./search-pages";
 import { SettingMark } from "./search-setting-marks";
 import { useRecentPlaces } from "./stored-state";
 import { type ChatPlace, usePlaces } from "./use-places";
+import { placeTitle, waitingTitle } from "./waiting-face";
 
 /**
  * One result, as a palette row: a mark, its title (a second line rather than an ellipsis when it
@@ -38,7 +39,9 @@ export type SearchItem = {
       readonly thread?: ThreadId;
       readonly onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
     }
-  | { readonly run: () => void }
+  | {
+      readonly run: () => void;
+    }
 );
 
 export interface SearchGroup {
@@ -50,20 +53,26 @@ const LIMIT = 5;
 /** How many of each group an empty search offers. */
 const FIRST = 3;
 
-/** `text` with the first word that starts with what was typed set in 600, the match marked. */
+/**
+ * `text` as a typed search shows it: in ink at 60%, the letters of the first word that starts
+ * with what was typed in ink, all at 400, the same on every row, so what was found is marked by
+ * ink alone, never by weight (2026-12-02 shell council: a 600 match read as a launcher's, and an
+ * exact one, all bold, outweighed the rest). A row found by something its name doesn't say is
+ * all at 60%. Nothing typed, it is plain.
+ */
 export function highlight(text: string, needle: string): ReactNode {
   if (!needle) return text;
   const escaped = needle.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
   const match = new RegExp(`(^|[^\\p{L}\\p{N}])(${escaped})`, "iu").exec(text);
-  if (!match) return text;
+  if (!match) return <span className="text-ink-2">{text}</span>;
   const at = match.index + (match[1]?.length ?? 0);
   const end = at + (match[2]?.length ?? 0);
   return (
-    <>
+    <span className="text-ink-2">
       {text.slice(0, at)}
-      <mark className="bg-transparent font-semibold text-ink">{text.slice(at, end)}</mark>
+      <mark className="bg-transparent text-ink">{text.slice(at, end)}</mark>
       {text.slice(end)}
-    </>
+    </span>
   );
 }
 
@@ -104,6 +113,9 @@ function best<T>(
  * Typed: what Needs you, Takes, Chats, the places and actions that answer to it, Apps, Settings
  * and Holdings, in that order, each best match first, so Enter opens a chat before a page; words
  * said In messages only when nothing else answers. Ask Auni is the panel's own, always last.
+ * Each group holds a few at most (LIMIT, three for the narrower kinds), every one shown: the
+ * sheet scrolls past its height, and nothing folds behind a press (2026-12-02 shell council: a
+ * "2 more" fold cost a tap for rows there was room for).
  */
 export function useSearchGroups(query: string, withdraw: () => void): readonly SearchGroup[] {
   const needle = query.trim();
@@ -130,7 +142,8 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         ) : (
           <MessageCircle aria-hidden strokeWidth={1.75} />
         ),
-        title: highlight(thread.title, needle),
+        // By the name every list gives it: Needs you's for a waiting one, a take's short one.
+        title: highlight(placeTitle(place), needle),
         end: needle && thread.archived ? "Archived" : undefined,
         href: chatHref(thread.id),
         thread: thread.id,
@@ -173,6 +186,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         item: chatItem(place),
         score: matchScore(needle, [
           place.thread.title,
+          waitingTitle(place.thread),
           place.thread.waiting?.says ?? null,
           ...holdsNames(place),
         ]),
@@ -215,6 +229,24 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
               thread: result.thread.id,
             }));
 
+    // Only a name a typed word starts: "ai" is no answer to "Daily brief". Each wears a glyph of
+    // its own: two from one pane never look the same.
+    const settingItems = (): readonly SearchItem[] => {
+      const found = best(
+        searchSettings(needle).map((setting) => ({
+          item: setting,
+          score: matchScore(needle, [setting.title, ...setting.words]),
+        })),
+        { limit: 3, least: 2 },
+      );
+      return found.map((setting): SearchItem => ({
+        key: `setting:${setting.target}`,
+        mark: <SettingMark setting={setting} />,
+        title: highlight(setting.title, needle),
+        run: () => openSettings(setting.section),
+      }));
+    };
+
     const groups = [
       { label: "Needs you", items: waitingItems },
       { label: "Takes", items: takeItems },
@@ -244,20 +276,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
           { limit: 3, least: 2 },
         ),
       },
-      {
-        label: "Settings",
-        // Only a name a typed word starts: "ai" is no answer to "Daily brief".
-        items: searchSettings(needle)
-          .filter(({ title, words }) => matchScore(needle, [title, ...words]) >= 2)
-          .slice(0, 3)
-          // Each wears a glyph of its own: two from one pane never look the same.
-          .map((setting): SearchItem => ({
-            key: `setting:${setting.target}`,
-            mark: <SettingMark setting={setting} />,
-            title: highlight(setting.title, needle),
-            run: () => openSettings(setting.section),
-          })),
-      },
+      { label: "Settings", items: settingItems() },
       {
         label: "Holdings",
         items: best(

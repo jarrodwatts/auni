@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { ChatRow } from "./chat-row";
 import { PlaceLink } from "./open-place";
 import { slotFor } from "./place-marks";
-import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection, WordLine } from "./sidebar-rows";
+import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection } from "./sidebar-rows";
 import { type ChatPlace, usePlaceRoute, usePlaces } from "./use-places";
 
 /** Chats shown before "Show more"; one that is open always shows. */
@@ -21,8 +21,10 @@ const RECENT_CHATS = 10;
  * Every chat, in the one place it belongs: Takes while it holds something, Chats for the rest
  * (a pinned one leading its group), and the archived on a folded shelf at the foot. What waits on the owner is on
  * Needs you, not here: in the sidebar the one row over the list leading there; on a phone, the
- * tab bar's. In the sidebar each group is a label over its lines; `page` is a phone's
- * Chats, its rows on the paper. Search is the palette's (search-palette.tsx).
+ * tab bar's. Each group is a label over its lines, the same in the sidebar and on a phone's
+ * Chats (`page`, its rows on the paper): without its label a phone's plain chats read as a list
+ * left unfinished after the takes (2026-12-02 shell council). Search is the palette's
+ * (search-palette.tsx).
  */
 export function PlaceList({ page = false }: { readonly page?: boolean }) {
   const route = usePlaceRoute();
@@ -101,7 +103,6 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
       {others.length > 0 ? (
         <Section
           page={page}
-          // One name for them wherever they show: the sidebar's, under the page called Chats too.
           label="Chats"
           open={chatsOpen}
           onToggle={() => setChatsOpen(!chatsOpen)}
@@ -127,7 +128,8 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
           label="Archived"
           open={archivedOpen}
           onToggle={() => setArchivedOpen(!archivedOpen)}
-          className={page ? undefined : "-mt-3"}
+          // A folded shelf at the list's foot, not a group of its own: closer to what's above it.
+          className="-mt-3"
         >
           {archivedOpen
             ? places.archived.map(({ thread }) => (
@@ -138,9 +140,7 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
                     aria-current={isOpen({ thread }) ? "page" : undefined}
                     className={page ? PAGE_QUIET_ROW : SIDE_ROW_CLASS_NAME}
                   >
-                    <span className="min-w-0 flex-1">
-                      <WordLine text={thread.title} />
-                    </span>
+                    <span className="line-clamp-2 min-w-0 flex-1 text-pretty">{thread.title}</span>
                   </PlaceLink>
                 </li>
               ))
@@ -153,7 +153,7 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
 
 /** A quiet row of a phone's list: an archived chat, or "3 more". */
 const PAGE_QUIET_ROW =
-  "flex min-h-12 w-full items-center rounded-field px-2 py-2.5 text-left text-body text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset";
+  "flex min-h-11 w-full items-center rounded-field px-2 py-2.5 text-left text-body text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset";
 
 /**
  * A group of the list: its label over its rows, on the sidebar's wash or a phone's paper. A group
@@ -174,16 +174,13 @@ function Section({
   readonly className?: string;
   readonly children: ReactNode;
 }) {
-  const header = (
-    <SectionHeader
-      label={label}
-      page={page}
-      {...(onToggle ? { open: open ?? true, onToggle } : {})}
-    />
-  );
   return (
     <ul aria-label={label} className={cn("flex flex-col", !page && "gap-px", className)}>
-      {header}
+      <SectionHeader
+        label={label}
+        page={page}
+        {...(onToggle ? { open: open ?? true, onToggle } : {})}
+      />
       {children}
     </ul>
   );

@@ -2,7 +2,7 @@ import { LINE_WIDTH_PX, lineFits, lineWidth, PHONE_TEXT_PX } from "@auni/shared"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { requestComposerFocus } from "./composer";
-import { BESIDE_WORDS, pickStartingPoint, seenOn } from "./starting-points";
+import { BESIDE_WORDS, pickStartingPoint, saysItAll, seenOn, taken } from "./starting-points";
 
 vi.mock("./composer", () => ({ requestComposerFocus: vi.fn() }));
 
@@ -96,5 +96,41 @@ describe("where a starting point's claim came from", () => {
 
   it("says nothing for a point about the owner's own money", () => {
     expect(seenOn([{ app: "auni", label: "Your cash", link: "/app" }], at)).toBeNull();
+  });
+});
+
+// "New to Auni?" before a way in that says it all was one more thing to read before the owner's
+// own take, and the way in was offered again once taken (2026-12-02 shell council).
+describe("a starting point's words", () => {
+  it("are its action alone when its message is just that action", () => {
+    expect(saysItAll({ action: "Show me around", prompt: "Show me around" })).toBe(true);
+    expect(
+      saysItAll({ action: "Why?", prompt: "BTC is down 1.7% today. What's behind the move?" }),
+    ).toBe(false);
+    expect(
+      saysItAll({
+        action: "Start here",
+        prompt:
+          "I'm new to Auni. What can you do with my money, and what would a first take look like?",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("a starting point already taken", () => {
+  const around = { prompt: "Show me around" };
+  const cash = { prompt: "I have $9,869 sitting in cash. What would you do with it?" };
+
+  it("is one a chat began with, named by its words", () => {
+    expect(taken(around, [{ title: "Show me around" }])).toBe(true);
+    // Core cuts a long first message near 48 characters at a word, and ends it "...".
+    expect(taken(cash, [{ title: "I have $9,869 sitting in cash. What would you..." }])).toBe(true);
+  });
+
+  it("is not one the owner changed before sending, or never sent", () => {
+    expect(taken(around, [{ title: "Show me around, then sell" }])).toBe(false);
+    expect(taken(cash, [{ title: "I have $9,869 sitting in savings..." }])).toBe(false);
+    expect(taken(around, [{ title: "..." }])).toBe(false);
+    expect(taken(around, [])).toBe(false);
   });
 });

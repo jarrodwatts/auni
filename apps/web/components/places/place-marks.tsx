@@ -1,7 +1,7 @@
 "use client";
 
 import { APP_LISTINGS } from "@auni/shared";
-import { ChartPie } from "lucide-react";
+import { ChartPie, KeyRound } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AssetLogo, LogoImage, NoMark } from "@/components/brand/marks";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 import { Hint } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
-import { waitingFace } from "./waiting-face";
+import { toTheDollar, waitingFace } from "./waiting-face";
 
 /**
  * How big each of a pair is in the square one mark takes: the first at its top left, the second
@@ -85,7 +85,8 @@ export function slotFor(places: readonly ChatPlace[]): boolean {
 /**
  * A chat's marks: the logos of the card waiting in it, as its sheet wears them, else what it
  * holds, one or a pair in one mark's square. None for a chat that holds nothing and asks
- * nothing: its words stand alone, or on its list's edge with `slot`.
+ * nothing: its words stand alone, or on its list's edge with `slot`. A card that asks for a key
+ * wears one on its app's logo (KeyBadge), where the mark is big enough to hold it.
  */
 export function PlaceMarks({
   place,
@@ -99,10 +100,11 @@ export function PlaceMarks({
   readonly className?: string;
 }) {
   const { thread, take } = place;
-  const sheet = thread.waiting ? waitingFace(thread.waiting).marks : [];
+  const face = thread.waiting ? waitingFace(thread.waiting) : null;
+  const sheet = face?.marks ?? [];
   const holds = take?.holds ?? [];
   const count = Math.min(2, sheet.length > 0 ? sheet.length : holds.length);
-  return (
+  const marks = (
     <MarkSquare
       count={count}
       size={size}
@@ -116,6 +118,36 @@ export function PlaceMarks({
         )
       }
     />
+  );
+  if (!face?.secret || count === 0 || size < KEY_BADGE_FROM) return marks;
+  return (
+    <span className="relative flex flex-none">
+      {marks}
+      <KeyBadge size={size} />
+    </span>
+  );
+}
+
+/** The smallest mark a key badge reads on: a list's 32px, not a sidebar's or search's 20. */
+const KEY_BADGE_FROM = 28;
+
+/**
+ * What a card asking for a key says on its app's logo: a small key, ink on paper, lifted off the
+ * logo at its bottom right, as a phone's badge sits on an app. Its row says the rest (the whole
+ * row is the way to the key's field), so the row's end holds only money (2026-12-02 shell
+ * council: "Add key" at the end read as one more value in the money's column, and on a phone
+ * pushed the question onto two lines).
+ */
+function KeyBadge({ size }: { readonly size: number }) {
+  const badge = Math.round(size * 0.44);
+  return (
+    <span
+      aria-hidden
+      className="absolute -right-0.5 -bottom-0.5 flex items-center justify-center rounded-full bg-raised text-ink shadow-knob"
+      style={{ width: badge, height: badge }}
+    >
+      <KeyRound style={{ width: badge * 0.62, height: badge * 0.62 }} strokeWidth={2.25} />
+    </span>
   );
 }
 
@@ -143,9 +175,11 @@ export function hasMarks({ thread, take }: ChatPlace): boolean {
 
 /**
  * What a chat waits on the owner for, as one figure in the list's column: the waiting card's big
- * number as its sheet says it, an estimate's "about" as the sheet's tilde ("~$573.34"), or the one thing it
- * names (a routine); a question with no card, "Asks you". A key it asks for has none: the row
- * says it under its title (waitingRow). Core's whole sentence is its tooltip, and what a screen
+ * number as its sheet says it, in whole dollars as a list says money (`toTheDollar`: "$24",
+ * "$2,700"; the cents are the sheet's), an estimate's "about" as a tilde ("~$573"), or the one
+ * thing it names (a routine); a question with no card, "Asks you". So every figure is one form
+ * and the dollars end on one edge (2026-12-02 shell council). A key it asks for ends in nothing:
+ * its logo wears the key (PlaceMarks). Core's whole sentence is its tooltip, and what a screen
  * reader hears.
  */
 export function WaitingFigure({
@@ -159,8 +193,8 @@ export function WaitingFigure({
   const face = waitingFace(thread.waiting);
   if (face.secret)
     return (
-      <span data-waiting-figure="" className={className}>
-        <span className="sr-only">{face.says}</span>
+      <span data-waiting-figure="" className="sr-only">
+        {face.says}
       </span>
     );
   return (
@@ -168,7 +202,10 @@ export function WaitingFigure({
       <span data-waiting-figure="" className={cn("flex min-w-0 items-center", className)}>
         <span aria-hidden data-figure="" className="flex min-w-0 items-baseline">
           {face.money ? (
-            <ListMoney value={`${face.qualifier ? "~" : ""}${face.figure}`} />
+            <ListMoney
+              value={`${face.qualifier ? "~" : ""}${toTheDollar(face.figure)}`}
+              pad={false}
+            />
           ) : (
             <span className="truncate font-normal text-ink-2">{face.figure}</span>
           )}

@@ -2,7 +2,7 @@ import { brainsWireSchema, type BrainsWire } from "@auni/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 
-import { ME_KEY } from "@/components/personalization/use-me";
+import { ME_KEY, useMe } from "@/components/personalization/use-me";
 import { requestCore } from "@/lib/core";
 
 import { listenLive } from "./live";
@@ -61,6 +61,18 @@ export function useBrainsSeen(): BrainsWire | undefined {
     staleTime: 60_000,
   });
   return isStale ? undefined : data;
+}
+
+/**
+ * The owner's own AI, by its app's id ("claude-code"), where something stands for it by its mark
+ * (search's "AI"): the one their model choice names, else the first that can think. Read at most
+ * once a minute; null until it's known.
+ */
+export function useYourBrain(): string | null {
+  const { defaultModelSelection } = useMe();
+  const { data } = useQuery({ queryKey: BRAINS_KEY, queryFn: getBrains, staleTime: 60_000 });
+  const ready = data?.rows.find(({ row }) => row.state === "ready")?.row.id;
+  return defaultModelSelection?.brain ?? ready ?? null;
 }
 
 interface Ask {

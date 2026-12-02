@@ -1,0 +1,35 @@
+/* More is the tab bar's own top (MoreSheet): opening, it grows the bar upward from nothing to
+   its two rows (8px over them, 48px each, 4px under them, so they sit on the tabs as the bar's
+   own), the rows fading in as they come; closing, it folds back down, quicker. The tabs under it
+   never move. */
+.auni-more {
+  height: 108px;
+}
+
+.auni-more[data-state="open"] {
+  animation: auni-more-in var(--motion-duration-standard) var(--motion-drawer);
+}
+
+.auni-more[data-state="closed"] {
+  animation: auni-more-out var(--motion-duration-exit) var(--motion-exit);
+}
+
+@keyframes auni-more-in {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes auni-more-out {
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auni-more[data-state] {
+    animation: none;
+  }
+}

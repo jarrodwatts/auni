@@ -31,14 +31,3 @@
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
 }
-
-/* Search centres over the page beside the sidebar (`--auni-main`, the shell's <main>), not the
-   whole window. Without anchor positioning it is the window's centre. */
-@supports (anchor-name: --auni-main) {
-  @media (width >= 48rem) {
-    .auni-palette {
-      position-anchor: --auni-main;
-      left: anchor(--auni-main center, 50%);
-    }
-  }
-}

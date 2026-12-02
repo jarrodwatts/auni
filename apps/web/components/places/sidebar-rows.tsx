@@ -17,10 +17,9 @@ export const ICON_BUTTON_CLASS_NAME =
   "auni-touch-target inline-grid size-8 flex-none place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring [&_svg]:size-4";
 
 /**
- * One row of the sidebar, Halo's: 36px, one line (a title too long for it ends on its last whole
- * word, WordLine, never mid-word, an ellipsis or a second line), its words 14/20 in ink-2 until it is pointed at or open,
+ * One row of the sidebar, Halo's: 36px, its words 14/20 in ink-2 until it is pointed at or open,
  * when it sits on paper out of the wash, its words ink at 500. On a phone a row is 44px with
- * 16px words.
+ * 16px words. A chat's title too long for one line wraps to a second (chat-row.tsx).
  */
 export const SIDE_ROW_CLASS_NAME =
   "group/side flex min-h-9 w-full min-w-0 items-center gap-2 rounded-inner px-3 py-2 text-left text-ui text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring-inset aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-ink max-md:min-h-11 max-md:text-body";
@@ -86,8 +85,10 @@ export function Hint({
 }
 
 /**
- * A place the sidebar's foot leads to (Apps, Settings, Money): a glyph or nothing, its name, and
- * what it ends with (Money's total). The open place is lifted.
+ * A place the sidebar leads to (Needs you, Apps, Settings, Money): a glyph or nothing, its name,
+ * and what it ends with (Money's total). The open place is lifted. A glyph stands centred in a
+ * mark's 20px square (`SIDE_MARK_CLASS_NAME`), so every name after a mark, a place's or a take's,
+ * starts on one edge.
  */
 export function NavRow({
   active,
@@ -108,14 +109,19 @@ export function NavRow({
       aria-current={active ? "page" : undefined}
       className={cn(SIDE_ROW_CLASS_NAME, className)}
     >
-      {icon ? (
-        <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">{icon}</span>
-      ) : null}
+      {icon ? <span className={SIDE_MARK_CLASS_NAME}>{icon}</span> : null}
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {end ? <span className="flex-none tabular-nums">{end}</span> : null}
     </PlaceLink>
   );
 }
+
+/**
+ * A glyph's place in a sidebar row: a take's mark's 20px square, the glyph 16px in its middle, in
+ * ink-3 until the row is pointed at.
+ */
+export const SIDE_MARK_CLASS_NAME =
+  "flex w-5 flex-none justify-center text-ink-3 group-hover/side:text-ink [&_svg]:size-4";
 
 /** Whether a section of the list is open, kept on this device; `fallback` until it's chosen. */
 export function useSection(id: string, fallback = true) {

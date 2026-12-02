@@ -42,8 +42,8 @@ const FIRST_TAKE_PLACEHOLDER = "I think…";
  * The first take's question and box, on the take's own stage, where a new take's are: the box is
  * one line, the words and Send (nothing can be spent before there's money, and the AI that
  * answers is the owner's default, picked in any chat later), growing as they write. The starting
- * points are a list: one block, its pictures in one column, centred as a whole under the box (over
- * it on a phone). While the owner may bring a wallet they have, that way in is not a take, so it
+ * points are a list under the box (over it on a phone), its pictures in one column under the
+ * box's words, as a new take's are. While the owner may bring a wallet they have, that way in is not a take, so it
  * stands out of it, in the page's corner, and the take stays as it is.
  *
  * A start that fails is a whole-page moment, drawn as every other is (a gate, a page that isn't
@@ -116,11 +116,7 @@ function Question() {
             />
           </div>
         }
-        points={
-          <div className="mx-auto w-fit max-w-full">
-            <StartingPoints />
-          </div>
-        }
+        points={<StartingPoints />}
         corner={bring.way}
       />
       {bring.page}

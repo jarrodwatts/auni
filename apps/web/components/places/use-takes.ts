@@ -3,6 +3,7 @@
 import type { ThreadId } from "@auni/shared";
 import { useMemo } from "react";
 
+import { takeNames } from "@/components/portfolio/money-groups";
 import { useTakes } from "@/components/portfolio/use-portfolio";
 import type { Holding } from "@/lib/data/views";
 
@@ -14,13 +15,18 @@ export interface TakeValue {
   readonly change: bigint | null;
   /** Its holdings, largest first, as their logos and names: a row's mark, a search's words. */
   readonly holds: readonly Pick<Holding, "id" | "name" | "logoUrl">[];
+  /**
+   * What it is called in a list, as Money calls it (`takeNames`): the shorter of its title and,
+   * for a take of one thing, that thing's name ("BTC 3x long" for "I want to go long bitcoin").
+   */
+  readonly name: string;
 }
 
 /**
  * A thread's holdings as one take: their value summed, and their day's change summed only when
  * every holding's is known, as a part of it would understate the move. Null when it holds nothing.
  */
-export function takeValue(holdings: readonly Holding[]): TakeValue | null {
+export function takeValue(holdings: readonly Holding[]): Omit<TakeValue, "name"> | null {
   let value = 0n;
   let change: bigint | null = 0n;
   for (const holding of holdings) {
@@ -46,12 +52,18 @@ export function useTakeValues(): ReadonlyMap<ThreadId, TakeValue> | undefined {
   const { data, isError } = useTakes();
   return useMemo(() => {
     if (!data) return isError ? new Map() : undefined;
+    const names = takeNames(data.takes);
     return new Map(
       data.takes.map((take) => {
         const held = takeValue(take.holdings);
         return [
           take.threadId,
-          { value: take.value, change: held?.change ?? null, holds: held?.holds ?? [] },
+          {
+            value: take.value,
+            change: held?.change ?? null,
+            holds: held?.holds ?? [],
+            name: names.get(take.threadId)?.name ?? take.title,
+          },
         ];
       }),
     );

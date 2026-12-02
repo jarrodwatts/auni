@@ -76,8 +76,9 @@ export function useBringWallet(): { readonly way?: ReactNode; readonly page: Rea
  *           Bring your wallet                     Bring your wallet
  *   [ Private key            (Paste) ]   [ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬    ✓ (eye) ]
  *       (lock) Stays on this computer         (lock) Stays on this computer
- *                                        [ (M)(B)(E)  0x8Ae2 41C9 07fD 3b6e  (i) ]
- *                                        [            c1d7 2f84 e63B 0059 8A08   ]
+ *                                        [           (M)(B)(E) (i)             ]
+ *                                        [    0x 8Ae2 41C9 07fD 3b6e c1d7      ]
+ *                                        [       2f84 e63B 0059 8A08 77aF      ]
  *                                        (            Use this wallet            )
  *                                                   + Add a Solana key
  */
@@ -256,15 +257,16 @@ function BringKeys({
 
 /**
  * The wallet a read key is: for each network it signs on, its marks over the address it signs
- * for there, whole, in two even lines of fours, as every address money is about to go to shows
- * (Withdraw's `AddressBlock`); the field's tick says the key's format matched. What core says is
- * worth knowing before bringing it is behind the (i) by the marks. One quiet wash card: what the
- * owner checks.
+ * for there, whole, in two lines of fours on one grid, as every address money is about to go to
+ * shows (Withdraw's `AddressBlock`); the field's tick says the key's format matched. What core
+ * says is worth knowing before bringing it (core always has something) is behind the (i), which
+ * hangs off the marks' end: the marks stay on the axis over the address's groups, and the card
+ * keeps one shape whatever the focus or the notes. One quiet wash card: what the owner checks.
  *
  *   +------------------------------------+
- *   |          (M)(B)(E) (i)             |
- *   |    0xf39F d6e5 1aad 88F6 F4ce      |
- *   |    6aB8 8272 79cf fFb9 2266        |
+ *   |            (M)(B)(E) (i)           |
+ *   |       0x f39F d6e5 1aad 88F6 F4ce  |
+ *   |          6aB8 8272 79cf fFb9 2266  |
  *   +------------------------------------+
  */
 function WalletRead({
@@ -300,9 +302,11 @@ function WalletRead({
       <span className="sr-only">Signs for</span>
       {lines.map(({ networks, address }, index) => (
         <div key={address} className="flex flex-col items-center gap-2.5">
-          <span className="flex items-center gap-2">
+          <span className="relative flex h-6 items-center">
             <NetworkMarks keys={networks} size={20} />
-            {index === 0 ? tip : null}
+            {index === 0 && tip ? (
+              <span className="absolute start-full ms-2 flex items-center">{tip}</span>
+            ) : null}
           </span>
           <AddressBlock address={address} />
         </div>

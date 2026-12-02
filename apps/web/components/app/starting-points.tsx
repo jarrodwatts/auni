@@ -125,15 +125,16 @@ export function StartingPointsReady() {
 
 /**
  * What a point is about: its picture in a circle, as the portfolio shows a logo. One about Auni
- * itself (its first steps), or a picture that won't load, is a compass drawn as a neutral logo
- * is, an ink glyph on a wash disc ringed as the logos are: never a second Auni under the one
- * over the question (a 16px Auni read as a blue dot), never a grey glyph beside full-colour
- * logos, and never a solid ink disc, which outweighed them (2026-12-02 council).
+ * itself (its first steps), or a picture that won't load, is a compass on a filled disc, an ink
+ * glyph on the field's own fill (`well`) with nothing round it, so its disc has the weight the
+ * coins' filled discs have: never a second Auni under the one over the question (a 16px Auni read
+ * as a blue dot), never a grey glyph beside full-colour logos, never a solid ink disc, which
+ * outweighed them, and never a ringed one, which read as a hole beside them (2026-12-02 council).
  */
 function PointImage({ image }: { readonly image: string | null }) {
   const way = (
-    <span className="grid size-5 place-items-center rounded-full bg-wash text-ink ring-1 ring-mark-line ring-inset">
-      <Compass className="size-3" strokeWidth={2} />
+    <span className="grid size-5 place-items-center rounded-full bg-well text-ink">
+      <Compass className="size-3.5" strokeWidth={2} />
     </span>
   );
   return (

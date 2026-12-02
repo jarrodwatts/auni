@@ -216,7 +216,7 @@ function AiChoice({ item, machine }: { readonly item: Item; readonly machine: st
  *            (o) • • • [O]
  *                Codex
  *   [           AUNI-DEMO ⧉           ]
- *   (         Open sign-in page         )
+ *   (    Copy code and open sign-in     )
  */
 function SigningIn({ item, machine }: { readonly item: Item; readonly machine: string }) {
   const { row, task } = item;

@@ -23,7 +23,7 @@ import { signInPage } from "./sign-in-page";
  * `onAct` hears the owner take the code or open the page.
  *
  *     [           AUNI-DEMO ⧉            ]     the code, copied by a tap, for a page opened elsewhere
- *     (        Open sign-in page          )     the main action, which copies the code on its way
+ *     (    Copy code and open sign-in     )     the main action, saying both things it does
  */
 export function BrainSignIn({
   view,
@@ -46,7 +46,7 @@ export function BrainSignIn({
     return (
       <div className="flex flex-col gap-4">
         <SignInCode code={view.code} copied={clipboard.copiedValue === view.code} onCopy={copy} />
-        <OpenSignInPage url={view.url} onOpen={copy} />
+        <OpenSignInPage url={view.url} onOpen={copy} copies />
       </div>
     );
   }
@@ -76,10 +76,20 @@ function OpeningSignIn() {
 }
 
 /**
- * The page to sign in on, as the one ink pill, named for what it is: the AI is named over it
- * already (its row, or first run's title). It opens in a new tab.
+ * The page to sign in on, as the one ink pill, named for what pressing it does: the AI is named
+ * over it already (its row, or first run's title). It opens in a new tab; where the page asks for
+ * the code over it (`copies`), it takes the code on its way, and says so, so the owner knows the
+ * code is ready to paste there.
  */
-function OpenSignInPage({ url, onOpen }: { readonly url: string; readonly onOpen?: () => void }) {
+function OpenSignInPage({
+  url,
+  onOpen,
+  copies = false,
+}: {
+  readonly url: string;
+  readonly onOpen?: () => void;
+  readonly copies?: boolean;
+}) {
   return (
     <a
       href={url}
@@ -88,14 +98,15 @@ function OpenSignInPage({ url, onOpen }: { readonly url: string; readonly onOpen
       onClick={onOpen}
       className={buttonVariants({ size: "lg", className: "w-full" })}
     >
-      Open sign-in page
+      {copies ? "Copy code and open sign-in" : "Open sign-in page"}
     </a>
   );
 }
 
 /**
  * Codex's device code, as a field that is itself the copy: the code and the copy's mark after
- * it, centred together on the page's one axis, and a tap anywhere on it copies it. The mark
+ * it, centred together on the page's one axis, and a tap anywhere on it copies it. The mark is a
+ * control's icon, 20px at 60% ink, so the field reads as one to tap, not a disabled pill, and
  * becomes a tick once it has (the page's pill copies it too, on its way). Large enough to read
  * across a room and type on another device: Geist Mono at `text-code`, the one size a code is
  * set in.
@@ -120,9 +131,9 @@ function SignInCode({
     >
       <code className="min-w-0 truncate font-mono text-code text-ink">{code}</code>
       {copied ? (
-        <Check aria-hidden className="size-4 flex-none text-ink" strokeWidth={2.5} />
+        <Check aria-hidden className="size-5 flex-none text-ink" strokeWidth={2.25} />
       ) : (
-        <Copy aria-hidden className="size-4 flex-none text-ink-3" />
+        <Copy aria-hidden className="size-5 flex-none text-ink-2" />
       )}
       <span aria-live="polite" className="sr-only">
         {copied ? "Copied" : ""}

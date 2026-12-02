@@ -13,9 +13,24 @@ import { forgetStartIds, startIdsFor } from "@/components/app/start-ids";
 import { startInOrder } from "@/components/app/start-in-order";
 import { useWelcome } from "@/components/first-run/finish";
 import { isModifiedClick } from "@/components/places/open-place";
-import { startChat, threadHref, type StartChatOptions } from "@/lib/data/places";
+import {
+  startChat,
+  StartUnconfirmed,
+  threadHref,
+  type StartChatOptions,
+} from "@/lib/data/places";
 import { threadSession } from "@/lib/data/thread-session";
 import type { CarriedTake } from "@/lib/first-message";
+
+/**
+ * A start that failed, as the box its words went back to tells it: core's reason, and whether the
+ * chat may have started all the same (its answers were lost, so only the same words sent again can
+ * say) or it surely didn't (core refused it).
+ */
+export interface StartLost {
+  readonly reason: string;
+  readonly unconfirmed: boolean;
+}
 
 /**
  * Something new, typed in a new thread or carried in from first run's landing: the thread starts
@@ -28,7 +43,7 @@ export function useStartConversation() {
   const pathname = usePathname();
   const { rememberThread } = useThreads();
   const { begin, cancel, continueToThread, launch } = useConversationLaunch();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<StartLost | null>(null);
   const [, startNavigation] = useTransition();
   const welcome = useWelcome();
   const start = useCallback(
@@ -80,7 +95,8 @@ export function useStartConversation() {
           // Asked in a new chat's own box, the reason shows under it; asked from elsewhere
           // (search), it goes to a new chat's box, and the reason with it.
           const reason = startFailure(failure);
-          if (pathname === "/app/new") setError(reason);
+          if (pathname === "/app/new")
+            setError({ reason, unconfirmed: failure instanceof StartUnconfirmed });
           else {
             toast.error(reason);
             router.push("/app/new");

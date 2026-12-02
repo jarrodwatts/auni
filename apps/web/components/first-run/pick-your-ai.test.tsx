@@ -62,7 +62,8 @@ it("is the one AI's sign-in from the start, under the title its code will have",
   ]);
   expect(during.title).toBe("Codex");
   expect(during.buttons).toContain("Copy the code AB12-CD34");
-  expect(during.links).toEqual(["Open sign-in page"]);
+  // The page's pill takes the code on its way, and says so (2026-12-02 council).
+  expect(during.links).toEqual(["Copy code and open sign-in"]);
 });
 
 it("offers several AIs as a pill each, saying what each does", () => {

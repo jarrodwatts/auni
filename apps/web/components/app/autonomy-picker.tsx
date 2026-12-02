@@ -107,9 +107,10 @@ const STILL_ASKS = "Withdrawals, bridges and perps still ask first";
  *                                             new, or the figure moved
  *                                                Switch to Ask first   once Auto is on
  *
- * In the reply box (`box` says where its sheet stands) the chip is the hand and its words, quiet,
- * or on Auto the bolt and "Auto" lifted out of the wash: the setting that isn't the default is
- * the one that stands out. A chat's one-line box shows its mark alone (`bare`).
+ * In the reply box (`box` says where its sheet stands) the chip is the hand and its words on a
+ * quiet pill, or on Auto the bolt in a ring of its budget, filled by what is spent, and "Auto",
+ * lifted out of the wash: one pill in both states, the setting that isn't the default the one
+ * that stands out.
  * Its sheet is as wide as what it holds: centred under a new take's box, on the hero's axis;
  * over a chat, from the box's end, above the chip (BoxSheet).
  */
@@ -200,13 +201,19 @@ export function AutonomyPicker({
       <Popover.Trigger asChild ref={chip}>
         <ComposerControl
           disabled={disabled}
-          on={auto}
           data-testid="autonomy-picker"
           data-mode={auto ? "auto" : "ask"}
           aria-haspopup="dialog"
-          aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
+          aria-label={`${label}${auto && left !== null ? `, ${formatBudget(left)} of ${formatBudget(budgetUsd)} left` : ""}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
+          // One control in both states, one resting look: the white pill, only its mark and word
+          // changing (a darker pill for Ask first read as a second control).
+          on
         >
-          {auto ? <Zap aria-hidden className="text-current" /> : <Hand aria-hidden />}
+          {auto ? (
+            <BudgetRing spent={Number(budgetUsd) > 0 ? used / Number(budgetUsd) : 0} />
+          ) : (
+            <Hand aria-hidden />
+          )}
           <span className="truncate">{label}</span>
         </ComposerControl>
       </Popover.Trigger>
@@ -269,6 +276,42 @@ export function AutonomyPicker({
         ) : null}
       </ComposerPopoverContent>
     </Popover.Root>
+  );
+}
+
+/**
+ * Auto's bolt in a ring of its budget, the chip's mark, 20px: a 2px track that reads at a glance,
+ * filled in ink, from the top and clockwise, with what Auto has spent of it, so the chip shows the
+ * budget's state without a figure (the sheet a tap away says it). Spent nothing yet, it is the
+ * empty track round the bolt.
+ *
+ *    .-.
+ *   ( z )   <- spent: the ink arc; left: the track
+ *    '-'
+ */
+function BudgetRing({ spent }: { readonly spent: number }) {
+  const share = Math.max(0, Math.min(1, spent));
+  return (
+    <span aria-hidden className="relative grid size-5 flex-none place-items-center">
+      <svg viewBox="0 0 20 20" className="absolute inset-0 size-full -rotate-90">
+        <circle cx="10" cy="10" r="9" fill="none" strokeWidth="2" className="stroke-ink/20" />
+        {share > 0 ? (
+          <circle
+            cx="10"
+            cy="10"
+            r="9"
+            fill="none"
+            strokeWidth="2"
+            strokeLinecap="round"
+            pathLength={1}
+            // At least a dot's worth, so a little spent never vanishes into the cap.
+            strokeDasharray={`${Math.max(share, 0.04)} 1`}
+            className="stroke-ink"
+          />
+        ) : null}
+      </svg>
+      <Zap className="size-2.5" strokeWidth={2.5} />
+    </span>
   );
 }
 

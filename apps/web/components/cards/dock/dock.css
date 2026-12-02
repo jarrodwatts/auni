@@ -10,43 +10,28 @@
   animation: auni-dock-spin 800ms linear infinite;
 }
 
-/* While the owner holds a sheet's pill, the pill is the one thing alive: Decline, and the box the
-   sheet stands on, step back until the press lets go. The box steps back whole, its wash with its
-   words, so it no longer looks like a place to type; its wash fades into the page rather than
-   turning see-through, so the sheet's foot, tucked under it, never shows through. */
-[data-sheet]:has([data-part="hold"][data-pressed]) [data-part="decline"] {
-  opacity: 0.4;
-  transition: opacity 160ms ease-out;
-}
-[data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] {
-  background-color: color-mix(in srgb, var(--wash) 30%, var(--paper));
-  transition: background-color 160ms ease-out;
-}
-[data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] > * {
-  opacity: 0.3;
-  transition: opacity 160ms ease-out;
-}
-
-/* Full, letting go sends: Decline's place says the way out instead, as plainly as Decline did.
-   Sliding off lets go unsent; a key's hold lets go on Escape. */
-[data-sheet]:has([data-part="hold"][data-armed]) [data-part="decline"] {
-  opacity: 1;
-}
-[data-sheet]:has([data-part="hold"][data-armed]) [data-part="decline"] > [data-says="decline"] {
+/* While the owner holds a sheet's pill, the box under it stays as it is (emptied, it read as a
+   control gone missing), and Decline's place says the simplest way out at each moment, as
+   plainly as Decline did: filling, letting go cancels; full, letting go would send, so dragging
+   off cancels, by a mouse or a finger alike, and a key's hold lets go on Escape. */
+[data-sheet]:has([data-part="hold"][data-pressed]) [data-part="decline"] > [data-says="decline"] {
   visibility: hidden;
 }
+[data-sheet]:has([data-part="hold"][data-pressed]:not([data-armed]))
+  [data-part="decline"]
+  > [data-says="let-go"],
 [data-sheet]:has([data-part="hold"][data-armed][data-pressed="pointer"])
   [data-part="decline"]
-  > [data-says="slide-off"],
+  > [data-says="drag-off"],
 [data-sheet]:has([data-part="hold"][data-armed][data-pressed="key"])
   [data-part="decline"]
   > [data-says="escape"] {
   display: flex;
 }
 
-/* A card waiting behind the front shows only as its own named row (WaitingLine): a pill on the
-   float shadow in the room its edge takes over the front (stack.ts), clear of the front's top,
-   so the card in front stands whole and alone and nothing of another sheet peeks behind it.
+/* A card waiting behind the front shows only as its own row (WaitingLine): the back card of a
+   stack, a wash row tucked under the front's top edge in the room it takes over it (stack.ts), so
+   the card in front stands whole and alone and nothing more of another sheet shows behind it.
    What it hides fades on its own transition. */
 [data-sheet] > [data-part="surface"] {
   /* Opacity too: a sheet folded to its one line fades its surfaces out (compact). */

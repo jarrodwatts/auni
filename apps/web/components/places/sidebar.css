@@ -12,18 +12,27 @@
   mask-image: var(--auni-list-fade);
 }
 
-/* A title on one line that ends on a whole word (WordLine): words that don't fit wrap onto a
-   second line, which is never shown, so the line never stops mid-word. */
+/* A title on its lines (WordLine; one unless `--word-lines` says more) that ends on a whole word
+   and an ellipsis: its words flow as text, balanced while they all fit; once some fall past its
+   lines (`data-cut`) each line is filled instead, those past them are let go, and the last word
+   kept wears the ellipsis, so it never stops mid-word or without saying it goes on. */
 .auni-word-line {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 0.28em;
-  height: 1lh;
+  display: block;
+  max-height: calc(var(--word-lines, 1) * 1lh);
   overflow: hidden;
+  text-wrap: balance;
+}
+
+.auni-word-line[data-cut] {
+  text-wrap: wrap;
 }
 
 .auni-word-line > span {
   white-space: nowrap;
+}
+
+.auni-word-line > [data-last]::after {
+  content: "\2026";
 }
 
 /* A line too long for its row fades out over its last 20px instead of ending in an ellipsis. */

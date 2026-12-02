@@ -23,8 +23,6 @@ const MARK = 20;
 const SORRY_MARK = 24;
 /** The line the mark sits on: an answer's 16/24 words. */
 const LINE = 24;
-/** Clear room between the mark and a card it comes down to. */
-const CLEAR = 8;
 /** How quickly a move of the mark settles: about 280 ms, no overshoot (critically damped). */
 const OMEGA = 15;
 /** How long a chat's Auni waits, unseen, for an answer to take it up again before it goes. */
@@ -33,11 +31,21 @@ const LET_GO_MS = 2_000;
 const HANDOVER = 56;
 
 /**
- * Where in its answer the mark stands, first found first: the line that says the turn failed
- * (sorry goes on the failure, never on the words), the answer's first words, "Thinking", the step
- * under way. Never a step's result or a strip of the owner's money.
+ * Where in its answer the mark stands, first found first: the answer's first words, whatever
+ * became of the turn (sorry beside them when it failed, waiting beside them while their card
+ * waits); else the line that says the turn failed, "Thinking", the step under way. One rule on
+ * every chat: the mark leads its answer. Never a step's result or a strip of the owner's money.
  */
-const ANCHORS = ["failure", "words", "thinking", "step"] as const;
+const ANCHORS = ["words", "failure", "thinking", "step"] as const;
+
+/** The line in an answer's column its mark stands by (ANCHORS), if any. */
+export function markAnchor(column: ParentNode): Element | null {
+  for (const anchor of ANCHORS) {
+    const line = column.querySelector(`[data-mark-anchor="${anchor}"]`);
+    if (line) return line;
+  }
+  return null;
+}
 
 /** The answer the mark is in: its margin (`cell`), its column, and whether its turn failed. */
 interface Slot {
@@ -213,18 +221,19 @@ function OwnMark({
 
 /**
  * The chat's one live Auni, in the latest answer's margin: the director's mood (thinking,
- * working, waiting on a card, leaning into the hold, glad, sorry), standing by what it is about.
- * Beside the answer's first words once there are any (before them, beside what it's doing); on
- * the failure's line, a little bigger, when the turn failed; and while a card docked on the box
- * waits, is held, sends and lands, down the margin to the card's top edge (just over it where
- * the card spans the margin, on a phone). Any change of what it stands by, or of where that is,
- * it eases to (a scroll moves it with the words, as they are), so it is never yanked mid-mood.
+ * working, waiting on a card, leaning into the hold, glad, sorry), beside the answer's first
+ * words once there are any (before them, beside what it's doing), a little bigger when the turn
+ * failed, or by the owner's words under their bubble when those may not have reached it
+ * (SentFailure). While a card docked on the box waits, is held, sends and lands, it stays in
+ * that margin, where every answer's mark is, and looks toward the card (the director's lookAt,
+ * the hold's pill): beside the sheet, never on it, and never adrift over it. Any change of what
+ * it stands by, or of where that is, it eases to (a scroll moves it with the words, as they
+ * are), so it is never yanked mid-mood.
  *
- *   (o) You're in good shape...            words
- *       [ $4,000  $2,932  $573 ]
- *                                          ...a card docks:
- *                (o)  ┌──────────────┐
- *                     │  Buy $2,700  │
+ *   (o) Two names I'd add, if you agree.       words
+ *        \
+ *         ╭───────────────────────────╮        ...a card docks: it looks down to it
+ *         │  Buy Coinbase and Nvidia  │
  */
 function MarkFace({
   host,
@@ -240,24 +249,22 @@ function MarkFace({
   readonly failed: boolean;
 }) {
   const direction = useAuni();
-  const size = failed ? SORRY_MARK : MARK;
-  const near = direction.near ?? null;
-  const wants = useRef({ near });
-  useLayoutEffect(() => {
-    wants.current = { near };
-  });
+  // A little bigger wherever it is at a loss: on a failed turn's line, by words that may not
+  // have reached it, by a card that didn't send.
+  const size = failed || direction.mood === "sorry" ? SORRY_MARK : MARK;
 
   useLayoutEffect(() => dress(host), [host]);
 
   useEffect(() => {
     let frame = 0;
     let last = performance.now();
-    let target: number | null = null;
+    let target: Place | null = null;
     let cell: HTMLElement | null = null;
-    // What the mark is still to travel to its target (px), and how fast: it eases out to 0.
-    let behind = 0;
-    let speed = 0;
-    let drawn = Number.NaN;
+    // What the mark is still to travel to its target (px), and how fast, down and across: each
+    // eases out to 0 on the same spring.
+    const down = { behind: 0, speed: 0 };
+    const across = { behind: 0, speed: 0 };
+    let drawn = "";
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const dt = Math.min(0.064, (now - last) / 1000);
@@ -265,33 +272,38 @@ function MarkFace({
       const where = slot.current;
       const margin = where?.cell.isConnected ? where.cell.getBoundingClientRect() : null;
       if (!where || !margin) return;
-      const place = placeOf(margin, where.column.current, wants.current.near);
+      const place = placeOf(margin, where.column.current);
       if (place) {
         const from = jump.current;
         jump.current = null;
+        // Moved into a new answer, it was drawn by hand where it had been (moveInto): what was
+        // last drawn here no longer says where it is, so the next place is always drawn.
+        if (where.cell !== cell) drawn = "";
         if (target === null || reducedMotion()) {
-          behind = 0;
-          speed = 0;
+          down.behind = down.speed = across.behind = across.speed = 0;
         } else if (where.cell !== cell) {
           // A new answer took it over: from where it was, or from just above where it goes.
           const away = from === null ? -HANDOVER : from - (margin.top + place.y);
-          behind = Math.max(-HANDOVER, Math.min(HANDOVER, away));
-          speed = 0;
-        } else if (place.y !== target) {
+          down.behind = Math.max(-HANDOVER, Math.min(HANDOVER, away));
+          down.speed = 0;
+          across.behind = target.x - place.x;
+        } else {
           // What it stands by moved, or it stands by something else now: it eases there.
-          behind += target - place.y;
+          down.behind += target.y - place.y;
+          across.behind += target.x - place.x;
         }
-        target = place.y;
+        target = place;
         cell = where.cell;
       }
       if (target === null) return;
-      speed += (-OMEGA * OMEGA * behind - 2 * OMEGA * speed) * dt;
-      behind += speed * dt;
-      if (Math.abs(behind) < 0.1 && Math.abs(speed) < 1) behind = speed = 0;
-      const y = Math.round((target + behind) * 4) / 4;
-      if (y === drawn) return;
-      drawn = y;
-      placeAt(host, y);
+      ease(down, dt);
+      ease(across, dt);
+      const y = Math.round((target.y + down.behind) * 4) / 4;
+      const x = Math.round((target.x + across.behind) * 4) / 4;
+      const at = `${x},${y}`;
+      if (at === drawn) return;
+      drawn = at;
+      placeAt(host, x, y);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -318,27 +330,38 @@ function MarkFace({
   );
 }
 
+/** Where the mark stands, in px from its margin's top left. */
+interface Place {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A step of the mark's spring toward its place: what is `behind` eases out to 0. */
+function ease(axis: { behind: number; speed: number }, dt: number): void {
+  axis.speed += (-OMEGA * OMEGA * axis.behind - 2 * OMEGA * axis.speed) * dt;
+  axis.behind += axis.speed * dt;
+  if (Math.abs(axis.behind) < 0.1 && Math.abs(axis.speed) < 1) axis.behind = axis.speed = 0;
+}
+
 /**
- * Where the mark goes now, in px from the top of its margin: by the card it waits on, else by its
- * anchor in the answer. Null when nothing says (it stays where it is).
+ * Where the mark goes now, from its margin's top left: by the owner's words that may not have
+ * reached it, else by its anchor in the answer. Null when nothing says (it stays where it is).
  */
-function placeOf(
-  margin: DOMRect,
-  column: HTMLElement | null,
-  near: Element | null,
-): { readonly y: number } | null {
-  if (near?.isConnected) {
-    const card = near.getBoundingClientRect();
-    // Down the margin to just over the card's top edge: the chat's words end there (the
-    // transcript is cut where the dock begins), and it stays beside the card, never on it.
-    if (card.height > 0) return { y: card.top - CLEAR - LINE - margin.top };
+function placeOf(margin: DOMRect, column: HTMLElement | null): Place | null {
+  // Words of the owner's that may not have reached it, said under their bubble: it goes to
+  // them, on their line (its place there is as wide as it is at a loss, SORRY_MARK).
+  const unsent = column
+    ?.closest('[data-slot="conversation-content"]')
+    ?.querySelector('[data-mark-anchor="unsent"]');
+  if (unsent) {
+    const line = unsent.getBoundingClientRect();
+    return {
+      x: line.left + (line.width - margin.width) / 2 - margin.left,
+      y: line.top + (line.height - LINE) / 2 - margin.top,
+    };
   }
-  if (!column) return null;
-  for (const anchor of ANCHORS) {
-    const line = column.querySelector(`[data-mark-anchor="${anchor}"]`);
-    if (line) return { y: line.getBoundingClientRect().top - margin.top };
-  }
-  return null;
+  const line = column ? markAnchor(column) : null;
+  return line ? { x: 0, y: line.getBoundingClientRect().top - margin.top } : null;
 }
 
 // The mark's element is moved and placed by hand, outside React's drawing: a chat's one Auni
@@ -359,14 +382,14 @@ function drawnTop(host: HTMLElement): number | null {
 /** Into a new answer's margin, drawn where it was on the screen (`from`) until it eases there. */
 function moveInto(host: HTMLElement, cell: HTMLElement, from: number | null): void {
   cell.append(host);
-  if (from !== null) placeAt(host, from - cell.getBoundingClientRect().top);
+  if (from !== null) placeAt(host, 0, from - cell.getBoundingClientRect().top);
 }
 
 function detach(host: HTMLElement): void {
   host.remove();
 }
 
-/** `y` px down its margin. */
-function placeAt(host: HTMLElement, y: number): void {
-  host.style.transform = `translateY(${y}px)`;
+/** `x` px across and `y` px down from its margin's top left. */
+function placeAt(host: HTMLElement, x: number, y: number): void {
+  host.style.transform = `translate(${x}px, ${y}px)`;
 }

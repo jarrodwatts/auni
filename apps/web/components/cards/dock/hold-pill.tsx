@@ -29,13 +29,25 @@ const now = () => performance.now();
 export const HOLD_PILL_CLASS =
   "relative isolate block size-full touch-pan-y rounded-full bg-ink text-body font-medium text-paper select-none [-webkit-touch-callout:none] focus-ring";
 
-/** The fill: Auni's light, slid in from the leading edge, clipped to the pill. */
+/**
+ * The fill: Auni's light, slid in from the leading edge, clipped to the pill. Its leading edge is
+ * light, not a cut: it softens over 2px into the ink ahead of it (the hold's light is the one
+ * place a gradient belongs), and slides out past the pill's end once it's full.
+ */
 export function PillLight({ hidden = false }: { readonly hidden?: boolean }) {
   return (
     <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
       {/* Where the fill starts is PillMotion's alone: a translate class here would add to the
-          transform it writes, and hide the fill for good. */}
-      <span data-part="fill" className={cn("absolute inset-0 bg-auni", hidden && "hidden")} />
+          transform it writes, and hide the fill for good. It is 2px longer than the pill, its
+          last 2px the soft edge: off the start when empty, off the end when full, so a full pill
+          is all light and an empty one all ink. */}
+      <span
+        data-part="fill"
+        className={cn("absolute inset-y-0 left-0 -right-0.5", hidden && "hidden")}
+      >
+        <span className="absolute inset-y-0 right-0.5 left-0 bg-auni" />
+        <span className="absolute inset-y-0 right-0 w-0.5 bg-linear-to-r from-auni to-transparent" />
+      </span>
     </span>
   );
 }

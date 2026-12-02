@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -25,9 +25,12 @@ export const SIDE_ROW_CLASS_NAME =
   "group/side flex min-h-9 w-full min-w-0 items-center gap-2 rounded-inner px-3 py-2 text-left text-ui text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover hover:text-ink focus-ring-inset aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-ink max-md:min-h-11 max-md:text-body";
 
 /**
- * A title on one line that ends on a whole word when it can't all fit ("Every Friday, tell me
- * how the", never "how the we"): its words wrap onto a second line that is never shown. The
- * whole title is what a screen reader hears.
+ * A title on its line (or lines: `--word-lines`, 1 unless a class says more) that, when it can't
+ * all fit, ends on its last whole word and an ellipsis ("Stake 40 of my…", never "Stake 40 of my
+ * MO…" nor a line that just stops). Its words flow as text, the lines balanced while they all fit
+ * ("What's the story with / SOL this week?", never a word alone on the last); past its lines they
+ * fill each line instead, those that don't fit are let go once drawn, and the last kept, with
+ * room for the ellipsis after it, wears it. The whole title is what a screen reader hears.
  */
 export function WordLine({
   text,
@@ -36,16 +39,69 @@ export function WordLine({
   readonly text: string;
   readonly className?: string;
 }) {
+  const line = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const words = line.current;
+    if (!words) return undefined;
+    const fit = () => fitWords(words);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(words);
+    return () => observer.disconnect();
+  }, [text]);
   return (
     <>
-      <span aria-hidden className={cn("auni-word-line", className)}>
+      <span ref={line} aria-hidden className={cn("auni-word-line", className)}>
         {text.split(/\s+/u).map((word, at) => (
-          <span key={at}>{word}</span>
+          <Fragment key={at}>
+            {at > 0 ? " " : null}
+            <span>{word}</span>
+          </Fragment>
         ))}
       </span>
       <span className="sr-only">{text}</span>
     </>
   );
+}
+
+/**
+ * Keeps the words of a WordLine that fit on its lines, with room for an ellipsis after the last
+ * when any are let go: every word drawn again, balanced; if some fall past its lines, drawn again
+ * filling each line (`data-cut`), those past them hidden, and the last kept marked (`data-last`,
+ * which wears the ellipsis, sidebar.css).
+ */
+function fitWords(line: HTMLElement): void {
+  const words = [...line.children].filter((word) => word instanceof HTMLElement);
+  for (const word of words) {
+    word.hidden = false;
+    delete word.dataset.last;
+  }
+  delete line.dataset.cut;
+  const lines = Number(getComputedStyle(line).getPropertyValue("--word-lines")) || 1;
+  if (firstPast(words, lines) < 0) return;
+  line.dataset.cut = "";
+  let kept = firstPast(words, lines);
+  if (kept <= 0) return;
+  const dots = document.createElement("span");
+  dots.textContent = "\u2026";
+  line.append(dots);
+  const start = line.getBoundingClientRect().left;
+  const room = line.clientWidth - dots.offsetWidth;
+  dots.remove();
+  while (kept > 1 && words[kept - 1]!.getBoundingClientRect().right - start > room) kept -= 1;
+  words.forEach((word, at) => {
+    word.hidden = at >= kept;
+  });
+  words[kept - 1]!.dataset.last = "";
+}
+
+/** The first of `words` drawn past their first `lines` lines, or -1 when none is. */
+function firstPast(words: readonly HTMLElement[], lines: number): number {
+  const tops: number[] = [];
+  return words.findIndex((word) => {
+    if (!tops.includes(word.offsetTop)) tops.push(word.offsetTop);
+    return tops.length > lines;
+  });
 }
 
 /** The shortcut's own words on this computer: "⌘K" on a Mac, "Ctrl+K" elsewhere. */

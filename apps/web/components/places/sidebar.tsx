@@ -102,10 +102,7 @@ export function Sidebar({
   const { portfolio } = useMoney();
   const { openSettings } = useAppDialogs();
   const { openSearch } = useSearch();
-  const { needsYou, waitingCount } = usePlaces();
-  // A chat that waits on the owner lives under Needs you, not in the list: open, that is the row
-  // lifted, so the sidebar always says where the owner is.
-  const inNeedsYou = route.kind === "chat" && needsYou.some(({ thread }) => thread.id === route.id);
+  const { waitingCount } = usePlaces();
   const onMoney = route.kind === "portfolio" || route.kind === "activity";
 
   return (
@@ -172,7 +169,8 @@ export function Sidebar({
             chats are first read). */}
         <NavRow
           href={NEEDS_YOU_HREF}
-          active={route.kind === "needs-you" || inNeedsYou}
+          // Lifted only on its own page: a chat open from it is lifted in the list (PlaceList).
+          active={route.kind === "needs-you"}
           // Needs you's own face, as a phone's tab wears it: Auni waiting on the owner while
           // anything waits, asleep while nothing does.
           icon={<NeedsYouAuni count={waitingCount} size={16} />}

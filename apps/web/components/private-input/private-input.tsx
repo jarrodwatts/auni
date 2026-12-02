@@ -1,10 +1,12 @@
 "use client";
 
 import { APP_LISTINGS, type PrivateCheckWire, type PrivateFieldWire } from "@auni/shared";
-import { useState, type Ref } from "react";
+import { LoaderCircle } from "lucide-react";
+import { useState, type ReactNode, type Ref } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { acceptPrivate, askedInputs, checkPrivate } from "@/lib/data/private";
+import { cn } from "@/lib/utils";
 
 import { FieldButton } from "./field-button";
 import { KEY_SHAPE, SecretInput, SecretNote, secretRefusal } from "./secret-input";
@@ -29,7 +31,8 @@ interface Secondary {
   readonly onClick: () => void;
   /**
    * Under the main button, as quiet words, the main one the whole width: as a money sheet's
-   * Decline sits under its hold.
+   * Decline sits under its hold. A lone pasted key's main button is in the field itself (see
+   * PrivateInput), so the words sit under the field.
    */
   readonly under?: boolean;
 }
@@ -40,7 +43,13 @@ interface Secondary {
  * a form a browser could submit to the address bar, never saved as a draft or offered to
  * autofill, and gone once it's taken in or this leaves the screen. A field that `confirms` first
  * has core say what the values would do (the addresses keys sign for), and takes them in only on
- * Confirm; any other is taken in on its one button.
+ * Confirm; any other is taken in on its one button. A lone key with its way out `under` it (a
+ * docked key card) is one field and those words: the field's end is Paste while it's empty and
+ * its main button once a key is in, a quiet pill that turns ink when what's pasted has a key's
+ * shape, beside the app's logo and a tick.
+ *
+ *   [ API key                      (Paste) ]        [ (E) ▬ ▬ ▬ ▬ ▬ ▬    ✓ 👁 (Save) ]
+ *                 Decline                                      Decline
  */
 export function PrivateInput({
   field,
@@ -102,6 +111,8 @@ export function PrivateInput({
   };
 
   const checked = stage.kind === "checked" || stage.kind === "accepting" ? stage.check : null;
+  // One key taken in as it is, its way out under it: its main button is the field's own end.
+  const slotted = secondary?.under === true && !field.confirms && inputs.length === 1;
   const first = (
     <FieldButton
       tone="primary"
@@ -138,6 +149,20 @@ export function PrivateInput({
                 : {}
               : { mark: <AppMark id={field.app} size={24} /> })}
             {...(index === 0 && inputRef ? { inputRef } : {})}
+            {...(slotted
+              ? {
+                  action: (
+                    <SlotButton
+                      ready={shaped}
+                      busy={stage.kind === "accepting"}
+                      busyLabel={words.confirm}
+                      onClick={() => void next()}
+                    >
+                      {words.confirm}
+                    </SlotButton>
+                  ),
+                }
+              : {})}
             onChange={(next) => setValues((before) => ({ ...before, [input.name]: next }))}
             onEnter={() => void next()}
           />
@@ -184,16 +209,18 @@ export function PrivateInput({
         </div>
       ) : secondary?.under ? (
         <div className="flex flex-col items-center gap-1">
-          <FieldButton
-            tone="primary"
-            busy={stage.kind === "checking" || (stage.kind === "accepting" && !checked)}
-            busyLabel={field.confirms ? words.check : words.confirm}
-            disabled={!typed}
-            onClick={() => void next()}
-            className="w-full"
-          >
-            {field.confirms ? words.check : words.confirm}
-          </FieldButton>
+          {slotted ? null : (
+            <FieldButton
+              tone="primary"
+              busy={stage.kind === "checking" || (stage.kind === "accepting" && !checked)}
+              busyLabel={field.confirms ? words.check : words.confirm}
+              disabled={!typed}
+              onClick={() => void next()}
+              className="w-full"
+            >
+              {field.confirms ? words.check : words.confirm}
+            </FieldButton>
+          )}
           <button
             type="button"
             aria-busy={secondary.busy || undefined}
@@ -221,5 +248,49 @@ export function PrivateInput({
         first
       )}
     </div>
+  );
+}
+
+/**
+ * A field's own main button at its end (where Paste was): a 32px pill of 14/20 500 words, 44px
+ * to touch. Quiet (the paper pill Paste is) while what's in the field doesn't look like a key yet,
+ * still pressable, since an app's key may have a shape of its own; ink, the one main action, once
+ * it does. Busy, it keeps its width and shows a spinner in place of its words.
+ */
+function SlotButton({
+  ready,
+  busy,
+  busyLabel,
+  onClick,
+  children,
+}: {
+  readonly ready: boolean;
+  readonly busy: boolean;
+  readonly busyLabel: string;
+  readonly onClick: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-busy={busy || undefined}
+      disabled={busy}
+      onClick={onClick}
+      className={cn(
+        "auni-touch-target relative me-1 flex h-8 flex-none items-center rounded-full px-3.5 text-ui font-medium transition-colors duration-150 ease-standard focus-ring disabled:cursor-default",
+        ready || busy ? "bg-ink text-paper hover:bg-ink/88" : "bg-paper text-ink hover:bg-hover",
+      )}
+    >
+      <span className={cn(busy && "invisible")}>{children}</span>
+      {busy ? (
+        <>
+          <LoaderCircle
+            aria-hidden
+            className="absolute inset-0 m-auto size-4 animate-spin motion-reduce:animate-none"
+          />
+          <span className="sr-only">{busyLabel}</span>
+        </>
+      ) : null}
+    </button>
   );
 }

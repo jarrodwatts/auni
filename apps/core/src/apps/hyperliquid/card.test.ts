@@ -169,8 +169,8 @@ describe("a Hyperliquid close's face", () => {
       figures: [
         { label: "Size", value: "0.01627 BTC", role: "pays" },
         { label: "Gain", value: "+$41.20", tone: "gain" },
-        { label: "Worst fill price", value: "$97,416" },
-        { label: "Stop-loss, take-profit", value: "Both cancel on close" },
+        { label: "Worst price", value: "$97,416" },
+        { label: "Stop-loss, take-profit", value: "Cancel on close" },
       ],
       finePrint: null,
       receipt: {
@@ -189,7 +189,7 @@ describe("a Hyperliquid close's face", () => {
       figures: [
         { label: "Size", value: "0.01627 BTC", role: "pays" },
         { label: "Loss", value: "-$4.63", tone: "loss" },
-        { label: "Worst fill price", value: "$97,416" },
+        { label: "Worst price", value: "$97,416" },
       ],
       finePrint: null,
       receipt: { title: "Closed 50% of BTC short" },
@@ -201,7 +201,7 @@ describe("a Hyperliquid close's face", () => {
     // One that has made nothing either way says neither.
     expect(closeFace({ ...close, pnlUsd: 0.001 }).figures.map(({ label }) => label)).toEqual([
       "Size",
-      "Worst fill price",
+      "Worst price",
       "Stop-loss, take-profit",
     ]);
     // Closed whole, it names the stops it takes off with it, and none it doesn't have.

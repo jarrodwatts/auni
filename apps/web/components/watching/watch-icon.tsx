@@ -18,7 +18,7 @@ export function watchSource(watch: Pick<AutomationWire, "source">) {
 }
 
 /** The glyph for what a watch's source watches: prices, the news, the time; an eye otherwise. */
-export function WatchGlyph({
+function WatchGlyph({
   watch,
   className,
   strokeWidth,
@@ -40,7 +40,8 @@ export function WatchIcon({ watch }: { readonly watch: AutomationWire }) {
       className={cn(
         "flex size-[34px] flex-none items-center justify-center rounded-field",
         "bg-wash",
-        watch.status === "active" ? "text-auni" : "text-ink-2",
+        // Cobalt is Auni's own light, never a watch's: one that is on is in ink.
+        watch.status === "active" ? "text-ink" : "text-ink-2",
       )}
     >
       <WatchGlyph watch={watch} className="size-[17px]" strokeWidth={1.9} />

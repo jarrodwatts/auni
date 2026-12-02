@@ -84,11 +84,12 @@ export function keepsBrow(mood: Mood, size: number): boolean {
 }
 
 /**
- * A mood held still: its pose at `intensity`, eyes at rest, marks drawn. What the static renderer
- * and reduced motion show, and what a server renders before the page wakes.
+ * A mood held still: its pose at `intensity`, eyes at rest (or settled on `look`, something it
+ * was asked to look at), marks drawn. What the static renderer and reduced motion show, and what
+ * a server renders before the page wakes.
  */
-export function settledPose(mood: Mood, intensity = 1, size = 96): Pose {
-  const pose = moodPose(mood, intensity);
+export function settledPose(mood: Mood, intensity = 1, size = 96, look?: Vec): Pose {
+  const pose = look ? { ...moodPose(mood, intensity), gaze: look } : moodPose(mood, intensity);
   const marks = (set: MarkSet) =>
     pose.marks === set
       ? MARKS[set].lines.map(() => ({ from: 0, to: marksAt(intensity), drift: 0 }))

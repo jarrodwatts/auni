@@ -18,12 +18,15 @@ import { cn } from "@/lib/utils";
  * (`format`, checked here and nowhere else, or `checked` by whoever read it) and, once something
  * is typed, the eye that shows it, 44px to tap. Hidden, what's typed shows as a block for every
  * four characters, as a key shows in groups of four, never a row of dots. A field whose secret
- * is pasted, not typed, offers Paste in the eye's place until it holds one (`paste`). No
- * paragraph under it: where it goes is one tap away on `SecretNote`.
+ * is pasted, not typed, offers Paste in the eye's place until it holds one (`paste`). A field
+ * that is a form of its own ends, once something is in it, on its own button after the eye
+ * (`action`: a key card's Save, where Paste was). No paragraph under it: where it goes is one
+ * tap away on `SecretNote`.
  *
  *   +-------------------------------------------+
  *   | (logo)  Paste your private key   (Paste)  |
  *   | (logo)  ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬     ✓  👁  |
+ *   | (logo)  ▬ ▬ ▬ ▬ ▬ ▬ ▬   ✓  👁  ( Save )  |   with an action
  *   +-------------------------------------------+
  */
 export function SecretInput({
@@ -39,6 +42,7 @@ export function SecretInput({
   format,
   checked = false,
   paste = false,
+  action,
   inputRef,
   className,
 }: {
@@ -60,6 +64,8 @@ export function SecretInput({
   readonly checked?: boolean;
   /** Its secret comes pasted: a Paste button at its end while it's empty. */
   readonly paste?: boolean;
+  /** Its own button, at its very end once something is in it: the form it is takes it from there. */
+  readonly action?: ReactNode;
   /** For whoever puts the cursor in it. */
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string;
@@ -172,7 +178,10 @@ export function SecretInput({
               <Eye aria-hidden className="size-4.5" />
             )}
           </button>
-        ) : paste && !disabled ? (
+        ) : null}
+        {value && action ? (
+          action
+        ) : value ? null : paste && !disabled ? (
           <button
             type="button"
             onClick={pasteIn}

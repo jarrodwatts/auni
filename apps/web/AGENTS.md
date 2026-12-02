@@ -58,8 +58,8 @@ network on purpose, as a later `-H` wins.
 - Reading and writing core's data: `lib/data/` (one file per area: threads, actions, portfolio...).
 - Cards: `components/cards/`. A money move, a plan or an ask that waits on the owner is never in
   the thread: it docks above the composer (`components/cards/dock/`, the design's money moment).
-  `money-dock.tsx` holds the waiting cards (the newest in front, the rest as edges over it) and
-  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, 520px wide at most, drawn only from
+  `money-dock.tsx` holds the waiting cards (the newest in front, the rest as rows over it) and
+  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, the box's width, drawn only from
   the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
   as quiet words under it). Allowing is a hold (`hold.ts`, every no-accidental-allow rule,
   tested); a tap asks only for an ask that can't move money. Once answered it folds into its
@@ -78,14 +78,15 @@ network on purpose, as a later `-H` wins.
   by its wordmark (Mod+B) and dragged to resize: New take with search at its end, then each chat
   in one place (`place-list.tsx`, `use-places.ts`): pinned, Needs you (its label leads to its
   page), Takes while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot
-  Apps, Settings and Money's total. A row (`chat-row.tsx`) is one line: marks (`place-marks.tsx`),
-  title, and only Auni working or Failed at its end (`attention.ts`). Under 768px the floating
-  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as Auni waiting, More growing it, an ink New
-  take, one pill); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`): a row
-  per card in a centred column. The shell sets `--sidebar-width`, `--header-start` and
-  `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
+  Apps, Settings and Money's total; the open chat always lifted. A row (`chat-row.tsx`) is one
+  line: marks (`place-marks.tsx`), title, and only Auni working or Failed at its end
+  (`attention.ts`). Under 768px the floating tab bar (`tab-bar.tsx`: Chats, Money, Needs you as
+  Auni waiting, More growing it, an ink New take, one pill); a chat is pushed over it, with a way
+  back. Needs you (`needs-you-place.tsx`): a row per card in a centred column. The shell sets
+  `--sidebar-width`, `--header-start` and `--tab-bar-room`: a page keeps clear of the bar, or
+  scrolls under it (`data-under-tabs`).
   Every place wears `PlaceHeader`; every chat's names it. A chat (`chat-place.tsx`) has details
-  (`details-card.tsx`, a float column at its right, `thread-inspector-pane.tsx`): its worth,
+  (`details-card.tsx`, a float card at its right, `thread-inspector-pane.tsx`): its worth,
   Auto, watches, notes, moves, AI.
   Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`).
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,

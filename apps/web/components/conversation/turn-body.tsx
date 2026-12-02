@@ -11,7 +11,7 @@ import { useAuniReport } from "@/components/brand/director";
 import { useSustained } from "@/lib/use-sustained";
 import { cn } from "@/lib/utils";
 
-import type { TurnStep } from "./step-row";
+import { stepMark, type TurnStep } from "./step-row";
 import { WorkToggle, type TrailMark } from "./turn-line";
 import { turnBlocks, turnFolds } from "./turn-model";
 import { TurnMark } from "./turn-mark";
@@ -19,11 +19,11 @@ import { turnLineWords } from "./turn-time";
 import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
 
 /**
- * A card in an answer (a receipt, a quiet row) sits on its words' edge, so a turn reads down one
- * left edge, Auni alone in the margin: what the words led to, under them. On a phone, where the
- * margin is room a card can't spare, it takes the answer's whole width, from under Auni.
+ * A card in an answer (a receipt, a quiet row) sits on its words' edge at every width, so a turn
+ * reads down one left edge, Auni alone in the margin: what the words led to, under them, its
+ * amount on the column's end.
  */
-export const CARD_CLASS_NAME = "min-w-0 max-sm:-ms-8";
+export const CARD_CLASS_NAME = "min-w-0";
 
 /** Mid-turn quiet, with nothing visibly under way, before a thinking row shows. */
 const MID_TURN_PAUSE_MS = 700;
@@ -74,8 +74,8 @@ interface Segment {
  * then its words as they stream in. The moment it ends, its steps step out of the way, leaving
  * the words and cards where they were read, and under the words the marks of the services it
  * went to open the work again, in one quiet stage of its steps (or, for a turn that only
- * thought, its thoughts). A turn that ended
- * short (the owner stopped it, or it failed) says how, right after its words.
+ * thought, its thoughts). A turn that ended short (the owner stopped it, or it failed) says how
+ * last, after its words and their work, nearest the box.
  */
 export function TurnBody({
   activities = [],
@@ -199,6 +199,7 @@ export function TurnBody({
             // The first words lead, and Auni stands by them; what the answer read follows them.
             first={index === firstWords}
             lead={index === firstWords ? lead : undefined}
+            // Its work right under its words, on every answer, however the turn ended.
             under={index === lastWords && !hangs ? trail : undefined}
           />
         ))}
@@ -209,13 +210,15 @@ export function TurnBody({
             <ThinkingRow />
           </div>
         ) : null}
+        {trailing}
+        {/* How a turn that ended short ended comes last, nearest the box, after its words, its
+            work and what it put up: one order on every answer. */}
         {!live && (stopped || failed) && !ending ? (
           <p className="text-ui text-ink-2" data-mark-anchor={failed ? "failure" : undefined}>
             {said}
           </p>
         ) : null}
         {ending ? <div data-mark-anchor="failure">{ending}</div> : null}
-        {trailing}
         {/* With no marks to stand beside, the actions take no room: they hang under the answer,
             in the space before the next message. */}
         {!folds && meta ? <div className="absolute start-0 top-full pt-1">{meta}</div> : null}
@@ -235,12 +238,16 @@ export function TurnBody({
   );
 }
 
-/** The marks of where a turn's steps went, once each, in the order it first went there. */
+/**
+ * The marks of where a turn's steps went, once each, in the order it first went there: each the
+ * mark its step wears opened (stepMark), so the trail and the opened work are one set.
+ */
 function trailMarks(activities: readonly TurnActivity[]): readonly TrailMark[] {
   const marks = new Map<string, TrailMark>();
-  for (const { step } of activities)
-    if (step && !marks.has(step.iconKey))
-      marks.set(step.iconKey, { key: step.iconKey, icon: step.icon });
+  for (const { step } of activities) {
+    const mark = step ? stepMark(step) : null;
+    if (mark && !marks.has(mark.key)) marks.set(mark.key, mark);
+  }
   return [...marks.values()];
 }
 
@@ -353,13 +360,13 @@ function Words({
     return (
       <>
         <MessageResponse isAnimating={streaming}>{words}</MessageResponse>
-        {streaming ? null : <div className="pt-3 pb-1">{lead}</div>}
+        {streaming ? null : <div className="py-3">{lead}</div>}
       </>
     );
   return (
     <>
       <MessageResponse isAnimating={false}>{words.slice(0, split.index)}</MessageResponse>
-      <div className="pt-3 pb-1">{lead}</div>
+      <div className="py-3">{lead}</div>
       <MessageResponse isAnimating={streaming}>
         {words.slice(split.index + split[0].length)}
       </MessageResponse>

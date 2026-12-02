@@ -110,8 +110,8 @@ export const CLOSE = action({
     figures: [
       { role: "pays", label: "Size", value: "0.01627 BTC" },
       { label: "Gain", value: "+$73.47", tone: "gain" },
-      { label: "Worst fill price", value: "$95,720" },
-      { label: "Stop-loss, take-profit", value: "Both cancel on close" },
+      { label: "Worst price", value: "$95,720" },
+      { label: "Stop-loss, take-profit", value: "Cancel on close" },
     ],
     receipt: { title: "Closed your BTC long", detail: null, amount: "back" },
   }),

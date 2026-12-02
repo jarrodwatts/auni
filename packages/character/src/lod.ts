@@ -89,14 +89,18 @@ export interface Detail {
   readonly sorryDroop: number;
   /**
    * The hold at this size, at full: how far Auni moves toward the pill (CSS px), how much it
-   * grows (×, about its middle), how much wider its eyes, and how much its glow rises past
-   * waiting's. A 20 px Auni has no room for the light from within to show, so it moves.
+   * grows (×, about its middle), how much wider its eyes, how far its crown leans toward the pill
+   * (degrees; the base leans 1.5/3.5 of it), how much its glow rises past waiting's, and how much
+   * further the glow reaches (× its spread, with the fill). A 20 px Auni has no room for the light
+   * from within to show, so it moves, its eyes go wide and its glow spreads.
    */
   readonly hold: {
     readonly reach: number;
     readonly grow: number;
     readonly eyes: number;
+    readonly tilt: number;
     readonly glow: number;
+    readonly bloom: number;
   };
 }
 
@@ -145,7 +149,8 @@ const L0: Detail = {
   shakeBody: 0.4,
   answerNod: 0.5,
   sorryDroop: 0,
-  hold: { reach: 0, grow: 0, eyes: 0.12, glow: 0 },
+  // 3.5° × √gesture, as the crown has leaned since round 4.
+  hold: { reach: 0, grow: 0, eyes: 0.12, tilt: 4.3, glow: 0, bloom: 0 },
 };
 
 /** A hero: big enough that each step of the glow would show as a band. */
@@ -160,6 +165,7 @@ const L1: Detail = {
   gazeTravel: 1.15,
   gesture: 1.6,
   breathing: 1.4,
+  hold: { ...L0.hold, tilt: 4.4 },
 };
 
 const L2: Detail = {
@@ -200,7 +206,10 @@ const L2: Detail = {
   shakeBody: 2.5,
   answerNod: 1,
   sorryDroop: 3.5,
-  hold: { reach: 2.5, grow: 0.15, eyes: 0.15, glow: 0.45 },
+  // Readable in a still at 20 px: by half (the posture comes in early, `outQuad` of the fill) the
+  // body has come 2.5 px toward the pill and the crown leans 6°; at full 3.4 px, the crown at the
+  // calm cap (8°), the eyes at their widest, the glow at its brightest and twice as far out.
+  hold: { reach: 3.4, grow: 0.15, eyes: 0.25, tilt: 8, glow: 0.45, bloom: 1 },
 };
 
 const L3: Detail = {

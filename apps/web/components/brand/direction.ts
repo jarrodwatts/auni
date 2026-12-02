@@ -24,20 +24,16 @@ export type Report =
     }
   /** The turn failed, or the owner's words may not have reached Auni. */
   | { readonly kind: "failed" }
-  /** A card waits on the owner, docked where `at` is. */
+  /** A card waits on the owner, docked where `at` is: Auni looks toward it. */
   | { readonly kind: "card"; readonly at?: Element | null }
   /** The owner is holding Allow (or Try again) down. */
   | { readonly kind: "hold"; readonly hold: AuniHoldSource }
-  /** A move the owner allowed: on its way, really landed, or not sent; its sheet `at`. */
-  | {
-      readonly kind: "move";
-      readonly moment: "sending" | "landed" | "failed";
-      readonly at?: Element | null;
-    }
+  /** A move the owner allowed: on its way, really landed, or not sent. */
+  | { readonly kind: "move"; readonly moment: "sending" | "landed" | "failed" }
   /** The owner is typing in the box: where its caret is. */
   | { readonly kind: "typing"; readonly caret: () => AuniPoint | null };
 
-/** What the director asks of an `<Auni>`: spread it onto it (`near` is for the place's mark). */
+/** What the director asks of an `<Auni>`: spread it onto it. */
 export interface Direction {
   readonly mood: AuniMood;
   readonly task?: AuniTask;
@@ -52,11 +48,6 @@ export interface Direction {
    * answer's) starts there and plays the change, as the one it takes over from would have.
    */
   readonly from?: AuniMood;
-  /**
-   * What Auni is about now, when that is a card docked on the box: the chat's mark comes down
-   * beside it (never on it) while it waits, is held, sends and lands.
-   */
-  readonly near?: Element;
 }
 
 /**
@@ -95,7 +86,8 @@ export interface Lately {
  *   a card waiting                waiting on you, looking toward it
  *   anything else                 idle
  *
- * A card's moods are `near` it: the chat's mark comes down beside the docked card. Asleep is
+ * The chat's mark shows all of it where it stands, on its answer's first line, beside the card
+ * and never on it: waiting, its eyes go to the card; held, it leans in toward the pill. Asleep is
  * never chosen here: an idle Auni dozes by itself after two minutes with no owner, and wakes
  * when they come back.
  */
@@ -104,14 +96,12 @@ export function direct(reports: readonly Report[], lately: Lately = {}): Directi
     reports.find((report): report is Extract<Report, { kind: K }> => report.kind === kind);
   const card = find("card");
   const move = find("move");
-  const docked = card?.at ?? move?.at ?? null;
-  const near = docked ? { near: docked } : {};
   const hold = find("hold");
-  if (hold) return { mood: "waiting", hold: hold.hold, ...near };
-  if (move?.moment === "failed") return { mood: "sorry", ...near };
-  if (lately.landed) return { mood: "glad", ...near };
-  if (lately.relief && card) return { mood: "idle", ...near };
-  if (move?.moment === "sending") return { mood: "working", task: "do", ...near };
+  if (hold) return { mood: "waiting", hold: hold.hold };
+  if (move?.moment === "failed") return { mood: "sorry" };
+  if (lately.landed) return { mood: "glad" };
+  if (lately.relief && card) return { mood: "idle" };
+  if (move?.moment === "sending") return { mood: "working", task: "do" };
   if (find("failed")) return { mood: "sorry" };
   const turn = find("turn");
   if (turn?.phase === "thinking") return { mood: "thinking" };
@@ -125,9 +115,8 @@ export function direct(reports: readonly Report[], lately: Lately = {}): Directi
     return { mood: "working", task: "do", beat: "answer", blocks: turn.blocks ?? 0 };
   const typing = find("typing");
   if (typing) return { mood: "listening", lookAt: typing.caret };
-  if (card)
-    return card.at ? { mood: "waiting", lookAt: card.at, near: card.at } : { mood: "waiting" };
-  return { mood: "idle", ...near };
+  if (card) return card.at ? { mood: "waiting", lookAt: card.at } : { mood: "waiting" };
+  return { mood: "idle" };
 }
 
 /**
@@ -140,7 +129,6 @@ export function sameDirection(a: Direction, b: Direction): boolean {
     a.task === b.task &&
     a.beat === b.beat &&
     a.blocks === b.blocks &&
-    a.near === b.near &&
     a.hold === b.hold &&
     a.lookAt === b.lookAt &&
     a.from === b.from

@@ -234,7 +234,8 @@ function Conversing({
   const boxFailure = place === "box" ? shownFailure : null;
   // A turn that stopped before saying anything has no answer to end: it ends on its own.
   const failedBeforeWords = place === "turn" && trailingMessage?.role === "user";
-  // Anything told as failed, wherever it's told, is Auni's to be sorry for.
+  // Anything told as failed, wherever it's told, is Auni's to be sorry for: the chat's one Auni
+  // comes to where it is told (TurnMark), even to words under their own bubble.
   useAuniReport(shownFailure ? { kind: "failed" } : null);
   // The latest answer wears the chat's one Auni (an answer that ended before its words is drawn
   // on its own, below the turns, and wears it then). What core posted outside any turn (a move's
@@ -308,7 +309,7 @@ function Conversing({
 
   return (
     <DockBoardProvider>
-      <section ref={setPane} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <section ref={setPane} className="flex min-h-0 min-w-0 flex-1 flex-col" data-dock-pane="">
         <div className="relative flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pb-4 lg:px-8 lg:pb-5">
           <Conversation
             contextRef={conversation}
@@ -360,9 +361,12 @@ function Conversing({
                       <ConversationMessage
                         answering={answeredQuestion(turns, index)}
                         failure={
+                          told &&
                           message.id === trailingMessage?.id &&
                           place === (message.role === "user" ? "bubble" : "turn")
-                            ? told
+                            ? // With no answer of Auni's above to bring the chat's Auni down,
+                              // words that may not have reached it draw their own.
+                              { ...told, alone: newestAnswer === null }
                             : null
                         }
                         threadId={threadId}
@@ -406,14 +410,15 @@ function Conversing({
               ) : null}
               {/* Money in, Auni offers the spare key here, wherever the owner is talking to it. */}
               {historyReady && !turnLive ? <SpareKey /> : null}
-              {/* Room at the thread's foot for the whole dock, less 16px of the last turn's own
-                  32px end: at the end of the thread its last turn sits clear above the sheet,
-                  however it ends and however tall the sheet grows, so opening its details pushes
-                  the thread up. */}
+              {/* Room at the thread's foot for the whole dock, less 32px of the last turn's own
+                  end: at the end of the thread its last turn's words stand 16px over the sheet,
+                  one block with it (Auni is on their first line, not in the gap), however it
+                  ends and however tall the sheet grows, so opening its details pushes the thread
+                  up. */}
               <div
                 aria-hidden
                 data-dock-room=""
-                className="h-[max(0px,calc(var(--money-dock,0px)-16px))] flex-none"
+                className="h-[max(0px,calc(var(--money-dock,0px)-32px))] flex-none"
               />
             </ConversationContent>
             <ConversationViewportFollow />

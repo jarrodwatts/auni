@@ -45,7 +45,7 @@ export const SEND_FAILURES: Record<SendFailure, ThreadFailure> = {
   // The turn may have started a move before it failed, maybe before its card reached the chat:
   // core tells the agent so once it ends (money/actions.ts), so it ends up told here either way.
   turn: {
-    message: "Stopped mid-answer",
+    message: "Cut off mid-answer",
     money: "Any move it had started carries on, and you'll see how it ends here.",
     action: "ask_again",
   },

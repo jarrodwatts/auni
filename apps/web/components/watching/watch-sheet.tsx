@@ -48,7 +48,7 @@ function verdictLine({ verdict, reason }: AutomationFireWire): string {
 }
 
 /**
- * What Auni watches, as T3's sheet: Auni listening while any is on, how many and how often it
+ * What Auni watches, as T3's sheet: Auni beside how many and how often it
  * spoke up; the latest times it did and what it made of them; then each watch as a row of one
  * group: what it looks out for, why Auni keeps it, who watches it, a switch to pause it and a
  * way to delete it.
@@ -79,7 +79,9 @@ export function WatchSheet({
     >
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <header className="flex items-center gap-4 px-4 pt-5 pr-13 pb-3 sm:px-6 sm:pt-6 sm:pr-14 sm:pb-4">
-          <Auni size={40} mood={on > 0 ? "working" : "idle"} />
+          {/* Here, at rest: a watch on is Auni listening for the world, not the agent at work,
+              which is the chat's own Auni to show. */}
+          <Auni size={40} mood="idle" />
           <div className="min-w-0">
             <h2 className="text-title text-ink">
               {on > 0 ? `Watching ${things(on)}` : "Not watching right now"}

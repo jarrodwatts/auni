@@ -19,17 +19,18 @@ const RECENT_CHATS = 10;
 
 /**
  * Every chat, in the one place it belongs: Takes while it holds something, Chats for the rest
- * (a pinned one leading its group), and the archived on a folded shelf at the foot. What waits on the owner is on
- * Needs you, not here: in the sidebar the one row over the list leading there; on a phone, the
- * tab bar's. Each group is a label over its lines, the same in the sidebar and on a phone's
- * Chats (`page`, its rows on the paper): without its label a phone's plain chats read as a list
- * left unfinished after the takes (2026-12-02 shell council). Search is the palette's
- * (search-palette.tsx).
+ * (a pinned one leading its group), and the archived on a folded shelf at the foot. What waits on
+ * the owner is on Needs you, not here (in the sidebar the one row over the list leading there; on
+ * a phone, the tab bar's), but for the chat open now: it stays in its own place, the open row,
+ * Auni waiting at its end, so the list always says where the owner is. Each group is a label over
+ * its lines, the same in the sidebar and on a phone's Chats (`page`, its rows on the paper):
+ * without its label a phone's plain chats read as a list left unfinished after the takes
+ * (2026-12-02 shell council). Search is the palette's (search-palette.tsx).
  */
 export function PlaceList({ page = false }: { readonly page?: boolean }) {
   const route = usePlaceRoute();
   const { failed, loaded, refreshThreads } = useThreads();
-  const places = usePlaces();
+  const places = usePlaces(route.kind === "chat" ? route.id : null);
   const [takesOpen, setTakesOpen] = useSection("takes");
   const [chatsOpen, setChatsOpen] = useSection("chats");
   const [archivedOpen, setArchivedOpen] = useSection("archived", false);

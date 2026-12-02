@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { Character } from "./character.ts";
-import type { Vec } from "./math.ts";
 import { MOODS, type Mood } from "./moods.ts";
 import { settledPose, type Pose } from "./pose.ts";
 import type { Reaction } from "./reactions.ts";
 import { PALETTES } from "./palette.ts";
 import { detailFor, unitsPerPx } from "./lod.ts";
+import { outQuad, type Vec } from "./math.ts";
 import { landmarks, scene, type SvgNode } from "./scene.ts";
 import { poseToSvg } from "./svg.ts";
 
@@ -380,9 +380,10 @@ describe("poses you can read at 24 px (the bible, 5 and 9)", () => {
       play(auni, 400, () => auni.hold(fill, pill));
       const now = landmarks(auni.pose(), size);
       crowns.push(px(now.top[0] - rest.top[0], size));
-      // The base goes toward the pill no further than the hold's reach; the crown leads it.
+      // The base goes toward the pill no further than the hold's reach (its posture comes in
+      // early, on outQuad of the fill); the crown leads it.
       const base = px(now.bottom[0] - rest.bottom[0], size);
-      expect(base).toBeLessThan(detailFor(size).hold.reach * fill + 0.5);
+      expect(base).toBeLessThan(detailFor(size).hold.reach * outQuad(fill) + 0.5);
       expect(crowns.at(-1)!).toBeGreaterThan(base);
     }
     expect(crowns[1]!).toBeGreaterThan(crowns[0]! + 0.2);
@@ -571,14 +572,49 @@ describe("reduced motion (the bible, 11)", () => {
     expect(auni.layers()).toHaveLength(1);
   });
 
-  it("answers the hold with light alone", () => {
-    const auni = new Character({ seed: 7, mood: "waiting", reducedMotion: true });
+  // A still Auni beside the hold answered it with a light a 20 px mark can't show, so rest, half
+  // and full were one picture (move-sheet-2 r1). It holds the hold's pose at the fill instead:
+  // only as far as the finger has filled the pill, and nothing moves by itself.
+  it("holds the hold's pose at the fill, and moves no further by itself", () => {
+    const pill = { left: 300, top: 160, width: 400, height: 52 };
+    const auni = new Character({ seed: 7, mood: "waiting", size: 20, reducedMotion: true });
     const rest = auni.pose();
-    auni.hold(0.5);
-    const held = auni.pose();
-    expect(held.light).toBe(0.5);
-    expect(held.glow).toBeCloseTo(0.55, 3);
-    expect(held.bodyY).toBe(rest.bodyY);
+    auni.hold(0.5, pill);
+    const half = auni.pose();
+    expect(half.light).toBe(0.5);
+    // By half it has leaned in most of the way: the crown 6° toward the pill, eyes wider, glow up.
+    expect(half.leanTop - rest.leanTop).toBeCloseTo(6, 1);
+    expect(half.eyes[0].size).toBeGreaterThan(rest.eyes[0].size + 0.15);
+    expect(half.glow).toBeGreaterThan(rest.glow + 0.2);
+    expect(half.bodyX).toBeGreaterThan(rest.bodyX);
+    play(auni, 1000, () => auni.hold(0.5, pill));
+    expect(poseToSvg(auni.pose(), { size: 20 })).toBe(poseToSvg(half, { size: 20 }));
+    auni.hold(1, pill);
+    const full = auni.pose();
+    expect(full.leanTop - rest.leanTop).toBeCloseTo(8, 1);
+    expect(full.glow).toBeGreaterThan(half.glow);
+    // Let go, it is the mood's still pose again.
+    auni.release();
+    expect(auni.pose().leanTop).toBe(rest.leanTop);
+  });
+});
+
+describe("a still Auni's look (the bible, 11)", () => {
+  // A still turn mark waiting on a card looked at the owner, its eyes a third of a pixel lower
+  // than idle's, so it never read as looking at the card under it (move-sheet-2 r1).
+  it("looks at the card it waits on, settled, and aims again only for a real move", () => {
+    const auni = new Character({ seed: 7, mood: "waiting", size: 20, reducedMotion: true });
+    const rest = auni.pose().gaze;
+    auni.lookAt({ x: 360, y: 200 });
+    const looked = auni.pose().gaze;
+    expect(looked[0]).toBeGreaterThan(0.6);
+    expect(looked[1]).toBeGreaterThan(rest[1]);
+    // A scroll of a few pixels leaves the eyes where they were.
+    auni.lookAt({ x: 360, y: 190 });
+    expect(auni.pose().gaze).toEqual(looked);
+    // The card somewhere else, they go to it.
+    auni.lookAt({ x: -360, y: 200 });
+    expect(auni.pose().gaze[0]).toBeLessThan(-0.6);
   });
 });
 

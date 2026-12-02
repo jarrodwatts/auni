@@ -1116,8 +1116,10 @@ export function scene(
       const ring = rings[index];
       return ring ? Math.min(0.96, peak * ring.inside) : 0;
     };
+    // The hold's light spreads it at small sizes: it reaches further as the pill fills.
+    const spread = halo.spread * (1 + detail.hold.bloom * light);
     rings.forEach((ring, index) => {
-      const scale = 1 + halo.spread * ring.u;
+      const scale = 1 + spread * ring.u;
       const opacity = 1 - (1 - level(index)) / (1 - level(index + 1));
       copies.push(
         node("use", {

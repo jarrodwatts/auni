@@ -6,28 +6,28 @@ import {
   type AutomationWire,
   type ThreadId,
 } from "@auni/shared";
-import { ChevronRight, Repeat } from "lucide-react";
+import { ChevronRight, Eye, Repeat } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { LogoImage } from "@/components/brand/marks";
 import { cn } from "@/lib/utils";
 
 import { useWatches } from "./use-watches";
-import { WatchGlyph } from "./watch-icon";
 import { WatchSheet } from "./watch-sheet";
 
 /**
  * What the agent set up to watch in one answer, as one thing under its words, on their edge: the
  * thing Auni now keeps, drawn as every such thing is (`KeptChip`), and opening the watch sheet,
- * where it pauses or goes. A watch on a coin Auni knows is that coin's logo and "Watching Solana":
- * the price it waits for is in the words above it, so the chip shows what, not the number again.
- * A watch on anything else wears its kind's glyph and its own words; several say how many.
- * Watches that run a routine the same answer saved are that routine (`routine`): its name, and
- * under it when it runs, in the clock's words ("Every Friday at 5:00 pm").
+ * where it pauses or goes. The words above already say what it waits for ("set a watch if it
+ * dips below $140"), so the chip shows what they don't: that it is on. A watch wears the eye, as
+ * it does in the chat's details, says "Watching" (or "Paused"), and ends with the logo of the
+ * coin it is on when its words start with one Auni knows; several say how many. The whole of
+ * what it waits for is what a screen reader hears, and a tap away. Watches that run a routine
+ * the same answer saved are that routine (`routine`): its name, the repeat glyph, and when it
+ * runs, short, in quiet ink.
  *
- *   ( (S)  Watching Solana                    > )
- *   ( [~]  Friday check                       > )
- *   (      Every Friday at 5:00 pm              )
+ *   ( (o) Watching (S)          > )
+ *   ( [~] Friday check  5 pm     > )   its name says the day already
  */
 export function WatchingLine({
   threadId,
@@ -49,26 +49,14 @@ export function WatchingLine({
   const many = on !== null && on.length > 1 ? on.length : null;
   const coin = only && !routine ? watchedCoin(only) : null;
 
-  const shown = routine
-    ? routine
-    : coin
-      ? paused
-        ? `${coin.name}, paused`
-        : `Watching ${coin.name}`
-      : only
-        ? only.description
-        : paused
-          ? "Paused"
-          : many
-            ? `${many} watches`
-            : "Watching";
+  const shown = routine ? routine : paused ? "Paused" : many ? `${many} watches` : "Watching";
   const when = routine ? (mine ?? []).map(scheduleOf).find((said) => said !== null) : null;
+  const schedule = when ? shortSchedule(when, routine) : null;
   const said = routine
     ? `${routine}${when ? `, ${when}` : ""}`
     : only
       ? `${paused ? "Paused" : "Watching"}: ${only.description}`
       : shown;
-  const source = only?.source ?? mine?.[0]?.source ?? "";
 
   return (
     <>
@@ -77,22 +65,29 @@ export function WatchingLine({
         mark={
           routine ? (
             <Repeat aria-hidden className="size-4 text-ink" strokeWidth={2.25} />
+          ) : (
+            <Eye
+              aria-hidden
+              className={cn("size-4", paused ? "text-ink-3" : "text-ink")}
+              strokeWidth={2.25}
+            />
+          )
+        }
+        title={shown}
+        end={
+          routine ? (
+            schedule ? (
+              <span className="text-ink-2 tabular-nums">{schedule}</span>
+            ) : null
           ) : coin ? (
             <LogoImage
               src={coin.logoUrl}
               size={20}
               className={cn(paused && "opacity-55 grayscale")}
-              fallback={<WatchGlyph watch={{ source }} className="size-4 text-ink" />}
+              fallback={null}
             />
-          ) : (
-            <WatchGlyph
-              watch={{ source }}
-              className={cn("size-4", paused ? "text-ink-3" : "text-ink")}
-            />
-          )
+          ) : null
         }
-        title={shown}
-        under={when ?? undefined}
         muted={paused}
         onOpen={() => setOpen(true)}
       />
@@ -103,21 +98,22 @@ export function WatchingLine({
 
 /**
  * Something Auni keeps, under the words that made it (a watch, a routine): a wash stub as wide as
- * what it says, a step smaller than a move's receipt, its mark, its name and, when it has one, a
- * quiet line under it, and a chevron: a tap opens its sheet. A long name wraps rather than losing
- * its end.
+ * what it says, a step smaller than a move's receipt, its mark, its name, what it ends with (a
+ * coin's logo, a routine's time), and a chevron: a tap opens its sheet. A long name wraps rather
+ * than losing its end.
  */
 function KeptChip({
   mark,
   title,
-  under,
+  end,
   label,
   muted = false,
   onOpen,
 }: {
   readonly mark: ReactNode;
   readonly title: string;
-  readonly under?: string;
+  /** After its name, before the chevron. */
+  readonly end?: ReactNode;
   /** All of it, for a screen reader. */
   readonly label: string;
   readonly muted?: boolean;
@@ -135,9 +131,9 @@ function KeptChip({
       <span aria-hidden className="flex size-5 flex-none items-center justify-center">
         {mark}
       </span>
-      <span className="flex min-w-0 flex-col">
+      <span aria-hidden className="flex min-w-0 flex-wrap items-center gap-x-2">
         <span className={cn(muted ? "text-ink-2" : "text-ink")}>{title}</span>
-        {under ? <span className="text-caption text-ink-2">{under}</span> : null}
+        {end}
       </span>
       <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
     </button>
@@ -165,4 +161,34 @@ function scheduleOf(watch: Pick<AutomationWire, "source" | "description">): stri
   const said =
     rest.length > 1 ? `${when}:${rest.slice(0, -1).join(":")}` : rest.length ? when : null;
   return said?.trim() || null;
+}
+
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+/** When a routine can run, as words say it ("Friday", "Fridays", "Fri") and as a glance does. */
+const WHENS: readonly { readonly says: RegExp; readonly short: string }[] = [
+  ...DAYS.map((day) => ({
+    says: new RegExp(`\\b${day.slice(0, 3)}(?:${day.slice(3)})?s?\\b`, "u"),
+    short: `${day[0]!.toUpperCase()}${day.slice(1, 3)}`,
+  })),
+  { says: /\bweekdays?\b/u, short: "Weekdays" },
+  { says: /\bweekends?\b/u, short: "Weekends" },
+  { says: /\b(?:every day|daily)\b/u, short: "Daily" },
+];
+
+/**
+ * When a routine runs, as a glance says it: "Every Friday at 5:00 pm" is "Fri 5 pm", "Every day
+ * at 9:30 am" "Daily 9:30 am", "Every weekday at 8:00 am" "Weekdays 8 am". Beside a `name` that
+ * says the day already ("Friday check"), only the time: "5 pm". Null when its words say neither a
+ * day nor a time this knows: the sentence above and the sheet say it whole.
+ */
+export function shortSchedule(when: string, name = ""): string | null {
+  const words = when.toLowerCase();
+  const on = WHENS.find(({ says }) => says.test(words));
+  const days = on && !on.says.test(name.toLowerCase()) ? on.short : null;
+  const clock = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/u.exec(words);
+  const time = clock
+    ? `${Number(clock[1])}${clock[2] && clock[2] !== "00" ? `:${clock[2]}` : ""} ${clock[3]}`
+    : null;
+  return [days, time].filter(Boolean).join(" ") || null;
 }

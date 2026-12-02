@@ -58,13 +58,13 @@ const CARD_CLASS_NAME =
   "flex w-[300px] flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float";
 
 /**
- * The details in their place for `mode`, once the owner opens them. Inline they are Halo's
- * floating sheet down the chat's whole right side, from under the header to the box's foot, a
- * column as the sidebar is on the left: what the take is at its top, how the chat runs at its
- * foot, by the box (the pane's own `mt-auto`), and the chat, centred in what is left, steps aside
- * for it. As a popover the same sheet hangs under the toggle at the window's corner, as tall as
- * what it holds, and closes on a click outside or Escape; on a phone it is a sheet from the
- * bottom, with a handle to drag it down by.
+ * The details in their place for `mode`, once the owner opens them. Inline they are a card down
+ * the chat's right side: Halo's floating sheet from under the header, as tall as its rows and
+ * ending just under the last (as a phone's sheet does), never a tall card two-thirds empty; past
+ * the box's foot its rows scroll inside it. The chat, centred in what is left, steps aside for
+ * it. As a popover the same sheet hangs under the toggle at the window's corner, as tall as what
+ * it holds, and closes on a click outside or Escape; on a phone it is a sheet from the bottom,
+ * with a handle to drag it down by.
  */
 export function DetailsCard({
   mode,
@@ -133,8 +133,8 @@ export function DetailsCard({
   return (
     <aside
       aria-label={title}
-      // Its foot on the box's: the chat's frame keeps 20px under the box at this width.
-      className={cn(CARD_CLASS_NAME, "absolute top-[52px] right-3 bottom-5 z-10")}
+      // At most down to the box's foot: the chat's frame keeps 20px under the box at this width.
+      className={cn(CARD_CLASS_NAME, "absolute top-[52px] right-3 z-10 max-h-[calc(100%-72px)]")}
     >
       {body}
     </aside>

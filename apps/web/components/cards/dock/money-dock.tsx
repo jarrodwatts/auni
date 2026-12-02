@@ -300,9 +300,20 @@ export function MoneyDock({
   const layer = useRef<HTMLDivElement>(null);
   const stack = useRef<HTMLDivElement>(null);
   const fly = useRef<HTMLDivElement>(null);
+  // The room the dock takes, as an element: what a sheet in front tells Auni's director it is
+  // docked at, so the chat's mark looks toward the whole dock (the sheet, its details opened, or
+  // the cards waiting behind it), and the thread's foot keeps clear of it.
+  const [room, setRoom] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
-    stage.attach({ layer: layer.current, stack: stack.current, fly: fly.current, pane, thread });
-  }, [pane, stage, thread]);
+    stage.attach({
+      layer: layer.current,
+      stack: stack.current,
+      fly: fly.current,
+      pane,
+      room,
+      thread,
+    });
+  }, [pane, room, stage, thread]);
 
   useLayoutEffect(() => {
     board?.hold(order);
@@ -574,6 +585,12 @@ export function MoneyDock({
       data-money-dock=""
       className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[200vh] [overflow-y:clip]"
     >
+      <div
+        ref={setRoom}
+        aria-hidden
+        data-part="room"
+        className="pointer-events-none invisible absolute inset-x-0 bottom-[18px]"
+      />
       <div ref={stack} className="absolute inset-x-0 bottom-0">
         {shown.map((id) => {
           const card = cards.find((each) => each.id === id);
@@ -592,6 +609,7 @@ export function MoneyDock({
                   front={front}
                   edge={out ? 0 : index}
                   compact={front && shrunk}
+                  docked={room}
                   linked={linkedId === id}
                   onMotion={(motion) => stage.motion(id, motion)}
                   onDecline={() => decline(card)}
@@ -610,6 +628,7 @@ export function MoneyDock({
                 front={front}
                 edge={out ? 0 : index}
                 compact={front && shrunk}
+                docked={room}
                 instead={
                   unreviewed.has(id)
                     ? {

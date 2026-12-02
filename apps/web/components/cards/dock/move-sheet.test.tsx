@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BUY, LOSS, NEW_ADDRESS, SEND } from "./fixtures.test-data";
+import { BUY, CLOSE, LOSS, NEW_ADDRESS, SEND } from "./fixtures.test-data";
 import { MoveSheet, type AllowResult, type MoveSheetProps } from "./move-sheet";
 import type { Standing } from "./settle";
 import { sheetOf } from "./sheet-model";
@@ -35,6 +35,7 @@ function show(over: Partial<MoveSheetProps> = {}, key = "one") {
           standing={waiting}
           front
           edge={0}
+          docked={null}
           onMotion={() => undefined}
           onAllow={allow}
           onRetry={allow}
@@ -232,16 +233,18 @@ describe("no accidental allow", () => {
   });
 
   // "Let go to buy" is showing, and the owner changes their mind (council r2, hold-3-full): a
-  // full pill still lets them off, and Decline's place says how (council r3), by what holds it.
-  it("sliding off, or Escape, once the pill is full", () => {
+  // full pill still lets them off, and Decline's place says how from the press's start (council
+  // r3, r4: a Decline faded mid-press read as a control gone dead): let go while it fills; once
+  // full, a mouse or a finger drags off, a key's hold lets go on Escape.
+  it("dragging off, or Escape, even once the pill is full", () => {
     const declined = vi.fn();
     show({ onDecline: declined });
     const hold = () => pill().closest<HTMLElement>('[data-part="hold"]')!;
-    const says = (way: string) =>
-      host.querySelector(`[data-part="decline"] [data-says="${way}"]`);
+    const says = (way: string) => host.querySelector(`[data-part="decline"] [data-says="${way}"]`);
     // Said only to the eye: a screen reader's Decline stays Decline.
-    expect(says("slide-off")?.textContent).toBe("Slide off to cancel");
-    expect(says("slide-off")?.getAttribute("aria-hidden")).toBe("true");
+    expect(says("let-go")?.textContent).toBe("Let go to cancel");
+    expect(says("drag-off")?.textContent).toBe("Drag off to cancel");
+    expect(says("drag-off")?.getAttribute("aria-hidden")).toBe("true");
     expect(says("escape")?.textContent).toBe("Escape to cancel");
     wait(600);
     press();
@@ -327,6 +330,16 @@ describe("what the sheet shows", () => {
       line.textContent?.includes(token),
     );
     expect(value?.className).toContain("break-words");
+  });
+
+  // A close that takes the position's stops with it says so as a row of its details, as Halo's
+  // board draws it, never as a line of words to read (move-sheet-2 r1).
+  it("shows a close's stops going with it as a row of its details", () => {
+    show({ model: sheetOf(CLOSE) });
+    const rows = [...host.querySelectorAll('[data-part="details"] dl > div')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    );
+    expect(rows).toContainEqual(["Stop-loss, take-profit", "Cancel on close"]);
   });
 
   // A send showed only the address's ends at rest, which an address planted to look like it

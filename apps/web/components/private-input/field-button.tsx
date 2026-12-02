@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * One of a private field's buttons: its main one (an ink pill), or a quiet one beside it (a wash
- * pill), each 52px tall. A main one that can't be pressed yet waits as every main action does
- * (`Button`'s primary: the ink pill at 30%), and turns ink the moment it can. Busy, it keeps its
- * width and shows a spinner in place of its words.
+ * pill), each 52px tall. A main one that can't be pressed yet (nothing pasted) waits as a wash
+ * pill with its words at 45% ink, as light as the sheet around it, never a grey slab heavier than
+ * anything that can be pressed; it turns ink the moment it can. Busy, it keeps its width and
+ * shows a spinner in place of its words.
  */
 export function FieldButton({
   busy = false,
@@ -38,7 +39,8 @@ export function FieldButton({
       onClick={onClick}
       className={cn(
         buttonVariants({ variant: tone === "quiet" ? "secondary" : "primary", size: "lg" }),
-        busy && (tone === "primary" ? "disabled:bg-ink disabled:text-paper" : ""),
+        tone === "primary" &&
+          (busy ? "disabled:bg-ink disabled:text-paper" : "disabled:bg-wash disabled:text-ink-3"),
         busy && "disabled:opacity-100",
         className,
       )}

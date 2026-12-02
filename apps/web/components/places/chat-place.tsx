@@ -96,10 +96,11 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
 }
 
 /**
- * The chat's name in the header, a title in Halo's 16/600 on one line: pointed at it shows a
- * chevron, and it opens the chat's menu. A phone, where nothing points, keeps no room for the
- * chevron, so the name has all of it; a name longer than the bar ends on its last whole word, as
- * a long name does in the sidebar (WordLine), never mid-word, a second line or dots.
+ * The chat's name in the header, a title in Halo's 16/600: pointed at it shows a chevron, and it
+ * opens the chat's menu. On a computer it is one line; a phone, where nothing points, keeps no
+ * room for the chevron and gives the name two balanced lines ("What's the story with / SOL this
+ * week?"), so a question is read whole. A name longer than that ends on its last whole word and an
+ * ellipsis (WordLine).
  */
 function TitleMenu({ thread }: { readonly thread: Thread }) {
   return (
@@ -111,7 +112,7 @@ function TitleMenu({ thread }: { readonly thread: Thread }) {
           className="group/title relative isolate flex min-w-0 animate-in items-center gap-1.5 duration-200 fade-in-0 motion-reduce:animate-none before:absolute before:-inset-x-1.5 before:-inset-y-1 before:-z-10 before:rounded-inner hover:before:bg-hover focus-ring"
         >
           <span className="min-w-0 text-start">
-            <WordLine text={thread.title} />
+            <WordLine text={thread.title} className="max-md:[--word-lines:2]" />
           </span>
           <ChevronDown
             aria-hidden
@@ -130,7 +131,8 @@ function TitleToCome() {
 
 /**
  * An archived chat, opened from search, says so by the one thing to do about it: Restore, in its
- * bar. Writing in it brings it back too, as does Auni's next answer here.
+ * bar, its glyph and its word at every width (the glyph alone read as any box with an arrow).
+ * Writing in it brings it back too, as does Auni's next answer here.
  */
 function Restore({ thread }: { readonly thread: Thread }) {
   const { restore } = useTidyChat(thread);

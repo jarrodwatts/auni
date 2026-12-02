@@ -26,7 +26,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   redirects: () =>
     Promise.resolve(GUESSED_ADDRESSES.map((address) => ({ ...address, permanent: false }))),
-  transpilePackages: ["@auni/shared"],
+  transpilePackages: ["@auni/character", "@auni/shared"],
   headers: () =>
     Promise.resolve([
       {

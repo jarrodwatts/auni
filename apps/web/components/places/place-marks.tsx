@@ -8,6 +8,7 @@ import { AssetLogo, LogoImage, NoMark } from "@/components/brand/marks";
 import { SheetMarkFace } from "@/components/cards/dock/move-sheet";
 import type { SheetMark } from "@/components/cards/dock/sheet-model";
 import { TradeGlyph } from "@/components/integrations/integration-mark";
+import { buttonVariants } from "@/components/ui/button";
 import { ListMoney } from "@/components/ui/money";
 import type { Thread } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
@@ -144,9 +145,9 @@ export function hasMarks({ thread, take }: ChatPlace): boolean {
 /**
  * What a chat waits on the owner for, as one figure in the list's column: the waiting card's big
  * number as its sheet says it, an estimate's "about" as the sheet's tilde ("~$573.34"), or the one thing it
- * names (a routine); a question with no card, "Asks you". A key it asks for has none: the row
- * says it under its title (waitingRow). Core's whole sentence is its tooltip, and what a screen
- * reader hears.
+ * names (a routine); a question with no card, "Asks you". A key it asks for is the thing to do,
+ * Add key, Halo's ink pill (the row's logo names whose key; the row opens its field), so every
+ * row ends in one thing. Core's whole sentence is its tooltip, and what a screen reader hears.
  */
 export function WaitingFigure({
   thread,
@@ -159,7 +160,10 @@ export function WaitingFigure({
   const face = waitingFace(thread.waiting);
   if (face.secret)
     return (
-      <span data-waiting-figure="" className={className}>
+      <span data-waiting-figure="" className={cn("flex", className)}>
+        <span aria-hidden className={buttonVariants({ size: "xs" })}>
+          Add key
+        </span>
         <span className="sr-only">{face.says}</span>
       </span>
     );

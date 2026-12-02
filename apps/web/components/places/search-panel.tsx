@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useStartConversation } from "@/components/app/use-start-conversation";
+import { useMediaQuery } from "@/lib/use-viewport";
 import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
@@ -18,16 +19,19 @@ import { useSearch } from "./search-palette";
  * one line (and words said, when nothing else answers). Once there are words, the field ends in
  * "Ask Auni", an ink pill of its own, so a search never dead-ends.
  *
- * One default at a time: while the owner is in the field nothing is lit, and Enter asks Auni,
- * the one ink thing in sight (a lit first row beside an ink pill read as two defaults, 2026-12-02
- * council). The arrows or the pointer light a row, and then Enter opens it; a press lights it on
- * a phone. Mod+Enter asks from anywhere, Escape closes.
+ * One default at a time, always in sight: once there are words nothing is lit and Enter asks
+ * Auni, the one ink thing (a lit first row beside an ink pill read as two defaults, 2026-12-02
+ * council); with nothing typed on a computer the first row is lit, and Enter opens it (no
+ * default at all left Enter with nowhere to go, round 4). The arrows or the pointer light a row,
+ * and then Enter opens it; a press lights it on a phone, where nothing is lit before. Mod+Enter
+ * asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
   const [query, setQuery] = useState("");
-  // Nothing is picked until the owner picks: Enter asks.
-  const [active, setActive] = useState(-1);
+  // What the owner picked, by the arrows or the pointer; until then, the default (above).
+  const [picked, setPicked] = useState<number | null>(null);
+  const wide = useMediaQuery("(min-width: 768px)");
   const listRef = useRef<HTMLDivElement>(null);
   const { withdraw } = useSearch();
   const { start } = useStartConversation();
@@ -35,17 +39,17 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const needle = query.trim();
   const items = groups.flatMap((group) => group.items);
   const count = items.length;
-  const current = Math.min(active, count - 1);
+  const current = Math.min(picked ?? (needle || !wide ? -1 : 0), count - 1);
   const optionId = (index: number) => `${id}-option-${index}`;
   // Where each group's rows start in the one list the arrows walk.
   const starts = groups.map((_, at) =>
     groups.slice(0, at).reduce((sum, group) => sum + group.items.length, 0),
   );
 
-  // Each new query starts back in the field.
+  // Each new query starts back at its default.
   const type = (next: string) => {
     setQuery(next);
-    setActive(-1);
+    setPicked(null);
   };
 
   useEffect(() => {
@@ -66,7 +70,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
     const move = ({ ArrowDown: 1, ArrowUp: -1 } as Readonly<Record<string, number>>)[event.key];
     if (move && count > 0) {
       event.preventDefault();
-      setActive(current < 0 ? (move > 0 ? 0 : count - 1) : (current + move + count) % count);
+      setPicked(current < 0 ? (move > 0 ? 0 : count - 1) : (current + move + count) % count);
     } else if (event.key === "Enter") {
       event.preventDefault();
       // Asked for, or nothing picked: Auni is asked.
@@ -106,11 +110,17 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             className="h-full min-w-0 flex-1 bg-transparent text-title font-normal text-ink outline-none placeholder:text-ink-2"
           />
           {needle ? (
+            // Ink while Enter asks; a quiet wash while a lit row has Enter instead.
             <button
               type="button"
-              aria-keyshortcuts="Enter Meta+Enter Control+Enter"
+              aria-keyshortcuts={
+                current < 0 ? "Enter Meta+Enter Control+Enter" : "Meta+Enter Control+Enter"
+              }
               onClick={ask}
-              className="auni-touch-target flex h-8 flex-none items-center rounded-full bg-ink px-3.5 text-ui font-medium whitespace-nowrap text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-[0.97] motion-reduce:active:scale-100"
+              className={cn(
+                "auni-touch-target flex h-8 flex-none items-center rounded-full px-3.5 text-ui font-medium whitespace-nowrap transition-[scale,background-color,color] duration-150 ease-standard focus-ring active:scale-[0.97] motion-reduce:active:scale-100",
+                current < 0 ? "bg-ink text-paper" : "bg-wash text-ink",
+              )}
             >
               Ask Auni
             </button>
@@ -118,17 +128,17 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
         </label>
       </div>
 
-      {/* On a phone what answers keeps one height, nothing typed or typed, so the sheet's top
-          edge never moves; it rests on the field, any room left above it (the first child's
-          auto margin, which still scrolls). */}
+      {/* On a phone the sheet is as tall as what answers, its foot (the field) staying put: a
+          sheet kept at the empty state's height stood a band of nothing over fewer answers
+          (2026-12-02 shell council). */}
       <div
         ref={listRef}
         id={`${id}-list`}
         role="listbox"
         aria-label="Results"
-        onPointerLeave={() => setActive(-1)}
+        onPointerLeave={() => setPicked(null)}
         className={cn(
-          "auni-list-fade auni-scrollbar-none flex min-h-0 scroll-py-2 flex-col overflow-y-auto overscroll-contain px-2 pt-2 pb-0 max-md:min-h-[min(20.5rem,calc(100dvh-6rem))] max-md:[&>:first-child]:mt-auto md:pt-2 md:pb-2",
+          "auni-list-fade auni-scrollbar-none flex min-h-0 scroll-py-2 flex-col overflow-y-auto overscroll-contain px-2 pt-2 pb-0 md:pb-2",
           !open && "hidden",
         )}
       >
@@ -156,7 +166,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
                   id={optionId(at)}
                   item={item}
                   active={at === current}
-                  onPoint={() => setActive(at)}
+                  onPoint={() => setPicked(at)}
                   onDone={onDone}
                 />
               );

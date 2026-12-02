@@ -46,20 +46,18 @@ export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFac
 }
 
 /**
- * A chat's row in a list where its figure shows (Needs you, search, a phone's Chats): what the
- * card in front asks, as its sheet's caption says it ("Buy Coinbase and Nvidia" beside its
- * $500), never the chat's first words, which may name an earlier card's sum or another asset;
- * the chat keeps its own words inside. A card that moves no money (a routine, a question) is named
- * by its chat. A key it asks for is the line ("Add Elfa key"), the whole row the way to it.
+ * A waiting chat's name wherever it is listed (Needs you, search): its own title, the words the
+ * owner knows it by ("Sell half of my Fed bet", "Double down on AI"), so it reads the same in
+ * every list and names what it acts on, where a card's caption ("Sell 310 Yes shares") may not
+ * (2026-12-02 shell council). Only a title that names a sum of its own ("Buy $250 of Nvidia")
+ * gives way to what the card in front does, as its sheet's caption says it ("Buy Coinbase and
+ * Nvidia"), so a row never shows two sums beside each other, its title's and its card's $500.
  */
-export function waitingRow(thread: Pick<Thread, "title" | "waiting">): {
-  readonly title: string;
-  readonly line: string | null;
-} {
-  if (!thread.waiting) return { title: thread.title, line: null };
+export function waitingTitle(thread: Pick<Thread, "title" | "waiting">): string {
+  if (!thread.waiting || !NAMES_A_SUM.test(thread.title)) return thread.title;
   const face = waitingFace(thread.waiting);
-  return {
-    title: face.money && face.caption ? face.caption : thread.title,
-    line: face.secret ? `Add ${face.figure}` : null,
-  };
+  return face.money && face.caption ? face.caption : thread.title;
 }
+
+/** A sum of money written in words: "$250", "$ 1,000". */
+const NAMES_A_SUM = /\$\s?\d/u;

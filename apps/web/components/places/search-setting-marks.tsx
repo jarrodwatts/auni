@@ -6,11 +6,14 @@ import {
   Brain,
   DatabaseBackup,
   Eye,
+  FolderOpen,
   Globe,
   HeartPulse,
   KeyRound,
   Laptop,
+  Layers,
   LifeBuoy,
+  ListChecks,
   ListOrdered,
   Monitor,
   Network,
@@ -22,6 +25,7 @@ import {
   Send,
   Smartphone,
   Sparkles,
+  Stethoscope,
   SunMoon,
   UserRound,
   Volume2,
@@ -33,7 +37,7 @@ import { paneOf, type SettingsSearchItem } from "@/components/settings/settings-
 /**
  * Each setting search finds, as a glyph of what it is, by its target: two from one pane ("Your
  * AI", "Which AI goes first") wore one glyph that told them apart from nothing (2026-12-02
- * council). One not named here wears its pane's.
+ * council). Every setting has its own; one added later wears its pane's until it does.
  */
 const GLYPHS: Readonly<Record<string, LucideIcon>> = {
   "setting-name": UserRound,
@@ -47,6 +51,7 @@ const GLYPHS: Readonly<Record<string, LucideIcon>> = {
   "setting-thinking": Brain,
   "setting-money-sound": Volume2,
   "setting-brains": Sparkles,
+  "setting-model": Layers,
   "setting-first-brain": ListOrdered,
   "setting-addresses": QrCode,
   "setting-wallet-moves": ArrowDownUp,
@@ -59,8 +64,13 @@ const GLYPHS: Readonly<Record<string, LucideIcon>> = {
   "setting-checks": HeartPulse,
   "setting-version": RefreshCw,
   "setting-help": LifeBuoy,
+  "setting-every-check": ListChecks,
+  // A diagnosis, not a terminal: the pane's own glyph was the palette's one developer-tool
+  // cue (2026-12-02 shell council).
+  "setting-triage": Stethoscope,
   "setting-networks": Network,
   "setting-logs": ScrollText,
+  "setting-files": FolderOpen,
   "setting-backup": DatabaseBackup,
 };
 

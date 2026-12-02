@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { ChatRow } from "./chat-row";
 import { PlaceLink } from "./open-place";
 import { slotFor } from "./place-marks";
-import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection, WordLine } from "./sidebar-rows";
+import { SectionHeader, SIDE_ROW_CLASS_NAME, useSection } from "./sidebar-rows";
 import { type ChatPlace, usePlaceRoute, usePlaces } from "./use-places";
 
 /** Chats shown before "Show more"; one that is open always shows. */
@@ -22,7 +22,8 @@ const RECENT_CHATS = 10;
  * (a pinned one leading its group), and the archived on a folded shelf at the foot. What waits on the owner is on
  * Needs you, not here: in the sidebar the one row over the list leading there; on a phone, the
  * tab bar's. In the sidebar each group is a label over its lines; `page` is a phone's
- * Chats, its rows on the paper. Search is the palette's (search-palette.tsx).
+ * Chats, its rows on the paper, where the plain chats need no label of the page's own name.
+ * Search is the palette's (search-palette.tsx).
  */
 export function PlaceList({ page = false }: { readonly page?: boolean }) {
   const route = usePlaceRoute();
@@ -78,6 +79,7 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
     ? others
     : others.filter((place, at) => at < RECENT_CHATS || isOpen(place));
   const hiddenChats = others.length - shownChats.length;
+  const chatsShown = page || chatsOpen;
 
   return (
     <div
@@ -101,13 +103,18 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
       {others.length > 0 ? (
         <Section
           page={page}
-          // One name for them wherever they show: the sidebar's, under the page called Chats too.
           label="Chats"
-          open={chatsOpen}
+          // On a phone the page is called Chats: its plain chats wear no second "Chats" over
+          // them (2026-12-02 shell council), the gap under Takes sets them apart, and they never
+          // fold away behind a label that isn't there.
+          bare={page}
+          // Where its label would stand, a gap enough to part them, not the label's room too.
+          className={page && takes.length > 0 ? "-mt-3" : undefined}
+          open={chatsShown}
           onToggle={() => setChatsOpen(!chatsOpen)}
         >
-          {chatsOpen ? rows(shownChats) : null}
-          {chatsOpen && (allChats ? others.length > RECENT_CHATS : hiddenChats > 0) ? (
+          {chatsShown ? rows(shownChats) : null}
+          {chatsShown && (allChats ? others.length > RECENT_CHATS : hiddenChats > 0) ? (
             <li className="list-none">
               <button
                 type="button"
@@ -127,7 +134,8 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
           label="Archived"
           open={archivedOpen}
           onToggle={() => setArchivedOpen(!archivedOpen)}
-          className={page ? undefined : "-mt-3"}
+          // A folded shelf at the list's foot, not a group of its own: closer to what's above it.
+          className="-mt-3"
         >
           {archivedOpen
             ? places.archived.map(({ thread }) => (
@@ -138,8 +146,8 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
                     aria-current={isOpen({ thread }) ? "page" : undefined}
                     className={page ? PAGE_QUIET_ROW : SIDE_ROW_CLASS_NAME}
                   >
-                    <span className="min-w-0 flex-1">
-                      <WordLine text={thread.title} />
+                    <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
+                      {thread.title}
                     </span>
                   </PlaceLink>
                 </li>
@@ -162,6 +170,7 @@ const PAGE_QUIET_ROW =
 function Section({
   page,
   label,
+  bare = false,
   open,
   onToggle,
   className,
@@ -169,21 +178,22 @@ function Section({
 }: {
   readonly page: boolean;
   readonly label: string;
+  /** No label drawn: the group is named for a screen reader only. */
+  readonly bare?: boolean;
   readonly open?: boolean;
   readonly onToggle?: () => void;
   readonly className?: string;
   readonly children: ReactNode;
 }) {
-  const header = (
-    <SectionHeader
-      label={label}
-      page={page}
-      {...(onToggle ? { open: open ?? true, onToggle } : {})}
-    />
-  );
   return (
     <ul aria-label={label} className={cn("flex flex-col", !page && "gap-px", className)}>
-      {header}
+      {bare ? null : (
+        <SectionHeader
+          label={label}
+          page={page}
+          {...(onToggle ? { open: open ?? true, onToggle } : {})}
+        />
+      )}
       {children}
     </ul>
   );

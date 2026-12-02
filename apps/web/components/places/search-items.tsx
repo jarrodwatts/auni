@@ -21,6 +21,7 @@ import { useSearchActions } from "./search-pages";
 import { SettingMark } from "./search-setting-marks";
 import { useRecentPlaces } from "./stored-state";
 import { type ChatPlace, usePlaces } from "./use-places";
+import { waitingTitle } from "./waiting-face";
 
 /**
  * One result, as a palette row: a mark, its title (a second line rather than an ellipsis when it
@@ -130,7 +131,8 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         ) : (
           <MessageCircle aria-hidden strokeWidth={1.75} />
         ),
-        title: highlight(thread.title, needle),
+        // A waiting chat by the name Needs you gives it.
+        title: highlight(waitingTitle(thread), needle),
         end: needle && thread.archived ? "Archived" : undefined,
         href: chatHref(thread.id),
         thread: thread.id,
@@ -173,6 +175,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         item: chatItem(place),
         score: matchScore(needle, [
           place.thread.title,
+          waitingTitle(place.thread),
           place.thread.waiting?.says ?? null,
           ...holdsNames(place),
         ]),

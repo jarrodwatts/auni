@@ -2,7 +2,7 @@
 
 import "./sidebar.css";
 
-import { Inbox, LayoutGrid, Plus, Search, Settings2 } from "lucide-react";
+import { LayoutGrid, Plus, Search, Settings2 } from "lucide-react";
 import { useRef, type PointerEvent, type Ref } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
@@ -15,6 +15,7 @@ import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 import { PlaceLink } from "./open-place";
+import { NeedsYouAuni } from "./needs-you-auni";
 import { PlaceList } from "./place-list";
 import { PortfolioMark } from "./place-marks";
 import { useSearch } from "./search-palette";
@@ -78,8 +79,8 @@ export function SidebarGlyph({ shown }: { readonly shown: boolean }) {
 
 /**
  * A wide screen's way around, Halo's sidebar on the wash: the wordmark, with search (the
- * palette, Mod+K) and the hide quietly at its end; New take and Needs you (an inbox, and how
- * many); then every chat (PlaceList); and at the foot Apps, Settings and Money with its total.
+ * palette, Mod+K) and the hide quietly at its end; New take and Needs you (Auni waiting on the
+ * owner, and how many); then every chat (PlaceList); and at the foot Apps, Settings and Money with its total.
  * Its edge drags to resize, double-clicks back to its width, and dragged nearly shut hides it.
  */
 export function Sidebar({
@@ -172,9 +173,8 @@ export function Sidebar({
           <NavRow
             href={NEEDS_YOU_HREF}
             active={route.kind === "needs-you" || inNeedsYou}
-            // A plain inbox, the count beside it: at 16px Auni's waiting marks are a crop mark,
-            // and the chats under it show who waits (their rows' Auni).
-            icon={<Inbox strokeWidth={1.75} />}
+            // Needs you's own face, as a phone's tab wears it: Auni waiting on the owner.
+            icon={<NeedsYouAuni count={waitingCount} size={16} />}
             title="Needs you"
             end={<span className="font-medium text-ink">{waitingCount}</span>}
             className="auni-stagger-in text-ink"

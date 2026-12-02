@@ -1,19 +1,20 @@
 "use client";
 
-import { Ellipsis, LayoutGrid, MessageCircle, Plus, Settings2 } from "lucide-react";
+import "./tab-bar.css";
+
+import { ChevronDown, Ellipsis, LayoutGrid, MessageCircle, Plus, Settings2 } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useThreads } from "@/components/app/use-threads";
 import { useStartNew } from "@/components/app/use-start-conversation";
-import { Auni } from "@/components/brand/auni";
-import { needsYouMood } from "@/components/brand/direction";
 import { APPS_HREF, CHATS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import { reducedMotion, springs, springTo } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { moneyProgress } from "./attention";
+import { NeedsYouAuni } from "./needs-you-auni";
 import { PlaceLink } from "./open-place";
 import { PortfolioMark } from "./place-marks";
 import { VEIL_CLASS_NAME } from "./search-palette";
@@ -26,14 +27,24 @@ import { usePlaceRoute, usePlaces } from "./use-places";
 const TAB =
   "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] self-stretch rounded-full text-caption font-medium text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] data-lit:bg-wash data-lit:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
 
+/** One of More's two, a tab like the bar's: pressed or pointed at, the wash. */
+const MORE_TAB = cn(TAB, "outline-none hover:bg-hover focus-visible:bg-hover active:bg-hover");
+
 /**
  * A phone's way around, at the thumb: one floating pill (Halo's sheet on the one float shadow)
  * of Chats, Money, Needs you and More, ending in New take, the tab's main action, an ink circle
  * inside it, so the bar is one piece centred on the page's 16px gutters at the screen's foot
  * wherever the owner is. Needs you is Auni, waiting on the owner while anything waits (how
- * many beside it), asleep while nothing does. More opens its sheet over the bar, lit while it's open. What scrolls
+ * many beside it), asleep while nothing does. More grows the bar itself by a second row, Apps
+ * and Settings drawn as its tabs are, over the tabs, More lit and turned to a close chevron
+ * while it's open: one surface, never a second card floating over the first. What scrolls
  * runs under the bar. It steps aside in a chat, which is a screen pushed over the lists, and
  * while the owner types. On a new take New take steps aside: the page is already what it opens.
+ *
+ *     ╭───────────────────────────────╮
+ *     │     ⊞ Apps       ⚙ Settings   │   More open: the bar, grown a row
+ *     │ Chats Money Needs you (⌄More) ●│
+ *     ╰───────────────────────────────╯
  */
 export function TabBar({
   moreOpen,
@@ -73,10 +84,14 @@ export function TabBar({
         />
         {/* More's veil is every sheet's; the bar stays in sight over it. */}
         <DialogPrimitive.Overlay className={cn(VEIL_CLASS_NAME, "pointer-events-auto z-0")} />
+        {/* The sheet's corners are 32px: on the 62px bar that is a whole pill, and as More
+            grows it upward, the same surface's corners. */}
         <nav
           aria-label="Places"
-          className="pointer-events-auto relative z-10 flex h-[62px] w-full max-w-[24rem] min-w-0 items-center gap-1 rounded-full bg-sheet p-[5px] shadow-float"
+          className="pointer-events-auto relative z-10 flex w-full max-w-[24rem] min-w-0 flex-col rounded-sheet bg-sheet shadow-float"
         >
+          <MoreSheet onDone={() => onMoreChange(false)} />
+          <div className="flex h-[62px] min-w-0 flex-none items-center gap-1 p-[5px]">
           <PlaceLink
             href={CHATS_HREF}
             aria-current={at(chats)}
@@ -115,7 +130,12 @@ export function TabBar({
             onClick={() => onMoreChange(!moreOpen)}
             className={TAB}
           >
-            <Ellipsis aria-hidden className="size-6" strokeWidth={1.75} />
+            {/* Open, More is the way to close it. */}
+            {moreOpen ? (
+              <ChevronDown aria-hidden className="size-6" strokeWidth={1.75} />
+            ) : (
+              <Ellipsis aria-hidden className="size-6" strokeWidth={1.75} />
+            )}
             More
           </button>
           {route.kind === "new" ? null : (
@@ -128,7 +148,7 @@ export function TabBar({
               <Plus aria-hidden className="size-6" strokeWidth={2} />
             </PlaceLink>
           )}
-          <MoreSheet onDone={() => onMoreChange(false)} last={route.kind === "new"} />
+          </div>
         </nav>
       </div>
     </DialogPrimitive.Root>
@@ -138,7 +158,7 @@ export function TabBar({
 /**
  * Needs you's glyph: Auni itself, the director's mood for it, waiting on the owner while
  * anything waits and asleep while nothing does, so the tab says by its face whether it needs
- * them; how many wait is a small ink badge raised at its top end, 4px clear of it, so it never
+ * them; how many wait is a small ink badge raised at its top end, 6px clear of it, so it never
  * covers the face or the curl, and Auni stays centred over its word. Each time the count changes
  * it springs up once from a little smaller (`quick`), and Auni perks (a new card is noticed, not
  * announced).
@@ -146,9 +166,6 @@ export function TabBar({
 function WaitingMark({ count }: { readonly count: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const was = useRef(count);
-  // How many times another card came: each is Auni's beat, a perk (fewer is no news).
-  const [seen, setSeen] = useState({ count, came: 0 });
-  if (seen.count !== count) setSeen({ count, came: seen.came + (count > seen.count ? 1 : 0) });
   useEffect(() => {
     const el = ref.current;
     if (count === was.current) return;
@@ -158,13 +175,13 @@ function WaitingMark({ count }: { readonly count: number }) {
   }, [count]);
   return (
     <span className="relative flex">
-      <Auni mood={needsYouMood(count)} beat={seen.came} size={24} />
+      <NeedsYouAuni count={count} size={24} />
       {count > 0 ? (
         <>
           <span
             ref={ref}
             aria-hidden
-            className="absolute start-[calc(100%+4px)] -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-caption leading-none font-medium text-paper tabular-nums"
+            className="absolute start-[calc(100%+6px)] -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-caption leading-none font-medium text-paper tabular-nums"
           >
             {count}
           </span>
@@ -192,33 +209,22 @@ function ArrivingRing() {
   );
 }
 
-/** One of More's rows: a glyph and its name. */
-const MORE_ROW =
-  "flex h-12 w-full items-center gap-3 rounded-field px-3 text-left text-body font-medium text-ink outline-none transition-colors duration-150 ease-standard hover:bg-hover focus-visible:bg-hover active:bg-hover [-webkit-tap-highlight-color:transparent] [&>svg]:size-5 [&>svg]:text-ink-2";
-
 /**
- * More: what the tab bar has no room for, Apps and Settings, as a short sheet rising 8px over
- * its own tab, its end on the tab's end, as wide as its rows (a menu from the thing pressed, not
- * a second sheet across the screen), on the one shadow. Search is Chats' own (its head, as the
- * sidebar's), and money in and out live on Money. A tap anywhere else closes it; a tap on More
- * again too. It stands in the bar's own layer (no portal), so it moves with the bar and sits
- * over its veil.
+ * More: what the tab bar has no room for, Apps and Settings, as a second row of the bar's own
+ * tabs over the first, each its glyph over its name: opening, it grows the bar upward
+ * (tab-bar.css), the tabs staying where the thumb left them; closing, it folds back down.
+ * Search is Chats' own (its head, as the sidebar's), and money in and out live on Money. A tap
+ * anywhere else closes it; a tap on More again too. It stands in the bar's own layer (no
+ * portal), so it is the bar, over the bar's veil.
  */
-function MoreSheet({
-  onDone,
-  last,
-}: {
-  readonly onDone: () => void;
-  /** More is the bar's last item (no New take after it, on a new take). */
-  readonly last: boolean;
-}) {
+function MoreSheet({ onDone }: { readonly onDone: () => void }) {
   const { openSettings } = useAppDialogs();
   const sheet = useRef<HTMLDivElement>(null);
 
   return (
     <DialogPrimitive.Content
       aria-describedby={undefined}
-      // Focus lands on the sheet itself, not its first row, which would look picked.
+      // Focus lands on the sheet itself, not its first tab, which would look picked.
       ref={sheet}
       onOpenAutoFocus={(event) => {
         event.preventDefault();
@@ -228,16 +234,11 @@ function MoreSheet({
       onInteractOutside={(event) => {
         if ((event.target as Element | null)?.closest("[data-more]")) event.preventDefault();
       }}
-      className={cn(
-        // Its end on More's: the bar's 5px in, and past New take's 52px and the 4px between.
-        "absolute bottom-[calc(100%+8px)] w-48 origin-bottom-right rounded-sheet bg-sheet p-2",
-        last ? "end-[5px]" : "end-[61px]",
-        "text-ink shadow-float outline-none duration-200 ease-drawer data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 motion-reduce:animate-none",
-      )}
+      className="auni-more flex flex-none gap-1 overflow-hidden px-[5px] pt-[5px] text-ink outline-none"
     >
       <DialogPrimitive.Title className="sr-only">More</DialogPrimitive.Title>
-      <PlaceLink href={APPS_HREF} onClick={onDone} className={MORE_ROW}>
-        <LayoutGrid aria-hidden strokeWidth={1.75} />
+      <PlaceLink href={APPS_HREF} onClick={onDone} className={MORE_TAB}>
+        <LayoutGrid aria-hidden className="size-6" strokeWidth={1.75} />
         Apps
       </PlaceLink>
       <button
@@ -246,9 +247,9 @@ function MoreSheet({
           onDone();
           openSettings();
         }}
-        className={MORE_ROW}
+        className={MORE_TAB}
       >
-        <Settings2 aria-hidden strokeWidth={1.75} />
+        <Settings2 aria-hidden className="size-6" strokeWidth={1.75} />
         Settings
       </button>
     </DialogPrimitive.Content>

@@ -16,14 +16,15 @@ import { ChatMenu, heldBy, MAX_TITLE_CHARS, useTidyChat } from "./chat-menu";
 import { useLongPress } from "./long-press";
 import { PlaceLink } from "./open-place";
 import { PlaceMarks } from "./place-marks";
-import { Hint, SIDE_ROW_CLASS_NAME, WordLine } from "./sidebar-rows";
+import { Hint, SIDE_ROW_CLASS_NAME } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
 
 /**
- * One chat, as a line, the same in the sidebar (`side`) and on a phone's Chats (`page`), only
+ * One chat, as a row, the same in the sidebar (`side`) and on a phone's Chats (`page`), only
  * sized for each: its marks (what waits in it, else what it holds) in one mark's square when
- * its group wears marks, its title on one line ending on a whole word (WordLine), and at its end
- * Auni at work or asking, else a take's worth. A chat that holds nothing wears no glyph: its
+ * its group wears marks, its title (a long one wrapping to a second line, never cut short:
+ * 2026-12-02 shell council), and at its end Auni at work or asking, else a take's worth, both
+ * on the title's first line. A chat that holds nothing wears no glyph: its
  * group's titles start on one edge. A pinned chat says so by leading its group. A chat Auni
  * answered since the owner looked reads in ink, the rest in ink-2; a take always in ink, its
  * money live. Pointed at, a sidebar row offers Archive; a right click or a long press opens its
@@ -105,20 +106,22 @@ export function ChatRow({
                 )
               : cn(
                   SIDE_ROW_CLASS_NAME,
-                  "group-data-menu/item:bg-hover aria-[current=page]:[--mark-ring:var(--raised)]",
+                  // A title on two lines keeps its mark and its figure on its first.
+                  "items-start group-data-menu/item:bg-hover aria-[current=page]:[--mark-ring:var(--raised)]",
                 ),
             lit && "text-ink",
           )}
         >
           <PlaceMarks place={place} size={page ? 32 : 20} slot={slot} />
-          <span className="min-w-0 flex-1">
-            <WordLine text={thread.title} />
+          <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
+            {thread.title}
             {thread.pinned ? <span className="sr-only">, pinned</span> : null}
           </span>
           {end ? (
             <span
               className={cn(
                 "flex flex-none items-center",
+                !page && "h-5",
                 canArchive &&
                   "transition-opacity duration-150 ease-standard [@media(any-hover:hover)]:group-hover/item:opacity-0",
               )}
@@ -137,7 +140,7 @@ export function ChatRow({
                 tabIndex={-1}
                 aria-label={`Archive ${thread.title}`}
                 onClick={() => tidy.archive((why) => toast.error(why))}
-                className="pointer-events-none absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-3 opacity-0 transition-opacity duration-150 ease-standard hover:bg-hover hover:text-ink [@media(any-hover:hover)]:group-hover/item:pointer-events-auto [@media(any-hover:hover)]:group-hover/item:opacity-100"
+                className="pointer-events-none absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full text-ink-3 opacity-0 transition-opacity duration-150 ease-standard hover:bg-hover hover:text-ink [@media(any-hover:hover)]:group-hover/item:pointer-events-auto [@media(any-hover:hover)]:group-hover/item:opacity-100"
               >
                 <Archive aria-hidden className="size-3.5" />
               </button>

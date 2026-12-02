@@ -11,7 +11,7 @@ import {
 } from "@/components/cards/dock/fixtures.test-data";
 import { sheetOf } from "@/components/cards/dock/sheet-model";
 
-import { waitingFace, waitingRow } from "./waiting-face";
+import { waitingFace, waitingTitle } from "./waiting-face";
 
 const SAYS = "Sell up to 310 shares, at least $191.68 back if all 310 sell";
 
@@ -71,36 +71,28 @@ describe("a waiting card as its chat's row says it", () => {
   });
 });
 
-// "Buy $250 of Nvidia" was the one move with no figure in its column, its sum in its title
-// instead, and "Add Elfa key" took the column and squeezed its question onto two lines on a
-// phone (2026-12-02 council).
-describe("waitingRow", () => {
-  // "Buy $250 of Nvidia" stood beside $500, while the card in front bought Coinbase and Nvidia
-  // (2026-12-02 consistency council): a row names the card it opens, not the chat's first words.
-  it("names a chat waiting on a move by what that move does, as its sheet says it", () => {
-    expect(sheetOf(BUY).caption).not.toMatch(/\$/u);
-    expect(waitingRow({ title: "Buy $250 of Nvidia", waiting: { says: "", card: BUY } })).toEqual({
-      title: sheetOf(BUY).caption,
-      line: null,
-    });
+// A row named by its card's caption ("Sell 310 Yes shares") lost what it acts on, and a chat
+// was named one way in search and another in Needs you (2026-12-02 shell council); a chat's
+// own title beside another card's sum read as two sums (2026-12-02 consistency council).
+describe("waitingTitle", () => {
+  it("names a waiting chat by its own title, the same in every list", () => {
+    expect(waitingTitle({ title: "Sell half of my Fed bet", waiting: { says: "", card: SELL } })).toBe(
+      "Sell half of my Fed bet",
+    );
+    expect(waitingTitle({ title: "Pearl?", waiting: null })).toBe("Pearl?");
     expect(
-      waitingRow({ title: "Sell half of my Fed bet", waiting: { says: "", card: SELL } }).title,
-    ).toBe(sheetOf(SELL).caption);
-  });
-
-  it("keeps the chat's own title for a card that moves no money, or none", () => {
-    expect(waitingRow({ title: "Pearl?", waiting: null })).toEqual({ title: "Pearl?", line: null });
-    expect(
-      waitingRow({ title: "What's the story with SOL?", waiting: { says: "", card: SECRET } })
-        .title,
+      waitingTitle({ title: "What's the story with SOL?", waiting: { says: "", card: SECRET } }),
     ).toBe("What's the story with SOL?");
   });
 
-  it("says the key a chat asks for under its title", () => {
-    const row = waitingRow({
-      title: "What's the story with SOL?",
-      waiting: { says: "", card: SECRET },
-    });
-    expect(row).toEqual({ title: "What's the story with SOL?", line: "Add Elfa key" });
+  it("names it by what its card does when its title names a sum of its own", () => {
+    expect(sheetOf(BUY).caption).not.toMatch(/\$/u);
+    expect(waitingTitle({ title: "Buy $250 of Nvidia", waiting: { says: "", card: BUY } })).toBe(
+      sheetOf(BUY).caption,
+    );
+    // A key moves no money: the chat keeps its name, sum or not.
+    expect(
+      waitingTitle({ title: "Use $5 of credits?", waiting: { says: "", card: SECRET } }),
+    ).toBe("Use $5 of credits?");
   });
 });

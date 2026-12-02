@@ -80,8 +80,8 @@ network on purpose, as a later `-H` wins.
   page), Takes while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot
   Apps, Settings and Money's total. A row (`chat-row.tsx`) is one line: marks (`place-marks.tsx`),
   title, and only Auni working or Failed at its end (`attention.ts`). Under 768px the floating
-  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as its count, More's sheet, an ink New take,
-  one pill); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`): a row
+  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as Auni waiting, More growing it, an ink New
+  take, one pill); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`): a row
   per card in a centred column. The shell sets `--sidebar-width`, `--header-start` and
   `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
   Every place wears `PlaceHeader`; every chat's names it. A chat (`chat-place.tsx`) has details

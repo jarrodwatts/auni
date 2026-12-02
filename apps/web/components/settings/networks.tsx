@@ -2,12 +2,12 @@
 
 import { NETWORKS, type NetworkKey, type RpcChainWire, type RpcsWire } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Link2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { NetworkMark } from "@/components/money/portal/network-mark";
-import { Fold, FoldChevron, Group, SettingsSection, Tip } from "@/components/page/page";
+import { Fold, FoldChevron, Group, ROW_MARKED, SettingsSection, Tip } from "@/components/page/page";
 import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
 import { Button } from "@/components/ui/button";
 import { acceptPrivate, clearPrivate } from "@/lib/data/private";
@@ -29,20 +29,19 @@ const tileName = (name: string) => name.replace(/ Chain$/u, "");
 
 /**
  * The networks Auni reads and sends on, and the link each reads through: one Alchemy key for all
- * of them, or a link of the owner's own for any one. The networks are one wash group of two
- * columns, each its coin (every network on one white disc, as the wallet's is) and its name, the
- * group theirs alone. Pressing one picks
- * it (ringed in Auni's colour) and opens its private field under the tiles, which says what it
- * reads through now (the link's host, Alchemy or a public one), takes a link once and never shows
- * it again. The Alchemy key, one for all of them, is a row of its own under them. Which comes
- * first and the file they're saved in are one hover away. A link or a search that lands here
- * rings the tiles alone, never the key.
+ * of them, or a link of the owner's own for any one. One wash group, under no heading (the coins
+ * say networks): the networks as two columns of raised tiles, each a press (its coin, every
+ * network on one white disc as the wallet's is, its name, and a link's mark where it reads
+ * through the owner's own), then the Alchemy key, the same links set another way, as the group's
+ * last row. Pressing a network picks it (ringed in Auni's colour, a selection) and opens its
+ * private field under the tiles, which says what it reads through now (the link's host, Alchemy
+ * or a public one), takes a link once and never shows it again. Which comes first and the file
+ * they're saved in are one hover away, on the key. A link or a search that lands here lights the
+ * group for a moment.
  *
- *   Network links
- *   [ (M) Monad             (B) Base        ]
- *   [ (A) Arbitrum          (P) Polygon     ]
- *   [ ...                   (S) Solana      ]
- *
+ *   [ [(M) Monad       ]  [(B) Base       ] ]
+ *   [ [(A) Arbitrum    ]  [(P) Polygon  ⛓ ] ]
+ *   [ ...                 [(S) Solana     ] ]
  *   [ (key) Alchemy key                  > ]
  */
 export function Networks() {
@@ -57,14 +56,12 @@ export function Networks() {
       ref={ref}
       id="setting-networks"
       tabIndex={-1}
-      title="Network links"
-      tip={`Each network uses your own link, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
+      aria-label="Networks"
       className="outline-none"
     >
-      {/* The networks alone in their group, so where a link landed rings just them. */}
-      <Group lit={lit}>
+      <Group inset lit={lit}>
         <div>
-          <ul className="grid grid-cols-2 gap-x-1 p-1.5 sm:p-2">
+          <ul className="grid grid-cols-2 gap-1.5 p-2">
             {data.chains.map((each) => (
               <li key={each.key} className="min-w-0">
                 <Tile
@@ -90,20 +87,21 @@ export function Networks() {
             ) : null}
           </Fold>
         </div>
-      </Group>
-      {/* One key for every network: a credential of its own, its own row under them. */}
-      <Group className="mt-1.5">
-        <Alchemy alchemy={data.alchemy} />
+        {/* One key for every network without a link of its own: the same links, set at once. */}
+        <Alchemy
+          alchemy={data.alchemy}
+          tip={`Each network uses your own link, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
+        />
       </Group>
     </SettingsSection>
   );
 }
 
 /**
- * One network as a tile: its coin and its name. Whether it reads through the owner's own link is
- * said in its field once pressed (and to a screen reader here); in Auni as it ships most read
- * through Alchemy or a public link, and a ring that every tile wore would say nothing. One set
- * from the environment is shown, not pressed: only the environment changes it.
+ * One network as a tile, raised out of the group's wash as every press in it is: its coin, its
+ * name, and where it reads through the owner's own link, a link's mark at its end (most read
+ * through Alchemy or a public one, so only those that don't wear it). One set from the
+ * environment is flat, shown and not pressed: only the environment changes it.
  */
 function Tile({
   chain,
@@ -119,7 +117,10 @@ function Tile({
   const body = (
     <>
       <NetworkMark network={NETWORKS[chain.key]} size={24} coin />
-      <span className="min-w-0 truncate text-body text-ink sm:text-ui">{tileName(chain.name)}</span>
+      <span className="min-w-0 flex-1 truncate text-body text-ink sm:text-ui">
+        {tileName(chain.name)}
+      </span>
+      {own ? <Link2 aria-hidden className="size-4 flex-none text-ink-3" /> : null}
     </>
   );
   const shape = "flex h-11 w-full min-w-0 items-center gap-2.5 rounded-field px-2.5 text-left";
@@ -140,8 +141,8 @@ function Tile({
       onClick={onPick}
       className={cn(
         shape,
-        "transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
-        picked && "ring-2 ring-auni ring-inset hover:bg-transparent",
+        "bg-well transition-colors duration-150 ease-standard focus-ring-inset hover:bg-well/60",
+        picked && "ring-2 ring-auni ring-inset",
       )}
     >
       {body}
@@ -149,8 +150,17 @@ function Tile({
   );
 }
 
-/** The Alchemy key, one for every network without a link of the owner's own, as a row that opens its field. */
-function Alchemy({ alchemy }: { readonly alchemy: RpcsWire["alchemy"] }) {
+/**
+ * The Alchemy key, one for every network without a link of the owner's own, as the networks'
+ * last row, which opens its field; which link wins, and where they're saved, one hover away.
+ */
+function Alchemy({
+  alchemy,
+  tip,
+}: {
+  readonly alchemy: RpcsWire["alchemy"];
+  readonly tip: string;
+}) {
   const [open, setOpen] = useState(false);
   // How it stands, only once it's set: an empty row's chevron says it opens to one.
   const now =
@@ -160,30 +170,38 @@ function Alchemy({ alchemy }: { readonly alchemy: RpcsWire["alchemy"] }) {
       <KeyRound aria-hidden className="size-5" strokeWidth={1.75} />
     </span>
   );
-  const row = (
+  const row = (end: ReactNode) => (
     <>
       <span className="flex flex-none">{mark}</span>
       <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
         Alchemy key
-        <span className="sr-only">. One key for every network without a link of your own</span>
+        <span className="sr-only">. {tip}</span>
       </span>
-      {now ? <span className="min-w-0 truncate text-body text-ink-2 sm:text-ui">{now}</span> : null}
+      {/* Its value and chevron as every row's, so values end on one line. */}
+      <span className="flex min-w-0 flex-none items-center gap-2 text-body text-ink-2 sm:text-ui">
+        {now ? <span className="min-w-0 truncate">{now}</span> : null}
+        {end}
+      </span>
     </>
   );
   if (!alchemy.field)
-    return <div className="flex min-h-13 items-center gap-3 px-4 py-2.5">{row}</div>;
+    return (
+      <div className={cn("flex min-h-13 items-center gap-3 px-4 py-2.5", ROW_MARKED)}>
+        {row(<span aria-hidden className="size-4" />)}
+      </div>
+    );
   return (
-    <div>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={now ? `Alchemy key: ${now}` : "Alchemy key"}
-        onClick={() => setOpen(!open)}
-        className="flex min-h-13 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
-      >
-        {row}
-        <FoldChevron open={open} />
-      </button>
+    <div className={ROW_MARKED}>
+      <Tip tip={tip}>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-13 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+        >
+          {row(<FoldChevron open={open} />)}
+        </button>
+      </Tip>
       <Fold open={open}>
         <LinkField
           mark={mark}

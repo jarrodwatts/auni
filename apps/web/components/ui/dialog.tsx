@@ -133,12 +133,14 @@ function SheetClose({ className, ...props }: React.ComponentProps<typeof Button>
  * A sheet's bar, the one every sheet with a title in it wears (Settings and its panes, Add money,
  * Withdraw, the wallet's keys, Report a problem): its title centred, 16/600, and one round wash
  * disc at one inset, 32px (36 on a phone). The first sheet of a flow has Close at the bar's end;
- * a step inside one (a settings pane, Withdraw's review, the keys from Wallet) has Back at its
- * start instead, never both: Escape and a tap outside still close it. `description` is said to a
+ * a step inside one (Withdraw's review) has Back at its start instead: Escape and a tap outside
+ * still close it. A place in a sheet of many (a Settings pane) keeps Close at its end beside Back
+ * (`backAndClose`), so its bar balances and one tap still leaves. `description` is said to a
  * screen reader only: the sheet shows, it doesn't explain. `aside` hangs just after the title
  * without moving it off the middle (the keys' countdown).
  *
- *   |  (<)          You                      |    a step
+ *   |  (<)          Review                   |    a step
+ *   |  (<)          You                 (x)  |    a place in Settings
  *   |               Settings            (x)  |    the first sheet
  */
 function SheetBar({
@@ -149,6 +151,7 @@ function SheetBar({
   backLabel = "Back",
   onClose,
   closeLabel = "Close",
+  backAndClose = false,
   className,
 }: {
   /** None where the sheet's hero carries its own (`DialogTitle`), as money for a card does. */
@@ -162,6 +165,8 @@ function SheetBar({
   /** What closing does beyond closing the dialog (its own state). */
   readonly onClose?: () => void;
   readonly closeLabel?: string;
+  /** Close at the end even with Back at the start. */
+  readonly backAndClose?: boolean;
   readonly className?: string;
 }) {
   return (
@@ -200,7 +205,7 @@ function SheetBar({
         </span>
       )}
       <span className="flex justify-end">
-        {onBack ? null : (
+        {onBack && !backAndClose ? null : (
           <DialogPrimitive.Close asChild>
             <SheetClose aria-label={closeLabel} onClick={onClose} />
           </DialogPrimitive.Close>

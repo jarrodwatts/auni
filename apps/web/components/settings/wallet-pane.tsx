@@ -11,16 +11,18 @@ import { useAddMissingKey, useMe, useRefreshMe } from "@/components/personalizat
 import { Address } from "@/components/ui/address";
 import { CopyButton } from "@/components/ui/copy-button";
 import { useApps } from "@/lib/data/apps";
-import { depositNetworks } from "@/lib/data/portfolio";
+import { depositNetworks, type DepositNetwork } from "@/lib/data/portfolio";
 
 import { BringSolanaDialog } from "./bring-solana-dialog";
 import { SettingLink, SettingsGroup } from "./settings-layout";
+import { OtherWallets } from "./watched-wallets";
 
 /**
- * Your wallet: the addresses it takes money on, each whole in groups of four under the network
- * it's named by (one for every EVM network, led by Monad, one for Solana), and its keys: shown
+ * Your wallet: the addresses it takes money on, each whole in groups of four under the networks
+ * it works on (one for every EVM network, led by Monad, one for Solana), and its keys: shown
  * only after the owner proves it's them, added to where one network is missing, or a Solana key
- * of their own brought in. Adding money and withdrawing are Money's.
+ * of their own brought in; then the owner's wallets elsewhere, which Auni only watches. Adding
+ * money and withdrawing are Money's.
  */
 export function WalletPane() {
   const me = useMe();
@@ -50,7 +52,7 @@ export function WalletPane() {
 
       <SettingsGroup
         id="setting-keys"
-        label="Your keys"
+        label="Your keys and other wallets"
         note={
           addKey.isSuccess || added
             ? "New address ready. Back it up from Show private keys."
@@ -87,6 +89,7 @@ export function WalletPane() {
             onClick={() => setOpen("bring")}
           />
         ) : null}
+        <OtherWallets />
       </SettingsGroup>
 
       {bringSolana ? (
@@ -106,45 +109,76 @@ export function WalletPane() {
 }
 
 /**
- * One address as the owner checks one: its header, the coin of the network it's named by (Monad
- * for the EVM address, which takes money on eight more, every one named one hover away and read
- * aloud; Solana's) and where it works in words ("Monad + 8 networks", "Solana"), then the whole
- * address in groups of four, in two even lines where the sheet is narrow, with Copy beside it
- * (every copy's pill, CopyButton; under it at its end where a phone has no room beside it). Both
+ * One address as the owner checks one: where it works shown, not counted (the coin of the network
+ * it's named by, its name, and for the EVM address the eight more it takes money on as a stack of
+ * their coins tucked behind one another, every one named one tap or hover away and read aloud),
+ * Copy at that line's end, then the whole address in groups of four, in two even lines. Both
  * addresses are drawn the same way.
  *
- *   (M) Monad + 8 networks
- *   0x3dFf BD72 50bf F2cD 4F57                     ( ⧉ Copy )
+ *   (M) Monad (B(A(E(P(I(U(R(B                    ( ⧉ Copy )
+ *   0x3dFf BD72 50bf F2cD 4F57
  *   8a31 5cfA 55e8 31c0 cFF3
  */
 function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[number]) {
-  const [first] = networks;
+  const [first, ...rest] = networks;
   if (!first) return null;
-  const more = networks.length - 1;
   const named = networkNames(networks);
   return (
-    <div className="flex flex-col gap-2 px-4 pt-3.5 pb-4">
-      <Tip tip={more > 0 ? named : undefined}>
-        <span className="flex min-h-6 min-w-0 items-center gap-2.5 self-start">
-          <NetworkMark network={first} size={24} coin />
-          <span className="min-w-0 truncate text-body font-medium text-ink sm:text-ui">
-            {first.networkName}
-            {more > 0 ? ` + ${more} networks` : null}
-            {more > 0 ? <span className="sr-only">: {named}</span> : null}
+    <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
+      <div className="flex min-h-8 items-center gap-3">
+        <Tip tip={rest.length > 0 ? named : undefined}>
+          <span
+            tabIndex={rest.length > 0 ? 0 : undefined}
+            className="flex min-w-0 items-center gap-2 rounded-full focus-ring"
+          >
+            <NetworkMark network={first} size={24} coin />
+            {/* The name stays whole; past the room a phone has, the stack gives way. */}
+            <span className="flex-none text-body font-medium text-ink sm:text-ui">
+              {first.networkName}
+              {rest.length > 0 ? <span className="sr-only">, and {networkNames(rest)}</span> : null}
+            </span>
+            {rest.length > 0 ? <NetworkStack networks={rest} /> : null}
           </span>
-        </span>
-      </Tip>
-      {/* Copy beside what it copies; where the two don't fit on a line, under it at its end. */}
-      <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <Address value={address} halves className="self-stretch sm:flex-1 sm:self-auto" />
+        </Tip>
         <CopyButton
           value={address}
           variant="secondary"
           size="xs"
-          named={`your ${more > 0 ? "EVM" : first.networkName} address`}
-          className="-me-1 bg-raised"
+          named={`your ${rest.length > 0 ? "EVM" : first.networkName} address`}
+          className="ms-auto -me-1 bg-raised"
         />
       </div>
+      <Address value={address} halves />
     </div>
+  );
+}
+
+/**
+ * How far each coin in a stack sits from the one before it, as a share of its size: enough of
+ * each shows that its mark reads, and eight still fit beside Copy on a phone.
+ */
+const STEP = 0.72;
+
+/**
+ * The other networks an address takes money on, as their coins tucked behind one another, the
+ * first in front, each cut from the wash it sits on, as Money's Other row tucks its pair.
+ */
+function NetworkStack({ networks }: { readonly networks: readonly DepositNetwork[] }) {
+  const size = 16;
+  return (
+    <span aria-hidden className="flex min-w-0 items-center overflow-hidden p-0.5">
+      {networks.map((network, index) => (
+        <span
+          key={network.key}
+          className="relative flex rounded-full ring-2 ring-wash"
+          style={{
+            zIndex: networks.length - index,
+            marginLeft: index === 0 ? 0 : -Math.round(size * (1 - STEP)),
+          }}
+        >
+          <NetworkMark network={network} size={size} coin />
+        </span>
+      ))}
+    </span>
   );
 }

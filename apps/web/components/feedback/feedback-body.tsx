@@ -7,10 +7,11 @@ import {
   type Feedback,
   type FeedbackPost,
 } from "@auni/shared";
-import { ArrowUpRight, Check, ChevronDown, Copy } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Copy, Info } from "lucide-react";
 import { useState } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
+import { Auni } from "@/components/brand/auni";
 import { hasMark } from "@/components/integrations/integration-mark";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Tip } from "@/components/page/page";
@@ -80,14 +81,15 @@ const KIND_PREFIX = /^(?:Bug|Idea|App request): /u;
  * What will be posted, as the issue itself. In the chat's card (`FeedbackBody`), a small wash
  * preview: the app it's about as its logo and name, or its subject, with Auni's version at its
  * end (its build one hover away), then each other thing it says, quiet. In the report sheet
- * (`centred`), what it's about as a hero instead: its logo (Auni's own, for a report about Auni)
- * over its name, Auni's version one hover away on the name, since GitHub's form shows it all
- * before anything is posted; any other thing it says sits under it, quiet. Anything that could
- * point at the owner's wallet (a screen reader hears that none of it goes, while nothing is
- * ticked) is a tick under it, off until the owner makes it.
+ * (`centred`), what it's about as a hero instead: its logo over its name (for a report about Auni,
+ * Auni itself, free and at rest, never a tile), and beside the name an (i), one tap or hover from
+ * what the issue holds and what it never does, since GitHub's form shows it all again before
+ * anything is posted; any other thing it says sits under it, quiet. Anything that could point at
+ * the owner's wallet (a screen reader hears that none of it goes, while nothing is ticked) is a
+ * tick under it, off until the owner makes it.
  *
  *   card:  +-------------------------------------+      sheet:       (logo)
- *          | (logo)  The app              0.3.0  |                  The app
+ *          | (logo)  The app              0.3.0  |                The app (i)
  *          +-------------------------------------+
  */
 export function FeedbackPosted({
@@ -134,21 +136,26 @@ export function FeedbackPosted({
     <div className="flex flex-col gap-4" data-testid="feedback" data-kind={feedback.kind}>
       {centred ? (
         <>
-          {/* A report about Auni itself names no app: Auni's own mark leads it. */}
           <div className="flex flex-col items-center gap-3 pt-2 text-center">
-            <AppMark id={marked ? app.id : named ? "" : "auni"} size={48} />
-            <Tip tip={version ? `Also posts ${version.label.toLowerCase()}: ${version.value}` : undefined}>
-              <h3 className="max-w-full text-title text-balance text-ink">
+            {/* A report about Auni itself names no app: Auni, as itself, leads it. */}
+            {marked || named ? <AppMark id={marked ? app.id : ""} size={48} /> : <Auni size={48} />}
+            {/* The name on the hero's axis, its (i) hanging just after it. */}
+            <div className="relative max-w-[calc(100%-4rem)]">
+              <h3 className="text-title text-balance text-ink">
                 <span className="sr-only">GitHub issue: </span>
                 {subject}
-                {version ? (
-                  <span className="sr-only">
-                    . {version.label}: {version.value.split(" ")[0]}
-                  </span>
-                ) : null}
                 {unsaid}
               </h3>
-            </Tip>
+              <Tip tip={<Holds parts={feedback.always} ticked={ticked.size > 0} />}>
+                <span
+                  tabIndex={0}
+                  className="absolute start-full top-1/2 ms-1 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-3 transition-colors duration-150 focus-ring hover:text-ink-2"
+                >
+                  <Info aria-hidden className="size-4" />
+                  <span className="sr-only">What it posts</span>
+                </span>
+              </Tip>
+            </div>
           </div>
           {facts ? <div className="rounded-stage bg-wash px-4 py-3.5">{facts}</div> : null}
         </>
@@ -252,6 +259,34 @@ export function FeedbackPosted({
   );
 }
 
+/**
+ * What a report holds, as its (i) says it: each part it always posts, by its name and what it
+ * says (a version as its release), then what it never does unless the owner ticks it.
+ *
+ *   App  The app
+ *   Auni's version  0.3.0
+ *   No amounts, addresses or keys
+ */
+function Holds({
+  parts,
+  ticked,
+}: {
+  readonly parts: Feedback["always"];
+  readonly ticked: boolean;
+}) {
+  return (
+    <span className="flex flex-col gap-0.5 text-left">
+      {parts.map((part) => (
+        <span key={part.field} className="block">
+          {part.label}:{" "}
+          {part.field === "version" ? part.value.split(" ")[0] : (part.reads ?? part.value)}
+        </span>
+      ))}
+      {ticked ? null : <span className="block">No amounts, addresses or keys</span>}
+    </span>
+  );
+}
+
 /** GitHub's mark, in the ink of what it's on: where a report goes, shown rather than said. */
 function GitHubMark({ className }: { readonly className?: string }) {
   return (
@@ -276,10 +311,14 @@ function FeedbackSearch({ feedback }: { readonly feedback: Feedback }) {
   );
 }
 
+/** What opens GitHub's form, filled in: a draft, which the owner reads over and posts. */
+export const DRAFT = "Draft GitHub issue";
+
 /**
  * Posting it: GitHub's form, filled in, opened as a draft for the owner to read over and post
- * (GitHub's mark on it, "Draft issue on GitHub"), and a copy of the whole report. `stacked`, the open is the sheet's whole width with the copy as
- * quiet words under it; else the two sit on a row, the open last.
+ * (GitHub's mark on it, "Draft GitHub issue"), and a copy of the whole report. `stacked`, the open
+ * is the sheet's whole width with the copy as quiet words under it, its mark and words one tight
+ * pair centred under the pill's; else the two sit on a row, the open last.
  */
 export function FeedbackActions({
   draft,
@@ -293,7 +332,7 @@ export function FeedbackActions({
   const open = (
     <Button size={size} onClick={draft.open} className={cn(stacked && "w-full")}>
       <GitHubMark className="size-4.5" />
-      {draft.opened ? "Open again" : "Draft issue on GitHub"}
+      {draft.opened ? "Open again" : DRAFT}
     </Button>
   );
   const copy = (
@@ -301,7 +340,7 @@ export function FeedbackActions({
       variant={stacked ? "ghost" : "secondary"}
       size={stacked ? "sm" : size}
       onClick={draft.copy}
-      className={cn(stacked && "text-ink")}
+      className={cn(stacked && "gap-1.5 text-ink")}
     >
       {/* Every copy's mark first, as CopyButton draws it. */}
       {draft.copied ? <Check aria-hidden /> : <Copy aria-hidden />}

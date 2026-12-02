@@ -30,13 +30,15 @@ export function DevelopersPane() {
  * What a developer reaches for, a row each, folded, under no heading (their names say what they
  * are): every check as the terminal says it (how
  * many is the list's to count, not the row's), the commands that have the owner's AI look into a
- * problem or back Auni up, where Auni keeps its files with its recent logs, and its code.
+ * problem or back Auni up, where Auni keeps its files with its recent logs, and its code, with the
+ * version running at its end.
  */
 function Tools() {
   const diagnostics = useDiagnostics(true);
   const about = useAbout(true);
   const findings = diagnostics.data?.findings ?? [];
   const checkedAt = diagnostics.data ? clockTime(diagnostics.data.ranAt) : null;
+  const version = about.data?.version.replace(/^v/u, "");
   return (
     <SettingsGroup label="Tools">
       {findings.length > 0 ? (
@@ -90,7 +92,25 @@ function Tools() {
           <Logs />
         </div>
       </Disclosure>
-      <OutLink icon={<Code />} label="Auni's code" href={AUNI_REPO_URL} />
+      {/* The version running, beside the code it is a version of, its build one hover away. */}
+      <OutLink
+        icon={<Code />}
+        label="Auni's code"
+        value={
+          version ? (
+            <>
+              <span className="sr-only">Version </span>
+              {version}
+            </>
+          ) : undefined
+        }
+        tip={
+          about.data
+            ? `Auni ${version}, on Node ${about.data.nodeVersion}, ${about.data.platform} ${about.data.arch}`
+            : undefined
+        }
+        href={AUNI_REPO_URL}
+      />
     </SettingsGroup>
   );
 }

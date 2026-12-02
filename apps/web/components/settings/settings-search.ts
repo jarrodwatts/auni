@@ -76,12 +76,6 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   },
   {
     section: "you",
-    target: "setting-watched",
-    title: "Other wallets",
-    words: ["watch", "watch-only", "wallet", "metamask", "rabby", "ens", "holdings", "elsewhere"],
-  },
-  {
-    section: "you",
     target: "setting-look",
     title: "Look",
     words: ["theme", "dark", "light", "look", "appearance", "mode", "colour", "color"],
@@ -122,6 +116,12 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     target: "setting-addresses",
     title: "Your addresses",
     words: ["address", "evm", "solana", "deposit", "receive", "copy", "monad", "base"],
+  },
+  {
+    section: "wallet",
+    target: "setting-watched",
+    title: "Other wallets",
+    words: ["watch", "watch-only", "wallet", "metamask", "rabby", "ens", "holdings", "elsewhere"],
   },
   {
     section: "wallet",
@@ -221,8 +221,16 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     section: "developers",
     target: "setting-files",
     title: "Logs and files",
-    words: ["logs", "debug", "errors", "data folder", "settings file", "env", "path", "where"]
-      .concat(["developers"]),
+    words: [
+      "logs",
+      "debug",
+      "errors",
+      "data folder",
+      "settings file",
+      "env",
+      "path",
+      "where",
+    ].concat(["developers"]),
   },
   {
     section: "developers",

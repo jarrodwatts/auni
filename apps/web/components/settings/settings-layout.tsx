@@ -21,11 +21,14 @@ import {
   Group,
   LANDING,
   PressRow,
+  ROW_MARKED,
   SettingRow,
   SettingsSection,
+  Tip,
 } from "@/components/page/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/input";
+import { CoreApiError } from "@/lib/core";
 import { cn } from "@/lib/utils";
 
 /**
@@ -137,7 +140,9 @@ export function SettingsGroup({
       note={note}
       className="outline-none"
     >
-      <Group lit={lit}>{children}</Group>
+      <Group inset lit={lit}>
+        {children}
+      </Group>
     </SettingsSection>
   );
 }
@@ -232,7 +237,7 @@ export function SettingLink({
       id={id}
       tabIndex={id ? -1 : undefined}
       data-landing={lit || undefined}
-      className={cn("scroll-my-24 outline-none", LANDING)}
+      className={cn("scroll-my-24 outline-none", ROW_MARKED, LANDING)}
     >
       <PressRow
         title={label}
@@ -240,15 +245,7 @@ export function SettingLink({
         tip={tip}
         disabled={disabled}
         onClick={onClick}
-        end={
-          end ??
-          (value !== undefined ? (
-            <span className="flex flex-none items-center gap-2 text-body text-ink-2 sm:text-ui">
-              {value}
-              <ChevronRight aria-hidden className="size-4 text-ink-3" />
-            </span>
-          ) : undefined)
-        }
+        end={end ?? (value !== undefined ? <RowValue opens>{value}</RowValue> : undefined)}
         lead={
           <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
             {icon}
@@ -259,29 +256,72 @@ export function SettingLink({
   );
 }
 
-/** A row that opens a page outside Auni in a new tab: its mark, its words, and the out-arrow. */
+/**
+ * A row that opens a page outside Auni in a new tab: its mark, its words, maybe a value (the
+ * version of the code it opens), and the out-arrow.
+ */
 export function OutLink({
   icon,
   label,
+  value,
+  tip,
   href,
 }: {
   readonly icon: ReactNode;
   readonly label: string;
+  readonly value?: ReactNode;
+  readonly tip?: string;
   readonly href: string;
 }) {
-  return (
+  const link = (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="flex min-h-13 items-center gap-3 px-4 py-3 text-body font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-hover sm:text-ui"
+      className={cn(
+        "flex min-h-13 items-center gap-3 px-4 py-3 text-body font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-hover sm:text-ui",
+        ROW_MARKED,
+      )}
     >
       <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
         {icon}
       </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      <ArrowUpRight aria-hidden className="size-4 flex-none text-ink-3" />
+      <span className="min-w-0 flex-1 truncate">
+        {label}
+        {tip ? <span className="sr-only">. {tip}</span> : null}
+      </span>
+      <span className="flex flex-none items-center gap-2 font-normal text-ink-2 tabular-nums">
+        {value}
+        <ArrowUpRight aria-hidden className="size-4 flex-none text-ink-3" />
+      </span>
     </a>
+  );
+  return <Tip tip={tip}>{link}</Tip>;
+}
+
+/**
+ * How a row stands, at its end in ink-2: before its chevron where it opens something (`opens`),
+ * else before the chevron's empty place, so every row's value ends on one line down the group.
+ *
+ *   [ (o)  Run in the background     Off  > ]
+ *   [ (C)  Chrome on Linux   This browser    ]
+ */
+export function RowValue({
+  opens = false,
+  children,
+}: {
+  readonly opens?: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <span className="flex min-w-0 flex-none items-center gap-2 text-body text-ink-2 sm:text-ui">
+      <span className="min-w-0 truncate">{children}</span>
+      {opens ? (
+        <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
+      ) : (
+        <span aria-hidden className="size-4 flex-none" />
+      )}
+    </span>
   );
 }
 
@@ -334,14 +374,14 @@ export function Disclosure({
         id={id}
         tabIndex={-1}
         data-landing={lit || undefined}
-        className={cn("scroll-my-24 outline-none", LANDING)}
+        className={cn("scroll-my-24 outline-none", icon && ROW_MARKED, LANDING)}
       >
         <button
           type="button"
           aria-expanded={shown}
           aria-controls={`${id}-panel`}
           onClick={() => setShown(!shown)}
-          className="flex w-full min-w-0 items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+          className="flex min-h-13 w-full min-w-0 items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
         >
           {icon ? (
             <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
@@ -351,10 +391,11 @@ export function Disclosure({
           <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
             {title}
           </span>
-          {hint ? (
-            <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">{hint}</span>
-          ) : null}
-          {chevron ? <FoldChevron open={shown} /> : null}
+          {/* Its value and chevron as every row's (RowValue), so values end on one line. */}
+          <span className="flex flex-none items-center gap-2 text-body text-ink-2 tabular-nums sm:text-ui">
+            {hint}
+            {chevron ? <FoldChevron open={shown} /> : <span aria-hidden className="size-4" />}
+          </span>
         </button>
         <Fold open={shown} id={`${id}-panel`} className="px-4 pt-3.5 pb-4">
           {drawn ? children : null}
@@ -368,6 +409,14 @@ export function Disclosure({
       </FoldedSection>
     </div>
   );
+}
+
+/** A row's value until it's set: what pressing it does. */
+export const ADD = "Add";
+
+/** Core's own words when it turns something down, else ours. */
+export function refusal(error: unknown, otherwise: string): string {
+  return error instanceof CoreApiError && error.detail ? error.detail : otherwise;
 }
 
 /** "Saved", for a moment, beside what was just saved. */

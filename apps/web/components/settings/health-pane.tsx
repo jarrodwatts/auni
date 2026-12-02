@@ -17,7 +17,7 @@ import { useAppDialogs } from "@/components/app/app-dialogs";
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { Auni } from "@/components/brand/auni";
 import { healthMood } from "@/components/brand/direction";
-import { Group, LANDING } from "@/components/page/page";
+import { Group, LANDING, ROW_MARKED } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
 import { CoreApiError } from "@/lib/core";
@@ -106,25 +106,23 @@ function Checks() {
       ? "Couldn't run the checks"
       : "Checking";
 
-  // A move held in one chat is a row, as Needs you draws one: Auni waiting on the owner, the
-  // chat's title with what it holds under it, the whole row the way there. Held in several, each
-  // chat is named on a button under it.
+  // A move held in one chat is a row, as Needs you draws one: Auni waiting on the owner in the
+  // marks' column (its pose says it needs them, so no words do), the chat's title, the whole row
+  // the way there. Held in several, each chat is named on a button under it.
   if (inChat) {
     const tip = `${partName(one.check)}: ${sentence(one.says)}`;
     const [only] = one.chats.length === 1 ? chatLinks(one.chats) : [];
     const words = (
       <span className="min-w-0 flex-1">
-        <span className="block text-body font-medium text-pretty text-ink sm:text-ui">
+        <span className="block truncate text-body font-medium text-ink sm:text-ui">
           {chat ?? firstClause(one.says)}
         </span>
-        {/* What the owner does there; how many it holds is the list's row and the tip. */}
-        {chat ? (
-          <span className="block text-caption text-ink-2">
-            <span className="sr-only">. </span>
-            Needs your review
-          </span>
-        ) : null}
         <span className="sr-only">. {tip}</span>
+      </span>
+    );
+    const mark = (
+      <span className="grid size-6 flex-none place-items-center">
+        <Auni mood={mood} size={24} />
       </span>
     );
     return (
@@ -133,30 +131,30 @@ function Checks() {
         id="setting-checks"
         tabIndex={-1}
         aria-label="Checks"
+        inset
         lit={lit}
         className="outline-none"
       >
         {only ? (
           <Link
             href={only.href}
-            className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+            className={cn(
+              "flex min-h-13 items-center gap-3 px-4 py-3.5 transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
+              ROW_MARKED,
+            )}
           >
-            <span className="grid w-8 flex-none place-items-center">
-              <Auni mood={mood} size={32} />
-            </span>
+            {mark}
             {words}
             <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
           </Link>
         ) : (
           // One child: the group's hairline divides rows, never a row from its own buttons.
-          <div className="flex flex-col gap-3 px-4 py-3.5">
+          <div className={cn("flex flex-col gap-3 px-4 py-3.5", ROW_MARKED)}>
             <div className="flex items-center gap-3">
-              <span className="grid w-8 flex-none place-items-center">
-                <Auni mood={mood} size={32} />
-              </span>
+              {mark}
               {words}
             </div>
-            <div className="flex flex-wrap gap-2 ps-11">
+            <div className="flex flex-wrap gap-2 ps-9">
               <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} />
             </div>
           </div>
@@ -197,7 +195,7 @@ function Checks() {
         ) : null}
       </section>
       {needs.length > 0 && !one ? (
-        <Group>
+        <Group inset>
           {needs.map((finding, index) =>
             finding.heldMove ? (
               <HeldMove key={finding.heldMove.id} move={finding.heldMove} />
@@ -260,9 +258,10 @@ function Fixes({
 }
 
 /**
- * Updates, as one row that checks when pressed, the version running at its end as any row's
- * value (no chevron: it checks in place). A check that finds nothing newer says "Up to date";
- * one that finds a release names it, with how to take it.
+ * Updates, as one row that checks when pressed (no chevron: it checks in place), the version
+ * running one hover away (it's For developers', beside Auni's code: here it read as a check's
+ * answer). A check that finds nothing newer says "Up to date"; one that finds a release names
+ * it, with how to take it.
  */
 function Version() {
   const about = useAbout(true);
@@ -296,16 +295,7 @@ function Version() {
       disabled={check.isPending}
       onClick={() => check.mutate()}
       // A check in place, not a way on: no chevron.
-      end={
-        data ? (
-          <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">
-            <span className="sr-only">Version </span>
-            {named(data.version)}
-          </span>
-        ) : (
-          false
-        )
-      }
+      end={false}
     />
   );
 }

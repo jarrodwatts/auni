@@ -4,9 +4,11 @@ import { ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
+import { Auni } from "@/components/brand/auni";
+import { healthMood } from "@/components/brand/direction";
 import { OwnerInitial } from "@/components/brand/owner-initial";
 import { hasMark } from "@/components/integrations/integration-mark";
-import { Group } from "@/components/page/page";
+import { Group, ROW_MARKED } from "@/components/page/page";
 import { useMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
 import type { SettingsSection } from "@/lib/app-links";
@@ -187,14 +189,15 @@ export function SettingsNav({
  * The panes as one wash group: You first (the owner's initial its mark, a row like the rest), then
  * AI, Wallet, Devices and Health, each led by its line glyph (the AI's own logo where it has one).
  * A row says how its part stands only where that asks something of the owner: the AI not set up
- * yet, or what Health has for them to check, in Health's own words ("1 move to check"). The rest
- * is one tap away, in its pane.
+ * yet, or what Health has for them, shown rather than said: Auni waiting on them, by the
+ * director's rule for Health, and how many things (its words are a screen reader's). The rest is
+ * one tap away, in its pane.
  *
  *   [ (S)  You                      > ]
  *   [ (*)  AI                       > ]
  *   [ [=]  Wallet                   > ]
  *   [ [.]  Devices                  > ]
- *   [ (+)  Health   1 move to check > ]
+ *   [ (+)  Health           (Auni) 1 > ]
  */
 function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void }) {
   const me = useMe();
@@ -204,6 +207,11 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
     ({ row, task }) => !task && (row.state === "ready" || row.state === "resting"),
   );
   const { needs } = healthOf(diagnostics.data?.findings ?? []);
+  const mood = healthMood({
+    read: diagnostics.data !== undefined,
+    failed: diagnostics.isError,
+    needs: needs.length,
+  });
   // For developers and Report a problem open from Health, not from here.
   const [you, ...rest] = SETTINGS_PANES.filter(({ parent }) => !parent);
   const [thinker] = ready;
@@ -213,11 +221,19 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
   };
   const ends: Partial<Record<SettingsSection, ReactNode>> = {
     ai: brains.data && ready.length === 0 ? "Not set up" : null,
-    health: needsSaid(needs),
+    // Only while something waits on the owner: Auni waiting, and how many.
+    health:
+      mood === "waiting" ? (
+        <span className="flex items-center gap-1.5 font-medium text-ink tabular-nums">
+          <Auni mood={mood} size={24} />
+          <span aria-hidden>{needs.length}</span>
+          <span className="sr-only">{needsSaid(needs)}</span>
+        </span>
+      ) : null,
   };
 
   return (
-    <Group>
+    <Group inset>
       <PaneRow
         onClick={() => onPick(you!.id)}
         lead={<OwnerInitial name={me.name} size="sm" />}
@@ -255,9 +271,12 @@ function PaneRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+      className={cn(
+        "flex h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
+        ROW_MARKED,
+      )}
     >
-      <span className="grid w-8 flex-none place-items-center">{lead}</span>
+      <span className="grid w-6 flex-none place-items-center">{lead}</span>
       <span className="min-w-0 flex-1 truncate text-body font-medium sm:text-ui">{label}</span>
       {end ? <span className="flex-none text-body text-ink-2 sm:text-ui">{end}</span> : null}
       <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />

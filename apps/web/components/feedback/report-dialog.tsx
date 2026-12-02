@@ -10,23 +10,23 @@ import { Dialog, DialogContent, SheetBar, focusDialogTitle } from "@/components/
 import { Skeleton } from "@/components/ui/skeleton";
 import { readReport, type ReportAbout } from "@/lib/data/feedback";
 
-import { FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feedback-body";
+import { DRAFT, FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feedback-body";
 
 /**
  * A problem the owner reports themselves, from a move that failed or from an app's sheet, drawn
  * as Settings is, so the two read as Auni's one panel: on a computer 440px wide with its top edge
  * 48px from the window's top; on a phone up from the bottom edge. Settings' bar (its title in the
- * middle, a plain ink cross at its end), then what the issue is about as a hero (its logo over
- * its name), and Draft issue on GitHub the whole width of its foot, with Copy report as quiet
- * words under it. Core says what it would post from its own records; what happened is theirs to
+ * middle, a plain ink cross at its end), then what the issue is about as a hero (its logo, or
+ * Auni itself, over its name, what the issue holds one tap away), and Draft GitHub issue the whole
+ * width of its foot, with Copy report as quiet words under it. Core says what it would post from its own records; what happened is theirs to
  * say on GitHub's form, which opens with the rest filled in. Health's Report a problem, about
  * Auni itself, is the same body as a pane of Settings (`ReportPane`).
  *
  *   +-------------------------------------+
  *   |          Report a problem         x |
  *   |               (logo)                |
- *   |               The app               |
- *   |  [ (gh)  Draft issue on GitHub    ] |
+ *   |             The app (i)             |
+ *   |  [ (gh)  Draft GitHub issue       ] |
  *   |             Copy report             |
  *   +-------------------------------------+
  */
@@ -119,7 +119,7 @@ function ReportBody({ about }: { readonly about: ReportAbout }) {
         <Skeleton className="h-7 w-24" />
       </div>
       <Button size="lg" disabled className="w-full">
-        Draft issue on GitHub
+        {DRAFT}
       </Button>
     </div>
   );

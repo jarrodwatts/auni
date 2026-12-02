@@ -43,10 +43,9 @@ function MarkSquare({
   readonly slot?: boolean;
   readonly className?: string;
 }) {
+  // An empty square keeps its width (the title's edge), not its height (the row's).
   if (count === 0)
-    return slot ? (
-      <span aria-hidden className="flex-none" style={{ width: size, height: size }} />
-    ) : null;
+    return slot ? <span aria-hidden className="flex-none" style={{ width: size }} /> : null;
   if (count === 1)
     return (
       <span aria-hidden className={cn("flex flex-none", className)}>
@@ -161,8 +160,12 @@ export function WaitingFigure({
   if (face.secret)
     return (
       <span data-waiting-figure="" className={cn("flex", className)}>
-        <span aria-hidden className="font-normal whitespace-nowrap text-ink-2">
+        {/* On a phone the row's logo already names whose key: the words leave its title room. */}
+        <span aria-hidden className="font-normal whitespace-nowrap text-ink-2 max-md:hidden">
           {face.figure} needed
+        </span>
+        <span aria-hidden className="font-normal whitespace-nowrap text-ink-2 md:hidden">
+          Key needed
         </span>
         <span className="sr-only">{face.says}</span>
       </span>

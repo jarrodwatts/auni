@@ -27,9 +27,9 @@ import { usePlaceRoute, usePlaces } from "./use-places";
 const TAB =
   "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] self-stretch rounded-full text-caption font-medium text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] data-lit:bg-wash data-lit:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
 
-/** One of More's rows: a glyph and its name. */
+/** One of More's rows: a glyph and its name, the glyph over the Chats tab's. */
 const MORE_ROW =
-  "flex h-12 w-full items-center gap-3 rounded-stage px-4 text-left text-body font-medium text-ink outline-none transition-colors duration-150 ease-standard hover:bg-hover focus-visible:bg-hover active:bg-hover [-webkit-tap-highlight-color:transparent] [&>svg]:size-5 [&>svg]:text-ink-2";
+  "flex h-12 w-full items-center gap-3 rounded-stage px-6 text-left text-body font-medium text-ink outline-none transition-colors duration-150 ease-standard hover:bg-hover focus-visible:bg-hover active:bg-hover [-webkit-tap-highlight-color:transparent] [&>svg]:size-5 [&>svg]:text-ink-2";
 
 /**
  * A phone's way around, at the thumb: one floating pill (Halo's sheet on the one float shadow)
@@ -161,7 +161,7 @@ export function TabBar({
 /**
  * Needs you's glyph: Auni itself, the director's mood for it, waiting on the owner while
  * anything waits and asleep while nothing does, so the tab says by its face whether it needs
- * them; how many wait is a small ink badge raised at its top end, 6px clear of it, so it never
+ * them; how many wait is a small ink badge raised at its top end, 4px clear of it, so it never
  * covers the face or the curl, and Auni stays centred over its word. Each time the count changes
  * it springs up once from a little smaller (`quick`), and Auni perks (a new card is noticed, not
  * announced).
@@ -184,7 +184,7 @@ function WaitingMark({ count }: { readonly count: number }) {
           <span
             ref={ref}
             aria-hidden
-            className="absolute start-[calc(100%+6px)] -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-caption leading-none font-medium text-paper tabular-nums"
+            className="absolute start-[calc(100%+4px)] -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-caption leading-none font-medium text-paper tabular-nums"
           >
             {count}
           </span>

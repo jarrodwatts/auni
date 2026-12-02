@@ -15,7 +15,7 @@ import { rowStatus } from "./attention";
 import { ChatMenu, heldBy, MAX_TITLE_CHARS, useTidyChat } from "./chat-menu";
 import { useLongPress } from "./long-press";
 import { PlaceLink } from "./open-place";
-import { PlaceMarks } from "./place-marks";
+import { hasMarks, PlaceMarks } from "./place-marks";
 import { Hint, SIDE_ROW_CLASS_NAME } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
 
@@ -102,7 +102,7 @@ export function ChatRow({
             page
               ? cn(
                   "flex w-full items-center gap-3 rounded-field px-2 py-2.5 text-left text-body transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset group-data-menu/item:bg-hover",
-                  slot ? "min-h-14" : "min-h-12",
+                  hasMarks(place) ? "min-h-14" : "min-h-12",
                 )
               : cn(
                   SIDE_ROW_CLASS_NAME,

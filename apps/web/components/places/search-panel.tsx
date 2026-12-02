@@ -90,7 +90,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
           and the last answer: enough that the empty field never reads as one more of them, not
           so much that it reads as a footer. */}
       <div className="flex-none px-2 pt-2 max-md:pb-2">
-        <label className="flex h-14 cursor-text items-center gap-3 pr-1.5 pl-3">
+        <label className="flex h-14 cursor-text items-center gap-3 px-3">
           <span aria-hidden className={MARK_CLASS_NAME}>
             <Search className="text-ink-3" />
           </span>

@@ -38,9 +38,9 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
 
   const isOpen = ({ thread }: Pick<ChatPlace, "thread">) =>
     route.kind === "chat" && route.id === thread.id;
-  const rows = (list: readonly ChatPlace[]) => {
+  const rows = (list: readonly ChatPlace[], keepSlot = false) => {
     // A group's marks start on one edge and its titles on another.
-    const slot = slotFor(list);
+    const slot = keepSlot || slotFor(list);
     return list.map((place) => (
       <ChatRow
         key={place.thread.id}
@@ -113,7 +113,9 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
           open={chatsShown}
           onToggle={() => setChatsOpen(!chatsOpen)}
         >
-          {chatsShown ? rows(shownChats) : null}
+          {/* On a phone, with no label of their own, the plain chats' titles stand on the takes'
+              title edge: one edge of words down the page (2026-12-02 shell council). */}
+          {chatsShown ? rows(shownChats, page && slotFor(takes)) : null}
           {chatsShown && (allChats ? others.length > RECENT_CHATS : hiddenChats > 0) ? (
             <li className="list-none">
               <button

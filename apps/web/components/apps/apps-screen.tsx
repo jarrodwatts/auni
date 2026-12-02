@@ -44,7 +44,8 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
  *   ---------------------------------------------
  *   Behind the scenes                           ⌄
  *
- *   ((gh) Star on GitHub)  x                     the one-time ask, when it's on
+ *
+ *                ((gh) Star on GitHub (x))       the one-time ask, at the foot, when it's on
  */
 export function AppsScreen() {
   const apps = useApps();
@@ -102,7 +103,7 @@ export function AppsScreen() {
           ) : !apps.data ? (
             <Loading />
           ) : (
-            <div className={cn(PAGE_COLUMN, "gap-6")}>
+            <div className={cn(PAGE_COLUMN, "flex-1 gap-6")}>
               <ul aria-label="Your apps" className={TILES}>
                 {yours.map((app) => (
                   <li key={app.id} className="flex min-w-0">
@@ -111,7 +112,7 @@ export function AppsScreen() {
                 ))}
               </ul>
               <BehindTheScenes apps={all} onOpen={open} />
-              <StarAsk />
+              <StarAsk className="mt-auto pt-6" />
             </div>
           )}
         </PageScroll>

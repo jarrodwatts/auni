@@ -1,9 +1,12 @@
 "use client";
 
+import "./star.css";
+
 import { AUNI_REPO_URL } from "@auni/shared";
 import { X } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { Auni } from "@/components/brand/auni";
 import { useMe, useRefreshMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
 import { answerStarPrompt, checkStar, getMe, starOnGitHub } from "@/lib/data/me";
@@ -12,11 +15,11 @@ import { cn } from "@/lib/utils";
 
 // Asks the owner for a star on Auni's GitHub: once a move of theirs has landed (core's
 // `starPrompt`), at most once a browser session, after 30 seconds without input in a focused
-// window, and never again once they answer, on any device. The ask is a row in the Apps page's
-// own flow, under its apps (StarAsk), never a banner over a page: it waits there from then until
-// it's answered or the tab closes. Star, Dismiss and opening GitHub all answer, and core keeps
-// the answer. Core stars Auni in place with the owner's own GitHub CLI; when it can't, GitHub
-// opens in a new tab.
+// window, and never again once they answer, on any device. The ask stands at the foot of the
+// Apps page, apart from its apps (StarAsk), never a banner over a page: it waits there from then
+// until it's answered or the tab closes. Star, Dismiss and opening GitHub all answer, and core
+// keeps the answer. Core stars Auni in place with the owner's own GitHub CLI; when it can't,
+// GitHub opens in a new tab.
 
 /** Where the ask stands: asked, starring, waiting on a tap to open GitHub, or thanking them. */
 export type StarAskState = "ask" | "starring" | "open" | "thanks";
@@ -121,13 +124,14 @@ export function dismissStar(): void {
 }
 
 /**
- * The ask, in the Apps page's flow under its apps, at the page's left edge, as wide as what it
- * says, not one more row like an app's: one action that is the ask itself, Star on GitHub, a
- * quiet wash pill wearing GitHub's mark (a maintainer's request never weighs what an owner's own
- * task does), and its close beside it. The ask comes once, so closing it is the answer "no",
- * read out as Dismiss.
+ * The ask, at the foot of the Apps page and centred there, where what passes stands (a toast
+ * rises to the same place), so it never reads as one more section of the owner's apps: one
+ * quiet wash pill holding the ask itself, Star on GitHub with GitHub's mark, and its close (a
+ * maintainer's request never weighs what an owner's own task does). The ask comes once, so
+ * closing it is the answer "no", read out as Dismiss. Starred, Auni is glad beside the thanks
+ * for a moment, and then the whole line goes.
  *
- *   ((gh) Star on GitHub)  x
+ *   ( (gh) Star on GitHub  (x) )          then          (o) Thanks for the star
  */
 export function StarAsk({ className }: { readonly className?: string }) {
   const ask = useSyncExternalStore(starAsk.subscribe, starAsk.now, () => null);
@@ -137,18 +141,21 @@ export function StarAsk({ className }: { readonly className?: string }) {
       aria-label="Star Auni"
       aria-live="polite"
       data-star-ask={ask}
-      className={cn("flex min-w-0 items-center gap-3", className)}
+      className={cn("flex min-w-0 justify-center", className)}
     >
       {ask === "thanks" ? (
-        <p className="text-body text-ink-2 sm:text-ui">Thanks for the star</p>
+        <p className="auni-star-thanks flex h-11 items-center gap-2.5 text-body text-ink-2 sm:h-10 sm:text-ui">
+          <Auni mood="glad" size={24} />
+          Thanks for the star
+        </p>
       ) : (
-        <span className="flex flex-none items-center gap-1">
+        <span className="flex flex-none items-center gap-0.5 rounded-full bg-wash p-1">
           <Button
             size="sm"
-            variant="secondary"
+            variant="ghost"
             disabled={ask === "starring"}
             onClick={ask === "open" ? openGitHub : () => void star()}
-            className="pl-3.5 sm:pl-3"
+            className="pr-2 pl-3 hover:bg-ink/6 sm:pr-1.5 sm:pl-2.5"
           >
             <GitHubMark />
             {ask === "starring" ? "Starring" : ask === "open" ? "Open GitHub" : "Star on GitHub"}
@@ -158,7 +165,7 @@ export function StarAsk({ className }: { readonly className?: string }) {
             size="icon-sm"
             aria-label="Dismiss"
             onClick={dismissStar}
-            className="text-ink-3 hover:text-ink"
+            className="text-ink-3 hover:bg-ink/6 hover:text-ink"
           >
             <X aria-hidden />
           </Button>

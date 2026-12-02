@@ -32,11 +32,18 @@ export const auniDialogDescriptionClass = "mt-1.5 text-body text-ink-2 sm:text-u
 const askingClass = "gap-6 text-center sm:max-w-md";
 
 /**
+ * A confirm whose other way is quiet words: their pill's own room (52px round 24px words) is
+ * already space under them, so the sheet's foot gives back as much, and the words sit as far
+ * from its bottom edge as the question does from its top.
+ */
+const quietFootClass = "sm:pb-4 max-sm:pb-3";
+
+/**
  * Asks before something that's hard to take back: the question, at most one short line (8 words
- * or fewer), then the verb, a red pill (`danger`): Halo's one red fill, so taking something away
- * never looks like a routine ink action; and Cancel, quiet words under it. Focus lands on the
- * question (AlertDialogContent), so nothing looks chosen and a stray Enter keeps things as they
- * are. It opens from state, not a Radix trigger, so a dialog opened by a button that stays on
+ * or fewer), then the verb as Halo's main action, the ink pill, which the question itself makes
+ * plain is taking something away (no red fill: cobalt is the only hue, and red means a failure);
+ * and Cancel, quiet words under it. Focus lands on the question (AlertDialogContent), so nothing
+ * looks chosen and a stray Enter keeps things as they are. It opens from state, not a Radix trigger, so a dialog opened by a button that stays on
  * screen passes that button as `returnFocus`: else a keyboard user who cancels loses their
  * place. Without one, focus goes where the dialog would send it.
  */
@@ -62,7 +69,7 @@ export function ConfirmDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent
         sheetOnPhone
-        className={askingClass}
+        className={cn(askingClass, quietFootClass)}
         onCloseAutoFocus={(event) => {
           if (!returnFocus) return;
           event.preventDefault();
@@ -76,7 +83,7 @@ export function ConfirmDialog({
           <AlertDialogDescription>{body}</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex flex-col items-stretch gap-1">
-          <AlertDialogAction variant="danger" onClick={onConfirm}>
+          <AlertDialogAction onClick={onConfirm}>
             {verb}
           </AlertDialogAction>
           <AlertDialogCancel variant="ghost" className="text-ink-2 hover:text-ink">

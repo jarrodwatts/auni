@@ -13,7 +13,7 @@ import { Auni } from "@/components/brand/auni";
 import { useMediaQuery } from "@/lib/use-viewport";
 
 /**
- * Toasts, Halo's: one at a time, a paper pill on the float shadow, as wide as its words and 44px
+ * Toasts, Halo's: one at a time, a paper pill on the float shadow, as wide as its words and 48px
  * tall, centred over the column the owner reads (a chat's messages, else the page), in one place
  * at every width: rising from the foot, 12px over what stands there (useFoot), where Undo is
  * under the thumb and the eye already is: the box and any card docked on it in a chat, the tab
@@ -23,16 +23,18 @@ import { useMediaQuery } from "@/lib/use-viewport";
  *   +-----------------------------------+       +----------------------+
  *   | New take                          |       | Chats                |
  *   |                                   |       |  ...                 |
- *   |    (  Chat archived  ( Undo ) )   |       | ( Chat archived (Undo) )
+ *   |  ( (o) Chat archived  ( Undo ) )  |       | ((o) Chat archived (Undo))
  *   |  ( Ask Auni                 (^) ) |       | ( tabs ........ ) (+)
  *
  * It closes after five seconds unless it's pointed at, or swiped back down. No close button: it
  * goes by itself, or by its action.
  *
- * Its words say what happened, with no icon in front of them (a status icon before words is
- * not Halo's); only something under way shows Auni working. An action sits at its end as an ink
- * pill nested inside the toast's own curve, 44px to tap on a phone: on a failure it's the fix
- * ("Try again"), and a failure says "Try again" only as that pill.
+ * Auni leads it at 24px, its face what the words say: glad, once, for something done; at work
+ * for something under way. A failure is its words and its fix alone: it mostly shows in a chat,
+ * beside the chat's own Auni, which is the one face there. No other mark stands before the
+ * words (a status icon is not Halo's). An action sits at its end as an ink pill nested inside
+ * the toast's own curve, 44px to tap on a phone: on a failure it's the fix ("Try again"), and a
+ * failure says "Try again" only as that pill.
  */
 const Toaster = ({ ...props }: ToasterProps) => {
   const phone = useMediaQuery(PHONE);
@@ -52,7 +54,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       duration={5_000}
       swipeDirections={["bottom"]}
       containerAriaLabel="Notifications"
-      icons={{ loading: <Auni mood="working" size={24} /> }}
+      icons={{
+        success: <Auni mood="glad" size={24} />,
+        loading: <Auni mood="working" size={24} />,
+      }}
       style={
         {
           "--width": "440px",

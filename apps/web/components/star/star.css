@@ -1,0 +1,20 @@
+/* The thanks for a star (star-prompt.tsx): it comes in, stays while Auni is glad, and goes by
+   itself as the ask's moment ends (THANKS_MS, 5s), fading rather than vanishing. */
+@keyframes auni-star-thanks {
+  0% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.auni-star-thanks {
+  animation: auni-star-thanks 5s ease-out both;
+}

@@ -2,11 +2,12 @@
    Tailwind's layered utilities whatever their specificity, so its classNames props can't restyle
    it; the look lives here instead, one class deeper than Sonner's own.
 
-   A toast is a pill: paper on the float shadow, as wide as its words, 44px tall, its words 16px
-   in from the round end, 12px before its action, an ink pill nested 6px inside the other end, so
-   the two curves run together.
+   A toast is a pill: paper on the float shadow, as wide as its words, 48px tall, Auni at 24px
+   in its curve (12px in, as far as from the top), its words 12px after, 12px before its action,
+   an ink pill nested 8px inside the other end, so the two curves run together with room
+   between: a pill holding a button, never a segmented bar.
 
-     (  Chat archived   ( Undo ) )
+     ( (o) Chat archived   ( Undo ) )
 */
 
 .auni-toaster [data-sonner-toast][data-styled="true"] {
@@ -14,8 +15,8 @@
   gap: 12px;
   width: fit-content;
   max-width: 100%;
-  min-height: 44px;
-  padding: 6px 16px;
+  min-height: 48px;
+  padding: 8px 20px;
   border: 0;
   border-radius: 999px;
   background: var(--sheet);
@@ -27,10 +28,10 @@
   user-select: none;
 }
 
-/* With an action at its end the pill hugs it: 6px all round, the action's curve inside its
+/* With an action at its end the pill hugs it: 8px all round, the action's curve inside its
    own. */
 .auni-toaster [data-sonner-toast][data-styled="true"]:has([data-button]) {
-  padding-right: 6px;
+  padding-right: 8px;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"]:focus-visible {
@@ -106,9 +107,11 @@
   }
 }
 
-/* No icon before the words: what happened is said, not badged. Only Auni stands before them, at
-   work while something is under way. */
-.auni-toaster [data-sonner-toast][data-styled="true"]:not([data-type="loading"]) [data-icon] {
+/* Before the words only Auni stands (sonner.tsx): glad for done, at work for under way. Any
+   other kind is its words alone, never a status badge. */
+.auni-toaster
+  [data-sonner-toast][data-styled="true"]:not([data-type="success"], [data-type="loading"])
+  [data-icon] {
   display: none;
 }
 
@@ -199,9 +202,7 @@
   cursor: default;
 }
 
-/* Something under way: Auni at work before the words, as far from the round end as from the
-   top. */
-.auni-toaster [data-sonner-toast][data-styled="true"][data-type="loading"] {
-  gap: 10px;
-  padding-left: 10px;
+/* Auni before the words, as far from the round end as from the top. */
+.auni-toaster [data-sonner-toast][data-styled="true"]:is([data-type="success"], [data-type="loading"]) {
+  padding-left: 12px;
 }

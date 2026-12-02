@@ -57,7 +57,10 @@ export function PageScroll({ className, children, ...props }: React.ComponentPro
       )}
       {...props}
     >
-      <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-8">{children}</div>
+      {/* At least as tall as the page, so something can stand at its foot (`mt-auto`). */}
+      <div className="mx-auto flex min-h-full w-full max-w-4xl min-w-0 flex-col gap-8">
+        {children}
+      </div>
     </div>
   );
 }

@@ -53,6 +53,8 @@ export interface Offsets {
   smileR: number;
   /** Both cheeks up (a pleased squeeze, never an upper lid coming down). */
   squint: number;
+  /** Added to a shut lid's sag: negative squeezes it into a ∩ (a wince). */
+  sag: number;
   squintL: number;
   /** Every brow point's y (negative is up). */
   browY: number;
@@ -93,6 +95,7 @@ const OFFSET_KEYS: readonly OffsetKey[] = [
   "smileR",
   "squint",
   "squintL",
+  "sag",
   "browY",
   "browInner",
   "browP2",
@@ -269,6 +272,11 @@ export class Character {
     new Spring(0, SPRINGS.curl3),
   ] as const;
   #curlStiff = 1;
+  /**
+   * × the curl's stiffness for a while: a curl let go (sorry's) falls quickly before it hangs
+   * soft, as a limp thing does under its own weight.
+   */
+  readonly curlFall = new Tween(1);
   readonly browLDraw = new Tween(1);
   readonly browRDraw = new Tween(0);
   /** The route to and from the happy arc: through shut eyes, never straight (bible 1.4). */
@@ -920,8 +928,11 @@ export class Character {
     const source = SOURCES.find((name) => this.#wants.has(name)) ?? null;
     const entry = source ? this.#wants.get(source)! : null;
     if (entry && (source !== this.#applied.source || entry.seq !== this.#applied.seq)) {
+      // Eyes that come back to something (a glance over, the caret gone) jump back to it: a
+      // still target is fixed with a saccade, and following is only for one that moves.
+      const back = source !== this.#applied.source && entry.want.how === "follow";
       this.#applied = { source, seq: entry.seq };
-      this.#look(now, entry.want);
+      this.#look(now, back ? { ...entry.want, how: "return" } : entry.want);
     }
     this.motor.step(now, STEP);
     // The head and body follow: smoothly behind a pursuit, or on a saccade's lag.
@@ -953,7 +964,16 @@ export class Character {
   #look(now: number, want: GazeWant): void {
     const from = this.motor.value;
     const distance = Math.hypot(want.to[0] - from[0], want.to[1] - from[1]);
-    const how = want.how === "auto" ? (distance >= 0.35 ? "jump" : "follow") : want.how;
+    const how =
+      want.how === "auto"
+        ? distance >= 0.35
+          ? "jump"
+          : "follow"
+        : want.how === "return"
+          ? distance >= 0.05
+            ? "jump"
+            : "follow"
+          : want.how;
     if (how === "follow") {
       this.motor.follow(want.to);
       this.#following = true;
@@ -1010,14 +1030,17 @@ export class Character {
     const below = Math.abs(cx) < 0.2 * this.size;
     const side = below ? 0 : Math.sign(cx);
     const length = Math.hypot(cx, cy) || 1;
-    const glow = hold.holding ? 0.55 + 0.45 * hold.p : 0;
+    // Its light rises inside it with the fill (the pose's `light`); its edge stays as waiting's.
+    const glow = hold.holding ? 0.55 : 0;
+    // A small Auni leans further, as its gestures go further: the crown moves two pixels and
+    // more at 24 px by full.
+    const reach = Math.sqrt(this.detail.gesture);
     return {
       bodyY: (below ? 7 : 5) * ps + hold.ready.value,
       squash: 0.02 * ps,
-      // It leans toward the pill with the fill, the base planted and the crown leading: 3.5° at
-      // the top moves the crown a pixel and a half at 24 px.
-      lean: 1.5 * ps * side,
-      leanTop: 3.5 * ps * side,
+      // It leans toward the pill with the fill, the base planted and the crown leading.
+      lean: 1.5 * ps * side * reach,
+      leanTop: 3.5 * ps * side * reach,
       faceX: 4 * ps * (cx / length),
       faceY: 4 * ps,
       size: 0.12 * ps,
@@ -1076,7 +1099,7 @@ export class Character {
     this.#prev = { x: body.x, y: rootY, vx, vy, lean: body.lean, vlean };
 
     const pose = this.poseOf(this.groups.curl);
-    const stiff = pose.curlStiff * body.layer.stiff;
+    const stiff = pose.curlStiff * body.layer.stiff * this.curlFall.at(this.now);
     if (stiff !== this.#curlStiff) {
       this.#curlStiff = stiff;
       this.curl.forEach((spring, index) =>
@@ -1186,7 +1209,7 @@ export class Character {
       close: 1 - clamp(open * (1 - o.close) * (index === 1 ? 1 - o.closeR : 1)),
       smile: Math.max(0, smile + (index === 0 ? o.smileL : o.smileR)),
       squint: clamp(s.squint.value + o.squint + (index === 0 ? o.squintL : 0)),
-      sag: s.sag.value,
+      sag: s.sag.value + o.sag,
     });
     const brow = (springs: Spring[], draw: number, left: boolean): BrowPose => {
       const v = springs.map((spring) => spring.value);
@@ -1241,9 +1264,7 @@ export class Character {
   #stillPose(): Pose {
     const pose = settledPose(this.mood, this.intensity, this.size);
     const hold = this.#hold;
-    return hold.holding
-      ? { ...pose, glow: Math.max(pose.glow, 0.55 + 0.45 * hold.p), light: hold.p }
-      : pose;
+    return hold.holding ? { ...pose, glow: Math.max(pose.glow, 0.55), light: hold.p } : pose;
   }
 
   /**

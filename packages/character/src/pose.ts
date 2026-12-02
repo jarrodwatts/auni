@@ -33,7 +33,7 @@ export interface Pose {
   readonly blush: number;
   /** Auni's one light, 0..1. */
   readonly glow: number;
-  /** The hold's light, 0..1: the glow grows and the core brightens with it. */
+  /** The hold's light, 0..1: Auni brightens from within as the pill fills. */
   readonly light: number;
   readonly marks: Readonly<Record<MarkSet, readonly MarkPose[]>>;
   /** How far the marks lean in toward the head (the hold). */

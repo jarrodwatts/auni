@@ -16,8 +16,13 @@ export interface Palette {
   readonly blush: readonly Stop[];
   /** The curl, root to tip. */
   readonly curl: readonly Stop[];
-  /** The curl's shadow on the head (rig.ts, CREASE). */
+  /** The fold under the curl, and its shadow by the notch (rig.ts, FOLD). */
   readonly crease: string;
+  /** The curl's volume: deeper toward its underside, a soft light on the lobe (rig.ts). */
+  readonly curlDepth: string;
+  readonly curlShine: string;
+  /** The hold's light, from within (rig.ts, INNER_LIGHT). */
+  readonly inner: string;
   /** Eyes and brows. */
   readonly ink: string;
   readonly marks: string;
@@ -58,6 +63,9 @@ const LIGHT: Palette = {
     [1, "#A9AFF9"],
   ],
   crease: "#2A49D4",
+  curlDepth: "#5177F6",
+  curlShine: "#E0E2FF",
+  inner: "#F4F8FF",
   ink: "#0A142D",
   marks: "#5A8DFD",
   marksSmall: "#2E60FE",
@@ -104,6 +112,7 @@ const DARK: Palette = {
     [1, "#B3B8FB"],
   ],
   crease: "#2443C8",
+  curlDepth: "#4A70F2",
   marks: "#7C9DFF",
   marksSmall: "#9DB6FF",
   glow: "#5E86FF",

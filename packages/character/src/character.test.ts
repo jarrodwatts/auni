@@ -84,9 +84,18 @@ describe("no pops (the bible, 13.3)", () => {
             expect(Math.abs(mark.to - mark.from - (old.to - old.from))).toBeLessThanOrEqual(0.35);
         });
       // Nothing is added to or taken from the drawing mid-animation.
-      expect(shapeOf(scene(pose, { size: auni.size, palette: PALETTES.light, id: "a" }))).toBe(
-        shape,
-      );
+      const drawn = scene(pose, { size: auni.size, palette: PALETTES.light, id: "a" });
+      expect(shapeOf(drawn)).toBe(shape);
+      // A mark that can be seen is a line, never a dot (drawing on, or leaving).
+      const lines = (node: SvgNode): SvgNode[] =>
+        node.tag === "line" ? [node] : (node.children ?? []).flatMap(lines);
+      for (const line of lines(drawn)) {
+        if (Number(line.attrs.opacity) < 0.3) continue;
+        const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map((name) => Number(line.attrs[name]));
+        expect(Math.hypot(x2! - x1!, y2! - y1!)).toBeGreaterThanOrEqual(
+          Number(line.attrs["stroke-width"]),
+        );
+      }
       before = pose;
     });
   };
@@ -513,11 +522,12 @@ describe("the hold (the bible, 8)", () => {
     }
     play(auni, 300, () => auni.hold(1, pill));
     const held = auni.pose();
-    expect(held.glow).toBeGreaterThanOrEqual(0.99);
+    // The light rises inside Auni; its edge stays as waiting's.
+    expect(held.light).toBe(1);
+    expect(held.glow).toBeLessThan(rest.glow + 0.1);
     expect(held.bodyY).toBeGreaterThan(rest.bodyY + 1);
     expect(held.lean).toBeGreaterThan(rest.lean + 2);
     expect(held.gaze[0]).toBeGreaterThan(0.3);
-    expect(held.light).toBe(1);
   });
 
   it("commits at full, and is relieved before it", () => {
@@ -558,7 +568,8 @@ describe("reduced motion (the bible, 11)", () => {
     const rest = auni.pose();
     auni.hold(0.5);
     const held = auni.pose();
-    expect(held.glow).toBeCloseTo(0.775, 3);
+    expect(held.light).toBe(0.5);
+    expect(held.glow).toBeCloseTo(0.55, 3);
     expect(held.bodyY).toBe(rest.bodyY);
   });
 });

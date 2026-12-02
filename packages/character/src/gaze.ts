@@ -22,7 +22,9 @@ type GazeMove =
   /** A slow, even drift. */
   | "drift"
   /** Following a moving target smoothly. */
-  | "follow";
+  | "follow"
+  /** Coming back to it after looking elsewhere: a saccade unless it is already there. */
+  | "return";
 
 export interface GazeWant {
   readonly to: Vec;

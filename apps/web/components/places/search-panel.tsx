@@ -23,8 +23,8 @@ import { useSearch } from "./search-palette";
  * Auni, the one ink thing (a lit first row beside an ink pill read as two defaults, 2026-12-02
  * council); with nothing typed on a computer the first row is lit, and Enter opens it (no
  * default at all left Enter with nowhere to go, round 4). The arrows or the pointer light a row,
- * and then Enter opens it; a press lights it on a phone, where nothing is lit before. Mod+Enter
- * asks from anywhere, Escape closes.
+ * and then Enter opens it, Ask Auni going to plain words; a press lights it on a phone, where
+ * nothing is lit before. Mod+Enter asks from anywhere, Escape closes.
  */
 export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
   const id = useId();
@@ -112,7 +112,8 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
             className="h-full min-w-0 flex-1 bg-transparent text-title font-normal text-ink outline-none placeholder:text-ink-2"
           />
           {needle ? (
-            // Ink while Enter asks; a quiet wash while a lit row has Enter instead.
+            // Ink while Enter asks; plain words while a lit row has Enter instead, so the wash
+            // is that row's alone.
             <button
               type="button"
               aria-keyshortcuts={
@@ -121,7 +122,7 @@ export function SearchPanel({ onDone }: { readonly onDone: () => void }) {
               onClick={ask}
               className={cn(
                 "auni-touch-target flex h-8 flex-none items-center rounded-full px-3.5 text-ui font-medium whitespace-nowrap transition-[scale,background-color,color] duration-150 ease-standard focus-ring active:scale-[0.97] motion-reduce:active:scale-100",
-                current < 0 ? "bg-ink text-paper" : "bg-wash text-ink",
+                current < 0 ? "bg-ink text-paper" : "text-ink-2 hover:bg-hover hover:text-ink",
               )}
             >
               Ask Auni

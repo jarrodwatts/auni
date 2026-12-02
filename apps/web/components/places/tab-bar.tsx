@@ -161,8 +161,9 @@ export function TabBar({
 /**
  * Needs you's glyph: Auni itself, the director's mood for it, waiting on the owner while
  * anything waits and asleep while nothing does, so the tab says by its face whether it needs
- * them; how many wait is a small ink badge raised at its top end, 4px clear of it, so it never
- * covers the face or the curl, and Auni stays centred over its word. Each time the count changes
+ * them; how many wait is a small ink numeral raised at its top end, 2px clear of it, no disc
+ * (a black disc beside the ink New take was a second focal point, 2026-12-02 shell council), so
+ * it never covers the face or the curl, and Auni stays centred over its word. Each time the count changes
  * it springs up once from a little smaller (`quick`), and Auni perks (a new card is noticed, not
  * announced).
  */
@@ -184,7 +185,7 @@ function WaitingMark({ count }: { readonly count: number }) {
           <span
             ref={ref}
             aria-hidden
-            className="absolute start-[calc(100%+4px)] -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-caption leading-none font-medium text-paper tabular-nums"
+            className="absolute start-[calc(100%+2px)] -top-1 text-caption leading-none font-medium text-ink tabular-nums"
           >
             {count}
           </span>

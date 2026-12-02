@@ -202,7 +202,7 @@ function frame(values: Partial<Record<Channel, number>>, channels: readonly Chan
  * false when interrupted. Reduced motion is the caller's to honour: move only opacity, or nothing.
  */
 export function springTo(
-  el: HTMLElement,
+  el: HTMLElement | SVGElement,
   from: SpringValues | null,
   to: SpringValues,
   {

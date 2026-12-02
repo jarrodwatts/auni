@@ -571,6 +571,67 @@ describe("reduced motion (the bible, 11)", () => {
     expect(auni.layers()).toHaveLength(1);
   });
 
+  it("holds idle's look at a thing below it still, crossfaded in, and never follows the caret", () => {
+    // A gate's command, 128 px under a 64 px Auni: looked at well down, as live.
+    const size = 64;
+    const live = settled("idle", { size });
+    live.lookAt({ x: 0, y: 128 });
+    play(live, 1500);
+    const still = new Character({ seed: 7, size, reducedMotion: true });
+    still.lookAt({ x: 0, y: 128 });
+    expect(still.layers()).toHaveLength(2);
+    play(still, 250);
+    const [held] = still.layers();
+    expect(held!.pose.gaze[1]).toBeCloseTo(0.9, 3);
+    // Where the live one's eyes rest, give or take a micro-saccade.
+    expect(Math.abs(held!.pose.gaze[1] - live.pose().gaze[1])).toBeLessThan(0.1);
+    // Held, the eyes sit further in the face than the look alone puts them, live and still.
+    const glance = settledPose("idle", 1, size, {});
+    expect(held!.pose.eyes[0].dy - glance.eyes[0].dy).toBeCloseTo(0.9 * 12, 3);
+    expect(Math.abs(live.pose().eyes[0].dy - held!.pose.eyes[0].dy)).toBeLessThan(0.5);
+    // A scroll's nudge moves it without a fade.
+    still.lookAt({ x: 4, y: 120 });
+    expect(still.layers()).toHaveLength(1);
+    // Listening's caret moves with every key: held still, the eyes keep the box's look.
+    const listening = new Character({ seed: 7, mood: "listening", size, reducedMotion: true });
+    listening.lookAt({ x: -200, y: 40 });
+    expect(listening.pose().gaze).toEqual(settledPose("listening", 1, size).gaze);
+  });
+
+  it("looks squarely at a thing off to one side, its way at full strength", () => {
+    // A gate's Copy, down and to the right of a 64 px Auni: its way kept, and far enough to show.
+    const auni = new Character({ seed: 7, size: 64, reducedMotion: true });
+    auni.lookAt({ x: 114, y: 128 });
+    play(auni, 250);
+    const [gx, gy] = auni.pose().gaze;
+    expect(gx).toBeGreaterThan(0.7);
+    expect(gy).toBeGreaterThanOrEqual(0.8);
+    expect(auni.pose().eyes[1].dx).toBeGreaterThan(5);
+  });
+
+  it("keeps a little of a letdown, and lets it go with a new mood", () => {
+    const live = settled("idle", { size: 64 });
+    const before = live.pose();
+    live.letdown();
+    play(live, 4000);
+    const kept = live.pose();
+    expect(kept.curl[2] - before.curl[2]).toBeGreaterThan(4);
+    expect(kept.squash).toBeGreaterThan(before.squash);
+    live.setMood("thinking");
+    live.setMood("idle");
+    play(live, 4000);
+    // Let go: none of it kept (the curl itself rides each breath, a degree and more either way).
+    expect(live.s.letdown.value).toBeCloseTo(0, 2);
+    expect(Math.abs(live.pose().curl[2] - before.curl[2])).toBeLessThan(2);
+    // Held still, the kept end is the pose, crossfaded in: the lids a touch lower.
+    const still = new Character({ seed: 7, size: 64, reducedMotion: true });
+    const open = still.pose().eyes[0].close;
+    still.letdown();
+    expect(still.layers()).toHaveLength(2);
+    play(still, 250);
+    expect(still.pose().eyes[0].close).toBeGreaterThan(open + 0.1);
+  });
+
   // A still Auni beside the hold answered it with a light a 20 px mark can't show, so rest, half
   // and full were one picture (move-sheet-2 r1). It holds the hold's pose at the fill instead:
   // only as far as the finger has filled the pill, and nothing moves by itself.

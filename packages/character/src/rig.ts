@@ -100,9 +100,12 @@ export const EYES: readonly [EyeRest, EyeRest] = [
 ];
 /**
  * How far a gaze of 1 moves things, in art units: the eyes inside the face, and the face after
- * them (60% of the eyes'). The far eye goes a little further, as it would round a head.
+ * them (60% of the eyes'). The far eye goes a little further, as it would round a head. A look
+ * held on a thing Auni was asked to look at (a gate's way on) carries the eyes `held` further
+ * inside the face again: a glance moves the whole face, while a held look puts the eyes at the
+ * face's edge under a brow that stays, which is what reads as looking at something in a still.
  */
-export const GAZE = { eyes: [16, 10], head: [9.6, 6], far: 6 } as const;
+export const GAZE = { eyes: [16, 10], head: [9.6, 6], far: 6, held: [8, 12] } as const;
 
 /** Each eye's top leans left, as the art's. */
 export const EYE_TILT = -9;

@@ -4,6 +4,7 @@ import { gazeAt, GazeMotor, type GazeWant } from "./gaze.ts";
 import { detailFor, type Detail } from "./lod.ts";
 import {
   clamp,
+  distance,
   inOutSine,
   inQuad,
   outBack,
@@ -14,7 +15,7 @@ import {
   type Vec,
 } from "./math.ts";
 import { marksAt, moodPose, POSES, type Mood, type MoodPose } from "./moods.ts";
-import { settledPose, keepsBrow, type BrowPose, type Pose } from "./pose.ts";
+import { LETDOWN, settledPose, keepsBrow, sorryDroop, type BrowPose, type Pose } from "./pose.ts";
 import { Noise, Random } from "./random.ts";
 import { commit, glowPulse, reaction, relief, type Reaction } from "./reactions.ts";
 import {
@@ -264,6 +265,8 @@ export class Character {
     sag: new Spring(4, SPRINGS.face),
     blush: new Spring(1, SPRINGS.light),
     glow: new Spring(0, SPRINGS.light),
+    /** How much of a letdown it keeps (pose.ts, LETDOWN): a sigh's end, held. */
+    letdown: new Spring(0, SPRINGS.light),
   };
   readonly browL = browSprings(BROWS.idle);
   readonly browR = browSprings(BROWS.sorryR);
@@ -384,6 +387,7 @@ export class Character {
     this.habits.moodChanged(this.now);
     this.glowCap = null;
     this.patience = 1;
+    this.s.letdown.target = 0;
     // An answer's nods count from its work until it's done.
     if (next !== "idle" && next !== "working") this.#answerNods = { count: 0, last: -Infinity };
     if (this.reduced) {
@@ -434,6 +438,26 @@ export class Character {
     this.habits.start(this.mood, this.now);
   }
 
+  /**
+   * A small letdown, kept (a spent link): a sigh at `power`, and as its out-breath lets go, a
+   * little of it held (lids a touch lower, the curl's tip settled, the body a touch heavier),
+   * never sorry. Held still, the kept end crossfades in. A new mood lets it go.
+   */
+  letdown(power = 0.8): void {
+    if (this.reduced) {
+      const drawn = this.#stillPose();
+      this.s.letdown.target = 1;
+      this.s.letdown.at(1);
+      this.#fade ??= { from: drawn, start: this.now };
+      return;
+    }
+    this.react("sigh", power);
+    // From the bottom of the out-breath, as the sigh's own lids and curl come back.
+    this.cue(1500, () => {
+      this.s.letdown.target = 1;
+    });
+  }
+
   /** A one-off reaction at `power` (0..1). Calm caps and cooldowns may decline it. */
   react(kind: Reaction, power = 1): void {
     if (this.reduced) return;
@@ -448,9 +472,13 @@ export class Character {
    */
   lookAt(point: { readonly x: number; readonly y: number } | null): void {
     const previous = this.lookTarget;
+    const drawn = this.reduced ? this.#stillPose() : null;
     this.lookTarget = point ? gazeAt(point.x, point.y) : null;
     if (this.lookTarget && previous && this.mood === "listening")
       this.habits.caretMoved(previous, this.lookTarget);
+    // Held still, a look somewhere new crossfades in, as a mood does; a scroll's nudge just moves.
+    if (drawn && !this.#fade && distance(drawn.gaze, this.#stillPose().gaze) >= 0.25)
+      this.#fade = { from: drawn, start: this.now };
   }
 
   /** The pointer moved (CSS px from Auni's centre), or left (null). */
@@ -652,7 +680,8 @@ export class Character {
     const body = this.poseOf(this.groups.body);
     const slump = this.habits.slump.value;
     const lean = body.lean + body.leanGaze * this.bodyGaze[0] + 0.6 * slump;
-    s.squash.target = body.squash + 0.008 * slump;
+    const letdown = s.letdown.value;
+    s.squash.target = body.squash + 0.008 * slump + LETDOWN.squash * letdown;
     s.lean.target = lean;
     s.leanTop.target = lean + body.twist;
     s.bodyY.target = body.bodyY;
@@ -661,15 +690,17 @@ export class Character {
     s.faceX.target = eyes.face[0] + GAZE.head[0] * this.headGaze[0];
     s.faceY.target = eyes.face[1] + GAZE.head[1] * this.headGaze[1];
     s.roll.target = eyes.face[2];
-    s.eyeLx.target = eyes.eyeL[0];
-    s.eyeLy.target = eyes.eyeL[1];
-    s.eyeRx.target = eyes.eyeR[0];
-    s.eyeRy.target = eyes.eyeR[1];
+    // A look held on a thing (idle's lookAt) carries the eyes further in the face (rig.ts, GAZE).
+    const held = this.#holdingLook() ? this.headGaze : ([0, 0] as Vec);
+    s.eyeLx.target = eyes.eyeL[0] + GAZE.held[0] * held[0];
+    s.eyeLy.target = eyes.eyeL[1] + GAZE.held[1] * held[1];
+    s.eyeRx.target = eyes.eyeR[0] + GAZE.held[0] * held[0];
+    s.eyeRy.target = eyes.eyeR[1] + GAZE.held[1] * held[1];
     s.sizeL.target = eyes.size[0];
     s.sizeR.target = eyes.size[1];
     s.widthL.target = eyes.width[0];
     s.widthR.target = eyes.width[1];
-    s.open.target = eyes.open * (this.habits.drowsy ? 0.8 : 1);
+    s.open.target = eyes.open * (this.habits.drowsy ? 0.8 : 1) * (1 - LETDOWN.close * letdown);
     s.squint.target = eyes.squint;
     s.sag.target = eyes.sag;
     const brow = this.poseOf(this.groups.brow);
@@ -718,20 +749,41 @@ export class Character {
   }
 
   /**
-   * Where the eyes go for something below Auni it looks at, read with the eyes well down, so the
-   * look is seen and not only its side to side: listening's caret (at least 0.6), and waiting's
-   * card (at least 0.8). The card docks under the answer the chat's mark stands by, and a look
-   * across at it read as idle at 20 px.
+   * Where the eyes go for something to look at, below Auni, so the look is seen and not only its
+   * side to side: near Auni, a look's strength alone (gazeAt) moves the eyes under a pixel at
+   * 64 px. Listening's caret is read with the eyes well down (at least 0.6), and waiting's card
+   * (at least 0.8): the card docks under the answer the chat's mark stands by, and a look across
+   * at it read as idle at 20 px. A thing idle was asked to look at (a gate's Copy) is looked at
+   * squarely: its way at full strength, at least as far down as listening looks at the box it
+   * sits over, and held (GAZE.held).
    */
   reading(target: Vec): Vec {
+    if (target[1] <= 0) return target;
+    if (this.mood === "idle") {
+      const reach = Math.hypot(target[0], target[1]);
+      return [
+        clamp(target[0] / reach, -1, 1),
+        clamp(target[1] / reach, POSES.listening.gaze[1], 0.9),
+      ];
+    }
     const least = READ_DOWN[this.mood];
-    return least !== undefined && target[1] > 0 ? [target[0], Math.max(target[1], least)] : target;
+    return least !== undefined ? [target[0], Math.max(target[1], least)] : target;
+  }
+
+  /** Idle's eyes held on a thing it was asked to look at, and nothing else has them. */
+  #holdingLook(): boolean {
+    return (
+      this.mood === "idle" &&
+      this.groups.eyes === "idle" &&
+      this.lookTarget !== null &&
+      this.#applied.source === "lookAt"
+    );
   }
 
   /** Where a mood's eyes rest: the thing it was asked to look at, or its own place. */
   restGaze(mood: Mood): Vec {
     if (mood === "listening" && this.lookTarget) return this.reading(this.lookTarget);
-    if (mood === "idle" && this.lookTarget) return this.lookTarget;
+    if (mood === "idle" && this.lookTarget) return this.reading(this.lookTarget);
     if (mood === "working") return this.task === "do" ? POSES.working.gaze : READ_FROM;
     return this.poseOf(mood).gaze;
   }
@@ -1144,9 +1196,14 @@ export class Character {
     // Inertia from the body's change in speed, and each segment lagging its parent's swing.
     const inertia = -0.06 * dvy - 0.05 * dvx;
     let parentAccel = leanAccel;
-    const droop = this.groups.curl === "sorry" ? this.detail.sorryDroop : 0;
+    const sorry = this.groups.curl === "sorry";
+    const letdown = this.s.letdown.value;
     this.curl.forEach((spring, index) => {
-      spring.target = pose.curl[index]! + swing * CURL_SHARE[index]! + (index === 1 ? droop : 0);
+      spring.target =
+        pose.curl[index]! +
+        swing * CURL_SHARE[index]! +
+        (sorry ? sorryDroop(this.size, index) : 0) +
+        LETDOWN.curl[index]! * letdown;
       spring.velocity += inertia;
       const before = spring.velocity;
       spring.step(STEP, clamp(-0.6 * parentAccel, -20000, 20000));
@@ -1168,8 +1225,15 @@ export class Character {
     for (const spring of Object.values(this.s)) spring.at(spring.target);
     for (const spring of [...this.browL, ...this.browR]) spring.at(spring.target);
     const pose = this.poseOf(this.mood);
-    const droop = this.mood === "sorry" ? this.detail.sorryDroop : 0;
-    this.curl.forEach((spring, index) => spring.at(pose.curl[index]! + (index === 1 ? droop : 0)));
+    const sorry = this.mood === "sorry";
+    const letdown = this.s.letdown.value;
+    this.curl.forEach((spring, index) =>
+      spring.at(
+        pose.curl[index]! +
+          (sorry ? sorryDroop(this.size, index) : 0) +
+          LETDOWN.curl[index]! * letdown,
+      ),
+    );
     const curves: [Tween, number][] = [
       [this.smile, pose.smile],
       [this.routeClose, pose.smile],
@@ -1299,11 +1363,17 @@ export class Character {
   }
 
   /**
-   * Where a still Auni waiting on the owner looks: at the card it was asked to look at (its rest
-   * gaze, bible 3.1), settled, and aimed again only when that moves a saccade's worth (0.25), so
-   * it never follows a scroll. Any other mood rests where its own pose looks.
+   * Where a still Auni looks (reduced motion, bible 11): idle at a thing it was asked to look at
+   * (a gate's way on), held, as part of its pose; waiting at the card it was asked to look at
+   * (its rest gaze, bible 3.1), settled, and aimed again only when that moves a saccade's worth
+   * (0.25), so it never follows a scroll. The caret, which moves with every key, is never
+   * followed; any other mood rests where its own pose looks.
    */
   #stillLook(): Vec | undefined {
+    if (this.mood === "idle") {
+      this.#looked = null;
+      return this.lookTarget ? this.restGaze("idle") : undefined;
+    }
     const target =
       this.mood === "waiting" && this.lookTarget ? this.reading(this.lookTarget) : null;
     const was = this.#looked;
@@ -1314,11 +1384,15 @@ export class Character {
   }
 
   /**
-   * The settled pose (reduced motion, bible 11): the mood, and while the owner holds, the hold's
-   * pose at the fill as it is, so a still Auni leans in as far as the finger has filled the pill.
+   * The settled pose (reduced motion, bible 11): the mood, a letdown it keeps, and while the
+   * owner holds, the hold's pose at the fill as it is, so a still Auni leans in as far as the
+   * finger has filled the pill.
    */
   #stillPose(): Pose {
-    const pose = settledPose(this.mood, this.intensity, this.size, this.#stillLook());
+    const pose = settledPose(this.mood, this.intensity, this.size, {
+      look: this.#stillLook(),
+      letdown: this.s.letdown.target,
+    });
     const hold = this.#hold;
     return hold.holding ? held(pose, this.#holdLayer(true), hold.p) : pose;
   }

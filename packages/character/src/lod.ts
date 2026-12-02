@@ -85,8 +85,12 @@ export interface Detail {
   readonly shakeBody: number;
   /** A streamed block's nod, its power: a pixel's nod at 20 px. */
   readonly answerNod: number;
-  /** Degrees more sorry's curl droops at its middle joint, so the droop reads at 20 to 24 px. */
-  readonly sorryDroop: number;
+  /**
+   * Degrees more sorry's curl droops at its middle joint and its tip. Limp is sorry's strongest
+   * cue at 48 to 64 px, where the tip hooks well down about the notch; at 20 to 24 px, where the
+   * tip already hooks (`hook`), the middle droops instead, so the notch stays open.
+   */
+  readonly sorryDroop: readonly [middle: number, tip: number];
   /**
    * The hold at this size, at full: how far its face turns toward the pill (art units), how much
    * wider its eyes, how far its crown leans toward the pill (degrees; the base leans 1.5/3.5 of
@@ -147,7 +151,7 @@ const L0: Detail = {
   sway: 1,
   shakeBody: 0.4,
   answerNod: 0.5,
-  sorryDroop: 0,
+  sorryDroop: [2, 8],
   // 3.5° × √gesture, as the crown has leaned since round 4.
   hold: { face: 4, eyes: 0.12, tilt: 4.3, glow: 0, bloom: 0 },
 };
@@ -208,7 +212,9 @@ const L2: Detail = {
   sway: 0.8,
   shakeBody: 2.5,
   answerNod: 1,
-  sorryDroop: 3.5,
+  // The middle only: the tip already hooks (`hook`), and 3.5° more is the most that keeps the
+  // notch open with sorry's own curl (13.7: 5 units at 24 px).
+  sorryDroop: [3.5, 0],
   // Readable in a still at 20 px, its footprint kept: by half (the posture comes in early,
   // `outQuad` of the fill) the crown leans 6° and the face has turned down to the pill; at full
   // the crown is at the calm cap (8°), the eyes at their widest, and the glow, which gathers late
@@ -249,7 +255,7 @@ const L3: Detail = {
   hop: 1.6,
   squashKicks: 1,
   sway: 0,
-  sorryDroop: 3,
+  sorryDroop: [3, 0],
 };
 
 /** The detail for a box `size` CSS px across. */

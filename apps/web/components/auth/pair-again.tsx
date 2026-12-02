@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-import { CopyPill, whereToRun } from "@/components/auth/gate-screen";
+import { whereToRun } from "@/components/auth/gate-screen";
+import { CopyLine } from "@/components/ui/copy-line";
 import { CoreApiError } from "@/lib/core";
 import { noteTerminalTrip } from "@/lib/terminal-trip";
 import { cn } from "@/lib/utils";
@@ -21,8 +22,8 @@ export function mustPairAgain(error: unknown): boolean {
  * (`mustPairAgain`). Pairing again takes the terminal where Auni runs, which is the proof: the
  * command to copy, its link opened here. Nothing was done, and what they were doing waits; `then`
  * says what to do once back. No surface of its own: it sits on a sheet's paper or in a wash group,
- * and its command's pill is quiet, the field colour of either, so the sheet's own act stays the
- * one ink thing.
+ * and its command is a command row (CopyLine), as every command in a sheet or a pane is, so the
+ * sheet's own act stays the one ink thing.
  */
 export function PairAgain({
   then,
@@ -48,7 +49,7 @@ export function PairAgain({
       className={cn("flex flex-col items-start gap-2.5 text-left", className)}
     >
       <p className="text-ui font-medium text-ink">Pair again to confirm it’s you</p>
-      <CopyPill value="auni pair" look="quiet" className="items-start" />
+      <CopyLine value="auni pair" command className="w-full" />
       <p className="text-caption text-pretty text-ink-2">
         {where ? `${where}. ` : ""}
         {then}

@@ -6,17 +6,17 @@ import { subscribeSecondTick } from "@/lib/tick-text";
 import { cn } from "@/lib/utils";
 import { useRemoteMachine } from "@/lib/where-auni-runs";
 
-import { BootShell, CopyPill, StandalonePage, Waiting, whereToRun } from "./gate-screen";
+import { BootShell, CommandToCopy, StandalonePage, Waiting, whereToRun } from "./gate-screen";
 
 /** How long a start may take before the page says where to look. */
 const SLOW_MS = 75_000;
 
 /**
  * Auni isn't answering yet: either the page is asking who this browser is (`opening`, usually a
- * blink, so Auni shows only once the wait is real, and alone), or no Auni answers yet
- * (`starting`, Auni alone at work), read again every few seconds until it does, when the page
- * carries on by itself. A start that takes longer than a first one should becomes a page that
- * says how long it has waited and where to see why.
+ * blink, so Auni shows only once the wait is real, alone, and looks at the owner), or no Auni
+ * answers yet (`starting`, the same Auni, thinking, over "Starting Auni"), read again every few seconds
+ * until it does, when the page carries on by itself. A start that takes longer than a first one
+ * should becomes a page that says how long it has waited and where to see why.
  */
 export function Waking({ step = "opening" }: { readonly step?: "opening" | "starting" }) {
   const machine = useRemoteMachine();
@@ -33,15 +33,16 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
   // Opening is Auni alone, waking for the owner: they just opened it, so words would tell them
   // nothing.
   if (step === "opening") return <BootShell label={`Opening Auni${on}`} />;
-  // Starting is the same Auni, thinking gently, as alone as the opening: the same wait, read aloud.
-  if (!slow) return <BootShell label={`Starting Auni${on}`} />;
+  // Starting is the same Auni, thinking, and its title: a start takes seconds, and the words say
+  // the wait is Auni starting, not Auni gone.
+  if (!slow) return <BootShell label={`Starting Auni${on}`} starting />;
   return (
     <StandalonePage
       mascot="thinking"
       title="Slow to start"
       description={<WaitedFor since={since} />}
     >
-      <CopyPill value="auni doctor" hint={whereToRun(machine)} />
+      <CommandToCopy command="auni doctor" hint={whereToRun(machine)} />
       <Waiting>Opens by itself</Waiting>
     </StandalonePage>
   );

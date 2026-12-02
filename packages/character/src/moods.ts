@@ -146,8 +146,10 @@ export const POSES: Record<Mood, MoodPose> = {
     // The art's tilt, a little less, so it doesn't carry the eyes back from where they look.
     lean: 2,
     bodyY: -3,
-    eyeL: [4, -1],
-    eyeR: [-1, -3],
+    // Drifted up in the face, under the knit brow: a held look up reads as mulling, while eyes
+    // level under that brow read as a frown.
+    eyeL: [3, -8],
+    eyeR: [-2, -10],
     size: [1, 0.95],
     open: 0.94,
     gaze: [-0.5, -0.58],

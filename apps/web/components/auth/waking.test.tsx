@@ -22,6 +22,7 @@ afterEach(() => {
 });
 
 const status = () => host.querySelector('[role="status"]')?.getAttribute("aria-label");
+const mood = () => host.querySelector("svg.auni")?.getAttribute("data-mood");
 
 describe("waiting for Auni", () => {
   it("shows the boot shell while the page asks who this browser is", () => {
@@ -32,13 +33,22 @@ describe("waiting for Auni", () => {
     // reader.
     expect(host.querySelector("p")).toBeNull();
     expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Auni");
+    // Asleep, then awake and with the owner, and it stays there.
+    expect(mood()).toBe("asleep");
+    act(() => void vi.advanceTimersByTime(5_000));
+    expect(mood()).toBe("idle");
   });
 
-  it("waits as the opening does, Auni alone, and says where to look once it runs long", () => {
+  it("says Auni is starting under the opening's Auni, and where to look once it runs long", () => {
     act(() => root.render(<Waking step="starting" />));
     expect(status()).toBe("Starting Auni");
+    // The same Auni as the opening's, waking, with the start's title under it.
+    expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Auni");
+    expect(host.querySelector("h1")?.textContent).toBe("Starting Auni");
     act(() => void vi.advanceTimersByTime(12_000));
-    // No words under Auni, as the opening has none.
+    // Awake, it thinks while Auni starts.
+    expect(mood()).toBe("thinking");
+    // Nothing more under it while it starts as a start should.
     expect(host.querySelector("p")).toBeNull();
     expect(host.textContent).not.toContain("auni doctor");
 

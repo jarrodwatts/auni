@@ -11,6 +11,8 @@ export const mixVec = (from: Vec, to: Vec, t: number): Vec => [
   lerp(from[1], to[1], t),
 ];
 
+export const distance = (a: Vec, b: Vec): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
 /** 0 below `edge0`, 1 above `edge1`, and an S between. */
 export function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / (edge1 - edge0));

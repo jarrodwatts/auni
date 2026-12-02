@@ -76,6 +76,11 @@ export interface AuniHandle {
   readonly react: (kind: Reaction, power?: number) => void;
   /** A block of the answer landed while it streams: a small nod, at most one a beat. */
   readonly streamed: () => void;
+  /**
+   * A small letdown, kept (a spent link): a sigh, then a little of it held, lids a touch lower
+   * and the curl settled, never sorry. Held still, the kept end crossfades in.
+   */
+  readonly letdown: (power?: number) => void;
 }
 
 export interface AuniProps {
@@ -265,6 +270,9 @@ export function Auni({
       },
       streamed() {
         live.current?.character.streamed();
+      },
+      letdown(power) {
+        live.current?.character.letdown(power);
       },
     }),
     [],

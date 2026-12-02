@@ -14,14 +14,22 @@ const WAKE_MS = 1_500;
 
 /**
  * Auni's opening, while the app waits for Auni (core) to answer: Auni asleep for a beat, then it
- * wakes for the owner (the engine's wake), then thinks gently until core answers and the page
- * goes on. One Auni throughout, so the wake into thinking is a transition, never a swap. Reduced
- * motion crossfades the same steps. `data-opened` marks the wake played, for a picture of what
- * follows.
+ * wakes for the owner (the engine's wake) and looks at them. While Auni is only saying whose
+ * browser this is, it stays there, awake and with the owner; while Auni (core) is starting
+ * (`starting`), it goes on to think, the real thinking pose (eyes up, the brow knit), until it
+ * answers. One Auni throughout, so a wait that turns into a start is a transition, never a swap.
+ * Reduced motion crossfades the same steps. `data-opened` marks the wake played, for a picture
+ * of what follows.
  *
- *   (-_-)  ──800ms──▶  (o_o)  ──1.5s──▶  thinking gently, until core answers
+ *   (-_-)  ──800ms──▶  (o_o)  ──1.5s──▶  with the owner, or thinking while Auni starts
  */
-export function Opening({ size = 96 }: { readonly size?: AuniSize }) {
+export function Opening({
+  size = 96,
+  starting = false,
+}: {
+  readonly size?: AuniSize;
+  readonly starting?: boolean;
+}) {
   const [step, setStep] = useState<"asleep" | "waking" | "awake">("asleep");
   useEffect(() => {
     const wake = setTimeout(() => setStep("waking"), ASLEEP_MS);
@@ -37,8 +45,7 @@ export function Opening({ size = 96 }: { readonly size?: AuniSize }) {
       <Auni
         label="Auni"
         size={size}
-        mood={step === "asleep" ? "asleep" : awake ? "thinking" : "idle"}
-        intensity={awake ? 0.5 : 1}
+        mood={step === "asleep" ? "asleep" : awake && starting ? "thinking" : "idle"}
       />
     </span>
   );

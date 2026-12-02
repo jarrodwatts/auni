@@ -568,6 +568,8 @@ const FOCUS_BOX = `document.querySelector('[data-slot="composer"] textarea')?.fo
  * end (the picture's own scroll can't reach the chat once a sheet is open).
  */
 const AI_PICKER: Opener = {
+  // A new take's AI chip waits for words (composer.css), so with the box still empty it opens by
+  // its shortcut, Ctrl+Shift+M, as an owner can before typing; a chat's chip shows on focus.
   does: `(async () => {
   const thread = document.querySelector(".auni-transcript");
   if (thread) thread.scrollTop = thread.scrollHeight;
@@ -576,8 +578,12 @@ const AI_PICKER: Opener = {
   const chip = [...document.querySelectorAll('[aria-label$="Change the AI."]')].find(
     (el) => el.getClientRects().length > 0,
   );
-  chip?.click();
-  return chip !== undefined;
+  if (chip) chip.click();
+  else
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "M", ctrlKey: true, shiftKey: true, bubbles: true }),
+    );
+  return true;
 })()`,
   shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"]')`,
 };
@@ -1084,7 +1090,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const onTop = (words: string) =>
       `[...document.querySelectorAll('[role="dialog"]')].at(-1)?.textContent.includes(${JSON.stringify(words)})`;
     const wallet = `${origin}/app?settings=wallet`;
-    const KEYS = `(async () => { ${PRESS("Show your keys")}; await ${PAUSE(800)}; return true; })()`;
+    const KEYS = `(async () => { ${PRESS("Show private keys")}; await ${PAUSE(800)}; return true; })()`;
     const SHOWN = `(async () => { await ${KEYS}; ${PRESS("Show")}; await ${PAUSE(1_500)}; return true; })()`;
     const shots: readonly [string, string, Opener | undefined][] = [
       ["add-money", `${origin}/app?fund=open`, undefined],

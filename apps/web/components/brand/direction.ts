@@ -102,7 +102,12 @@ export interface Lately {
 export function direct(reports: readonly Report[], lately: Lately = {}): Direction {
   const find = <K extends Report["kind"]>(kind: K) =>
     reports.find((report): report is Extract<Report, { kind: K }> => report.kind === kind);
-  const card = find("card");
+  // A card docked where the owner sees it outranks one waiting in the thread (a held move's
+  // receipt, which says nowhere to look).
+  const card =
+    reports.find((report): report is Extract<Report, { kind: "card" }> =>
+      Boolean(report.kind === "card" && report.at),
+    ) ?? find("card");
   const move = find("move");
   const docked = card?.at ?? move?.at ?? null;
   const near = docked ? { near: docked } : {};

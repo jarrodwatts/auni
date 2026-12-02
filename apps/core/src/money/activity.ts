@@ -151,9 +151,9 @@ const CASH_ORDER: readonly CashMove["kind"][] = [
 function cashStep(move: CashMove): string {
   switch (move.kind) {
     case "from_savings":
-      return "Brought cash back from savings";
+      return "Brought back from savings";
     case "from_account":
-      return `Brought cash back from ${placeName(move.place)}`;
+      return `Brought back from ${placeName(move.place)}`;
     case "between_wallets":
       return `Moved cash from ${placeName(move.from)} to ${placeName(move.to)}`;
     case "to_account":

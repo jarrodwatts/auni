@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { BUY, PLAN } from "./fixtures.test-data";
 import {
+  BRIEF_MAX,
   docked,
   markStartsAt,
   MIN_FLIGHT_MS,
@@ -74,6 +75,10 @@ describe("where a move stands", () => {
     });
     // Nothing more known than that it didn't go: its first line says so, and nothing under it.
     expect(standingOf(move({ status: "failed" }))).toMatchObject({ brief: null });
+    // Too long to sit at a phone's receipt's end even in brief: its kind's few words say it.
+    expect(
+      refused('A simulation showed it would fail ("the order book is closed for today"), so ...'),
+    ).toMatchObject({ reason: "The order book is closed for today.", brief: "Not accepted" });
   });
 
   it("keeps every short reason to one line on a phone (45 characters)", () => {
@@ -93,6 +98,8 @@ describe("where a move stands", () => {
       const said = standingOf(move({ status: "failed", failureKind: kind }));
       if (said.kind !== "failed") throw new Error(kind);
       expect(said.reason.length, kind).toBeLessThanOrEqual(45);
+      // And its brief beside the move's words, where money would be.
+      expect(said.brief?.length ?? 0, kind).toBeLessThanOrEqual(BRIEF_MAX);
     }
   });
 
@@ -120,8 +127,8 @@ describe("where a move stands", () => {
   });
 
   // A bridge before the buys held for the owner left the buys queued behind it, which read as on
-  // their way: the sheet said "Buying" for good, and its receipt offered no Check status or
-  // Dismiss card for the bridge (codex on #29).
+  // their way: the sheet said "Buying" for good, and its receipt offered no Check again or
+  // Dismiss for the bridge (codex on #29).
   it("waits on the owner once a move that funds the legs is held, not on the legs behind it", () => {
     const sheet = sheetOf(PLAN);
     const queued = { status: "running", phase: "queued" } as const;
@@ -195,7 +202,7 @@ describe("where a move stands", () => {
     expect(standing).toMatchObject({ kind: "failed", maybe: true, retry: false });
     expect(rowOf(sheetOf(BUY), standing)).toMatchObject({
       status: "Not confirmed",
-      tone: "quiet",
+      faded: false,
       action: null,
     });
   });
@@ -217,9 +224,8 @@ describe("a move the owner closed while it was held", () => {
   it("leaves a quiet line that claims nothing went: no check, no amount, Dismissed", () => {
     expect(rowOf(sheetOf(BUY), { kind: "closed" })).toMatchObject({
       title: "Buy Nvidia",
-      status: null,
+      status: "Dismissed",
       amount: null,
-      ended: "Dismissed",
       muted: true,
     });
   });
@@ -234,9 +240,8 @@ describe("a move the owner closed while it was held", () => {
       sheet,
     );
     expect(rowOf(sheet, closed)).toMatchObject({
-      status: null,
+      status: "Dismissed",
       amount: null,
-      ended: "Dismissed",
       muted: true,
     });
     const partly = planStanding(
@@ -277,9 +282,8 @@ describe("the fold: what a card leaves in the thread", () => {
     expect(rowOf(sheet, { kind: "landed" })).toEqual({
       title: "Bought Nvidia",
       status: null,
-      tone: "quiet",
       amount: "$250",
-      ended: null,
+      faded: false,
       muted: false,
       auto: false,
       action: null,
@@ -287,10 +291,9 @@ describe("the fold: what a card leaves in the thread", () => {
   });
 
   it("leaves one that lands later arriving, and one nobody can confirm to check again", () => {
-    expect(rowOf(sheet, { kind: "later" })).toMatchObject({ tone: "working", status: "Arriving" });
+    expect(rowOf(sheet, { kind: "later" })).toMatchObject({ status: "Arriving", amount: "$250" });
     // Nobody can say yet that its money moved, so no figure stands where money that moved does.
     expect(rowOf(sheet, { kind: "unsure", held: true })).toMatchObject({
-      tone: "quiet",
       status: "Not confirmed",
       action: "check",
       amount: null,
@@ -299,12 +302,14 @@ describe("the fold: what a card leaves in the thread", () => {
 
   // Leading with the move, one not made would read at a glance as one that went; leading with
   // "Not sent", its first line alone didn't say which move (council round 2). The $400 asked,
-  // greyed where money that moved stands, still read as money (council round 3): no figure.
-  it("says in one line what didn't happen, why under it, and no figure", () => {
+  // greyed where money that moved stands, still read as money (council round 3): no figure. Its
+  // logo in full colour still read as one bought (council round 4): greyed, why at its end.
+  it("says in one line what didn't happen, its marks greyed, why at its end, and no figure", () => {
     expect(rowOf(sheet, { kind: "gone", how: "declined" })).toMatchObject({
       title: "Didn't buy Nvidia",
       status: "Declined",
       amount: null,
+      faded: true,
       muted: true,
     });
     const failed = { kind: "failed", reason: "The market is paused.", retry: false } as const;
@@ -312,6 +317,7 @@ describe("the fold: what a card leaves in the thread", () => {
       title: "Didn't buy Nvidia",
       status: "Market paused",
       amount: null,
+      faded: true,
       muted: false,
     });
     // Nothing more known: one line.

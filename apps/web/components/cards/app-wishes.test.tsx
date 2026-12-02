@@ -4,7 +4,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { useAppWishes } from "./app-wishes";
+import type { AuniUiMessage } from "@/lib/conversation";
+
+import { answersNothing, useAppWishes, useHeldOffers } from "./app-wishes";
 import { FeedbackCard } from "./feedback-card";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -72,5 +74,33 @@ describe("an offer to ask for an app", () => {
     );
     expect(receipt()).toBe("");
     expect(host.querySelector("button")?.textContent).toBe("Ask for a Kintsu app");
+  });
+
+  // The Kintsu chat's Auni stood in that answer, hidden with it, so the chat showed none.
+  it("leaves an answer holding only that offer as no answer of Auni's, to wear its mark", () => {
+    const answer = (parts: AuniUiMessage["parts"]) =>
+      ({ id: "a2", role: "assistant", parts }) as AuniUiMessage;
+    const offer = answer([{ type: "data-cards", data: { cards: [wish] } }] as never);
+    const said = answer([
+      { type: "text", text: "Here's how to ask." },
+      { type: "data-cards", data: { cards: [wish] } },
+    ] as never);
+    function Thread() {
+      return <p data-held="">{[...useHeldOffers()].join(",")}</p>;
+    }
+    act(() =>
+      root.render(
+        <>
+          <Receipt app="kintsu" />
+          <FeedbackCard card={wish} />
+          <Thread />
+        </>,
+      ),
+    );
+    const held = new Set(host.querySelector("[data-held]")?.textContent?.split(","));
+    expect([...held]).toEqual(["feedback-1"]);
+    expect(answersNothing(offer, held)).toBe(true);
+    expect(answersNothing(said, held)).toBe(false);
+    expect(answersNothing(offer, new Set())).toBe(false);
   });
 });

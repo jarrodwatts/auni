@@ -1,6 +1,8 @@
 import type { CardWire } from "@auni/shared";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { messageCards, messageText, type AuniUiMessage } from "@/lib/conversation";
+
 type FeedbackCardWire = Extract<CardWire, { readonly kind: "feedback" }>;
 
 /**
@@ -13,6 +15,9 @@ type FeedbackCardWire = Extract<CardWire, { readonly kind: "feedback" }>;
  * cards are ever on screen.
  *
  *   receipt (Kintsu) ── hosts ──▶ [ Ask for a Kintsu app ]  ◀── offers ── feedback card (Kintsu)
+ *
+ * An answer that held nothing else draws nothing, so it is no answer to wear the chat's Auni
+ * (answersNothing): the one before it does, beside what Auni said.
  */
 interface Wishes {
   /** Receipts on screen that hold offers, by app name: how many of each. */
@@ -82,4 +87,26 @@ export function useWishHeld(card: FeedbackCardWire): boolean {
   }, [card, key]);
   useSyncExternalStore(subscribe, snapshot, snapshot);
   return key !== null && wishes.hosts.has(key);
+}
+
+/**
+ * The offers drawn in a receipt on screen rather than where core put them, by their card's id:
+ * read by the thread, so an answer that held only these isn't taken for Auni's latest.
+ */
+export function useHeldOffers(): ReadonlySet<string> {
+  useSyncExternalStore(subscribe, snapshot, snapshot);
+  return new Set(
+    [...wishes.offers.values()].flatMap((card) => {
+      const key = wishedApp(card);
+      return key !== null && wishes.hosts.has(key) ? [card.id] : [];
+    }),
+  );
+}
+
+/** An answer with no words whose every card is drawn in a receipt above it: it shows nothing. */
+export function answersNothing(message: AuniUiMessage, held: ReadonlySet<string>): boolean {
+  const cards = messageCards(message);
+  return (
+    !messageText(message) && cards.length > 0 && cards.every((card) => held.has(card.id))
+  );
 }

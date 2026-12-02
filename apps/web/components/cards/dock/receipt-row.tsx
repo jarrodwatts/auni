@@ -13,6 +13,8 @@ import { Zap } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
+import type { Report } from "@/components/brand/direction";
+import { useAuniReport } from "@/components/brand/director";
 import { useAppWishes } from "@/components/cards/app-wishes";
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
 import { LogoImage } from "@/components/brand/marks";
@@ -41,10 +43,10 @@ import { captionOf, marketName, sheetOf, type SheetMark, type SheetModel } from 
  *
  *   (N) Bought Nvidia                     $1,500
  *   (N) Buy Nvidia / Arriving             $1,500
- *   (N) Didn't buy Nvidia / Declined                (nothing moved: no figure)
- *   (E) Set ETH take-profit at $3,050               (a price: no money moved)
- *   (B) Closed 50% of BTC long       $529.40 back   (a close's money, never its gain)
- *   (K) Staked with Kintsu                 40 MON   (a coin moved, as the owner asked it)
+ *   (n) Didn't buy Nvidia               Declined   (nothing moved: a word, no figure)
+ *   (E) Set ETH take-profit at $3,050              (a price: no money moved)
+ *   (B) Closed 50% of BTC long           $529.40   (a close's money; a gain or loss has a sign)
+ *   (K) Staked with Kintsu                40 MON   (a coin moved, as the owner asked it)
  *
  * Its details are one tap away: what it filled, or why it didn't go and what can help.
  */
@@ -101,6 +103,9 @@ function ActionReceipt({
     () => retryAction(card.actionReference, action?.attempts ?? 1),
     onAskAgent,
   );
+  // Held for the owner to check or dismiss, it waits on them as a docked card does: the chat's
+  // Auni waits on them too, beside its answer, never on this row.
+  useAuniReport(standing?.kind === "unsure" && standing.held && !dock.held ? WAITS : null);
   if (!standing || dock.held) return null;
   // Waiting with a dock around: the dock has it.
   if (standing.kind === "waiting" && dock.inDock) return null;
@@ -139,7 +144,6 @@ function ActionReceipt({
       landing={dock.landing}
       model={model}
       spec={confirming ? { ...spec, status: "Stop checking on it?" } : spec}
-      back={spec.amount !== null && card.kind === "action" && cameBack(card)}
       act={
         confirming
           ? {
@@ -267,6 +271,9 @@ function PlanReceipt({
   );
 }
 
+/** What a move held for the owner tells the director: something here waits on them. */
+const WAITS: Report = { kind: "card" };
+
 /** Whether core ran this without asking, within its take's Auto budget: no sheet ever showed. */
 function auto(card: ActionCardWire | AskCardWire): boolean {
   return card.kind === "action" && card.status !== "awaiting_permission";
@@ -328,42 +335,32 @@ function coinMoved(card: ActionCardWire): SheetModel["receipt"] | null {
   return { title: title.replace(` ${sent}`, ""), amount: sent };
 }
 
-/**
- * Whether a move's money came back from a position: one whose sheet showed what it had gained
- * or lost (a close), so its figure says "back" after it and is never read as that gain.
- */
-function cameBack(card: ActionCardWire): boolean {
-  return card.flow === "back" && card.card.figures.some((figure) => figure.tone !== undefined);
-}
-
 /** A move's receipt: its marks, greyed once it ended without moving anything. */
 function ReceiptRow({
   model,
   spec,
   ...row
-}: Omit<QuietRowProps, "mark" | "title" | "status" | "amount" | "ended" | "muted" | "auto"> & {
+}: Omit<QuietRowProps, "mark" | "title" | "status" | "amount" | "muted" | "auto"> & {
   readonly model: SheetModel;
   readonly spec: RowSpec;
 }) {
   // A change to Auni that took (a routine, Auto, a key) is a thing it keeps, not money that
   // moved: as wide as its name and a step smaller, as a watch is, never a ledger line with no
   // amount.
-  const fitted =
-    model.kind === "ask" && spec.amount === null && spec.status === null && !spec.ended;
+  const fitted = model.kind === "ask" && spec.amount === null && spec.status === null;
   return (
     <QuietRow
       {...row}
       mark={
         <ReceiptMarks
           marks={model.marks}
-          muted={spec.muted}
-          size={spec.ended || fitted ? HISTORY_MARK : MARK}
+          muted={spec.muted || spec.faded}
+          size={spec.muted || fitted ? HISTORY_MARK : MARK}
         />
       }
       title={spec.title}
       status={spec.status}
       amount={spec.amount}
-      ended={spec.ended}
       muted={spec.muted}
       auto={spec.auto}
       fitted={fitted}
@@ -440,15 +437,15 @@ interface QuietRowProps {
   /** What it is about: a logo, or the glyph of what kind of thing it is. */
   readonly mark: ReactNode;
   readonly title: ReactNode;
-  /** Where it stands, or why not, under its title: "Arriving", "Declined". Nothing once done. */
+  /**
+   * Where it stands, or why not: "Arriving", "Market paused", "Dismissed". Where it says no money
+   * and asks nothing, at its end in the money's place, so it stays one line; else under its words.
+   * Nothing once done.
+   */
   readonly status?: ReactNode;
   /** The money it moved, and nothing else: no price, nothing asked that didn't move. */
   readonly amount?: ReactNode;
-  /** Its money came back from a position: "back" after it, so it never reads as a gain. */
-  readonly back?: boolean;
-  /** A word in the amount's place, where no amount is known: "Dismissed". */
-  readonly ended?: string | null;
-  /** Quiet: it ended without moving anything. */
+  /** Quiet history, a step smaller: it ended, and asks nothing now. */
   readonly muted?: boolean;
   /** Auto ran it within the take's budget. */
   readonly auto?: boolean;
@@ -469,21 +466,23 @@ interface QuietRowProps {
 /**
  * Something that happened, as a receipt in the thread: a small wash stub, the sheet it folded
  * from in miniature, as wide on a desk as on a phone (24rem at most), so its words and its money
- * sit together and a column of them reads as one ledger. Its logo, what it is, its money; under
- * that, only when it didn't simply go, where it stands, the logo and the money centred on both
- * lines; what can be done about it on a row of its own at its foot, at its end; and its details
- * one tap away, anywhere on it. A move's receipt is one; so is money that came in, or a venue's
- * own act.
+ * sit together and a column of them reads as one ledger. Its logo, what it is, and at its end
+ * its money, or where none moved, a word for where it stands; under its words only what needs
+ * the owner (a held move's line, and what they can do about it, at the words' own edge); its
+ * details one tap away, anywhere on it. A move's receipt is one; so is money that came in, or a
+ * venue's own act.
  *
- *   ╭──────────────────────────────────────╮
+ *   ╭─────────────────────────────────────────╮
  *   │ (N)(T)  Bought Nvidia and Tesla  $2,700 │
- *   ╰──────────────────────────────────────╯
- *   ╭──────────────────────────────────────╮
- *   │      Sell "Fed cut rates in December" │
- *   │ (P)                                  │
- *   │      Not confirmed                   │
- *   │                Dismiss [Check again] │
- *   ╰──────────────────────────────────────╯
+ *   ╰─────────────────────────────────────────╯
+ *   ╭─────────────────────────────────────────╮
+ *   │ (c)  Didn't buy Coinbase  Market paused │
+ *   ╰─────────────────────────────────────────╯
+ *   ╭─────────────────────────────────────────╮
+ *   │      Sell "Fed cut rates in December"   │
+ *   │ (P)  Not confirmed                      │
+ *   │      [Check again]  Dismiss             │
+ *   ╰─────────────────────────────────────────╯
  */
 export function QuietRow({
   act = null,
@@ -493,8 +492,6 @@ export function QuietRow({
   title,
   status = null,
   amount = null,
-  back = false,
-  ended = null,
   muted = false,
   auto = false,
   more,
@@ -518,12 +515,14 @@ export function QuietRow({
       ) : null}
     </>
   );
-  // A line of history (it ended in a word, not an amount) is a step smaller, so it never
-  // competes with a live receipt after it; so is something Auni keeps.
-  const history = (ended !== null && amount === null && status === null) || fitted;
-  const two = status !== null;
+  // A line of history is a step smaller, so it never competes with a live receipt after it; so
+  // is something Auni keeps.
+  const history = muted || fitted;
+  // Where it stands sits in the money's place when there is no money and nothing to do: one line.
+  const inline = status !== null && !amount && !act;
+  const under = status !== null && !inline;
   // With nothing at its end, its words take the room the money would.
-  const bare = !amount && !ended && !(act && !two);
+  const bare = !amount && !inline && !(act && !under);
   const words = cn(
     "col-start-2 row-start-1 min-w-0 py-0.5 text-start text-pretty",
     history ? "text-ui" : "text-body",
@@ -531,7 +530,7 @@ export function QuietRow({
     bare && "col-span-2",
   );
   // What a row of two lines has at either end sits on their middle, so it has one axis.
-  const ends = two ? "row-span-2 self-center" : "";
+  const ends = under ? "row-span-2 self-center" : "";
   return (
     <div
       ref={rowRef}
@@ -571,7 +570,7 @@ export function QuietRow({
               data-toggle=""
               aria-expanded={open}
               aria-controls={moreId}
-              aria-describedby={two || ended ? statusId : undefined}
+              aria-describedby={status !== null ? statusId : undefined}
               onClick={() => setOpen(!open)}
               className={cn(
                 words,
@@ -586,7 +585,7 @@ export function QuietRow({
           {amount ? (
             <span
               className={cn(
-                "col-start-3 row-start-1 flex items-baseline gap-1.5 py-0.5 ps-1 text-body",
+                "col-start-3 row-start-1 flex items-baseline py-0.5 ps-1 text-body",
                 ends,
               )}
             >
@@ -600,32 +599,27 @@ export function QuietRow({
               >
                 {typeof amount === "string" ? <Amount value={amount} /> : amount}
               </span>
-              {back ? <span className="text-ui text-ink-2">back</span> : null}
-            </span>
-          ) : ended ? (
-            <span
-              id={two ? undefined : statusId}
-              className="col-start-3 row-start-1 self-center ps-1 text-ui text-ink-2"
-            >
-              {ended}
             </span>
           ) : null}
-          {two ? (
+          {status !== null ? (
             <p
               id={statusId}
               className={cn(
-                "col-start-2 row-start-2 min-w-0 text-ui text-pretty text-ink-2",
-                bare && "col-span-2",
+                "min-w-0 text-ui text-ink-2",
+                inline
+                  ? "col-start-3 row-start-1 self-center ps-1 text-end whitespace-nowrap"
+                  : "col-start-2 row-start-2 text-pretty",
+                under && bare && "col-span-2",
               )}
             >
               {status}
             </p>
           ) : null}
-          {act && two ? (
-            // What to do about where it stands: a row of its own at the stub's foot, at its end,
-            // the words above it never crowded by the buttons.
-            <div className="col-span-2 col-start-2 row-start-3 flex justify-end pt-3">
-              <RowAct act={act} roomy />
+          {act && under ? (
+            // What to do about where it stands: under its words, at their own edge, the main
+            // thing first, so the stub reads down one left edge.
+            <div className="col-span-2 col-start-2 row-start-3 flex pt-3">
+              <RowAct act={act} />
             </div>
           ) : act ? (
             <span className="col-start-3 row-start-1 flex items-center">
@@ -645,9 +639,17 @@ export function QuietRow({
 
 /**
  * A receipt's money as every list sets it (`ListMoney`): the dollars and the `$` as digits, the
- * cents half size and lighter ("$529" then ".40"), as it moved, never padded.
+ * cents half size and lighter ("$529" then ".40"), as it moved, never padded. A coin moved as
+ * itself is its count, its name a step quieter beside it ("40" then "MON").
  */
 export function Amount({ value }: { readonly value: string }) {
+  const coin = /^([\d.,]+) (\S+)$/u.exec(value);
+  if (coin)
+    return (
+      <>
+        {coin[1]} <span className="font-normal text-ink-2">{coin[2]}</span>
+      </>
+    );
   const [whole, cents] = splitCents(value);
   return (
     <>
@@ -658,42 +660,27 @@ export function Amount({ value }: { readonly value: string }) {
 }
 
 /**
- * The one thing to do from a receipt itself, above the tap that opens it: an ink pill, with the
- * other way beside it as ink words, a choice of its own. In a row of its own (`roomy`), each is
- * a phone's full 44px, and a row's 32 on a wide screen; beside a title, a row's pill at every
- * width, where a touch still lands on 44px.
+ * The one thing to do from a receipt itself, above the tap that opens it: an ink pill first, the
+ * other way after it as ink words, a choice of its own. A row's pill at every width, a step
+ * bigger on a phone, where a touch lands on 44px.
  */
-function RowAct({
-  act,
-  roomy = false,
-}: {
-  readonly act: NonNullable<QuietRowProps["act"]>;
-  readonly roomy?: boolean;
-}) {
-  const size = roomy ? "h-11 px-5 sm:h-8 sm:px-3.5" : "h-8 px-3.5 text-ui";
+function RowAct({ act }: { readonly act: NonNullable<QuietRowProps["act"]> }) {
   return (
     <span className="relative z-10 flex flex-none items-center gap-1">
-      {act.other ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={act.busy}
-          onClick={act.other.onClick}
-          className={size}
-        >
-          {act.other.label}
-        </Button>
-      ) : null}
       <Button
         size="sm"
         variant="primary"
         disabled={act.busy}
         onClick={act.onClick}
         data-check-status={act.checks ? "" : undefined}
-        className={size}
       >
         {act.busy ? (act.doing ?? act.label) : act.label}
       </Button>
+      {act.other ? (
+        <Button size="sm" variant="ghost" disabled={act.busy} onClick={act.other.onClick}>
+          {act.other.label}
+        </Button>
+      ) : null}
     </span>
   );
 }

@@ -89,7 +89,7 @@ export function heldHeading(
   };
 }
 
-/** What a Check status that found nothing new says, in place of why it is held. */
+/** What a Check again that found nothing new says, in place of why it is held. */
 export function stillHeld(why: HeldWhy | (string & {}) | undefined): string {
   return why === "unrecorded"
     ? "Still can't read what came back. Auni keeps checking by itself."
@@ -223,7 +223,7 @@ export function needsYouLabel(count: number): string {
   return `${count} ${count === 1 ? "needs" : "need"} you`;
 }
 
-/** What a tap on Check status or Dismiss card that got no answer says. */
+/** What a tap on Check again or Dismiss that got no answer says. */
 export const HELD_TAP_FAILED = "Couldn't reach Auni. Try again.";
 
 /**

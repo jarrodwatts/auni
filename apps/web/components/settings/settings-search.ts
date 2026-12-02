@@ -3,7 +3,7 @@ import {
   HeartPulse,
   KeyRound,
   Smartphone,
-  Sparkles,
+  Sparkle,
   SquareTerminal,
   UserRound,
   WalletMinimal,
@@ -23,7 +23,7 @@ export interface SettingsPane {
 
 export const SETTINGS_PANES: readonly SettingsPane[] = [
   { id: "you", label: "You", icon: UserRound },
-  { id: "ai", label: "AI", icon: Sparkles },
+  { id: "ai", label: "AI", icon: Sparkle },
   { id: "wallet", label: "Wallet", icon: WalletMinimal },
   { id: "devices", label: "Devices", icon: Smartphone },
   { id: "health", label: "Health", icon: HeartPulse },
@@ -126,7 +126,7 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "wallet",
     target: "setting-keys",
-    title: "Show your keys",
+    title: "Show private keys",
     words: ["keys", "private key", "backup", "export", "seed", "reveal", "solana key", "import"],
   },
   {

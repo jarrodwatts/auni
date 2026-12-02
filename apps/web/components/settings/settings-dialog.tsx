@@ -47,11 +47,11 @@ const PANES: Record<SettingsSection, () => React.JSX.Element> = {
  *
  *   +------------------------------+      +------------------------------+
  *   |          Settings          x |      |  <          You              |
- *   |  [ (S) Sam                > ]|      |  [ Daily brief       8:00 am ] |
- *   |  [ AI                     > ]|  ->  |  [ Every day  Weekdays  Off ] |
+ *   |  [ (S) You                > ]|      |  [ Name             Sam  > ] |
+ *   |  [ AI                     > ]|  ->  |  [ What Auni knows       > ] |
  *   |  [ Wallet                 > ]|      |                              |
- *   |  [ Devices                > ]|      |  [ Name              [Sam] ] |
- *   |  [ Health    1 to check  > ]|      |                              |
+ *   |  [ Devices                > ]|      |  [ Daily brief  8:00 am  > ] |
+ *   |  [ Health  1 move to check > ]|     |                              |
  *   +------------------------------+      +------------------------------+
  */
 export function SettingsDialog({

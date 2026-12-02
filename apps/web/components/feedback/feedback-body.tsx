@@ -7,7 +7,7 @@ import {
   type Feedback,
   type FeedbackPost,
 } from "@auni/shared";
-import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Copy } from "lucide-react";
 import { useState } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
@@ -303,12 +303,13 @@ export function FeedbackActions({
       onClick={draft.copy}
       className={cn(stacked && "text-ink")}
     >
-      {draft.copied ? <Check aria-hidden /> : null}
+      {/* Every copy's mark first, as CopyButton draws it. */}
+      {draft.copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       {draft.copied ? "Copied" : "Copy report"}
     </Button>
   );
   return stacked ? (
-    <div className="flex flex-col items-center gap-1.5">
+    <div className="flex flex-col items-center gap-3">
       {open}
       {copy}
     </div>

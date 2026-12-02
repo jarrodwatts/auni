@@ -9,7 +9,6 @@ import { hasMark } from "@/components/integrations/integration-mark";
 import { Group } from "@/components/page/page";
 import { useMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
-import { UNNAMED_OWNER } from "@/lib/account-display";
 import type { SettingsSection } from "@/lib/app-links";
 import { useBrains } from "@/lib/data/brains";
 import { useDiagnostics } from "@/lib/data/system";
@@ -185,13 +184,13 @@ export function SettingsNav({
 }
 
 /**
- * The panes as one wash group: the owner first (their initial and name, a row like the rest), then
+ * The panes as one wash group: You first (the owner's initial its mark, a row like the rest), then
  * AI, Wallet, Devices and Health, each led by its line glyph (the AI's own logo where it has one).
  * A row says how its part stands only where that asks something of the owner: the AI not set up
  * yet, or what Health has for them to check, in Health's own words ("1 move to check"). The rest
  * is one tap away, in its pane.
  *
- *   [ (S)  Sam                      > ]
+ *   [ (S)  You                      > ]
  *   [ (*)  AI                       > ]
  *   [ [=]  Wallet                   > ]
  *   [ [.]  Devices                  > ]
@@ -221,9 +220,8 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
     <Group>
       <PaneRow
         onClick={() => onPick(you!.id)}
-        lead={<OwnerInitial name={me.name} size="md" />}
-        label={me.name ?? UNNAMED_OWNER}
-        described={you!.label}
+        lead={<OwnerInitial name={me.name} size="sm" />}
+        label={you!.label}
       />
       {rest.map((pane) => (
         <PaneRow
@@ -245,14 +243,11 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
 function PaneRow({
   lead,
   label,
-  described,
   end,
   onClick,
 }: {
   readonly lead: ReactNode;
   readonly label: string;
-  /** What a screen reader hears it is, where the words shown don't say. */
-  readonly described?: string;
   readonly end?: ReactNode;
   readonly onClick: () => void;
 }) {
@@ -263,10 +258,7 @@ function PaneRow({
       className="flex h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
     >
       <span className="grid w-8 flex-none place-items-center">{lead}</span>
-      <span className="min-w-0 flex-1 truncate text-body font-medium sm:text-ui">
-        {described ? <span className="sr-only">{described}: </span> : null}
-        {label}
-      </span>
+      <span className="min-w-0 flex-1 truncate text-body font-medium sm:text-ui">{label}</span>
       {end ? <span className="flex-none text-body text-ink-2 sm:text-ui">{end}</span> : null}
       <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
     </button>

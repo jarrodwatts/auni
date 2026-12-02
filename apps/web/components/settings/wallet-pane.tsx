@@ -53,7 +53,7 @@ export function WalletPane() {
         label="Your keys"
         note={
           addKey.isSuccess || added
-            ? "New address ready. Back it up from Show your keys."
+            ? "New address ready. Back it up from Show private keys."
             : addKey.isError
               ? "Couldn't create that address. Try again."
               : undefined
@@ -61,7 +61,7 @@ export function WalletPane() {
       >
         <SettingLink
           icon={<KeyRound strokeWidth={1.75} />}
-          label="Show your keys"
+          label="Show private keys"
           tip={`${keeper?.does ?? `Kept on ${me.reach.machine}`}. Auni checks it's you before it shows them.`}
           disabled={!has}
           onClick={() => openSettings("keys")}
@@ -105,61 +105,46 @@ export function WalletPane() {
   );
 }
 
-/** How many networks' marks an address's header shows before the rest are a count. */
-const SHOWN = 3;
-
 /**
- * One address as the owner checks one: its header, the marks of the networks it takes money on
- * (the first three, Monad leading the EVM address's, then a coin counting the rest, every one
- * named one hover away and read aloud), Copy at the header's end (every copy's pill, CopyButton),
- * and the whole address under it in groups of four, in two even lines where the sheet is narrow.
- * Both addresses are drawn the same way.
+ * One address as the owner checks one: its header, the coin of the network it's named by (Monad
+ * for the EVM address, which takes money on eight more, every one named one hover away and read
+ * aloud; Solana's) and where it works in words ("Monad + 8 networks", "Solana"), then the whole
+ * address in groups of four, in two even lines where the sheet is narrow, with Copy beside it
+ * (every copy's pill, CopyButton; under it at its end where a phone has no room beside it). Both
+ * addresses are drawn the same way.
  *
- *   (M)(B)(A)(+6)                                  ( ⧉ Copy )
- *   0x3dFf BD72 50bf F2cD 4F57
+ *   (M) Monad + 8 networks
+ *   0x3dFf BD72 50bf F2cD 4F57                     ( ⧉ Copy )
  *   8a31 5cfA 55e8 31c0 cFF3
  */
 function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[number]) {
   const [first] = networks;
   if (!first) return null;
-  const many = networks.length > 1;
-  const shown = networks.length > SHOWN + 1 ? networks.slice(0, SHOWN) : networks;
-  const more = networks.length - shown.length;
+  const more = networks.length - 1;
   const named = networkNames(networks);
   return (
-    <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
-      <div className="flex min-h-9 items-center gap-3">
-        <Tip tip={named}>
-          <span role="img" aria-label={named} className="flex min-w-0 flex-1 items-center">
-            {shown.map((network, index) => (
-              <NetworkMark
-                key={network.key}
-                network={network}
-                size={24}
-                coin
-                // Each tucked under the last, cut clear of it by the group's wash.
-                className={index > 0 ? "-ms-1.5 outline-2 outline-wash" : undefined}
-              />
-            ))}
-            {more > 0 ? (
-              <span
-                aria-hidden
-                className="-ms-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-plate px-1 text-caption font-medium text-ink-2 tabular-nums ring-1 ring-mark-line outline-2 outline-wash ring-inset"
-              >
-                +{more}
-              </span>
-            ) : null}
+    <div className="flex flex-col gap-2 px-4 pt-3.5 pb-4">
+      <Tip tip={more > 0 ? named : undefined}>
+        <span className="flex min-h-6 min-w-0 items-center gap-2.5 self-start">
+          <NetworkMark network={first} size={24} coin />
+          <span className="min-w-0 truncate text-body font-medium text-ink sm:text-ui">
+            {first.networkName}
+            {more > 0 ? ` + ${more} networks` : null}
+            {more > 0 ? <span className="sr-only">: {named}</span> : null}
           </span>
-        </Tip>
+        </span>
+      </Tip>
+      {/* Copy beside what it copies; where the two don't fit on a line, under it at its end. */}
+      <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <Address value={address} halves className="self-stretch sm:flex-1 sm:self-auto" />
         <CopyButton
           value={address}
           variant="secondary"
           size="xs"
-          named={`your ${many ? "EVM" : first.networkName} address`}
+          named={`your ${more > 0 ? "EVM" : first.networkName} address`}
           className="-me-1 bg-raised"
         />
       </div>
-      <Address value={address} halves />
     </div>
   );
 }

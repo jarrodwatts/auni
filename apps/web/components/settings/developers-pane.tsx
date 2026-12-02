@@ -1,14 +1,7 @@
 "use client";
 
 import { AUNI_REPO_URL } from "@auni/shared";
-import {
-  Archive,
-  Code,
-  FolderOpen,
-  ListChecks,
-  LoaderCircle,
-  Sparkles,
-} from "lucide-react";
+import { Archive, Code, FolderOpen, ListChecks, LoaderCircle, Sparkle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { CopyLine } from "@/components/ui/copy-line";
@@ -34,7 +27,8 @@ export function DevelopersPane() {
 }
 
 /**
- * What a developer reaches for, a row each, folded: every check as the terminal says it (how
+ * What a developer reaches for, a row each, folded, under no heading (their names say what they
+ * are): every check as the terminal says it (how
  * many is the list's to count, not the row's), the commands that have the owner's AI look into a
  * problem or back Auni up, where Auni keeps its files with its recent logs, and its code.
  */
@@ -42,18 +36,11 @@ function Tools() {
   const diagnostics = useDiagnostics(true);
   const about = useAbout(true);
   const findings = diagnostics.data?.findings ?? [];
-  const checkedAt = diagnostics.data
-    ? clockTime(diagnostics.data.ranAt)
-    : null;
+  const checkedAt = diagnostics.data ? clockTime(diagnostics.data.ranAt) : null;
   return (
-    <SettingsGroup title="Tools">
+    <SettingsGroup label="Tools">
       {findings.length > 0 ? (
-        <Disclosure
-          id="setting-every-check"
-          row
-          icon={<ListChecks />}
-          title="Checks"
-        >
+        <Disclosure id="setting-every-check" row icon={<ListChecks />} title="Checks">
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="text-caption text-ink-2">
               {checkedAt ? `Checked at ${checkedAt}` : null}
@@ -83,7 +70,7 @@ function Tools() {
           </ul>
         </Disclosure>
       ) : null}
-      <Disclosure id="setting-triage" row icon={<Sparkles />} title="Ask your AI what's wrong">
+      <Disclosure id="setting-triage" row icon={<Sparkle />} title="Ask your AI what's wrong">
         <CopyLine value="auni triage" command />
       </Disclosure>
       <Disclosure id="setting-backup" row icon={<Archive />} title="Back up and restore">

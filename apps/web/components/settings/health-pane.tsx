@@ -3,6 +3,7 @@
 import { AUNI_REPO_URL, type DoctorFindingWire } from "@auni/shared";
 import {
   Bug,
+  ChevronRight,
   CircleArrowUp,
   LoaderCircle,
   RefreshCw,
@@ -15,6 +16,7 @@ import { useState } from "react";
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { Auni } from "@/components/brand/auni";
+import { healthMood } from "@/components/brand/direction";
 import { Group, LANDING } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
@@ -85,6 +87,14 @@ function Checks() {
     }
   };
 
+  // Auni shows how the checks stand, by the director's rule: thinking while they run, sorry if
+  // they couldn't, waiting on the owner while one needs them, glad (once) when all pass.
+  const mood = healthMood({
+    read: diagnostics.data !== undefined,
+    failed: diagnostics.isError,
+    needs: needs.length,
+  });
+
   // What needs the owner leads ("1 move to check"); a move held in one chat is named under it as
   // the owner knows it, that chat's own title, and Review takes them there.
   const chat = one?.chats.length === 1 ? one.chats[0]!.title : null;
@@ -96,7 +106,27 @@ function Checks() {
       ? "Couldn't run the checks"
       : "Checking";
 
-  if (inChat)
+  // A move held in one chat is a row, as Needs you draws one: Auni waiting on the owner, the
+  // chat's title with what it holds under it, the whole row the way there. Held in several, each
+  // chat is named on a button under it.
+  if (inChat) {
+    const tip = `${partName(one.check)}: ${sentence(one.says)}`;
+    const [only] = one.chats.length === 1 ? chatLinks(one.chats) : [];
+    const words = (
+      <span className="min-w-0 flex-1">
+        <span className="block text-body font-medium text-pretty text-ink sm:text-ui">
+          {chat ?? firstClause(one.says)}
+        </span>
+        {/* What the owner does there; how many it holds is the list's row and the tip. */}
+        {chat ? (
+          <span className="block text-caption text-ink-2">
+            <span className="sr-only">. </span>
+            Needs your review
+          </span>
+        ) : null}
+        <span className="sr-only">. {tip}</span>
+      </span>
+    );
     return (
       <Group
         ref={ref as React.Ref<HTMLDivElement>}
@@ -106,20 +136,34 @@ function Checks() {
         lit={lit}
         className="outline-none"
       >
-        <Setting
-          inline={one.chats.length <= 1}
-          stacked={one.chats.length > 1}
-          lead={<Auni mood="waiting" size={24} />}
-          label={chat ?? firstClause(one.says)}
-          hint={chat ? firstClause(one.says) : undefined}
-          tip={`${partName(one.check)}: ${sentence(one.says)}`}
-        >
-          <div className="flex flex-wrap gap-2">
-            <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} />
+        {only ? (
+          <Link
+            href={only.href}
+            className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+          >
+            <span className="grid w-8 flex-none place-items-center">
+              <Auni mood={mood} size={32} />
+            </span>
+            {words}
+            <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
+          </Link>
+        ) : (
+          // One child: the group's hairline divides rows, never a row from its own buttons.
+          <div className="flex flex-col gap-3 px-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="grid w-8 flex-none place-items-center">
+                <Auni mood={mood} size={32} />
+              </span>
+              {words}
+            </div>
+            <div className="flex flex-wrap gap-2 ps-11">
+              <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} />
+            </div>
           </div>
-        </Setting>
+        )}
       </Group>
     );
+  }
 
   return (
     <>
@@ -134,18 +178,7 @@ function Checks() {
           LANDING,
         )}
       >
-        <Auni
-          mood={
-            !diagnostics.data
-              ? diagnostics.isError
-                ? "sorry"
-                : "thinking"
-              : needs.length > 0
-                ? "waiting"
-                : "idle"
-          }
-          size={56}
-        />
+        <Auni mood={mood} size={48} />
         {/* Auni stands on its box's floor, so the gap to the title is all margin. */}
         <h2 className="mt-4 max-w-full text-title text-balance text-ink" aria-live="polite">
           {title}
@@ -227,9 +260,9 @@ function Fixes({
 }
 
 /**
- * Updates, as one row that checks when pressed: it promises a check and nothing else, so it
- * shows no version at rest. A check that finds nothing newer says "Up to date" with the version
- * running at its end, as any row's value; one that finds a release names it, with how to take it.
+ * Updates, as one row that checks when pressed, the version running at its end as any row's
+ * value (no chevron: it checks in place). A check that finds nothing newer says "Up to date";
+ * one that finds a release names it, with how to take it.
  */
 function Version() {
   const about = useAbout(true);
@@ -264,7 +297,7 @@ function Version() {
       onClick={() => check.mutate()}
       // A check in place, not a way on: no chevron.
       end={
-        current && data ? (
+        data ? (
           <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">
             <span className="sr-only">Version </span>
             {named(data.version)}

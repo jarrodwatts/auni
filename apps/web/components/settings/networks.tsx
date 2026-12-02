@@ -7,14 +7,14 @@ import { useState, type ReactNode } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { NetworkMark } from "@/components/money/portal/network-mark";
-import { Fold, FoldChevron, Tip } from "@/components/page/page";
+import { Fold, FoldChevron, Group, SettingsSection, Tip } from "@/components/page/page";
 import { SecretInput, secretRefusal } from "@/components/private-input/secret-input";
 import { Button } from "@/components/ui/button";
 import { acceptPrivate, clearPrivate } from "@/lib/data/private";
 import { RPCS_KEY, useRpcs } from "@/lib/data/system";
 import { cn } from "@/lib/utils";
 
-import { Refusal, RowButton, SettingsGroup } from "./settings-layout";
+import { Refusal, RowButton, useJumpTarget } from "./settings-layout";
 
 /** Where a network reads through, said in its open field until a URL is typed. */
 const SOURCE = { own: "your URL", alchemy: "Alchemy", public: "a public URL" } as const;
@@ -29,71 +29,81 @@ const tileName = (name: string) => name.replace(/ Chain$/u, "");
 
 /**
  * The networks Auni reads and sends on, and the link each reads through: one Alchemy key for all
- * of them, or a link of the owner's own for any one. Each network is a tile, its own mark, bare on
- * the group's wash at 24px, and its name; a network on a link of the owner's own has an ink ring
- * round its mark, shown rather than said. Pressing one picks
+ * of them, or a link of the owner's own for any one. The networks are one wash group of two
+ * columns, each its coin (every network on one white disc, as the wallet's is) and its name, the
+ * group theirs alone. Pressing one picks
  * it (ringed in Auni's colour) and opens its private field under the tiles, which says what it
  * reads through now (the link's host, Alchemy or a public one), takes a link once and never shows
- * it again. The Alchemy key is the group's last row. Which comes first and the file they're
- * saved in are one hover away.
+ * it again. The Alchemy key, one for all of them, is a row of its own under them. Which comes
+ * first and the file they're saved in are one hover away. A link or a search that lands here
+ * rings the tiles alone, never the key.
  *
  *   Network links
- *   +----------------------------------------------+
- *   |  (M)    (B)    (A)    (P)    (E)             |
- *   |  Monad  Base   Arbit. Polyg. Ether.          |
- *   |  (U)    (I)    (R)    (B)    (S)             |
- *   |----------------------------------------------|
- *   |  (key) Alchemy key                    Add  > |
- *   +----------------------------------------------+
+ *   [ (M) Monad             (B) Base        ]
+ *   [ (A) Arbitrum          (P) Polygon     ]
+ *   [ ...                   (S) Solana      ]
+ *
+ *   [ (key) Alchemy key                  > ]
  */
 export function Networks() {
   const rpcs = useRpcs(true);
   const [picked, setPicked] = useState<NetworkKey | null>(null);
+  const { ref, lit } = useJumpTarget<HTMLElement>("setting-networks");
   if (!rpcs.data) return null;
   const data = rpcs.data;
   const chain = data.chains.find(({ key }) => key === picked);
   return (
-    <SettingsGroup
+    <SettingsSection
+      ref={ref}
       id="setting-networks"
+      tabIndex={-1}
       title="Network links"
       tip={`Each network uses your own link, else Alchemy, else a public one. Saved in ${data.settingsFile}.`}
+      className="outline-none"
     >
-      <div>
-        <ul className="grid grid-cols-5 gap-0.5 p-1.5 sm:gap-2 sm:p-3">
-          {data.chains.map((each) => (
-            <li key={each.key} className="min-w-0">
-              <Tile
-                chain={each}
-                picked={each.key === picked}
-                onPick={() => setPicked(each.key === picked ? null : each.key)}
+      {/* The networks alone in their group, so where a link landed rings just them. */}
+      <Group lit={lit}>
+        <div>
+          <ul className="grid grid-cols-2 gap-x-1 p-1.5 sm:p-2">
+            {data.chains.map((each) => (
+              <li key={each.key} className="min-w-0">
+                <Tile
+                  chain={each}
+                  picked={each.key === picked}
+                  onPick={() => setPicked(each.key === picked ? null : each.key)}
+                />
+              </li>
+            ))}
+          </ul>
+          <Fold open={chain !== undefined} id="setting-network-link">
+            {chain?.field ? (
+              <LinkField
+                key={chain.key}
+                mark={<NetworkMark network={NETWORKS[chain.key]} size={24} coin />}
+                label={`${chain.name} link`}
+                was={chain.customHost ?? SOURCE[chain.source]}
+                field={chain.field}
+                name="url"
+                set={Boolean(chain.customHost)}
+                onDone={() => setPicked(null)}
               />
-            </li>
-          ))}
-        </ul>
-        <Fold open={chain !== undefined} id="setting-network-link">
-          {chain?.field ? (
-            <LinkField
-              key={chain.key}
-              mark={<NetworkMark network={NETWORKS[chain.key]} size={24} coin />}
-              label={`${chain.name} link`}
-              was={chain.customHost ?? SOURCE[chain.source]}
-              field={chain.field}
-              name="url"
-              set={Boolean(chain.customHost)}
-              onDone={() => setPicked(null)}
-            />
-          ) : null}
-        </Fold>
-      </div>
-      <Alchemy alchemy={data.alchemy} />
-    </SettingsGroup>
+            ) : null}
+          </Fold>
+        </div>
+      </Group>
+      {/* One key for every network: a credential of its own, its own row under them. */}
+      <Group className="mt-1.5">
+        <Alchemy alchemy={data.alchemy} />
+      </Group>
+    </SettingsSection>
   );
 }
 
 /**
- * One network as a tile: its coin, ringed in ink where it reads through the owner's own link (as
- * a screen reader hears), and its name. One set from the environment is shown, not pressed: only the environment
- * changes it.
+ * One network as a tile: its coin and its name. Whether it reads through the owner's own link is
+ * said in its field once pressed (and to a screen reader here); in Auni as it ships most read
+ * through Alchemy or a public link, and a ring that every tile wore would say nothing. One set
+ * from the environment is shown, not pressed: only the environment changes it.
  */
 function Tile({
   chain,
@@ -108,24 +118,11 @@ function Tile({
   const said = `${chain.name}${own ? ", your own link" : ""}`;
   const body = (
     <>
-      {/* Each network's own mark, bare on the group's wash: no disc or ring round any of them,
-          only the owner's own link ringed in ink, shown rather than said. */}
-      <NetworkMark
-        network={NETWORKS[chain.key]}
-        size={24}
-        className={own ? "ring-1 ring-ink ring-offset-2 ring-offset-wash" : undefined}
-      />
-      <span
-        className={cn(
-          "max-w-full truncate text-caption tracking-normal",
-          picked ? "font-medium text-ink" : "text-ink-2",
-        )}
-      >
-        {tileName(chain.name)}
-      </span>
+      <NetworkMark network={NETWORKS[chain.key]} size={24} coin />
+      <span className="min-w-0 truncate text-body text-ink sm:text-ui">{tileName(chain.name)}</span>
     </>
   );
-  const shape = "flex w-full min-w-0 flex-col items-center gap-2 rounded-field pt-3 pb-2.5";
+  const shape = "flex h-11 w-full min-w-0 items-center gap-2.5 rounded-field px-2.5 text-left";
   if (!chain.field)
     return (
       <Tip tip={`From ${chain.envVar}, in your environment`}>
@@ -155,8 +152,9 @@ function Tile({
 /** The Alchemy key, one for every network without a link of the owner's own, as a row that opens its field. */
 function Alchemy({ alchemy }: { readonly alchemy: RpcsWire["alchemy"] }) {
   const [open, setOpen] = useState(false);
+  // How it stands, only once it's set: an empty row's chevron says it opens to one.
   const now =
-    alchemy.source === "environment" ? "From your environment" : alchemy.set ? "Saved" : "Add";
+    alchemy.source === "environment" ? "From your environment" : alchemy.set ? "Saved" : null;
   const mark = (
     <span className="grid size-6 place-items-center text-ink-2">
       <KeyRound aria-hidden className="size-5" strokeWidth={1.75} />
@@ -169,7 +167,7 @@ function Alchemy({ alchemy }: { readonly alchemy: RpcsWire["alchemy"] }) {
         Alchemy key
         <span className="sr-only">. One key for every network without a link of your own</span>
       </span>
-      <span className="min-w-0 truncate text-body text-ink-2 sm:text-ui">{now}</span>
+      {now ? <span className="min-w-0 truncate text-body text-ink-2 sm:text-ui">{now}</span> : null}
     </>
   );
   if (!alchemy.field)
@@ -179,7 +177,7 @@ function Alchemy({ alchemy }: { readonly alchemy: RpcsWire["alchemy"] }) {
       <button
         type="button"
         aria-expanded={open}
-        aria-label={`Alchemy key: ${now}`}
+        aria-label={now ? `Alchemy key: ${now}` : "Alchemy key"}
         onClick={() => setOpen(!open)}
         className="flex min-h-13 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
       >

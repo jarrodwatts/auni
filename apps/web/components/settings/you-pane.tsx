@@ -36,10 +36,7 @@ import {
   SettingsGroup,
 } from "./settings-layout";
 
-/**
- * A value typed in place, in a row: the name, the brief's time. One white field for both, lifted
- * out of the group's wash, its words in ink.
- */
+/** The brief's time, a white field lifted out of the group's wash, its words in ink. */
 const VALUE_FIELD =
   "h-10 min-w-[84px] rounded-field bg-well px-3 text-center text-body text-ink tabular-nums transition-colors duration-150 ease-standard outline-none focus-field disabled:opacity-40 sm:h-9 sm:text-ui";
 
@@ -68,26 +65,27 @@ const browserZone = () => currentZoneName(Intl.DateTimeFormat().resolvedOptions(
 const never = () => () => undefined;
 
 /**
- * You: what Auni tells the owner unasked, and when; what it knows about them, their name first
- * (all of which they can read and correct); and how it looks and sounds here. The list's row
- * already shows them as their initial and name, and the bar says You, so the pane starts at the
- * first thing to set. Each group's rows name themselves, so no group needs a heading, and each
- * row says how it stands at its end.
+ * You: who the owner is to Auni first (their name, what it knows, the public things it reads),
+ * then what it tells them unasked, and when, then how it looks and sounds here. Every row is one
+ * grammar: its name, how it stands at its end where it's set, and a chevron that opens it in
+ * place; only Look's two ways and the switches act where they stand. The list's row already
+ * shows the owner's initial and name, and the bar says You, so no group needs a heading.
+ *
+ *   [ Name                 Sam  > ]      [ Daily brief             8:00 am  > ]
+ *   [ What Auni knows           > ]      [ Look              ( Light | Dark ) ]
+ *   [ X handle                  > ]      [ Show thinking               (on) ]
+ *   [ Other wallets             > ]      [ Sound                       (on) ]
  */
 export function YouPane() {
   return (
     <>
-      <Messages />
       <Known />
       <Look />
     </>
   );
 }
 
-/**
- * The owner's name, as a row whose value is a field, the same white field as the brief's time
- * (every value typed in place wears it), saved as it's left.
- */
+/** The owner's name, as the field the Name row opens: Save once it's changed, or Enter. */
 function Name() {
   const me = useMe();
   const { setOwner } = useOwner();
@@ -106,25 +104,14 @@ function Name() {
   };
 
   return (
-    <Setting
-      id="setting-name"
-      inline
-      label="Name"
-      tip="What Auni calls you"
-      under={
-        update.isError ? (
-          <Refusal>{refusal(update.error, "Couldn't save that. Try again.")}</Refusal>
-        ) : undefined
-      }
-    >
+    <div className="flex flex-col gap-2.5">
       <form
-        className="flex min-w-0 items-center justify-end gap-2"
+        className="flex items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          void saveName();
+          void saveName().catch(() => undefined);
         }}
       >
-        {saved ? <Saved /> : null}
         <input
           aria-label="Your name"
           maxLength={40}
@@ -132,25 +119,44 @@ function Name() {
           placeholder={UNNAMED_OWNER}
           value={typed ?? me.name ?? ""}
           onChange={(event) => setTyped(event.target.value)}
-          onBlur={() => void saveName().catch(() => undefined)}
-          className={cn(VALUE_FIELD, "max-w-48 [field-sizing:content] placeholder:text-ink-3")}
+          className={cn(SETTINGS_INPUT, "min-w-0 flex-1 @lg/row:w-auto")}
         />
+        {changed ? (
+          <Button type="submit" size="sm" disabled={update.isPending}>
+            Save
+          </Button>
+        ) : null}
+        {saved ? <Saved /> : null}
       </form>
-    </Setting>
+      {update.isError ? (
+        <Refusal>{refusal(update.error, "Couldn't save that. Try again.")}</Refusal>
+      ) : null}
+    </div>
   );
 }
 
+/** How often the brief comes, as its row says it. */
+const BRIEF_SAID: Readonly<Record<BriefChoice, string>> = {
+  day: "Every day",
+  weekdays: "Weekdays",
+  days: "Some days",
+  month: "Monthly",
+  off: "Off",
+};
+
 /**
- * What Auni tells the owner without being asked: the daily brief, its time on their clock at the
- * end of its name (gone while it's off) and how often under it, and, once a chat app is paired,
- * where Auni writes besides here. TimeZoneSync keeps their time zone this browser's, so the time
- * is already local and its zone goes unsaid; only where they differ (the zone saved elsewhere,
- * not yet this browser's) is it named beside the time.
+ * What Auni tells the owner without being asked, as rows of the group it leads: the daily brief,
+ * one row saying how it stands
+ * ("8:00 am" daily, "Weekdays, 8:00 am", or "Off"), opening in place to how often and the time on their clock;
+ * and, once a chat app is paired, where Auni writes besides here. TimeZoneSync keeps their time
+ * zone this browser's, so the time is already local and its zone goes unsaid; only where they
+ * differ (the zone saved elsewhere, not yet this browser's) is it named beside the time.
  *
- *   [ Daily brief                     [8:00 am] ]
- *   [ ( Every day |  Weekdays  |     Off      ) ]
+ *   [ Daily brief                            8:00 am  v ]
+ *   [ ( Every day |  Weekdays  |     Off      )          ]
+ *   [ Time                                  [ 8:00 am ] ]
  */
-function Messages() {
+function Brief() {
   const me = useMe();
   const { setOwner } = useOwner();
   const update = useUpdateMe();
@@ -167,28 +173,43 @@ function Messages() {
   };
 
   return (
-    <SettingsGroup id={paired.length > 0 ? undefined : "setting-home"} label="Messages">
-      <Setting
+    <>
+      <Disclosure
         id="setting-brief"
-        label="Daily brief"
-        tip="Your positions, watches, and anything waiting on you"
-        stacked
-        extra={
-          choice !== "off" ? (
-            <span className="ms-auto flex flex-none items-center gap-2.5 ps-3">
-              {away ? (
-                <span className="text-body text-ink-2 sm:text-ui">
-                  <span className="sr-only">Time zone: </span>
-                  {placeOf(me.timeZone)}
-                </span>
-              ) : (
-                <span className="sr-only">Time zone: {zone}</span>
-              )}
-              {/* Its time as every time is written (clockTime: "8:00 am"), never the browser's
+        row
+        title="Daily brief"
+        // Daily, it says its time alone (its name says how often); else how often, then when.
+        hint={
+          choice === "off"
+            ? BRIEF_SAID.off
+            : `${choice === "day" ? "" : `${BRIEF_SAID[choice]}, `}${wallClock(at)}${away ? ` ${placeOf(me.timeZone)}` : ""}`
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <ChoicePills
+            label="How often the daily brief comes"
+            options={[
+              { value: "day", name: BRIEF_SAID.day },
+              { value: "weekdays", name: BRIEF_SAID.weekdays },
+              ...(choice === "days" ? [{ value: "days" as const, name: BRIEF_SAID.days }] : []),
+              ...(choice === "month" ? [{ value: "month" as const, name: BRIEF_SAID.month }] : []),
+              { value: "off", name: BRIEF_SAID.off },
+            ]}
+            value={choice}
+            disabled={update.isPending}
+            onChange={(next) => void setBrief(next, at)}
+            // The row's whole width, each choice an equal share.
+            className={cn(SEGMENTS, "flex w-full")}
+          />
+          {choice !== "off" ? (
+            <label className="flex items-center justify-between gap-3 ps-1">
+              <span className="text-body font-medium text-ink sm:text-ui">
+                Time
+                <span className="sr-only">, in your time zone ({zone})</span>
+              </span>
+              {/* Its time as every time is written (wallClock: "8:00 am"), never the browser's
                   own clock face, which reads "08:00" on a 24-hour one. Every half hour. */}
               <select
-                aria-label="Brief time"
-                title={`On your clock, in your time zone (${zone})`}
                 value={at}
                 disabled={update.isPending}
                 onChange={(event) => void setBrief(choice, event.target.value)}
@@ -200,26 +221,10 @@ function Messages() {
                   </option>
                 ))}
               </select>
-            </span>
-          ) : undefined
-        }
-      >
-        <ChoicePills
-          label="Daily brief"
-          options={[
-            { value: "day", name: "Every day" },
-            { value: "weekdays", name: "Weekdays" },
-            ...(choice === "days" ? [{ value: "days" as const, name: "Some days" }] : []),
-            ...(choice === "month" ? [{ value: "month" as const, name: "Monthly" }] : []),
-            { value: "off", name: "Off" },
-          ]}
-          value={choice}
-          disabled={update.isPending}
-          onChange={(next) => void setBrief(next, at)}
-          // Under its name, the row's whole width, each choice an equal share.
-          className={cn(SEGMENTS, "flex w-full")}
-        />
-      </Setting>
+            </label>
+          ) : null}
+        </div>
+      </Disclosure>
       {/* Where Auni writes besides here, once a chat app is paired; setting one up is Devices'. */}
       {paired.length > 0 ? (
         <Setting
@@ -240,32 +245,39 @@ function Messages() {
           />
         </Setting>
       ) : null}
-    </SettingsGroup>
+    </>
   );
 }
 
 /**
- * What Auni knows about the owner, a row each with how it stands at its end: their name, the
- * notes it keeps (which they can read and correct), and the public things it reads to write them,
- * an X handle and wallets of theirs elsewhere it may only look at ("Add" where there's none yet).
+ * Who the owner is to Auni, a row each, with how it stands at its end where it's set: their name,
+ * the notes it keeps (which they can read and correct), and the public things it reads to write
+ * them, an X handle and wallets of theirs elsewhere it may only look at. Each opens in place.
  */
 function Known() {
   const me = useMe();
   const wallets = me.watchedWallets.length;
   return (
     <SettingsGroup id="setting-known" label="About you">
-      <Name />
+      <Disclosure id="setting-name" row title="Name" hint={me.name ?? undefined}>
+        <Name />
+      </Disclosure>
       <Disclosure id="setting-notes" row title="What Auni knows">
         <Notes />
       </Disclosure>
-      <Disclosure id="setting-x" row title="X handle" hint={me.xHandle ? `@${me.xHandle}` : "Add"}>
+      <Disclosure
+        id="setting-x"
+        row
+        title="X handle"
+        hint={me.xHandle ? `@${me.xHandle}` : undefined}
+      >
         <XHandle />
       </Disclosure>
       <Disclosure
         id="setting-watched"
         row
         title="Other wallets"
-        hint={wallets > 0 ? String(wallets) : "Add"}
+        hint={wallets > 0 ? String(wallets) : undefined}
       >
         <Watched />
       </Disclosure>
@@ -494,11 +506,12 @@ function Watched() {
 }
 
 /**
- * How Auni looks and sounds: light or dark, as one choice of two (more where an app brings a
- * look), on all the owner's devices; whether its thinking shows; and the money moment's sound,
- * and its taps where the device vibrates.
+ * What Auni tells the owner unasked (the daily brief), then how it looks and sounds: light or
+ * dark, as one choice of two (more where an app brings a look), on all the owner's devices;
+ * whether its thinking shows; and the money moment's sound, and its taps where it vibrates.
  */
 function Look() {
+  const me = useMe();
   const [look, setLook] = useLook();
   const update = useUpdateMe();
   const { setOwner } = useOwner();
@@ -510,14 +523,20 @@ function Look() {
   };
 
   return (
-    <SettingsGroup label="Look and sound">
+    <SettingsGroup
+      id={me.channels.some(({ paired }) => paired) ? undefined : "setting-home"}
+      label="Messages, look and sound"
+    >
+      <Brief />
       <Setting id="setting-look" inline label="Look" tip="On all your devices">
         <ChoicePills
           label="Light or dark, on all your devices"
           options={LOOKS.map(({ id, name }) => ({ value: id, name }))}
           value={look ?? "light"}
           onChange={pick}
-          className={SEGMENTS}
+          // Compact, so the row is as tall as its neighbours (its hit area stays 44px).
+          className={cn(SEGMENTS, "p-0.5")}
+          pillClassName="h-7 sm:h-7"
         />
       </Setting>
       <Setting

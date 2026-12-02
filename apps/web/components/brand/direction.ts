@@ -167,6 +167,19 @@ export function needsYouMood(waiting: number): "waiting" | "asleep" {
   return waiting > 0 ? "waiting" : "asleep";
 }
 
+/**
+ * Health's Auni, from its checks: thinking while they run, sorry when they couldn't, waiting on
+ * the owner while one needs them, and glad (the hop, once, then idle) when every one passed.
+ */
+export function healthMood(checks: {
+  readonly read: boolean;
+  readonly failed: boolean;
+  readonly needs: number;
+}): "thinking" | "sorry" | "waiting" | "glad" {
+  if (!checks.read) return checks.failed ? "sorry" : "thinking";
+  return checks.needs > 0 ? "waiting" : "glad";
+}
+
 /** A step that reads a page, a search or a filing: Auni's eyes read in lines while it runs. */
 const READING = new Set(["fetch_url", "WebFetch", "WebSearch", "Read", "market_news"]);
 

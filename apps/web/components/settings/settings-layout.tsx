@@ -187,7 +187,12 @@ export function Setting({
       lead={lead}
       control={stacked || !children ? undefined : children}
       under={stacked ? children : under}
-      className={cn(inline && "[&>div]:flex-row [&>div]:items-center [&>div]:justify-between")}
+      // A row with a small control at its end is as tall as a row of words (52px), whatever the
+      // control: a switch or a two-way choice sits in it, centred, never making it taller.
+      className={cn(
+        inline &&
+          "flex min-h-13 flex-col justify-center py-2.5 [&>div]:flex-row [&>div]:items-center [&>div]:justify-between",
+      )}
     />
   );
 }

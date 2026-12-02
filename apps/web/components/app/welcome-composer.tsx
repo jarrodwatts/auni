@@ -88,7 +88,7 @@ export function WelcomeComposer() {
       {error ? (
         // On the hero's one axis: centred under the box.
         <p role="alert" className="px-3 pt-3 text-center text-caption text-balance text-danger">
-          {error}
+          {error.reason}
         </p>
       ) : null}
     </div>

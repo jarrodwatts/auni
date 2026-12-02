@@ -23,9 +23,9 @@ network on purpose, as a later `-H` wins.
 - First run is the owner's first take (`components/first-run/first-take.tsx`, at `/app/new`):
   the question, a one-line box, the starting points, and Bring your wallet in the corner while
   core offers it. Only an AI that can't think stops it (`pick-your-ai.tsx`). Each step is a
-  stage (`stage.tsx`): centred on a computer, the way on at a phone's foot. The take's chat
-  finishes it (core's `POST /places/chat`, which makes the wallet, else the first move;
-  `finish.ts` mirrors it); a wallet the owner has comes in first (`bring-wallet.tsx`). Chat
+  stage (`stage.tsx`): Auni, the director's, over its title; its way on at a phone's foot. The
+  take's chat finishes it (core's `POST /places/chat`, which makes the wallet, else the first
+  move; `finish.ts` mirrors it); a wallet the owner has comes in first (`bring-wallet.tsx`). Chat
   fallbacks: `brain-needed.tsx`, `spare-key.tsx`.
 - Settings (`components/settings/`): one sheet, its top fixed (`settings-dialog.tsx`), one thing
   at a time: its list (`settings-nav.tsx`, searchable) or a pane pushed over it. Five panes over

@@ -22,8 +22,25 @@ export type Report =
       readonly step?: string;
       readonly blocks?: number;
     }
-  /** The turn failed, or the owner's words may not have reached Auni. */
+  /**
+   * What the owner asked for didn't happen: the turn failed, their words may not have reached
+   * Auni, or a key they gave was refused.
+   */
   | { readonly kind: "failed" }
+  /** The owner is putting a secret into a private field: Auni never watches one go in. */
+  | { readonly kind: "secret" }
+  /**
+   * The owner's AI being made ready, while Auni can't think until it is (first run, a chat's ask
+   * for one): it waits on the owner to start it (`needed`), Auni installs it, starts its sign-in
+   * or checks it (`working`), its code or page is the owner's to use (`yours`), the owner has
+   * taken it and Auni waits on the AI's own page (`waiting`), or it can think now (`ready`).
+   * `at` is what the owner acts on.
+   */
+  | {
+      readonly kind: "ai";
+      readonly phase: "needed" | "working" | "yours" | "waiting" | "ready";
+      readonly at?: Element | null;
+    }
   /** A card waits on the owner, docked where `at` is: Auni looks toward it. */
   | { readonly kind: "card"; readonly at?: Element | null }
   /** The owner is holding Allow (or Try again) down. */
@@ -81,10 +98,13 @@ export interface Lately {
  *   a move really landed          glad, once (`landed`: within GLAD_MS of it)
  *   let go before full            idle a moment (`relief`), then waiting again
  *   a move on its way             working (the yes is in)
- *   a turn that failed            sorry
+ *   a turn that failed            sorry (or a key refused)
+ *   a secret going in             away, its head turned
  *   a turn thinking, working      thinking; working, reading or doing, a tick each new step
  *   its answer streaming          working still, a small nod as each block lands
  *   the owner choosing            listening, eyes on the sheet the box opened
+ *   the owner's AI made ready     glad once it can think; working on it; thinking while the
+ *                                 owner signs in on its page; else waiting on them, eyes on it
  *   the owner typing              listening, eyes on the caret
  *   a card waiting                waiting on you, looking toward it
  *   anything else                 idle
@@ -111,6 +131,7 @@ export function direct(reports: readonly Report[], lately: Lately = {}): Directi
   if (lately.relief && card) return { mood: "idle" };
   if (move?.moment === "sending") return { mood: "working", task: "do" };
   if (find("failed")) return { mood: "sorry" };
+  if (find("secret")) return { mood: "away" };
   const turn = find("turn");
   if (turn?.phase === "thinking") return { mood: "thinking" };
   if (turn?.phase === "working")
@@ -123,6 +144,11 @@ export function direct(reports: readonly Report[], lately: Lately = {}): Directi
     return { mood: "working", task: "do", beat: "answer", blocks: turn.blocks ?? 0 };
   const choosing = find("choosing");
   if (choosing) return { mood: "listening", lookAt: choosing.at };
+  const ai = find("ai");
+  if (ai?.phase === "ready") return { mood: "glad" };
+  if (ai?.phase === "working") return { mood: "working", task: "do" };
+  if (ai?.phase === "waiting") return { mood: "thinking" };
+  if (ai) return ai.at ? { mood: "waiting", lookAt: ai.at } : { mood: "waiting" };
   const typing = find("typing");
   if (typing) return { mood: "listening", lookAt: typing.caret };
   if (card) return card.at ? { mood: "waiting", lookAt: card.at } : { mood: "waiting" };

@@ -49,7 +49,9 @@ function draw(rows: readonly Item[]) {
 
 // One AI offered as a choice ("Connect your AI") added a screen before its sign-in, and promised a
 // pick that wasn't there; "Sign in to Codex" over "Sign in" said it twice (2026-12-02 council).
-it("is the one AI's sign-in from the start, under the title its code will have", () => {
+// Once begun, the step is named for what the code under it is for: the AI's name alone over a
+// code said nothing of it (2026-12-02 council, round 2).
+it("is the one AI's sign-in from the start, then the step its code is for", () => {
   const before = draw([signedOut("codex", "Codex")]);
   expect(before.title).toBe("Codex");
   expect(before.buttons).toEqual(["Sign in"]);
@@ -60,9 +62,10 @@ it("is the one AI's sign-in from the start, under the title its code will have",
       view: { kind: "code", url: "https://example.com/device", code: "AB12-CD34" },
     }),
   ]);
-  expect(during.title).toBe("Codex");
+  expect(during.title).toBe("Sign in to Codex");
   expect(during.buttons).toContain("Copy the code AB12-CD34");
-  expect(during.links).toEqual(["Open sign-in page"]);
+  // The page's pill takes the code on its way, and says so (2026-12-02 council).
+  expect(during.links).toEqual(["Copy code and open sign-in"]);
 });
 
 it("offers several AIs as a pill each, saying what each does", () => {

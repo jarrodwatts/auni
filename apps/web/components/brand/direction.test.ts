@@ -119,12 +119,35 @@ describe("the director's rules", () => {
     expect(direct([{ kind: "move", moment: "failed" }], { landed: true }).mood).toBe("sorry");
   });
 
+  it("turns its head away while a secret goes in, and is sorry if it was refused", () => {
+    expect(direct([{ kind: "secret" }])).toEqual({ mood: "away" });
+    // Never watching it, even with a card waiting or the turn at work.
+    expect(direct([{ kind: "card", at: dock }, { kind: "secret" }]).mood).toBe("away");
+    expect(direct([turn("working"), { kind: "secret" }]).mood).toBe("away");
+    expect(direct([{ kind: "secret" }, { kind: "failed" }]).mood).toBe("sorry");
+  });
+
+  it("waits on the owner for their AI, works on it, thinks while they sign in, glad once it thinks", () => {
+    expect(direct([{ kind: "ai", phase: "needed", at: dock }])).toEqual({
+      mood: "waiting",
+      lookAt: dock,
+    });
+    expect(direct([{ kind: "ai", phase: "yours" }])).toEqual({ mood: "waiting" });
+    expect(direct([{ kind: "ai", phase: "working" }])).toEqual({ mood: "working", task: "do" });
+    expect(direct([{ kind: "ai", phase: "waiting" }]).mood).toBe("thinking");
+    expect(direct([{ kind: "ai", phase: "ready" }]).mood).toBe("glad");
+    // A try that stopped, or a turn on the AI it now has, says what it is.
+    expect(direct([{ kind: "ai", phase: "working" }, { kind: "failed" }]).mood).toBe("sorry");
+    expect(direct([{ kind: "ai", phase: "ready" }, turn("thinking")]).mood).toBe("thinking");
+  });
+
   it("never chooses asleep for a place: an idle Auni dozes by itself", () => {
     const every: Report[][] = [
       [],
       [turn("answering")],
       [{ kind: "card" }],
       [{ kind: "typing", caret }],
+      [{ kind: "ai", phase: "needed" }],
     ];
     for (const reports of every) expect(direct(reports).mood).not.toBe("asleep");
   });

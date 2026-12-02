@@ -1,8 +1,58 @@
 /*
- * What first run asks in the chat when it must (a brain, the spare key), and Auni looking away
- * from a secret. Light and still, Auni the only thing that moves much; where motion is reduced,
- * everything shows without moving.
+ * What first run asks in the chat when it must: an AI to think with (BrainNeeded), and the spare
+ * key (SpareKey). Wash cards of words, never a border round them; Auni is drawn only by <Auni>,
+ * the director's, and never styled here. Where motion is reduced, everything shows without
+ * moving.
  */
+
+/*
+ * The link between Auni and the owner's AI (AuniWith): one thin neutral line, still while the
+ * step waits on the owner. While Auni waits on the AI itself (its sign-in under way), a short
+ * stroke of ink runs along it from Auni's side to the AI's, fading in and out so it never pops,
+ * then rests before the next. Where motion is reduced, the line alone.
+ */
+.link {
+  position: relative;
+  overflow: hidden;
+  width: 24px;
+  height: 1.5px;
+  flex: none;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--color-ink) 18%, transparent);
+}
+
+.link[data-linking]::after {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 10px;
+  border-radius: inherit;
+  background: var(--color-ink);
+  content: "";
+  opacity: 0;
+  animation: link-runs 1800ms var(--motion-glide) infinite;
+}
+
+@keyframes link-runs {
+  0% {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+
+  12% {
+    opacity: 0.75;
+  }
+
+  48% {
+    opacity: 0.75;
+  }
+
+  62%,
+  100% {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
 
 @keyframes take-in {
   from {
@@ -11,117 +61,15 @@
   }
 }
 
-/*
- * Auni beside a secret. Facing the owner, it may hold the spare key up over its head; once the
- * secret shows it turns its back (mirrored, face gone) and a note says so.
- */
-.looker {
-  position: relative;
-  flex: none;
-}
-
-.lookerBody {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% 85%;
-  transition: transform 520ms var(--motion-settle);
-}
-
-.looker[data-away] .lookerBody {
-  transform: scaleX(-1) rotate(-3deg);
-}
-
-.lookerNote {
-  position: absolute;
-  bottom: 92%;
-  left: 50%;
-  translate: -50% 0;
-  padding: 6px 12px;
-  border-radius: var(--radius-field);
-  background: var(--color-wash);
-  box-shadow:
-    var(--shadow-float),
-    0 0 0 1px var(--color-hairline);
-  color: var(--color-ink);
-  font-size: var(--text-ui);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  opacity: 0;
-  transform: rotate(-5deg) translateY(8px) scale(0.85);
-  transition:
-    opacity 200ms ease,
-    transform 420ms var(--motion-settle);
-}
-
-/* Checking it's really them: the key goes back under its cap, and it leans in to ask. */
-.looker[data-asking] .lookerBody {
-  transform: translateX(-3px) rotate(-8deg);
-}
-
-.looker[data-asking] .lookerKey {
-  animation: none;
-  opacity: 0;
-  transition:
-    opacity 200ms ease,
-    transform 420ms var(--motion-settle);
-}
-
-.looker[data-asking] .lookerNote {
-  opacity: 1;
-  transform: rotate(4deg);
-  transition-delay: 200ms;
-}
-
-.looker[data-away] .lookerNote {
-  opacity: 1;
-  transform: rotate(-5deg);
-  transition-delay: 260ms;
-}
-
-/* The key comes out from under the cap, and goes back as Auni turns away. */
-.lookerKey {
-  position: absolute;
-  z-index: 0;
-  top: 2%;
-  left: 54%;
-  color: var(--color-auni);
-  transform: translateY(0) rotate(-35deg) scale(0.4);
-  opacity: 0;
-  animation: key-out 900ms 400ms var(--motion-settle) both;
-}
-
-.lookerKey svg {
-  width: 44px;
-  height: 44px;
-}
-
-.looker[data-away] .lookerKey {
-  animation: none;
-  opacity: 0;
-}
-
-@keyframes key-out {
-  from {
-    opacity: 0;
-    transform: translateY(26px) rotate(-35deg) scale(0.4);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-6px, -40px) rotate(-20deg) scale(1);
-  }
-}
-
-/* Lend me a brain? An empty thought over Auni, filled by the AI that signs in. */
+/* Lend me your AI? Auni and the ask side by side on a wash card. */
 .brain {
   position: relative;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
   margin: 8px 0 4px;
-  padding: 24px;
+  padding: 20px 24px;
 }
 
 /* The card behind the ask, its own layer, so it can come and go while Auni stays. */
@@ -131,28 +79,20 @@
   inset: 0;
   border-radius: var(--radius-stage);
   background: var(--color-wash);
-  box-shadow: 0 0 0 1px var(--color-hairline);
   content: "";
   transition: opacity 360ms ease;
 }
 
 /*
- * It shows from the send, as the answer to come does. Asked from the first take, Auni is the one
- * that came down from the question (ConversationLaunchStage): it is there at once, and the card
- * and words come in around it once the take's words have flown past to the top of the chat.
+ * It shows from the send, as the answer to come does. Asked from the first take, the card and
+ * words come in around Auni once the take's words have flown past to the top of the chat.
  */
 :global(.auni-conversation-launch[data-handoff]) .brain::before,
 :global(.auni-conversation-launch[data-handoff]) .brainWords {
   animation: take-in 480ms 560ms var(--motion-drift) both;
 }
 
-:global(.auni-conversation-launch[data-handoff]) .thought {
-  animation:
-    take-in 480ms 560ms var(--motion-drift) both,
-    thought-bob 3.6s ease-in-out infinite;
-}
-
-/* With a brain, the ask has done its job: no card, only Auni's thought and one line. */
+/* With an AI, the ask has done its job: no card, only Auni joined to it, and one line. */
 .brain[data-ready] {
   align-items: center;
 }
@@ -161,152 +101,35 @@
   opacity: 0;
 }
 
-.brain[data-ready] .brainWords {
-  padding-top: 40px;
-}
-
-.brain[data-ready] .brainTitle {
-  font-size: var(--text-heading);
-  letter-spacing: -0.02em;
-}
-
 @media (max-width: 640px) {
   .brain {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
-}
-
-.brainStage {
-  position: relative;
-  width: 168px;
-  height: 196px;
-}
-
-.thought {
-  position: absolute;
-  top: 0;
-  left: 18px;
-  width: 150px;
-  height: 96px;
-  stroke: color-mix(in srgb, var(--color-auni) 40%, transparent);
-  stroke-width: 3;
-  fill: var(--color-wash);
-  animation: thought-bob 3.6s ease-in-out infinite;
-}
-
-.thoughtMark {
-  position: absolute;
-  top: 18px;
-  left: 70px;
-  animation: mark-in 620ms var(--motion-settle) both;
-}
-
-.brainAuni {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 112px;
-  height: 112px;
-}
-
-.brain[data-ready] .brainAuni {
-  animation: auni-hop 820ms var(--motion-settle) both;
 }
 
 .brainWords {
   min-width: 0;
-  padding-top: 6px;
+  flex: 1;
+  /* The title's first line level with Auni's eyes. */
+  padding-top: 10px;
 }
 
-.brainTitle {
-  color: var(--color-ink);
-  font-size: var(--text-title);
-  font-weight: 600;
-  line-height: var(--text-title--line-height);
-}
-
-.brainLine {
-  max-width: 460px;
-  margin-top: 8px;
-  color: var(--color-ink-2);
-  font-size: var(--text-ui);
-  line-height: 1.5;
-}
-
-/* The AIs as T3's agent rows, plain under the words. */
-.brainRows {
-  display: flex;
-  flex-direction: column;
-  margin-top: 12px;
-}
-
-@keyframes thought-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-@keyframes mark-in {
-  from {
-    opacity: 0;
-    transform: scale(0.3) rotate(-14deg);
-  }
-}
-
-@keyframes auni-hop {
-  0% {
-    transform: none;
-  }
-  18% {
-    transform: scale(1.1, 0.88);
-  }
-  45% {
-    transform: translateY(-22px) scale(0.94, 1.08);
-  }
-  70% {
-    transform: scale(1.06, 0.94);
-  }
-  100% {
-    transform: none;
-  }
+.brain[data-ready] .brainWords {
+  padding-top: 0;
 }
 
 /* The spare key, a card in the chat. */
 .key {
   /* Brought into view clear of the composer's fade (SpareKey). */
   scroll-margin-bottom: 24px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
   /* As far under the words over it as one answer is under another, its actions row included. */
   margin: 6px 0 4px;
   padding: 24px 24px 22px;
   border-radius: var(--radius-stage);
   background: var(--color-wash);
-  box-shadow: 0 0 0 1px var(--color-hairline);
   animation: take-in 600ms var(--motion-drift) both;
-}
-
-@media (max-width: 640px) {
-  .key {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-  }
-}
-
-.keyAuni {
-  margin: 34px 18px 0 4px;
-}
-
-.keyAuni .lookerNote {
-  padding: 5px 10px;
-  font-size: var(--text-caption);
 }
 
 .keyWords {
@@ -317,8 +140,7 @@
   color: var(--color-ink);
   font-size: var(--text-title);
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: var(--text-title--line-height);
 }
 
 .keyTitle:focus {
@@ -329,7 +151,7 @@
   margin-top: 6px;
   color: var(--color-ink-2);
   font-size: var(--text-ui);
-  line-height: 1.5;
+  line-height: var(--text-ui--line-height);
 }
 
 .keyError {
@@ -353,21 +175,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .link[data-linking]::after {
+    display: none;
+  }
+
   .key,
-  .thought,
-  .thoughtMark,
-  .brain[data-ready] .brainAuni,
-  .lookerKey {
+  :global(.auni-conversation-launch[data-handoff]) .brain::before,
+  :global(.auni-conversation-launch[data-handoff]) .brainWords {
     animation: none;
-  }
-
-  .lookerKey {
-    opacity: 1;
-    transform: translate(-6px, -40px) rotate(-20deg);
-  }
-
-  .lookerBody,
-  .lookerNote {
-    transition: opacity 200ms ease;
   }
 }

@@ -69,14 +69,14 @@ export function MoneySheetBody({
 
 /**
  * An address whole: every character in groups of four, as every address money goes to is
- * (`addressGroups`), in two lines of as many groups, set in the same columns. An EVM address's
- * `0x` says only what kind it is: it hangs before the first line at 45% ink, outside the block,
- * as a hanging quote does, so both lines are five groups of four with the same gaps and the
- * block is centred on its groups. A shorter last line (Solana's eleven groups break six over
- * five) sits centred under a hero, or at the start inside a field, where the `0x` takes its room:
+ * (`addressGroups`), in two lines on one grid, so the groups stand in columns with one gap between
+ * them all. An EVM address's `0x`, the same on every one, is set apart in 45% ink in a column of
+ * its own before the grid, so its ten groups are five over five; under a hero the groups (not the
+ * `0x`) are centred on the sheet's axis, inside a field the block starts at its inset. Solana's
+ * eleven groups are six over five, the shorter line ending early:
  *
- *   0x 3dFf BD72 50bf F2cD 4F57          AuniDemo 1111 1111 1111 1111 1111
- *      8a31 5cfA 55e8 31c0 cFF3               1111 1111 1111 1111 1111
+ *    0x 3dFf BD72 50bf F2cD 4F57          7xKX tg2C W87d 97TX JSDp bD5j
+ *       8a31 5cfA 55e8 31c0 cFF3          Bkhe TqA8 3TZR uJos gAsU
  *
  * The groups are spaced, not split by spaces, so a copy of it is the address itself.
  */
@@ -89,42 +89,29 @@ export function AddressBlock({
   readonly align?: "center" | "start";
   readonly className?: string;
 }) {
-  const hex = address.startsWith("0x");
-  const groups = addressGroups(hex ? address.slice(2) : address);
-  const half = Math.ceil(groups.length / 2);
-  const lines = [groups.slice(0, half), groups.slice(half)];
+  const [first = "", ...rest] = addressGroups(address);
+  const prefix = first.startsWith("0x") ? "0x" : "";
+  const groups = [first.slice(prefix.length), ...rest];
+  const columns = `repeat(${Math.ceil(groups.length / 2)}, auto)`;
   return (
     <p
       data-address=""
       className={cn(
-        "relative grid w-fit font-mono text-ui text-ink select-all",
-        align === "center" ? "mx-auto" : hex && "ms-[2.6ch]",
+        "grid w-fit gap-x-[0.6ch] font-mono text-ui whitespace-nowrap text-ink select-all",
+        // Centred on the groups: as much room after them as the `0x` and its gap take before.
+        align === "center" && cn("mx-auto", prefix && "pe-[2.6ch]"),
         className,
       )}
+      style={{ gridTemplateColumns: prefix ? `auto ${columns}` : columns }}
     >
-      {hex ? (
-        <span data-prefix="" className="absolute end-full top-0 pe-[0.6ch] text-ink-3">
-          0x
+      {prefix ? (
+        <span data-prefix="" className="row-span-2 text-ink-3">
+          {prefix}
         </span>
       ) : null}
-      {lines.map((line, row) => (
-        <span
-          key={row}
-          data-line=""
-          className={cn(
-            "flex gap-x-[0.6ch] whitespace-nowrap",
-            line.length === half
-              ? "justify-between"
-              : align === "center"
-                ? "justify-center"
-                : "justify-start",
-          )}
-        >
-          {line.map((group, index) => (
-            <span key={index} data-group="">
-              {group}
-            </span>
-          ))}
+      {groups.map((group, index) => (
+        <span key={index} data-group="">
+          {group}
         </span>
       ))}
     </p>

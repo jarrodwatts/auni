@@ -47,8 +47,9 @@ const ROW =
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
  * wearing a picture of what it's about, as a list under the box, its pictures under the box's
- * words. One already taken is not offered again (`taken`). Picking one puts its words in the box
- * (pickStartingPoint).
+ * words at every width (a block centred on its own width lined up with nothing, and rows each
+ * centred put their pictures at three places: 2026-12-02 councils). One already taken is not
+ * offered again (`taken`). Picking one puts its words in the box (pickStartingPoint).
  */
 export function StartingPoints() {
   const { points: written, observedAt, waiting } = useStartingPoints();
@@ -172,16 +173,17 @@ export function StartingPointsReady() {
 
 /**
  * What a point is about: its picture in a circle, as the portfolio shows a logo. One about Auni
- * itself (its first steps), or a picture that won't load, is a compass drawn as the box's chips
- * draw their marks, a line at 60% ink in the logos' column. Never a second Auni under the one
- * over the question (a 16px Auni read as a blue dot), never a disc of its own: a solid ink one
- * outweighed the logos, a ringed one read as "@", and a filled needle on a grey one as a leaf
- * (2026-12-02 councils).
+ * itself (its first steps), or a picture that won't load, is a compass on a filled disc, an ink
+ * glyph on the field's own fill (`well`) with nothing round it, so its disc has the weight the
+ * coins' filled discs have: never a second Auni under the one over the question (a 16px Auni read
+ * as a blue dot), never a grey glyph beside full-colour logos, never a solid ink disc, which
+ * outweighed them, never a ringed one, which read as "@" or a hole, and never a filled needle on
+ * a grey one, which read as a leaf (2026-12-02 councils).
  */
 function PointImage({ image }: { readonly image: string | null }) {
   const way = (
-    <span className="grid size-5 place-items-center text-ink-2">
-      <Compass aria-hidden className="size-4" />
+    <span className="grid size-5 place-items-center rounded-full bg-well text-ink">
+      <Compass aria-hidden className="size-3.5" strokeWidth={2} />
     </span>
   );
   return (

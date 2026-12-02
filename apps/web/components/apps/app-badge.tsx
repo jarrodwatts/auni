@@ -14,7 +14,13 @@ import { appStanding, keysNeeded } from "./app-standing";
  *
  *   Needs a key        Off        Out of credits
  */
-export function AppBadge({ app, className }: { readonly app: AppWire; readonly className?: string }) {
+export function AppBadge({
+  app,
+  className,
+}: {
+  readonly app: AppWire;
+  readonly className?: string;
+}) {
   const { badge } = appStanding(app);
   if (!badge) return null;
   return (

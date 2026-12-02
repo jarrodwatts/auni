@@ -786,7 +786,6 @@ const curlFor = memo((key) => {
   };
 });
 
-
 /** Twice the signed area of a closed outline: its sign says which way round it runs. */
 const winding = (points: readonly Vec[]): number =>
   points.reduce((sum, [x, y], index) => {

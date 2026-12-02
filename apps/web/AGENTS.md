@@ -39,8 +39,8 @@ network on purpose, as a later `-H` wins.
 - A new take (`/app/new`): `components/app/conversation-welcome.tsx`, on first run's own stage
   (`TakeStage`: the box's top 5rem above the middle, at a phone's foot, Auni and the question
   over it), the chat's own box (its chips sent with the first message), and the starting
-  points core wrote (`starting-points.tsx`, rows under the box's words, stepping aside while a
-  sheet the box opened is up).
+  points core wrote (`starting-points.tsx`, rows under the box's words, aside while a sheet the
+  box opened is up).
 - A chat's timeline (`components/conversation/`): each answer is its words, the latest with the
   chat's one Auni in its margin (`turn-mark.tsx`); while it runs, one line of
   the step under way. Once it ends, its steps fold behind the marks of where it went and how
@@ -54,10 +54,10 @@ network on purpose, as a later `-H` wins.
 - A secret the owner types goes only in a `PrivateInput` (`components/private-input/`), to core's
   `/private/:id` (`lib/data/private.ts`): never a form, a query cache, storage or a thread.
 - Live updates: `lib/data/live.ts`, one stream from core's `GET /live` for the whole tab; after a
-  drop the browser comes back by itself and reads again in whole whatever it may have missed.
+  drop it reconnects by itself and reads again in whole what it may have missed.
 - Reading and writing core's data: `lib/data/` (one file per area: threads, actions, portfolio...).
 - Cards: `components/cards/`. A money move, a plan or an ask that waits on the owner is never in
-  the thread: it docks above the composer (`components/cards/dock/`, the design's money moment).
+  the thread: it docks above the composer (`components/cards/dock/`).
   `money-dock.tsx` holds the waiting cards (the newest in front, the rest as rows over it) and
   `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, the box's width, drawn only from
   the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
@@ -71,16 +71,16 @@ network on purpose, as a later `-H` wins.
   as its private field (`secret-sheet.tsx`). What only reports (money in, a venue's own act) is
   a receipt too (`QuietRow`, `receipt-row.tsx`); an offer to post feedback is quiet words, or,
   asking for an app a move went without, in that move's receipt (`app-wishes.ts`). What
-  the owner can post to Auni's GitHub: `components/feedback/` (`feedback-body.tsx`, shared by
-  `feedback-card.tsx` and the report a failed card or an app's sheet opens).
+  the owner can post to Auni's GitHub: `components/feedback/` (`feedback-body.tsx`, in
+  `feedback-card.tsx` and `report-dialog.tsx`).
 - Tool names the web knows: `packages/shared/src/tools.ts` (an app's from `apps.generated.ts`).
 - The shell (`components/places/`): from 768px the sidebar (`sidebar.tsx`), hidden by the glyph
-  by its wordmark (Mod+B) and dragged to resize: New take with search at its end, then each chat
-  in one place (`place-list.tsx`, `use-places.ts`): pinned, Needs you (its label leads to its
-  page), Takes while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot
-  Apps, Settings and Money's total; the open chat always lifted. A row (`chat-row.tsx`) is one
-  line: marks (`place-marks.tsx`), title, and only Auni working or Failed at its end
-  (`attention.ts`). Under 768px the floating tab bar (`tab-bar.tsx`: Chats, Money, Needs you as
+  by its wordmark (Mod+B), dragged to resize: New take with search at its end, Needs you (a row
+  that stays, Auni its face), then each chat in one place (`place-list.tsx`, `use-places.ts`):
+  pinned, Takes while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot
+  Apps, Settings and Money's total; the open chat always lifted. A row (`chat-row.tsx`): marks
+  (`place-marks.tsx`), its name (`placeTitle`; a take's is Money's), wrapping once, and at its end
+  Auni at work or Failed (`attention.ts`), else a take's worth. Under 768px the floating tab bar (`tab-bar.tsx`: Chats, Money, Needs you as
   Auni waiting, More growing it, an ink New take, one pill); a chat is pushed over it, with a way
   back. Needs you (`needs-you-place.tsx`): a row per card in a centred column. The shell sets
   `--sidebar-width`, `--header-start` and `--tab-bar-room`: a page keeps clear of the bar, or
@@ -98,14 +98,14 @@ network on purpose, as a later `-H` wins.
   the AI (`model-picker.tsx`). Their sheets: `composer-popover.tsx`, one width, centred on the box.
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `SettingsSection`, `Group`, `SettingRow`, `PressRow`, `Fold`, `FoldedSection`, and
-  `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.
+  `Tip`, an explanation one hover or tap away (read aloud too) in place of words.
 - Money (`/app`, `components/portfolio/money-screen.tsx`): one centred column under a bar of
   Withdraw and Add money (all a phone's bar). The total, its change, the value's calm line
   (`value-chart.tsx`, `calmLine`) and its periods (`money-overview.tsx`); one list of where the
   money is: a take of one thing a row that is its chat (named by it if shorter, `takeNames`); a
   take of several, Cash and Other a row that opens where it stands into a wash card, a take's
-  chat and gain on its second line, what it holds under it (`money-rows.tsx`); Recent; a receipt
-  is Halo's dialog, a sheet on a phone (`components/activity/activity-receipt.tsx`).
+  chat and gain on its second line, what it holds under it (`money-rows.tsx`); Recent, each a
+  receipt's dialog (`components/activity/activity-receipt.tsx`).
 - Apps (`/app/apps`): `components/apps/`, on core's `GET /apps` (`lib/data/apps.ts`): the list
   (`apps-screen.tsx`) and each app's sheet (`app-sheet.tsx`): what is held there, its keys
   (`app-keys.tsx`, each a `SecretInput` to its private field), its switch, and for one Auni
@@ -133,13 +133,11 @@ network on purpose, as a later `-H` wins.
   bar or at a page's foot; a failure's Try again is its action). Auni is `<Auni mood size />` (`components/brand/auni.tsx`,
   the engine `packages/character`); a live one wears `useAuni()`, the director's mood, which the
   turn, dock, hold and box report (`director.tsx`, rules `direction.ts`); never on money; then
-  `Wordmark`, the owner's `OwnerInitial`, and `NoMark` (a lettered disc)/`AppMark` for a logo
-  with no mark.
-- The look: light, unless the owner picks another in Settings (Dark, or
-  one an app brings, its theme, copied by `pnpm gen` into `app/app-themes.generated.css`).
-  `lib/look.tsx` keeps the choice on the device and wears it as `data-theme`;
-  `lib/look-first.ts` is the script `app/layout.tsx` runs before the first paint.
-- Money in and out: Add money (`components/money/portal/`), Withdraw (`components/withdraw/`)
-  and the wallet's keys, each a `MoneySheet` (`components/money/money-sheet.tsx`): Halo's sheet,
-  `MoneySheetHead`, `MoneySheetBody`, then a `DialogFooter`. Withdraw sends by the cards' own
+  `Wordmark`, the owner's `OwnerInitial`, and `NoMark`/`AppMark` for a logo with no mark.
+- The look: light, unless the owner picks another in Settings (Dark, or one an app brings, its
+  theme, copied by `pnpm gen` into `app/app-themes.generated.css`). `lib/look.tsx` keeps it on
+  the device as `data-theme`; `lib/look-first.ts` wears it before the first paint.
+- Money in and out: Add money (`components/money/portal/`) and Withdraw (`components/withdraw/`),
+  each a `MoneySheet` (`components/money/money-sheet.tsx`): Halo's sheet, `MoneySheetHead`,
+  `MoneySheetBody`, then a `DialogFooter` (the keys: Settings' Wallet). Withdraw sends by the cards' own
   hold (`HoldPill`, `hold-pill.tsx`: an ink pill Auni's light fills), so all money out is one act.

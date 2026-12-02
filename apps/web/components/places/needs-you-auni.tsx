@@ -11,13 +11,7 @@ import { needsYouMood } from "@/components/brand/direction";
  * perking up each time another card comes (a new card is noticed, not announced; fewer is no
  * news).
  */
-export function NeedsYouAuni({
-  count,
-  size,
-}: {
-  readonly count: number;
-  readonly size: 16 | 24;
-}) {
+export function NeedsYouAuni({ count, size }: { readonly count: number; readonly size: 16 | 24 }) {
   // How many times another card came: each is Auni's beat, a perk.
   const [seen, setSeen] = useState({ count, came: 0 });
   if (seen.count !== count) setSeen({ count, came: seen.came + (count > seen.count ? 1 : 0) });

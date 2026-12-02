@@ -213,9 +213,7 @@ export function AppSheet({
           <SheetMenu
             name={name}
             ask={
-              askAbout
-                ? { title: askAbout.title, busy, onAsk: () => ask(askAbout.prompt) }
-                : null
+              askAbout ? { title: askAbout.title, busy, onAsk: () => ask(askAbout.prompt) } : null
             }
             onTurnOff={turnOff}
             onReport={() => openReport({ app: app.id })}
@@ -379,7 +377,11 @@ function SheetMenu({
   onReport,
 }: {
   readonly name: string;
-  readonly ask: { readonly title: string; readonly busy: boolean; readonly onAsk: () => void } | null;
+  readonly ask: {
+    readonly title: string;
+    readonly busy: boolean;
+    readonly onAsk: () => void;
+  } | null;
   readonly onTurnOff: (() => void) | null;
   readonly onReport: () => void;
 }) {

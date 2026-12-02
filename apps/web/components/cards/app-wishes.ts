@@ -106,7 +106,5 @@ export function useHeldOffers(): ReadonlySet<string> {
 /** An answer with no words whose every card is drawn in a receipt above it: it shows nothing. */
 export function answersNothing(message: AuniUiMessage, held: ReadonlySet<string>): boolean {
   const cards = messageCards(message);
-  return (
-    !messageText(message) && cards.length > 0 && cards.every((card) => held.has(card.id))
-  );
+  return !messageText(message) && cards.length > 0 && cards.every((card) => held.has(card.id));
 }

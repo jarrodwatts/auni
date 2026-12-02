@@ -13,12 +13,7 @@ import { forgetStartIds, startIdsFor } from "@/components/app/start-ids";
 import { startInOrder } from "@/components/app/start-in-order";
 import { useWelcome } from "@/components/first-run/finish";
 import { isModifiedClick } from "@/components/places/open-place";
-import {
-  startChat,
-  StartUnconfirmed,
-  threadHref,
-  type StartChatOptions,
-} from "@/lib/data/places";
+import { startChat, StartUnconfirmed, threadHref, type StartChatOptions } from "@/lib/data/places";
 import { threadSession } from "@/lib/data/thread-session";
 import type { CarriedTake } from "@/lib/first-message";
 

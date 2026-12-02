@@ -1,38 +1,29 @@
 "use client";
 
-import { SpendingIcon } from "@/components/app/autonomy-picker";
-import { ChatModel } from "@/components/app/composer-controls";
+import type { ThreadId } from "@auni/shared";
+
+import { useActivity } from "@/components/activity/use-activity";
 import { useThread } from "@/components/app/use-threads";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Thread, ThreadState } from "@/lib/data/views";
-import { formatUsd } from "@/lib/money";
+import { liveWatches, useWatches } from "@/components/watching/use-watches";
+import type { Thread } from "@/lib/data/views";
 
 import { PaneHoldings, PaneWorth } from "./pane-holdings";
-import { DETAIL_ROW, PaneNotes, PaneRecord, PaneWatches, RowMark } from "./pane-sections";
+import { PaneNotes, PaneRecord, PaneWatches } from "./pane-sections";
 
 /**
- * Auto in words: what it has left, once the chat's state says. Until then, or if that read
- * fails, just "Auto": the whole budget in its place would say nothing of it was spent.
- */
-export function autoLabel(state: ThreadState | undefined): string {
-  return state
-    ? `Auto: ${formatUsd(state.freeBudgetUsd)} of ${formatUsd(state.budgetUsd)} left`
-    : "Auto";
-}
-
-/**
- * A chat's details: what its take is worth, as its one figure in Halo money (each holding a row
- * under it when there are several); what Auto has left, as a meter; what it watches; Auni's
- * notes; its moves; then which AI answers here, a row like the rest, at one rhythm. What it may
- * spend is the box's own chip, in one place; on Auto, the meter at the top says what is left.
+ * A chat's details: what its take is, and nothing of how the chat runs. What its take is worth,
+ * as its one figure in Halo money (each holding a row under it when there are several); what it
+ * watches; Auni's notes; its moves, rows of one column at one rhythm. What the chat may spend and
+ * which AI answers are the box's two chips, as in a new take's box: each setting has one home
+ * (composer-controls.tsx).
  *
  *   (B) BTC 3x long
  *   $573.34              <- 44/300, cents half size
  *   -4.6% today          <- 14/20, 60% ink, tight under it
  *   (o) Bitcoin falls below $90,000   >
  *   (h) 6 moves                       v
- *   (b) AI                     Opus   v
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
   const thread = useThread(threadId);
@@ -43,7 +34,6 @@ export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["i
 function TakeDetails({ thread }: { readonly thread: Thread }) {
   const state = useThreadState(thread.id);
   const holdings = state.data?.holdings ?? [];
-  const auto = thread.actMode === "within_limits";
   return (
     <div className="flex flex-col p-3">
       {holdings.length > 0 ? (
@@ -53,64 +43,29 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         </section>
       ) : null}
       <section aria-label="This take" className="flex flex-col">
-        {auto ? <AutoLeft thread={thread} state={state.data} /> : null}
         <PaneWatches threadId={thread.id} />
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
-      </section>
-      {/* How the chat runs, after what the take is: a row of the same column, at its rhythm. */}
-      <section aria-label="How this chat runs" className="flex flex-col">
-        <ChatModel threadId={thread.id} />
       </section>
     </div>
   );
 }
 
 /**
- * What Auto may still spend without asking: what's left, over an ink meter of what it has spent,
- * as the box's chip rings its bolt and Spending's sheet draws its bar. Changed from the box's own
- * chip.
- *
- *   (z)  Auto             $1,300 left
- *        [===========------]  of $4,000
+ * Whether a chat's take has anything for its details to show: something held, a watch, Auni's
+ * notes or a move. A chat with none has no details to open, never an empty card; one whose parts
+ * are still being read has none yet, so its toggle comes once there is something under it.
  */
-function AutoLeft({
-  thread,
-  state,
-}: {
-  readonly thread: Thread;
-  readonly state: ThreadState | undefined;
-}) {
-  const budget = Number(state?.budgetUsd ?? thread.budgetUsd);
-  // What's left only once the state read says; the whole budget would claim none of it spent.
-  const left = state ? Number(state.freeBudgetUsd) : null;
-  const spent = left !== null && budget > 0 ? Math.max(0, Math.min(1, 1 - left / budget)) : 0;
-  return (
-    // Steps out while Spending's sheet, the same budget, is open (composer.css).
-    <div data-auto-left="" className={DETAIL_ROW} role="group" aria-label={autoLabel(state)}>
-      <RowMark>
-        <SpendingIcon auto />
-      </RowMark>
-      <span aria-hidden className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="font-medium">Auto</span>
-          {left !== null ? (
-            <span className="font-medium tabular-nums">{formatUsd(String(left))} left</span>
-          ) : null}
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="relative h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-hairline">
-            <span
-              className="absolute inset-y-0 start-0 rounded-full bg-ink"
-              style={{ width: `${spent * 100}%` }}
-            />
-          </span>
-          <span className="flex-none text-caption text-ink-2 tabular-nums">
-            of {formatUsd(String(budget))}
-          </span>
-        </span>
-      </span>
-    </div>
+export function useHasDetails(threadId: ThreadId, thread: Thread | undefined): boolean {
+  const holdings = useThreadState(thread ? threadId : undefined).data?.holdings;
+  const watches = useWatches({ threadId }).data;
+  const moves = useActivity(threadId).data?.items;
+  if (!thread) return false;
+  return Boolean(
+    thread.notes ||
+    (holdings && holdings.length > 0) ||
+    (watches && liveWatches(watches).length > 0) ||
+    (moves && moves.length > 0),
   );
 }
 

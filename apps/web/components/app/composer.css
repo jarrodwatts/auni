@@ -1,33 +1,49 @@
 /*
- * Where a chat's thread meets its reply box.
- *
- * A sheet a chip in the box opens over a chat (composer-popover.tsx) takes room at the thread's
- * foot, as a docked money sheet does (useSheetRoom): the thread's end rides up clear of it, and
- * what lies under it fades out at its top edge (ai-elements/conversation.css), so no line of the
- * chat is cut by the sheet and none reads beside it.
- *
- * While Spending's sheet is open it is where Auto shows: the details' own Auto row steps out, so
- * one budget, and one "left", are on screen at a time.
- */
-:root:has([data-spending-sheet]) [data-auto-left] {
-  display: none;
-}
-
-/*
- * Chips that wait for the owner to be in the box (a new take's Ask first and AI, a chat's Ask
- * first): the box is one line at rest, and they come in beside Send once the box has focus, a
+ * Chips that wait for the owner to be in the box (Ask first and the AI, a new take's and a
+ * chat's alike): the box is one line at rest. They come in beside Send once the box has focus, a
  * chip's sheet is open, words are in it, or a chip holds what isn't the default (Auto), which
- * always shows.
+ * always shows, and with it the AI that would act on it: never Auto alone. A new take's AI waits
+ * for the first word (below).
  */
 [data-slot="composer-box"] [data-reveal] {
   display: none;
 }
 
-[data-slot="composer-box"]:focus-within [data-reveal],
-[data-slot="composer-box"]:has([aria-expanded="true"]) [data-reveal],
-[data-slot="composer-box"]:has(textarea:not(:placeholder-shown)) [data-reveal],
-[data-slot="composer-box"] [data-reveal]:has([data-mode="auto"]) {
-  display: flex;
+[data-slot="composer-box"]:is(
+  :focus-within,
+  :has([aria-expanded="true"], textarea:not(:placeholder-shown), [data-mode="auto"])
+) {
+  & [data-reveal] {
+    display: flex;
+  }
+
+  /*
+   * On a phone two chips leave the words too little of one row (Ask first and the AI left them
+   * about 110px): a box showing two takes them to a row of their own under the words, the first
+   * chip's mark under the words' first letter and Send at the row's end. One chip keeps to the
+   * words' row, as a chat's does. Only chips that show count: a new take's AI waits for words.
+   *
+   *   ( I think…                            )
+   *   ( (hand) Ask first  v   Opus v    (^) )
+   */
+  @media (width < 40rem) {
+    &:has([data-reveal] ~ [data-reveal=""]),
+    &:has(textarea:not(:placeholder-shown), [aria-expanded="true"], [data-mode="auto"]):has(
+        [data-reveal] ~ [data-reveal="words"]
+      ) {
+      & [data-composer-row] {
+        flex-wrap: wrap;
+      }
+
+      & [data-composer-row] > textarea {
+        flex-basis: 100%;
+      }
+
+      & [data-composer-controls] {
+        margin-inline: -0.625rem auto;
+      }
+    }
+  }
 }
 
 /*

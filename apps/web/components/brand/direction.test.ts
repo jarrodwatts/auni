@@ -64,6 +64,22 @@ describe("the director's rules", () => {
     });
   });
 
+  // The hero looked past a sheet the owner had opened under it (2026-12-02 council): its eyes go
+  // to the sheet, over the caret the box no longer has.
+  it("listens while the owner chooses in a sheet the box opened, its eyes on the sheet", () => {
+    const sheet = {} as Element;
+    expect(
+      direct([
+        { kind: "typing", caret },
+        { kind: "choosing", at: sheet },
+      ]),
+    ).toEqual({
+      mood: "listening",
+      lookAt: sheet,
+    });
+    expect(direct([{ kind: "choosing", at: sheet }, turn("working")]).mood).toBe("working");
+  });
+
   it("keeps to the agent's real work while the owner types", () => {
     expect(direct([{ kind: "typing", caret }, turn("thinking")]).mood).toBe("thinking");
   });

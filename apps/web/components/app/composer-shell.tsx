@@ -5,9 +5,13 @@
  * column as wide as the conversation, and in it one quiet wash card at a sheet's corner, with no
  * edge and no focus ring: the caret is the cue. One line at rest, a pill: the words, then its
  * controls and Send at the end of the same row. It grows with the words, its controls and Send
- * staying at its foot.
+ * staying at its foot. On a phone, two controls take a row of their own under the words
+ * (composer.css), so the words keep the width.
  *
- *   ( I think…                          (hand) Ask first  Opus v (^) )   py-2 ps-5 pe-2
+ *   ( I think…                     (hand) Ask first v  Opus v (^) )   py-2 ps-5 pe-2
+ *
+ *   ( I think…                            )                          a phone, two controls
+ *   ( (hand) Ask first v  Opus v      (^) )
  */
 
 /** The column the box stands in: as wide as the conversation (46rem), centred. */

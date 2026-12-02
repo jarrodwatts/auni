@@ -533,34 +533,29 @@ const BRING_WALLET: Opener = {
 };
 
 /**
- * The owner in a new take's box, as a tap puts them there: its chips (Ask first, the AI) come in
- * beside Send only then (composer.css `data-reveal`). A chat's box has its Auto chip at rest.
+ * The owner in the page's box (a new take's or a chat's), as a tap puts them there: its chips (Ask
+ * first, the AI) come in beside Send only then (composer.css `data-reveal`), or always on Auto.
  */
-const FOCUS_BOX = `document.querySelector('[data-slot="welcome-composer"] textarea')?.focus();
+const FOCUS_BOX = `document.querySelector('[data-slot="composer"] textarea')?.focus();
   await new Promise((done) => setTimeout(done, 150));`;
 
 /**
- * Which AI answers, opened: a new take's sheet from its chip in the box; a chat's choices folded
- * open in place under the AI row of its details.
+ * Which AI answers, opened from its chip in the box, a new take's or a chat's, a chat read to its
+ * end (the picture's own scroll can't reach the chat once a sheet is open).
  */
 const AI_PICKER: Opener = {
   does: `(async () => {
+  const thread = document.querySelector(".auni-transcript");
+  if (thread) thread.scrollTop = thread.scrollHeight;
+  await new Promise((done) => setTimeout(done, 300));
   ${FOCUS_BOX}
-  const shown = (el) => el.getClientRects().length > 0;
-  const chip = [...document.querySelectorAll('[aria-label$="Change the AI."]')].find(shown);
-  if (chip) {
-    chip.click();
-    return true;
-  }
-  [...document.querySelectorAll('[aria-label="Show details"]')].find(shown)?.click();
-  await new Promise((done) => setTimeout(done, 600));
-  const row = [...document.querySelectorAll("button[aria-expanded]")].find(
-    (el) => shown(el) && el.textContent.trim().startsWith("AI"),
+  const chip = [...document.querySelectorAll('[aria-label$="Change the AI."]')].find(
+    (el) => el.getClientRects().length > 0,
   );
-  row?.click();
-  return row !== undefined;
+  chip?.click();
+  return chip !== undefined;
 })()`,
-  shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"], [role="radiogroup"][aria-label="Models"]')`,
+  shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"]')`,
 };
 
 /** What a take may spend, open from the box's chip: on Ask first, Auto's budget to hold for. */
@@ -622,7 +617,7 @@ const AUTO_RAISED: Opener = {
   shows: `(() => {
   const pill = document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]')?.cloneNode(true);
   pill?.querySelectorAll("[aria-hidden]").forEach((hidden) => hidden.remove());
-  return pill?.textContent === "Hold to update";
+  return pill?.textContent === "Hold to raise budget";
 })()`,
 };
 
@@ -977,9 +972,8 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const auto = threads.find((thread) => thread.actMode === "within_limits");
     if (auto)
       await take(page, out, "composer-auto", chat(auto), "end", AUTO_RAISED, { once: true });
-    // A chat's AI is picked in its details, which stay open on this device once opened (both
-    // pictures above show them so): shut them again, so every chat pictured after these opens as
-    // an owner's first does.
+    // Details stay open on this device once opened: shut them, so every chat pictured after
+    // these opens as an owner's first does.
     await page.evaluate(`localStorage.removeItem("auni:details-open")`);
     await take(page, out, "needs-you", `${origin}/app/needs-you`, "top");
     await take(page, out, "chats", `${origin}/app/chats`, "top", undefined, { only: "phone" });

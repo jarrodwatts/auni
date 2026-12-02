@@ -22,7 +22,7 @@ export const DETAIL_ROW =
   "flex min-h-11 w-full min-w-0 items-center gap-3 rounded-stage px-3 py-2 text-start text-ui text-ink max-md:min-h-12 max-md:text-body";
 
 /** A row's mark, centred in the 28px column every row shares, so names line up down the card. */
-export function RowMark({ children }: { readonly children: ReactNode }) {
+function RowMark({ children }: { readonly children: ReactNode }) {
   return (
     <span
       aria-hidden
@@ -41,7 +41,7 @@ const MORE_CLASS_NAME = "ps-[52px] pe-3 pb-3 text-caption text-ink-2";
  * Open, what it holds lies on the card itself, as a sheet's list does (never a block of wash
  * inside the card), and `end` steps out: the choice it named is ticked in the list now.
  */
-export function FoldRow({
+function FoldRow({
   mark,
   label,
   end,

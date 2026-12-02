@@ -1,11 +1,12 @@
 "use client";
 
 import { appListing, STARTING_POINTS, type FactSource, type StartingPoint } from "@auni/shared";
+import { Compass } from "lucide-react";
 import { useEffect } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
 import { useThreads } from "@/components/app/use-threads";
-import { LogoImage, preloadLogo, WashMark } from "@/components/brand/marks";
+import { LogoImage, preloadLogo } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useStartingPoints, useStartingPointsKept } from "@/lib/data/starting-points";
@@ -34,10 +35,11 @@ export const BESIDE_WORDS = LEAD + INSET + PICTURE + GAP + INSET;
 const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
 // Each point is a pill of one line, its picture then its words in one voice, read as one short
-// prompt (what's true, then what to do about it). The rows are a list under the box, its pictures
-// in one column under the box's words (LEAD) and its words in the next: a block centred on its
-// own width lined up with nothing over it (2026-12-02 shell council). Where a claim about the
-// markets was read is one hover away.
+// prompt (what's true, then what to do about it). The rows are the box's own list, its pictures
+// in one column under the box's words (LEAD: the box's 20px text inset is the list's 8 and a
+// row's 12) and its words in the next, never a block centred on its own width lined up with
+// nothing over it (2026-12-02 councils). Where a claim about the markets was read is one hover
+// away.
 const LIST = "flex w-full flex-col items-start gap-0.5 ps-2";
 const ROW =
   "flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-9";
@@ -170,21 +172,17 @@ export function StartingPointsReady() {
 
 /**
  * What a point is about: its picture in a circle, as the portfolio shows a logo. One about Auni
- * itself (its first steps), or a picture that won't load, is a compass: the wash disc its face
- * and a filled needle across it (WashMark). Never a second Auni under the one over the question
- * (a 16px Auni read as a blue dot), never a grey glyph beside full-colour logos, never a solid
- * ink disc, which outweighed them (2026-12-02 council), and never an outline compass on a
- * hairline disc, which read as an "@" and a placeholder (2026-12-02 shell council).
+ * itself (its first steps), or a picture that won't load, is a compass drawn as the box's chips
+ * draw their marks, a line at 60% ink in the logos' column. Never a second Auni under the one
+ * over the question (a 16px Auni read as a blue dot), never a disc of its own: a solid ink one
+ * outweighed the logos, a ringed one read as "@", and a filled needle on a grey one as a leaf
+ * (2026-12-02 councils).
  */
 function PointImage({ image }: { readonly image: string | null }) {
   const way = (
-    <WashMark size={PICTURE}>
-      <svg viewBox="0 0 12 12" className="size-3">
-        {/* The needle, from the south-west to the north-east: its north half in ink. */}
-        <path d="M10.5 1.5 4.5 4.5 7.5 7.5Z" fill="currentColor" />
-        <path d="M1.5 10.5 4.5 4.5 7.5 7.5Z" fill="currentColor" opacity={0.35} />
-      </svg>
-    </WashMark>
+    <span className="grid size-5 place-items-center text-ink-2">
+      <Compass aria-hidden className="size-4" />
+    </span>
   );
   return (
     <span aria-hidden className="flex h-5 flex-none items-center">

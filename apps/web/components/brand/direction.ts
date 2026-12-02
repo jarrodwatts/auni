@@ -31,7 +31,9 @@ export type Report =
   /** A move the owner allowed: on its way, really landed, or not sent. */
   | { readonly kind: "move"; readonly moment: "sending" | "landed" | "failed" }
   /** The owner is typing in the box: where its caret is. */
-  | { readonly kind: "typing"; readonly caret: () => AuniPoint | null };
+  | { readonly kind: "typing"; readonly caret: () => AuniPoint | null }
+  /** The owner is choosing in a sheet the box opened (Spending, the AI): the sheet. */
+  | { readonly kind: "choosing"; readonly at: Element };
 
 /** What the director asks of an `<Auni>`: spread it onto it. */
 export interface Direction {
@@ -82,6 +84,7 @@ export interface Lately {
  *   a turn that failed            sorry
  *   a turn thinking, working      thinking; working, reading or doing, a tick each new step
  *   its answer streaming          working still, a small nod as each block lands
+ *   the owner choosing            listening, eyes on the sheet the box opened
  *   the owner typing              listening, eyes on the caret
  *   a card waiting                waiting on you, looking toward it
  *   anything else                 idle
@@ -118,6 +121,8 @@ export function direct(reports: readonly Report[], lately: Lately = {}): Directi
     };
   if (turn?.phase === "answering")
     return { mood: "working", task: "do", beat: "answer", blocks: turn.blocks ?? 0 };
+  const choosing = find("choosing");
+  if (choosing) return { mood: "listening", lookAt: choosing.at };
   const typing = find("typing");
   if (typing) return { mood: "listening", lookAt: typing.caret };
   if (card) return card.at ? { mood: "waiting", lookAt: card.at } : { mood: "waiting" };

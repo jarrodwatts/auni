@@ -20,6 +20,7 @@ import {
   BoxAnchor,
   ComposerPopoverContent,
   isComposerShortcut,
+  useSheetRoom,
   type BoxSheet,
 } from "@/components/app/composer-popover";
 import { AppMark } from "@/components/apps/app-mark";
@@ -164,15 +165,16 @@ function useModelChoice(value: ModelSelectionWire | null | undefined) {
 }
 
 /**
- * Which AI answers and how hard it thinks, in a new take's box. The chip, by Send, is the AI's
- * mark and the model's one name (modelName) in quiet ink. Its sheet (where `box` says, hung from
- * the box's end) is the models, the picked one ticked in Auni's cobalt and a search only once
- * there are many, then Effort (EffortScale).
+ * Which AI answers and how hard it thinks, as a chip in the reply box, a new take's and a chat's
+ * alike. The chip, by Send, is the AI's mark and the model's one name (modelName) in quiet ink.
+ * Its sheet is every chip's (ComposerPopoverContent: one width, centred on the box): the models,
+ * the picked one ticked in Auni's cobalt and a search only once there are many, then Effort
+ * (EffortScale).
  *
- *   * Opus                      v     <- picked
+ *   * Opus                            ✓     <- picked
  *   * Sonnet
  *   Effort  High
- *   .----.----(o)----.----.
+ *   ▂▂▂▂▂ ▃▃▃▃▃ ▅▅▅▅▅ ▆▆▆▆▆ █████
  */
 export function ModelPicker({
   value,
@@ -191,6 +193,9 @@ export function ModelPicker({
   const choice = useModelChoice(value);
   const [open, setOpen] = useState(false);
   const chip = useRef<HTMLButtonElement>(null);
+  const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
+  // What the box stands under makes room for the sheet (a new take's question, on a phone).
+  useSheetRoom(chip, sheet, box);
   const ready = choice !== null;
 
   useEffect(() => {
@@ -234,6 +239,7 @@ export function ModelPicker({
         </TooltipContent>
       </Tooltip>
       <ComposerPopoverContent
+        ref={setSheet}
         box={box}
         ease
         aria-label="Choose the AI"
@@ -250,8 +256,7 @@ export function ModelPicker({
           event.preventDefault();
           event.currentTarget.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         }}
-        align="end"
-        className="w-(--radix-popover-trigger-width) rounded-stage p-2 sm:w-72"
+        className="rounded-stage p-2"
       >
         <PickerBody
           brains={choice.usable}
@@ -262,36 +267,6 @@ export function ModelPicker({
         />
       </ComposerPopoverContent>
     </Popover.Root>
-  );
-}
-
-/** The name of the model a selection comes to (modelName), or null until one can answer. */
-export function useModelName(value: ModelSelectionWire | null | undefined): string | null {
-  const choice = useModelChoice(value);
-  return choice ? modelName(choice.active.brain, choice.active.model) : null;
-}
-
-/**
- * The same choices as the box's sheet, drawn in place where they are opened (a chat's details
- * fold them under its AI row): the models, then Effort.
- */
-export function ModelChoices({
-  value,
-  onChange,
-}: {
-  readonly value: ModelSelectionWire | null | undefined;
-  readonly onChange: (next: ModelSelectionWire) => void;
-}) {
-  const choice = useModelChoice(value);
-  if (!choice) return null;
-  return (
-    <PickerBody
-      brains={choice.usable}
-      active={choice.active}
-      canConnect={choice.canConnect}
-      onClose={() => undefined}
-      onChange={onChange}
-    />
   );
 }
 
@@ -422,16 +397,19 @@ function PickerBody({
     </div>
   );
 }
-
 /**
- * How hard the model thinks, as Auni's own five-stop control: a hairline track with a tick at
- * each level and an ink knob on the level it is on, whose name stands beside "Effort". Nothing
- * fills the track: it is a place on a scale, not a meter of progress. A tap on a stop, or a drag
- * along the track, picks a level (pointing at one names it first); the arrow keys step it, each
- * step a pick. The sheet stays open, as it does for a model.
+ * How hard the model thinks, shown as how hard: five bars rising like a signal's, ink up to the
+ * level it is on and faint after, so it reads as a level at a glance (2026-12-02 council: five
+ * like dots read as a carousel's pages, or as stops that were off). Its name sits beside
+ * "Effort", on the rows' own line, and follows the bars (or the bar pointed at, whose bars toward
+ * it show half inked before it is picked). Each bar is a stop the same width to tap, from the
+ * rows' text edge, 28px on a computer and 44 to a finger; a drag along them picks each level it
+ * crosses; the arrow keys step it, each step a pick. The sheet stays open, as it does for a model.
  *
  *   Effort  High
- *   .-----.----(o)----.-----.
+ *               |  |
+ *         |  |  |  |     <- ink to High, faint after
+ *      .  |  |  |  |
  */
 export function EffortScale({
   efforts,
@@ -443,20 +421,21 @@ export function EffortScale({
   readonly onPick: (effort: string) => void;
 }) {
   const at = Math.max(0, value ? efforts.indexOf(value) : 0);
-  // The stop a mouse points at, named before it is picked.
+  // The level a mouse points at, named before it is picked, the bars it would add or take away
+  // drawn half inked.
   const [pointed, setPointed] = useState<number | null>(null);
-  // The stop a drag last picked, so a drag picks each stop it crosses once.
+  // The level a drag last picked, so a drag picks each level it crosses once.
   const dragged = useRef<number | null>(null);
   const named = useId();
   const stops = efforts.length;
   const pick = (index: number) => {
     if (index !== at) onPick(efforts[index]!);
   };
-  // The stop nearest the pointer along the track.
+  // The stop under the pointer.
   const under = (event: ReactPointerEvent<HTMLElement>) => {
-    const track = event.currentTarget.getBoundingClientRect();
-    const share = (event.clientX - track.left) / track.width;
-    return Math.max(0, Math.min(stops - 1, Math.round(share * (stops - 1))));
+    const row = event.currentTarget.getBoundingClientRect();
+    const share = (event.clientX - row.left) / row.width;
+    return Math.max(0, Math.min(stops - 1, Math.floor(share * stops)));
   };
   const onKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const last = stops - 1;
@@ -474,29 +453,24 @@ export function EffortScale({
     pick(index);
     event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[index]?.focus();
   };
-  // Where a stop's tick (and the knob on it) stands along the track: the first and last on its
-  // ends, which lie half a knob in from the column's edges, so the knob at either end lines up
-  // with the words over it.
-  const along = (index: number) => `${(index / (stops - 1)) * 100}%`;
+  const shown = pointed ?? at;
   return (
-    // Last in the sheet, its stops' own room stands in for part of the sheet's padding under
-    // them, so the space under the track is the space over the first model's words (whose rows
-    // are taller on a phone).
-    <div className="flex flex-col px-2.5 pt-3 last:-mb-0.5 sm:last:-mb-1">
-      <p className="flex items-baseline gap-1.5 text-caption font-medium">
+    // Last in the sheet, it keeps a little of its own room under the bars.
+    <div className="flex flex-col last:pb-1">
+      <p className="flex min-h-11 items-center gap-1.5 px-2.5 text-body sm:min-h-9 sm:text-ui">
         <span id={named} className="text-ink-2">
           Effort
         </span>
-        <span aria-hidden className="text-ink">
-          {effortLabel(efforts[pointed ?? at]!)}
+        <span aria-hidden className="font-medium text-ink">
+          {effortLabel(efforts[shown]!)}
         </span>
       </p>
       <div
         role="radiogroup"
         aria-labelledby={named}
         onKeyDown={onKey}
-        // A press picks the stop under it and holds the pointer, so a drag picks along the
-        // track; the click it ends in comes to the track, not a stop (only keys click a stop).
+        // A press picks the level under it and holds the pointer, so a drag picks along the
+        // bars; the click it ends in comes to the group, not a stop (only keys click one).
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -515,12 +489,8 @@ export function EffortScale({
         onPointerUp={() => (dragged.current = null)}
         onPointerCancel={() => (dragged.current = null)}
         onPointerLeave={() => setPointed(null)}
-        className="relative mx-2 h-10 touch-none"
+        className="ms-2.5 flex h-12 w-fit touch-none sm:h-11"
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-ink/10"
-        />
         {efforts.map((effort, index) => (
           <button
             key={effort}
@@ -529,30 +499,34 @@ export function EffortScale({
             aria-checked={index === at}
             aria-label={effortLabel(effort)}
             tabIndex={index === at ? 0 : -1}
-            // A key's click (Enter, Space) has no pointer under it; a press is the track's.
+            // A key's click (Enter, Space) has no pointer under it; a press is the group's.
             onClick={(event) => {
               if (event.detail === 0) pick(index);
             }}
-            className="auni-touch-target absolute top-0 grid size-10 -translate-x-1/2 cursor-pointer place-items-center rounded-full focus-ring-inset"
-            style={{ left: along(index) }}
+            className="flex w-11 cursor-pointer items-end rounded-inner pb-1.5 focus-ring-inset sm:w-7"
           >
             <span
               className={cn(
-                "size-1.5 rounded-full transition-[background-color,scale] duration-150 ease-standard",
-                index === pointed && index !== at ? "scale-150 bg-ink-2" : "bg-ink/25",
+                "w-3.5 rounded-full transition-colors duration-150 ease-standard motion-reduce:transition-none sm:w-2.5",
+                BAR_HEIGHTS[
+                  Math.round((index * (BAR_HEIGHTS.length - 1)) / Math.max(1, stops - 1))
+                ],
+                index <= Math.min(at, shown)
+                  ? "bg-ink"
+                  : index <= Math.max(at, shown)
+                    ? "bg-ink/35"
+                    : "bg-ink/10",
               )}
             />
           </button>
         ))}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink transition-[left] duration-200 ease-standard motion-reduce:transition-none"
-          style={{ left: along(at) }}
-        />
       </div>
     </div>
   );
 }
+
+/** The bars' heights, low to high, however many levels a model has (12 to 36px). */
+const BAR_HEIGHTS = ["h-3", "h-4.5", "h-6", "h-7.5", "h-9"] as const;
 
 /** Arrow keys step the focus along a group's radios, without picking (Enter or Space picks). */
 function moveAlong(back: string, on: string) {

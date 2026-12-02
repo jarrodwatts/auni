@@ -552,7 +552,9 @@ export function QuietRow({
       >
         <div
           className={cn(
-            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 px-4",
+            // A phone's column is narrow: 2px less either side of the words lets a line like
+            // "Bought Nvidia and Tesla" stand on one line beside its money, as on a computer.
+            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2.5 px-4 sm:gap-x-3",
             history ? "py-2.5" : "py-3.5",
           )}
         >
@@ -586,7 +588,7 @@ export function QuietRow({
           {amount ? (
             <span
               className={cn(
-                "col-start-3 row-start-1 flex items-baseline gap-1.5 py-0.5 ps-1 text-body",
+                "col-start-3 row-start-1 flex items-baseline gap-1.5 py-0.5 text-body sm:ps-1",
                 ends,
               )}
             >

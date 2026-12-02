@@ -20,8 +20,9 @@ export interface DetailsToggle {
 }
 
 /**
- * The page's bar: 52px, no rule under it, the place's name as its title (Halo's `text-heading`,
- * 16/24 600; `icon` its marks), and its controls at the end. On a wide screen it starts at the shell's
+ * The page's bar: 52px (taller on a phone only for a title on two lines), no rule under it, the
+ * place's name as its title (Halo's `text-heading`, 16/24 600; `icon` its marks), and its
+ * controls at the end. On a wide screen it starts at the shell's
  * `--header-start`: clear of the fixed sidebar toggle while the sidebar is hidden. On a phone a chat is pushed over the list it came from, so it leads
  * with the way back; a `root` place is one the tab bar reaches, so it has none. `details` puts
  * the details card's toggle in the corner, where T3 keeps its panel toggles.
@@ -49,7 +50,7 @@ export function PlaceHeader({
   return (
     <header
       className={cn(
-        "relative z-20 flex h-[52px] flex-none items-center bg-paper pr-3 md:gap-3 md:pl-(--header-start,20px)",
+        "relative z-20 flex min-h-[52px] flex-none items-center bg-paper pr-3 max-md:py-1 md:h-[52px] md:gap-3 md:pl-(--header-start,20px)",
         root ? "gap-3 pl-4" : "gap-1 pl-2",
         className,
       )}

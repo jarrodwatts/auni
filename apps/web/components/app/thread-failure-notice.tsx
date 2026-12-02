@@ -30,9 +30,11 @@ function Said({
 
 /**
  * The one way on: Ask again, Send again, Reload, as an ink pill, the state's one action: the
- * page's (`sm`), or small beside what happened in a chat (`xs`, its touch target still 44px).
- * Beside words that may not have reached Auni it is the small wash pill (`quiet`): a money sheet
- * often waits docked under them, and it keeps the one main action, in ink.
+ * page's (`sm`), or small beside what happened in a chat, a 28px pill (32 on a phone) of 14/20
+ * 500 words, as a waiting card's Review is, that takes a press 44px tall by any pointer (a mouse's
+ * too: a small pill in a line of words is easy to miss). Beside words that may not have reached
+ * Auni it is the small wash pill (`quiet`): a money sheet often waits docked under them, and it
+ * keeps the one main action, in ink.
  */
 function WayOn({
   failure,
@@ -48,11 +50,15 @@ function WayOn({
   readonly quiet?: boolean;
 }): ReactNode {
   if (!failure.action) return null;
+  const inLine = small || quiet;
   return (
     <Button
-      className="flex-none"
+      className={cn(
+        "flex-none",
+        inLine && "before:absolute before:inset-x-0 before:-inset-y-2 sm:text-ui",
+      )}
       onClick={onRetry}
-      size={small || quiet ? "xs" : "sm"}
+      size={inLine ? "xs" : "sm"}
       type="button"
       variant={quiet ? "secondary" : "primary"}
     >

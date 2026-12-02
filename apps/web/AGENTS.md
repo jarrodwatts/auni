@@ -74,18 +74,19 @@ network on purpose, as a later `-H` wins.
   the owner can post to Auni's GitHub: `components/feedback/` (`feedback-body.tsx`, shared by
   `feedback-card.tsx` and the report a failed card or an app's sheet opens).
 - Tool names the web knows: `packages/shared/src/tools.ts` (an app's from `apps.generated.ts`).
-- The shell (`components/places/`): from 768px the sidebar (`sidebar.tsx`), hidden by the glyph
-  by its wordmark (Mod+B) and dragged to resize: New take with search at its end, then each chat
-  in one place (`place-list.tsx`, `use-places.ts`): pinned, Needs you (its label leads to its
-  page), Takes while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot
-  Apps, Settings and Money's total. A row (`chat-row.tsx`) is one line: marks (`place-marks.tsx`),
-  title, and only Auni working or Failed at its end (`attention.ts`). Under 768px the floating
-  tab bar (`tab-bar.tsx`: Chats, Money, Needs you as its count, More's sheet, an ink New take,
-  one pill); a chat is pushed over it, with a way back. Needs you (`needs-you-place.tsx`): a row
-  per card in a centred column. The shell sets `--sidebar-width`, `--header-start` and
-  `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
+- The shell (`components/places/`): from 768px the sidebar (`sidebar.tsx`), hidden by the glyph by
+  its wordmark (Mod+B) and dragged to resize: New take with search at its end, then each chat in one
+  place (`place-list.tsx`, `use-places.ts`): pinned, Needs you (its label leads to its page), Takes
+  while core's `GET /takes` lists it (`use-takes.ts`), Chats, Archived; at its foot Apps, Settings
+  and Money's total; the open chat always lifted. A row (`chat-row.tsx`) is one line: marks
+  (`place-marks.tsx`), title, and only Auni working or Failed at its end (`attention.ts`). Under
+  768px the floating tab bar (`tab-bar.tsx`: Chats, Money, Needs you as its count, More's sheet, an
+  ink New take, one pill); a chat is pushed over it, with a way back. Needs you
+  (`needs-you-place.tsx`): a row per card in a centred column. The shell sets `--sidebar-width`,
+  `--header-start` and `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it
+  (`data-under-tabs`).
   Every place wears `PlaceHeader`; every chat's names it. A chat (`chat-place.tsx`) has details
-  (`details-card.tsx`, a float pane down its right, `thread-inspector-pane.tsx`): its worth,
+  (`details-card.tsx`, a float card at its right, `thread-inspector-pane.tsx`): its worth,
   Auto, watches, notes, moves, AI.
   Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`).
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,

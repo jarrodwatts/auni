@@ -105,10 +105,7 @@ export function Sidebar({
   const { portfolio } = useMoney();
   const { openSettings } = useAppDialogs();
   const { openSearch } = useSearch();
-  const { needsYou, waitingCount } = usePlaces();
-  // A chat that waits on the owner lives under Needs you, not in the list: open, that is the row
-  // lifted, so the sidebar always says where the owner is.
-  const inNeedsYou = route.kind === "chat" && needsYou.some(({ thread }) => thread.id === route.id);
+  const { waitingCount } = usePlaces();
   const onMoney = route.kind === "portfolio" || route.kind === "activity";
 
   return (
@@ -171,7 +168,8 @@ export function Sidebar({
         {waitingCount > 0 ? (
           <NavRow
             href={NEEDS_YOU_HREF}
-            active={route.kind === "needs-you" || inNeedsYou}
+            // Lifted only on its own page: a chat open from it is lifted in the list (PlaceList).
+            active={route.kind === "needs-you"}
             // A plain inbox, the count beside it: at 16px Auni's waiting marks are a crop mark,
             // and the chats under it show who waits (their rows' Auni).
             icon={<Inbox strokeWidth={1.75} />}

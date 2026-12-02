@@ -1188,7 +1188,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
 })()`,
         shows: `document.querySelector('[aria-label="Hide details"]')`,
       };
-      await take(page, out, "thread-details", chat, "top", details, {
+      // At the chat's end, where opening a chat lands: its latest answer, Auni by it, beside the
+      // details (from its top, an older answer looked like the last, with no Auni by it).
+      await take(page, out, "thread-details", chat, "end", details, {
         once: true,
       });
     }

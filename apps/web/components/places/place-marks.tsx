@@ -84,8 +84,9 @@ export function slotFor(places: readonly ChatPlace[]): boolean {
 
 /**
  * A chat's marks: the logos of the card waiting in it, as its sheet wears them, else what it
- * holds, one or a pair in one mark's square. None for a chat that holds nothing and asks
- * nothing: its words stand alone, or on its list's edge with `slot`.
+ * holds, one or a pair in one mark's square (always what it holds where it is listed only as the
+ * chat open now: its list's own marks). None for a chat that holds nothing and asks nothing: its
+ * words stand alone, or on its list's edge with `slot`.
  */
 export function PlaceMarks({
   place,
@@ -98,8 +99,8 @@ export function PlaceMarks({
   readonly slot?: boolean;
   readonly className?: string;
 }) {
-  const { thread, take } = place;
-  const sheet = thread.waiting ? waitingFace(thread.waiting).marks : [];
+  const { thread, take, open } = place;
+  const sheet = thread.waiting && !open ? waitingFace(thread.waiting).marks : [];
   const holds = take?.holds ?? [];
   const count = Math.min(2, sheet.length > 0 ? sheet.length : holds.length);
   return (
@@ -136,8 +137,8 @@ function ListMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size:
 }
 
 /** Whether a chat has a mark to wear (see PlaceMarks). */
-export function hasMarks({ thread, take }: ChatPlace): boolean {
-  if (thread.waiting && waitingFace(thread.waiting).marks.length > 0) return true;
+export function hasMarks({ thread, take, open }: ChatPlace): boolean {
+  if (thread.waiting && !open && waitingFace(thread.waiting).marks.length > 0) return true;
   return (take?.holds.length ?? 0) > 0;
 }
 

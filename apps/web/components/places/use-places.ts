@@ -54,6 +54,12 @@ export interface ChatPlace {
   readonly waiting: boolean;
   /** A take's worth and its day; null for a chat that holds nothing, a closed take among them. */
   readonly take: TakeValue | null;
+  /**
+   * Listed in its own place only because it is the chat open now, while it waits (Needs you
+   * holds it): drawn as that place draws its chats, by what it holds, Auni at its end saying it
+   * waits.
+   */
+  readonly open?: boolean;
 }
 
 const MINUTE_MS = 60_000;
@@ -86,22 +92,28 @@ const newestPinned = (a: Thread, b: Thread) =>
  * - archived: put away, with nothing waiting (search finds them)
  * Until the takes are read, a chat that has moved money waits out of both lists rather than show
  * in one and jump to the other; one that never moved money is a chat already.
+ * The chat that is `open` is in its own list too while it waits, so the list always shows where
+ * the owner is: Needs you still counts and holds it.
  * `chats` is every listed thread, newest first; `waitingCount` counts what waits, pinned or not.
  */
 export function placesOf(
   threads: readonly Thread[],
   takes: ReadonlyMap<ThreadId, TakeValue> | undefined,
+  open: ThreadId | null = null,
 ) {
   const toPlace = (thread: Thread): ChatPlace => ({
     thread,
     waiting: attentionOf(thread) === "waiting",
     take: takes?.get(thread.id) ?? null,
   });
+  const opened = (place: ChatPlace): ChatPlace =>
+    place.waiting ? { ...place, open: true } : place;
   const all = threads.toSorted(newestFirst).map(toPlace);
   const listed = all.filter(({ thread, waiting }) => !thread.archived || waiting);
   const unpinned = listed.filter(({ thread }) => !thread.pinned);
   const placed = unpinned.filter(
-    ({ thread, waiting }) => !waiting && (takes !== undefined || thread.moveCount === 0),
+    ({ thread, waiting }) =>
+      (!waiting || thread.id === open) && (takes !== undefined || thread.moveCount === 0),
   );
   return {
     chats: listed,
@@ -109,16 +121,19 @@ export function placesOf(
       .filter(({ thread }) => thread.pinned)
       .toSorted((a, b) => newestPinned(a.thread, b.thread)),
     needsYou: unpinned.filter(({ waiting }) => waiting),
-    takes: placed.filter(({ take }) => take !== null),
-    others: placed.filter(({ take }) => take === null),
+    takes: placed.filter(({ take }) => take !== null).map(opened),
+    others: placed.filter(({ take }) => take === null).map(opened),
     archived: all.filter((place) => !listed.includes(place)),
     waitingCount: listed.filter(({ waiting }) => waiting).length,
   };
 }
 
-/** Every thread, sorted into its place, as the sidebar, Money, and search show them. */
-export function usePlaces() {
+/**
+ * Every thread, sorted into its place, as the sidebar, Money, and search show them; `open`, the
+ * chat open now, in its own list too while it waits (placesOf).
+ */
+export function usePlaces(open: ThreadId | null = null) {
   const { threads } = useThreads();
   const takes = useTakeValues();
-  return useMemo(() => placesOf(threads, takes), [threads, takes]);
+  return useMemo(() => placesOf(threads, takes, open), [threads, takes, open]);
 }

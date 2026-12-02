@@ -27,7 +27,7 @@ import { WatchSheet } from "./watch-sheet";
  * runs, short, in quiet ink.
  *
  *   ( (o) Watching (S)          > )
- *   ( [~] Friday check  Fri 5 pm > )
+ *   ( [~] Friday check  5 pm     > )   its name says the day already
  */
 export function WatchingLine({
   threadId,
@@ -51,7 +51,7 @@ export function WatchingLine({
 
   const shown = routine ? routine : paused ? "Paused" : many ? `${many} watches` : "Watching";
   const when = routine ? (mine ?? []).map(scheduleOf).find((said) => said !== null) : null;
-  const schedule = when ? shortSchedule(when) : null;
+  const schedule = when ? shortSchedule(when, routine) : null;
   const said = routine
     ? `${routine}${when ? `, ${when}` : ""}`
     : only
@@ -165,27 +165,30 @@ function scheduleOf(watch: Pick<AutomationWire, "source" | "description">): stri
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
+/** When a routine can run, as words say it ("Friday", "Fridays", "Fri") and as a glance does. */
+const WHENS: readonly { readonly says: RegExp; readonly short: string }[] = [
+  ...DAYS.map((day) => ({
+    says: new RegExp(`\\b${day.slice(0, 3)}(?:${day.slice(3)})?s?\\b`, "u"),
+    short: `${day[0]!.toUpperCase()}${day.slice(1, 3)}`,
+  })),
+  { says: /\bweekdays?\b/u, short: "Weekdays" },
+  { says: /\bweekends?\b/u, short: "Weekends" },
+  { says: /\b(?:every day|daily)\b/u, short: "Daily" },
+];
+
 /**
  * When a routine runs, as a glance says it: "Every Friday at 5:00 pm" is "Fri 5 pm", "Every day
- * at 9:30 am" "Daily 9:30 am", "Every weekday at 8:00 am" "Weekdays 8 am". Null when its words
- * say neither a day nor a time this knows: the sentence above and the sheet say it whole.
+ * at 9:30 am" "Daily 9:30 am", "Every weekday at 8:00 am" "Weekdays 8 am". Beside a `name` that
+ * says the day already ("Friday check"), only the time: "5 pm". Null when its words say neither a
+ * day nor a time this knows: the sentence above and the sheet say it whole.
  */
-export function shortSchedule(when: string): string | null {
+export function shortSchedule(when: string, name = ""): string | null {
   const words = when.toLowerCase();
-  const day = DAYS.find((name) => new RegExp(`\\b${name}s?\\b`, "u").test(words));
-  const days = day
-    ? `${day[0]!.toUpperCase()}${day.slice(1, 3)}`
-    : /\bweekdays?\b/u.test(words)
-      ? "Weekdays"
-      : /\bweekends?\b/u.test(words)
-        ? "Weekends"
-        : /\b(?:every day|daily)\b/u.test(words)
-          ? "Daily"
-          : null;
+  const on = WHENS.find(({ says }) => says.test(words));
+  const days = on && !on.says.test(name.toLowerCase()) ? on.short : null;
   const clock = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/u.exec(words);
   const time = clock
     ? `${Number(clock[1])}${clock[2] && clock[2] !== "00" ? `:${clock[2]}` : ""} ${clock[3]}`
     : null;
-  const said = [days, time].filter(Boolean).join(" ");
-  return said || null;
+  return [days, time].filter(Boolean).join(" ") || null;
 }

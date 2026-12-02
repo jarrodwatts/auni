@@ -108,8 +108,16 @@ export function ConversationMessage({
     return (
       // The owner's words, the only bubble in the chat. Their time and actions hang under it while
       // pointed at, in the room before the answer, so showing them moves nothing; words that may
-      // not have reached Auni say so there instead, as a phone says a message didn't send.
-      <Message align="end" className="flex-col items-end gap-1 pb-8 data-[align=end]:flex-col">
+      // not have reached Auni say so there instead, as a phone says a message didn't send, with
+      // more room under them than an answer's end: a sheet docked on the box below is the next
+      // thing, and Auni's sorry face there is about these words, never about the card.
+      <Message
+        align="end"
+        className={cn(
+          "flex-col items-end gap-1 data-[align=end]:flex-col",
+          failure ? "pb-20" : "pb-8",
+        )}
+      >
         {answering?.question ? (
           // What the words answer, quiet over them; picked or typed, an answer is a message.
           <p className="me-1 flex max-w-[80%] min-w-0 items-center gap-1 text-caption text-ink-2">
@@ -203,7 +211,9 @@ export function ConversationMessage({
   return (
     <>
       {fires ? <FiredRule fires={fires} createdAt={createdAt} /> : null}
-      <Message align="start" className="flex-col pb-8">
+      {/* A turn that ended short ends on its way on (Ask again), which keeps clear of a sheet
+          docked on the box below, as words that may not have reached Auni do. */}
+      <Message align="start" className={cn("flex-col", failure ? "pb-14" : "pb-8")}>
         <MessageContent className="gap-0">
           <h3 className="sr-only">Auni</h3>
           <TurnBody
@@ -334,9 +344,27 @@ function onlyReadMoney(timeline: ReturnType<typeof messageTranscript>["activitie
 const FOLDS_PAST_PX = 176;
 
 /**
- * The owner's words in their bubble: 80% of the lane at most, their own line breaks kept. Words
- * taller than 176px fold to that, fading at the foot, with "Show full message" under them. Words
- * that may not have reached Auni stay whole ink: the line under them carries the doubt.
+ * Words on more than one line as wide as their longest line: a box of words wrapped at its
+ * widest stays that wide, so a bubble round them would keep the room of the word that went to
+ * the next line. Drawn first at the width they're given, then held to their lines.
+ */
+function hugLines(words: HTMLElement): void {
+  words.style.width = "";
+  const range = document.createRange();
+  range.selectNodeContents(words);
+  const lines = [...range.getClientRects()];
+  if (lines.length < 2) return;
+  const left = Math.min(...lines.map((line) => line.left));
+  const right = Math.max(...lines.map((line) => line.right));
+  words.style.width = `${Math.ceil(right - left) + 1}px`;
+}
+
+/**
+ * The owner's words in their bubble: 80% of the lane at most, their own line breaks kept, wrapped
+ * to leave no word alone on a last line ("went."), and once wrapped the bubble ends where its
+ * longest line does, never where the word that didn't fit would have (hugLines). Words taller
+ * than 176px fold to that, fading at the foot, with "Show full message" under them. Words that
+ * may not have reached Auni stay whole ink: the line under them carries the doubt.
  */
 function OwnerWords({ text }: { readonly text: string }) {
   const words = useRef<HTMLParagraphElement>(null);
@@ -353,6 +381,18 @@ function OwnerWords({ text }: { readonly text: string }) {
     return () => observer.disconnect();
   }, [text]);
 
+  // Read again whenever the lane the bubble is in changes width (never its own, which this sets).
+  useLayoutEffect(() => {
+    const element = words.current;
+    const lane = element?.closest('[data-slot="bubble"]')?.parentElement;
+    if (!element || !lane) return undefined;
+    const hug = () => hugLines(element);
+    hug();
+    const observer = new ResizeObserver(hug);
+    observer.observe(lane);
+    return () => observer.disconnect();
+  }, [text]);
+
   const folded = long && !open;
   return (
     <>
@@ -360,7 +400,7 @@ function OwnerWords({ text }: { readonly text: string }) {
         <BubbleContent className="text-ink">
           <p
             className={cn(
-              "whitespace-pre-wrap",
+              "whitespace-pre-wrap text-pretty",
               folded && "auni-folded-words max-h-44 overflow-hidden",
             )}
             dir="auto"

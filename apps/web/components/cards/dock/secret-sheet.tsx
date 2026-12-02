@@ -20,8 +20,9 @@ import { PlainSheet, type DockedSheet } from "./sheet-motion";
  * Auni asking for a secret, docked above the composer as every ask is (direction.md 5, "Asks
  * use the same sheet"), in the one column every docked sheet stands in. A key is a small form, so it
  * reads down one left edge: its head is the app's logo and Auni's ask, with where to get a key
- * at its end, then the private field, its one button the field's width, Decline as quiet words
- * under it. Folded to one line (a phone scrolled far up, or while Auni answers something newer)
+ * at its end, then the private field, which ends on Paste and, once a key is in, on Save (ink once
+ * it looks like a key, by the app's logo and a tick), and Decline as quiet words under it: one
+ * field, never a second slab that reads as another. Folded to one line (a phone scrolled far up, or while Auni answers something newer)
  * it is that same head alone, a whole pill 12px over the box: the logo and the words never move.
  * Auni's sentence on why is its reply's; a screen reader hears it with the sheet. What is typed
  * goes only to core's `/private/:id` (see PrivateInput), which saves it and settles the ask; the
@@ -29,8 +30,7 @@ import { PlainSheet, type DockedSheet } from "./sheet-motion";
  *
  *   .--------------------------------------------------.
  *   | (E) Paste your Elfa key           Get a key  ↗   |
- *   | [ API key                              (Paste) ] |   the same field as Apps' (KeyForm)
- *   | (                    Save                      ) |
+ *   | [ API key                              (Paste) ] |   pasted: [ (E) ▬ ▬ ▬ ▬  ✓ 👁 (Save) ]
  *   |                     Decline                      |
  *   '--------------------------------------------------'
  *   ( (E) Paste your Elfa key                        ^ )   <- folded
@@ -179,7 +179,8 @@ export function SecretSheet({
                 onDone={onSaved}
               />
             ) : loaded.kind === "loading" ? (
-              <div aria-hidden className="h-[124px]" />
+              // The field and Decline under it, so the sheet doesn't grow once it's read.
+              <div aria-hidden className="h-28 sm:h-26" />
             ) : (
               <div className="flex flex-col gap-3">
                 {loaded.kind === "pair_again" ? (

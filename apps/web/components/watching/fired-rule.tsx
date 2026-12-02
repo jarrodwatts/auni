@@ -5,8 +5,9 @@ import { SignalGlyph } from "./signal-glyph";
 import { spokeAt } from "./watch-time";
 
 /**
- * Where an answer watches started begins: a quiet centred caption saying when, and which of the
- * watches the owner saw set up spoke. It stands in for the day's caption, and is drawn as one.
+ * Where an answer watches started begins: a quiet caption on the words' edge saying when, and
+ * which of the watches the owner saw set up spoke. It stands in for the day's caption, and is
+ * drawn as one.
  */
 export function FiredRule({
   fires,
@@ -22,7 +23,7 @@ export function FiredRule({
       aria-label={`${fires.length > 1 ? "Watches" : "A watch"} spoke up: ${watches}`}
       className={TIMELINE_RULE_CLASS_NAME}
     >
-      <span aria-hidden className="flex min-w-0 items-center gap-1.5 px-2">
+      <span aria-hidden className="flex min-w-0 items-center gap-1.5 pe-2">
         <SignalGlyph live={false} className="size-3" />
         {createdAt ? <span className="flex-none text-ink">{spokeAt(createdAt, true)}</span> : null}
         <span className="min-w-0 truncate">{watches}</span>

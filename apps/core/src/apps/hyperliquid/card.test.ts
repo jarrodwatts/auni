@@ -170,7 +170,7 @@ describe("a Hyperliquid close's face", () => {
         { label: "Size", value: "0.01627 BTC", role: "pays" },
         { label: "Gain", value: "+$41.20", tone: "gain" },
         { label: "Worst price", value: "$97,416" },
-        { label: "Stop-loss, take-profit", value: "Both cancel on close" },
+        { label: "Stop-loss, take-profit", value: "Cancel on close" },
       ],
       finePrint: null,
       receipt: {

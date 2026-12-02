@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BUY, LOSS, NEW_ADDRESS, SEND } from "./fixtures.test-data";
+import { BUY, CLOSE, LOSS, NEW_ADDRESS, SEND } from "./fixtures.test-data";
 import { MoveSheet, type AllowResult, type MoveSheetProps } from "./move-sheet";
 import type { Standing } from "./settle";
 import { sheetOf } from "./sheet-model";
@@ -330,6 +330,16 @@ describe("what the sheet shows", () => {
       line.textContent?.includes(token),
     );
     expect(value?.className).toContain("break-words");
+  });
+
+  // A close that takes the position's stops with it says so as a row of its details, as Halo's
+  // board draws it, never as a line of words to read (move-sheet-2 r1).
+  it("shows a close's stops going with it as a row of its details", () => {
+    show({ model: sheetOf(CLOSE) });
+    const rows = [...host.querySelectorAll('[data-part="details"] dl > div')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    );
+    expect(rows).toContainEqual(["Stop-loss, take-profit", "Cancel on close"]);
   });
 
   // A send showed only the address's ends at rest, which an address planted to look like it

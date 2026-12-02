@@ -21,10 +21,6 @@ import { durations, easings, reducedMotion } from "@/lib/motion";
 /** The mark beside an answer's line, and beside the line that says the turn failed. */
 const MARK = 20;
 const SORRY_MARK = 24;
-/** The line the mark sits on: an answer's 16/24 words. */
-const LINE = 24;
-/** Clear room between the mark and a card it comes down to. */
-const CLEAR = 8;
 /** How quickly a move of the mark settles: about 280 ms, no overshoot (critically damped). */
 const OMEGA = 15;
 /** How long a chat's Auni waits, unseen, for an answer to take it up again before it goes. */
@@ -214,17 +210,17 @@ function OwnMark({
 /**
  * The chat's one live Auni, in the latest answer's margin: the director's mood (thinking,
  * working, waiting on a card, leaning into the hold, glad, sorry), standing by what it is about.
- * Beside the answer's first words once there are any (before them, beside what it's doing); on
- * the failure's line, a little bigger, when the turn failed; and while a card docked on the box
- * waits, is held, sends and lands, down the margin to the card's top edge (just over it where
- * the card spans the margin, on a phone). Any change of what it stands by, or of where that is,
- * it eases to (a scroll moves it with the words, as they are), so it is never yanked mid-mood.
+ * Beside the answer's first words once there are any (before them, beside what it's doing), and
+ * on the failure's line, a little bigger, when the turn failed. A card docked on the box never
+ * moves it: through the card's whole life (waiting, held, sending, landed) it keeps to its line,
+ * as the answer's own voice, and says the card with its face, its eyes on the card, leaning in
+ * toward the pill as the owner holds. Any change of what it stands by, or of where that is, it
+ * eases to (a scroll moves it with the words, as they are), so it is never yanked mid-mood.
  *
- *   (o) You're in good shape...            words
- *       [ $4,000  $2,932  $573 ]
- *                                          ...a card docks:
- *                (o)  ┌──────────────┐
- *                     │  Buy $2,700  │
+ *   (o) Chips are the surest part...       its line, whatever the card does
+ *       of the buildout.
+ *      .--------------------------.
+ *      |        $2,700            |       the card, its eyes on it
  */
 function MarkFace({
   host,
@@ -241,11 +237,6 @@ function MarkFace({
 }) {
   const direction = useAuni();
   const size = failed ? SORRY_MARK : MARK;
-  const near = direction.near ?? null;
-  const wants = useRef({ near });
-  useLayoutEffect(() => {
-    wants.current = { near };
-  });
 
   useLayoutEffect(() => dress(host), [host]);
 
@@ -265,7 +256,7 @@ function MarkFace({
       const where = slot.current;
       const margin = where?.cell.isConnected ? where.cell.getBoundingClientRect() : null;
       if (!where || !margin) return;
-      const place = placeOf(margin, where.column.current, wants.current.near);
+      const place = placeOf(margin, where.column.current);
       if (place) {
         const from = jump.current;
         jump.current = null;
@@ -319,20 +310,10 @@ function MarkFace({
 }
 
 /**
- * Where the mark goes now, in px from the top of its margin: by the card it waits on, else by its
- * anchor in the answer. Null when nothing says (it stays where it is).
+ * Where the mark goes now, in px from the top of its margin: by its anchor in the answer. Null
+ * when nothing says (it stays where it is).
  */
-function placeOf(
-  margin: DOMRect,
-  column: HTMLElement | null,
-  near: Element | null,
-): { readonly y: number } | null {
-  if (near?.isConnected) {
-    const card = near.getBoundingClientRect();
-    // Down the margin to just over the card's top edge: the chat's words end there (the
-    // transcript is cut where the dock begins), and it stays beside the card, never on it.
-    if (card.height > 0) return { y: card.top - CLEAR - LINE - margin.top };
-  }
+function placeOf(margin: DOMRect, column: HTMLElement | null): { readonly y: number } | null {
   if (!column) return null;
   for (const anchor of ANCHORS) {
     const line = column.querySelector(`[data-mark-anchor="${anchor}"]`);

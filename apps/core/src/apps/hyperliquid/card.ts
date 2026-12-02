@@ -179,7 +179,7 @@ export function closeFace(close: CloseWords): CardFace {
       { label: "Worst price", value: close.worst },
       all && !close.orderWaits && stops.length > 0
         ? stops.length === 2
-          ? { label: "Stop-loss, take-profit", value: "Both cancel on close" }
+          ? { label: "Stop-loss, take-profit", value: "Cancel on close" }
           : { label: stops[0]!, value: "Cancels on close" }
         : null,
     ),

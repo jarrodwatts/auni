@@ -8,6 +8,7 @@ import {
   inQuad,
   outBack,
   outCubic,
+  outQuad,
   outQuart,
   type Key,
   type Vec,
@@ -319,6 +320,8 @@ export class Character {
 
   /** Where the owner's caret, or whatever it was asked to look at, is. */
   lookTarget: Vec | null = null;
+  /** The look a still Auni settled on (#stillLook). */
+  #looked: Vec | null = null;
   /** The pointer, when Auni follows it: its gaze and when it last moved. */
   pointerAt: { gaze: Vec; px: Vec; moved: number } | null = null;
   follows = false;
@@ -1043,10 +1046,16 @@ export class Character {
     }
   }
 
-  /** The hold, as offsets over the mood (bible 8.1). */
-  #holdLayer() {
+  /**
+   * The hold, as offsets over the mood (bible 8.1). Its posture comes in early, as the owner
+   * commits (`outQuad` of the fill): by half it is leaning in, wide-eyed, brows up; its light and
+   * glow keep rising with the fill itself to full. `settled` is the pose a fill held still draws
+   * (reduced motion): the fill as it is, with no spring behind it and no "ready" at full.
+   */
+  #holdLayer(settled = false): HoldLayer {
     const hold = this.#hold;
-    const ps = Math.max(0, hold.smooth.value);
+    const ps = Math.min(1, Math.max(0, settled ? hold.p : hold.smooth.value));
+    const lean = outQuad(ps);
     const pill = hold.pill ?? { left: -60, top: this.size * 0.9, width: 120, height: 40 };
     const cx = pill.left + pill.width / 2;
     const cy = pill.top + pill.height / 2;
@@ -1055,26 +1064,27 @@ export class Character {
     const length = Math.hypot(cx, cy) || 1;
     // Its light rises inside it with the fill (the pose's `light`); its edge stays as waiting's.
     const glow = hold.holding ? 0.55 : 0;
-    // A small Auni leans further, as its gestures go further: the crown moves two pixels and
-    // more at 24 px by full. Under 32 px it also moves toward the pill and grows, its glow rising.
-    const reach = Math.sqrt(this.detail.gesture);
+    // A small Auni leans further and moves toward the pill, growing, its glow rising (lod.ts).
     const big = this.detail.hold;
-    const toward = big.reach * unitsPerPx(this.size) * ps;
+    const toward = big.reach * unitsPerPx(this.size) * lean;
     return {
       bodyX: toward * (cx / length),
-      bodyY: (below ? 7 : 5) * ps + hold.ready.value + toward * Math.max(0, cy / length),
-      grow: big.grow * ps,
-      squash: 0.02 * ps,
-      // It leans toward the pill with the fill, the base planted and the crown leading.
-      lean: 1.5 * ps * side * reach,
-      leanTop: 3.5 * ps * side * reach,
-      faceX: 4 * ps * (cx / length),
-      faceY: 4 * ps,
-      size: big.eyes * ps,
-      browY: -6 * ps,
-      browCy: -3 * ps,
-      curl: -8 * ps,
-      stiff: 1 + 0.6 * ps,
+      bodyY:
+        (below ? 7 : 5) * lean +
+        (settled ? 0 : hold.ready.value) +
+        toward * Math.max(0, cy / length),
+      grow: big.grow * lean,
+      squash: 0.02 * lean,
+      // It leans toward the pill, the base planted and the crown leading.
+      lean: big.tilt * HOLD_BASE_LEAN * lean * side,
+      leanTop: big.tilt * lean * side,
+      faceX: 4 * lean * (cx / length),
+      faceY: 4 * lean,
+      size: big.eyes * lean,
+      browY: -6 * lean,
+      browCy: -3 * lean,
+      curl: -8 * lean,
+      stiff: 1 + 0.6 * lean,
       glow: glow + (hold.holding ? big.glow * ps : 0),
       // The waiting marks draw back as the fill rises: by full, nothing is asked any more.
       retract: ps,
@@ -1083,7 +1093,7 @@ export class Character {
           ? 0.5
           : 1 - ps
         : 1,
-      marksIn: 6 * ps,
+      marksIn: 6 * lean,
     };
   }
 
@@ -1294,10 +1304,28 @@ export class Character {
     };
   }
 
+  /**
+   * Where a still Auni waiting on the owner looks: at the card it was asked to look at (its rest
+   * gaze, bible 3.1), settled, and aimed again only when that moves a saccade's worth (0.25), so
+   * it never follows a scroll. Any other mood rests where its own pose looks.
+   */
+  #stillLook(): Vec | undefined {
+    const target = this.mood === "waiting" ? this.lookTarget : null;
+    const was = this.#looked;
+    if (!target) this.#looked = null;
+    else if (!was || Math.hypot(target[0] - was[0], target[1] - was[1]) >= 0.25)
+      this.#looked = target;
+    return this.#looked ?? undefined;
+  }
+
+  /**
+   * The settled pose (reduced motion, bible 11): the mood, and while the owner holds, the hold's
+   * pose at the fill as it is, so a still Auni leans in as far as the finger has filled the pill.
+   */
   #stillPose(): Pose {
-    const pose = settledPose(this.mood, this.intensity, this.size);
+    const pose = settledPose(this.mood, this.intensity, this.size, this.#stillLook());
     const hold = this.#hold;
-    return hold.holding ? { ...pose, glow: Math.max(pose.glow, 0.55), light: hold.p } : pose;
+    return hold.holding ? held(pose, this.#holdLayer(true), hold.p) : pose;
   }
 
   /**
@@ -1320,6 +1348,78 @@ export class Character {
 }
 
 const HABIT_DOZES = (mood: Mood) => mood === "idle" || mood === "content";
+
+/** How far the base leans toward the pill, × the crown's: it stays planted while the crown leads. */
+const HOLD_BASE_LEAN = 1.5 / 3.5;
+
+/** The hold's offsets over the mood (bible 8.1), each a channel's units. */
+interface HoldLayer {
+  readonly bodyX: number;
+  readonly bodyY: number;
+  readonly grow: number;
+  readonly squash: number;
+  readonly lean: number;
+  readonly leanTop: number;
+  readonly faceX: number;
+  readonly faceY: number;
+  /** Added to each eye's size. */
+  readonly size: number;
+  readonly browY: number;
+  readonly browCy: number;
+  /** Degrees, shared over the curl's joints (CURL_SHARE). */
+  readonly curl: number;
+  /** × the curl's stiffness. */
+  readonly stiff: number;
+  readonly glow: number;
+  /** How much of the waiting marks the fill has taken back, 0..1. */
+  readonly retract: number;
+  /** × the breath. */
+  readonly breath: number;
+  readonly marksIn: number;
+}
+
+/** A settled pose wearing the hold's layer: leaned in as far as the fill, its light at the fill. */
+function held(pose: Pose, layer: HoldLayer, light: number): Pose {
+  const raised = (brow: BrowPose): BrowPose => ({
+    ...brow,
+    p0: [brow.p0[0], brow.p0[1] + layer.browY],
+    c: [brow.c[0], brow.c[1] + layer.browY + layer.browCy],
+    p2: [brow.p2[0], brow.p2[1] + layer.browY],
+  });
+  const [left, right] = pose.eyes;
+  return {
+    ...pose,
+    squash: pose.squash + layer.squash,
+    lean: pose.lean + layer.lean,
+    leanTop: pose.leanTop + layer.leanTop,
+    bodyX: pose.bodyX + layer.bodyX,
+    bodyY: pose.bodyY + layer.bodyY,
+    grow: pose.grow + layer.grow,
+    faceX: pose.faceX + layer.faceX,
+    faceY: pose.faceY + layer.faceY,
+    eyes: [
+      { ...left, size: left.size + layer.size },
+      { ...right, size: right.size + layer.size },
+    ],
+    browL: raised(pose.browL),
+    browR: raised(pose.browR),
+    curl: [
+      pose.curl[0] + layer.curl * CURL_SHARE[0],
+      pose.curl[1] + layer.curl * CURL_SHARE[1],
+      pose.curl[2] + layer.curl * CURL_SHARE[2],
+    ],
+    glow: Math.max(pose.glow, layer.glow),
+    light,
+    marks: {
+      ...pose.marks,
+      attention: pose.marks.attention.map((mark) => ({
+        ...mark,
+        to: mark.to * (1 - layer.retract),
+      })),
+    },
+    marksIn: layer.marksIn,
+  };
+}
 
 /** How far the curl's root sits above the foot, the squash's pivot (units). */
 const CURL_ROOT_HEIGHT = FOOT[1] - CURL_JOINTS[0][1];

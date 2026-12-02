@@ -77,12 +77,15 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   // "Sell Yes" didn't show it sold half (council r1): a bet sold says its shares, as core's own
   // line does. Which bet it is leads: its market, short and still a question, is the title, and the
   // shares are the line under the money, as every sheet reads title, figure, line (council r4).
+  // "Sell 310 Yes shares" said the pill's verb again (move-sheet-2 r1): the line is the shares.
   it("says what comes back from a sale as about, and a bet sold as its market over its shares", () => {
     const sheet = sheetOf(SELL);
     expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
     expect(sheet.caption).toBe("Fed cut rates in December?");
     expect(sheet.captionMarks).toHaveLength(1);
-    expect(sheet.sub).toBe("Sell 310 Yes shares");
+    expect(sheet.sub).toBe("310 Yes shares");
+    // A list's row, with no pill under it, still says what it does.
+    expect(sheet.bet).toBe("Sell 310 Yes shares");
     expect(sheet.verb).toBe("sell");
     // The whole question is one tap away, first.
     expect(sheet.details[0]).toEqual({
@@ -130,7 +133,7 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
       "To: Exchange cash",
       "Size: 0.01627 BTC",
       "Worst price: $95,720",
-      "Stop-loss, take-profit: Both cancel on close",
+      "Stop-loss, take-profit: Cancel on close",
     ]);
     expect(sheet.context).toBeNull();
     // Cash an app it isn't named for wears no app's mark; Hyperliquid's own cash wears its own.

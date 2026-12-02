@@ -114,9 +114,9 @@ export interface SheetModel {
   /** The other side, in its own unit ("about 1.43 NVDA"), or where money coming back lands. */
   readonly sub: string | null;
   /**
-   * What a bet does, to which side, "Sell 310 Yes shares": its line under the money, since its
-   * caption names its market. A list's row says it under the caption too, so two cards on one bet
-   * never read alike. Null for anything but a bet.
+   * What a bet does, to which side, "Sell 310 Yes shares", as a list's row says it under the
+   * caption that names its market, so two cards on one bet never read alike. Its sheet's line
+   * (`sub`) drops a sale's verb, which its pill says. Null for anything but a bet.
    */
   readonly bet: string | null;
   /**
@@ -660,10 +660,14 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   // lands, which its details say.
   const toned = face.figures.find((figure) => figure.tone);
   const gain = toned ? { value: toned.value, label: toned.label.toLowerCase() } : null;
+  // A bet's line under its money: what it does to which side ("Buy Yes"); a sale, its shares
+  // alone ("310 Yes shares"), since the pill under it says the verb.
   let sub =
     send?.sub ??
     (market
-      ? bet
+      ? sells && gives
+        ? gives
+        : bet
       : lands
         ? gain
           ? null

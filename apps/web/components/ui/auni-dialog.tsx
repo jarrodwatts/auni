@@ -27,17 +27,19 @@ export const auniDialogDescriptionClass = "mt-1.5 text-body text-ink-2 sm:text-u
 const askingClass = "gap-6 text-center sm:max-w-md";
 
 /**
- * A confirm is smaller than a notice: 400px, its sides 24px, just round its question and its two
- * answers, 20px apart, standing a little over the middle of the page (its optical middle). The
- * quiet Cancel's own pill (52px round 24px words) is already room under its words, so the foot
- * gives that back: they sit as far from the bottom edge as the question does from the top.
+ * A confirm is smaller than a notice: 360px, its sides 24px, just round its question and its two
+ * answers, 20px apart, standing a little over the middle of the page (its optical middle). Its
+ * red answer spans what the words need and no more, so the one red fill is never the loudest
+ * thing on a computer's screen by its size alone. The quiet Cancel's own pill (52px round 24px
+ * words) is already room under its words, so the foot gives that back: they sit as far from the
+ * bottom edge as the question does from the top.
  *
- *         Delete “Solana”?
- *    Money and past moves stay.
- *   (        Delete         )     red: the one red fill
- *            Cancel
+ *        Delete “Solana”?
+ *   Money and past moves stay.
+ *   (       Delete        )      red: the one red fill
+ *           Cancel
  */
-const confirmClass = "gap-5 sm:top-[46%] sm:max-w-[400px] sm:p-6 sm:pb-3 max-sm:pb-3";
+const confirmClass = "gap-5 sm:top-[46%] sm:max-w-[360px] sm:p-6 sm:pb-3 max-sm:pb-3";
 
 /**
  * Asks before something that's hard to take back: the question, naming what it takes (a chat's

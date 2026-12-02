@@ -534,7 +534,7 @@ export function MoneyDock({
         ? decideProposal(card.proposalId, "decline")
         : decideAction(card.actionReference, "decline"),
     ).then((told) => {
-      if (!told) toast.error("Couldn't reach Auni, so that card still waits.");
+      if (!told) toast.error("Couldn’t reach Auni, so that card still waits.");
     });
   };
 

@@ -29,14 +29,16 @@ export const CHAT_PLACEHOLDER = "Ask Auni";
  * open beside the chat on a screen with room for them, kept open or shut on this device; a
  * popover or a phone's sheet otherwise. Mod+Shift+B shows or hides them.
  *
- * The bar is whole from the first frame, so only the conversation loads: its name as soon as
- * either read knows it (the chats' list, which the sidebar has read already, or the chat's own
- * messages, useThread), a quiet wash bar of a name's length until then, and the details' toggle.
- * Auni thinks in the middle meanwhile (TimelineSkeleton). It's missing only once the chats are
- * read, and not being read again, without it.
+ * The bar holds its place from the first frame, so only the conversation loads: the chat's name
+ * as soon as either read knows it (the chats' list, which the sidebar has read already, or the
+ * chat's own messages, useThread), a quiet wash bar of a name's length until then. The details'
+ * toggle comes with the name, once there are details to open (their room, if kept open, stays
+ * where they will stand, so the chat doesn't move as they come). Auni thinks in the middle
+ * meanwhile (TimelineSkeleton). It's missing only once the chats are read, and not being read
+ * again, without it.
  *
  *   (<)  Solana                (=)      known
- *   (<)  ▭▭▭▭▭▭▭               (=)      not yet: 120px of wash
+ *   (<)  ▭▭▭▭▭▭▭                        not yet: 120px of wash
  */
 export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   const { loaded, loading } = useThreads();
@@ -46,8 +48,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   const mode = useDetailsMode(canvas);
   const [kept, setKept] = useStoredFlag("auni:details-open", false);
   const [asked, setAsked] = useState(false);
-  // Every chat has details, at least which AI answers in it, so their toggle is there from the
-  // first frame; they say they're loading until the chat's row comes.
+  // Every chat has details, at least which AI answers in it: their toggle comes with its name.
   const open = mode === "inline" ? kept : asked;
   const setOpen = mode === "inline" ? setKept : setAsked;
   const inline = mode === "inline" && open;
@@ -76,7 +77,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
         icon={take ? <HoldsMarks holds={take.holds} /> : null}
         title={thread ? <TitleMenu thread={thread} /> : <TitleToCome />}
         actions={thread?.archived ? <Restore thread={thread} /> : null}
-        details={{ open, onToggle: () => setOpen(!open) }}
+        details={thread ? { open, onToggle: () => setOpen(!open) } : undefined}
       />
       {/* The card floats beside the chat, so the chat and anything over it keep clear of it. */}
       <div
@@ -85,7 +86,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
       >
         <PlaceConversation threadId={threadId} placeholder={CHAT_PLACEHOLDER} />
       </div>
-      {mode ? (
+      {mode && thread ? (
         <DetailsCard mode={mode} open={open} onOpenChange={setOpen} title="Details">
           <ThreadInspectorPane threadId={threadId} />
         </DetailsCard>

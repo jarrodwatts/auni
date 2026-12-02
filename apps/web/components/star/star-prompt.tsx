@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 // Asks the owner for a star on Auni's GitHub: once a move of theirs has landed (core's
 // `starPrompt`), at most once a browser session, after 30 seconds without input in a focused
-// window, and never again once they answer, on any device. The ask is the Apps page's last row,
+// window, and never again once they answer, on any device. The ask is the Apps page's foot,
 // under its apps (StarAsk), never a banner over a page: it waits there from then until it's
 // answered or the tab closes. Star, Dismiss and opening GitHub all answer, and core
 // keeps the answer. Core stars Auni in place with the owner's own GitHub CLI; when it can't,
@@ -124,8 +124,9 @@ export function dismissStar(): void {
 }
 
 /**
- * The ask, the Apps page's last row, under its apps and on their left edge: part of the page,
- * neither a banner floating over it nor a passing note. One quiet wash pill holds the ask itself,
+ * The ask, the Apps page's foot, under its apps and on their left edge, set apart from its
+ * sections (apps-screen.tsx): part of the page, neither a banner floating over it nor a passing
+ * note. One quiet wash pill holds the ask itself,
  * Star on GitHub with GitHub's mark, and its close (a maintainer's request never weighs what an
  * owner's own task does). The ask comes once, so closing it is the answer "no", read out as
  * Dismiss. Starred, Auni is glad beside the thanks in the same place for a moment, and then the

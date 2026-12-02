@@ -6,7 +6,6 @@ import { Inbox, LayoutGrid, Plus, Search, Settings2 } from "lucide-react";
 import { useRef, type PointerEvent, type Ref } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
-import { useThreads } from "@/components/app/use-threads";
 import { useStartNew } from "@/components/app/use-start-conversation";
 import { Wordmark } from "@/components/brand/wordmark";
 import { useMoney } from "@/components/money/money-provider";
@@ -104,7 +103,6 @@ export function Sidebar({
   const startNew = useStartNew();
   const route = usePlaceRoute();
   const { portfolio } = useMoney();
-  const { loaded } = useThreads();
   const { openSettings } = useAppDialogs();
   const { openSearch } = useSearch();
   const { needsYou, waitingCount } = usePlaces();
@@ -169,19 +167,26 @@ export function Sidebar({
           <Plus aria-hidden className="size-4 flex-none" />
           New take
         </PlaceLink>
-        {/* Everything that waits, as one counted way to it; the page holds each. */}
-        {waitingCount > 0 ? (
-          <NavRow
-            href={NEEDS_YOU_HREF}
-            active={route.kind === "needs-you" || inNeedsYou}
-            // A plain inbox, the count beside it: at 16px Auni's waiting marks are a crop mark,
-            // and the chats under it show who waits (their rows' Auni).
-            icon={<Inbox strokeWidth={1.75} />}
-            title="Needs you"
-            end={<span className="font-medium text-ink">{waitingCount}</span>}
-            className="auni-stagger-in text-ink"
-          />
-        ) : null}
+        {/* Everything that waits, as one counted way to it; the page holds each. A place, as the
+            tab bar's Needs you is: always here, in ink with its count while anything waits, so
+            it never comes and goes under the pointer (as the last card is answered, or as the
+            chats are first read). */}
+        <NavRow
+          href={NEEDS_YOU_HREF}
+          active={route.kind === "needs-you" || inNeedsYou}
+          // A plain inbox, the count beside it: at 16px Auni's waiting marks are a crop mark,
+          // and the chats under it show who waits (their rows' Auni).
+          icon={<Inbox strokeWidth={1.75} />}
+          title="Needs you"
+          end={
+            waitingCount > 0 ? (
+              <span className="animate-in font-medium text-ink duration-300 fade-in-0 motion-reduce:animate-none">
+                {waitingCount}
+              </span>
+            ) : null
+          }
+          className={waitingCount > 0 ? "text-ink" : undefined}
+        />
       </div>
 
       <nav
@@ -204,16 +209,17 @@ export function Sidebar({
           </span>
           Settings
         </button>
-        {/* The total, except while Money itself shows it: one number once. It comes with the
-            list above it, fading in as the rows do, never on its own before them; set solid
-            (its half-size cents would otherwise deepen the row), so nothing moves as it lands. */}
+        {/* The total, except while Money itself shows it: one number once. It fades in as soon
+            as it's read, whatever the list above is doing (what's known stays in place); set
+            solid (its half-size cents would otherwise deepen the row), so nothing moves as it
+            lands. */}
         <NavRow
           href="/app"
           active={onMoney}
           icon={<PortfolioMark size={16} />}
           title="Money"
           end={
-            portfolio && loaded && !onMoney ? (
+            portfolio && !onMoney ? (
               <span className="animate-in leading-none duration-300 fade-in-0 motion-reduce:animate-none">
                 <ListMoney value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))} />
               </span>

@@ -43,8 +43,9 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
  *                           +---------------------+
  *   ---------------------------------------------
  *   Behind the scenes                           ⌄
+ *   ---------------------------------------------    closed by a hairline when the ask follows
  *
- *   ((gh) Star on GitHub (x))                    the one-time ask, the list's last row, when on
+ *   ((gh) Star on GitHub (x))                    the one-time ask, the page's foot, 32px under
  *
  * Its title stands on the same left edge as the tiles (the bar's usual 12px in is where a list's
  * marks start; a tile's edge is the line here).
@@ -114,7 +115,9 @@ export function AppsScreen() {
                 ))}
               </ul>
               <BehindTheScenes apps={all} onOpen={open} />
-              <StarAsk />
+              {/* The page's foot, not one of its sections: a hairline 12px under Behind the
+                  scenes closes it, as one 12px over it opens it, and the ask stands 32px clear. */}
+              <StarAsk className="-mt-3 border-t border-hairline pt-8" />
             </div>
           )}
         </PageScroll>

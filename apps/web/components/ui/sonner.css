@@ -2,10 +2,11 @@
    Tailwind's layered utilities whatever their specificity, so its classNames props can't restyle
    it; the look lives here instead, one class deeper than Sonner's own.
 
-   A toast is a pill: paper on the float shadow, as wide as its words, 48px tall, Auni at 24px
-   in its curve (12px in, as far as from the top), its words 12px after, 12px before its action,
-   an ink pill nested 8px inside the other end, so the two curves run together with room
-   between: a pill holding a button, never a segmented bar.
+   A toast is a pill: paper on the float shadow, as wide as its words, 52px tall, Auni at 24px
+   in its curve (14px in, as far as from the top), its words 12px after, 12px before its action,
+   a 32px pill nested 10px inside the other end, so the two curves run together, one round the
+   other (radii 26 and 16, 10px apart), with room between: a pill holding a button, never a
+   segmented bar.
 
      ( (o) Chat archived   ( Undo ) )
 */
@@ -15,8 +16,8 @@
   gap: 12px;
   width: fit-content;
   max-width: 100%;
-  min-height: 48px;
-  padding: 8px 20px;
+  min-height: 52px;
+  padding: 10px 20px;
   border: 0;
   border-radius: 999px;
   background: var(--sheet);
@@ -28,10 +29,10 @@
   user-select: none;
 }
 
-/* With an action at its end the pill hugs it: 8px all round, the action's curve inside its
+/* With an action at its end the pill hugs it: 10px all round, the action's curve inside its
    own. */
 .auni-toaster [data-sonner-toast][data-styled="true"]:has([data-button]) {
-  padding-right: 8px;
+  padding-right: 10px;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"]:focus-visible {
@@ -40,7 +41,7 @@
   box-shadow: var(--shadow-float);
 }
 
-/* A toast comes in from the edge it stands by (down from the bar, up from the tab bar) and
+/* A toast comes in from the edge it stands by (down from a chat's bar, up from the foot) and
    settles, and leaves the same way; a change of height is quick. (The state rules name the list
    itself too, to outrank Sonner's own rules.) */
 .auni-toaster [data-sonner-toast]:not([data-swiping="true"]) {
@@ -101,25 +102,47 @@
 }
 
 /* A toast rests on paper. Behind its row, across the whole column, the page fades to paper for
-   as long as it shows: a chat's words, a list's rows, a chip, never run into its words or stand
-   half covered beside it. The veil reaches from 2px over what the toast stands on (so that
-   thing's own edge and shadow stay whole) to 24px over the toast, fading in over those 24px
-   and over its last 8px below. It is paper on paper where nothing scrolls behind, so it is only
-   seen doing its job. It takes no pointer. (A mask's fade, as the pages' tops have: no colour.)
+   as long as it shows, so a chat's words or a list's rows never run into its words or stand half
+   covered beside it. It is paper on paper where nothing scrolls behind, so it is only seen doing
+   its job. It takes no pointer. (A mask's fade, as the pages' tops have: no colour.)
+
+   Under a chat's bar it is the bar's own paper, carried down round the toast: from the bar's
+   edge (12px over the toast, sonner.tsx's CLEAR) to 24px under it, fading over those 24px.
+
+        ( Solana                       (=) )     <- the bar
+        ((o) Couldn’t pin this chat  (Try again))
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         <- fading, 24px
+        old words, as they were
+
+   At the foot it reaches from 2px over what the toast stands on (so that thing's own edge and
+   shadow stay whole) to 24px over the toast, fading in over those 24px and over its last 8px
+   below.
 
         words words words words          <- the page, as it was
         words wo~~~~~~~~~~~~~~~~~        <- fading, 24px
-        ((o) Couldn't pin this  (Try again))
+        ((o) Chat archived  (Undo))
         ~~~~~~~~~~~~~~~~~~~~~~~~~        <- 8px, then 2px clear
-        ( the sheet, the box or the tab bar )
+        ( the box or the tab bar )
 */
 .auni-toaster[data-sonner-toaster]::before {
   content: "";
   position: absolute;
   inset-inline: 0;
-  bottom: -10px;
-  height: calc(var(--front-toast-height, 48px) + 10px + 24px);
   background: var(--paper);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms var(--motion-standard);
+}
+
+.auni-toaster[data-sonner-toaster][data-y-position="top"]::before {
+  top: -12px;
+  height: calc(12px + var(--front-toast-height, 52px) + 24px);
+  mask-image: linear-gradient(to bottom, var(--paper) calc(100% - 24px), transparent);
+}
+
+.auni-toaster[data-sonner-toaster][data-y-position="bottom"]::before {
+  bottom: -10px;
+  height: calc(var(--front-toast-height, 52px) + 10px + 24px);
   mask-image: linear-gradient(
     to top,
     transparent,
@@ -127,9 +150,6 @@
     var(--paper) calc(100% - 24px),
     transparent
   );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms var(--motion-standard);
 }
 
 .auni-toaster[data-sonner-toaster]:has(
@@ -205,8 +225,8 @@
   user-select: text;
 }
 
-/* An action: an ink pill at the end, 32px, 6px inside the toast's own curve; a cancel before it
-   is a wash one, 6px from it. */
+/* An action: an ink pill at the end, 32px, 10px inside the toast's own curve; a cancel before
+   it is a wash one, 6px from it. */
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button] {
   position: relative;
   flex: none;
@@ -236,18 +256,33 @@
   color: var(--ink);
 }
 
+/* While a card's hold is on screen (a money sheet docked in a chat), that hold is the one ink pill
+   in view: a toast's action is the quiet wash one, Halo's other way, still a pill to tap. */
+body:has([data-money-dock] [data-pill])
+  .auni-toaster
+  [data-sonner-toast][data-styled="true"]
+  [data-button]:not([data-cancel]) {
+  background: var(--wash);
+  color: var(--ink);
+}
+
+body:has([data-money-dock] [data-pill])
+  .auni-toaster
+  [data-sonner-toast][data-styled="true"]
+  [data-button]:not([data-cancel]):hover {
+  background: color-mix(in srgb, var(--ink) 8%, var(--wash));
+}
+
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:active {
   scale: 0.97;
 }
 
-/* 44px to tap wherever the pointer is coarse, however small the pill looks; side by side, two
-   pills' areas never overlap. */
-@media (pointer: coarse) {
-  .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]::after {
-    content: "";
-    position: absolute;
-    inset: -6px -3px;
-  }
+/* 44px to tap, however small the pill looks: its hit area reaches 6px into the toast's padding
+   above and below; side by side, two pills' areas never overlap. */
+.auni-toaster [data-sonner-toast][data-styled="true"] [data-button]::after {
+  content: "";
+  position: absolute;
+  inset: -6px -3px;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:focus-visible {
@@ -268,5 +303,5 @@
     [data-type="loading"],
     [data-type="error"]
   ) {
-  padding-left: 12px;
+  padding-left: 14px;
 }

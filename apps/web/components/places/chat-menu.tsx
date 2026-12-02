@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ManageDialogContent, ManageFooter, manageFieldClass } from "@/components/ui/manage-dialog";
+import { LEAVING_A_CHAT } from "@/components/ui/sonner";
 import { chatHref } from "@/lib/app-links";
 import { CoreApiError } from "@/lib/core";
 import type { Thread } from "@/lib/data/views";
@@ -132,7 +133,7 @@ export function ChatMenu({
           ) : (
             <DropdownMenuItem
               disabled={held?.archive}
-              onSelect={() => tidy.archive(refuse("Couldn't archive chat"))}
+              onSelect={() => tidy.archive(refuse("Couldn’t archive chat"))}
             >
               <Archive aria-hidden className="size-4" />
               Archive
@@ -162,7 +163,7 @@ export function ChatMenu({
         verb="Delete"
         open={asking === "delete"}
         onOpenChange={(next) => (next ? setAsking("delete") : close())}
-        onConfirm={() => tidy.remove(refuse("Couldn't delete chat"))}
+        onConfirm={() => tidy.remove(refuse("Couldn’t delete chat"))}
       />
       <NoticeDialog
         title={typeof asking === "object" && asking ? asking.refused : ""}
@@ -178,7 +179,8 @@ export function ChatMenu({
  * A chat's tidying: pin, rename, archive, restore, delete. A failure says what didn't happen,
  * with Try again as the toast's action; a refusal core explains opens its reason (`refused`).
  * Archived or deleted while it's on screen, the chat is left: a phone goes back to the list it
- * came from, a wider screen to a new take. Archive's Undo brings it back, and back on screen.
+ * came from, a wider screen to a new take, and the toast saying so shows there (LEAVING_A_CHAT).
+ * Archive's Undo brings it back, and back on screen.
  */
 export function useTidyChat(thread: Thread) {
   const changeThread = useChangeThread();
@@ -198,41 +200,42 @@ export function useTidyChat(thread: Thread) {
   const restore = (): void =>
     void changeThread(thread.id, { archived: false }).then(
       () => toast.success("Chat restored"),
-      () => failed("Couldn't restore this chat", restore),
+      () => failed("Couldn’t restore this chat", restore),
     );
   const undoArchive = (reopen: boolean): void =>
     void changeThread(thread.id, { archived: false }).then(
       () => (reopen ? router.push(chatHref(thread.id)) : undefined),
-      () => failed("Couldn't restore this chat", () => undoArchive(reopen)),
+      () => failed("Couldn’t restore this chat", () => undoArchive(reopen)),
     );
   const pin = (pinned: boolean): void =>
     void changeThread(thread.id, { pinned }).catch(() =>
-      failed(pinned ? "Couldn't pin this chat" : "Couldn't unpin this chat", () => pin(pinned)),
+      failed(pinned ? "Couldn’t pin this chat" : "Couldn’t unpin this chat", () => pin(pinned)),
     );
   const rename = (
     title: string,
     refused: (why: string) => void = (why) => toast.error(why),
   ): Promise<void> =>
     changeThread(thread.id, { title }).catch(
-      said(refused, "Couldn't rename this chat", () => void rename(title, refused)),
+      said(refused, "Couldn’t rename this chat", () => void rename(title, refused)),
     );
   const archive = (refused: (why: string) => void): void =>
     void changeThread(thread.id, { archived: true }).then(
       () => {
         leave();
         toast.success("Chat archived", {
+          ...(onScreen ? LEAVING_A_CHAT : {}),
           action: { label: "Undo", onClick: () => undoArchive(onScreen) },
         });
       },
-      said(refused, "Couldn't archive this chat", () => archive(refused)),
+      said(refused, "Couldn’t archive this chat", () => archive(refused)),
     );
   const remove = (refused: (why: string) => void): void =>
     void deleteThread(thread.id).then(
       () => {
         leave();
-        toast.success("Chat deleted");
+        toast.success("Chat deleted", onScreen ? LEAVING_A_CHAT : undefined);
       },
-      said(refused, "Couldn't delete this chat", () => remove(refused)),
+      said(refused, "Couldn’t delete this chat", () => remove(refused)),
     );
 
   return { onScreen, pin, rename, restore, archive, remove };

@@ -128,8 +128,8 @@ network on purpose, as a later `-H` wins.
   `DropdownMenu`, `Dialog` (a paper sheet; `DialogFooter` equal halves or one full width; a
   confirm opens focused on its question), `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`,
   `Skeleton`, `Empty`, `CopyLine`, `Address` (fours; `shortAddress` in lists only), `Money`
-  (half-size cents), the toaster (`sonner.tsx`: one pill on paper clear of the tab bar or box,
-  Auni leading it; a failure's Try again is its action). Auni is `<Auni mood size />` (`components/brand/auni.tsx`,
+  (half-size cents), the toaster (`sonner.tsx`: a pill on paper, Auni leading it, under a chat's
+  bar or at a page's foot; a failure's Try again is its action). Auni is `<Auni mood size />` (`components/brand/auni.tsx`,
   the engine `packages/character`); a live one wears `useAuni()`, the director's mood, which the
   turn, dock, hold and box report (`director.tsx`, rules `direction.ts`); never on money; then
   `Wordmark`, the owner's `OwnerInitial`, and `NoMark` (a lettered disc)/`AppMark` for a logo

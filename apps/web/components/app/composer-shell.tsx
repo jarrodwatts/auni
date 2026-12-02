@@ -40,8 +40,13 @@ export const COMPOSER_DOCK_CLASS_NAME =
 export const COMPOSER_DOCK_TUCK_PX = 18;
 
 /**
- * A still copy of the box while a route or thread resolves, the same frame, words and controls'
- * height as the live one, so nothing moves when the live box takes its place.
+ * A still copy of the box while a route or thread resolves: the same frame, words' height and
+ * Send as the live one at rest (the quiet disc, its arrow in ink-3), so nothing moves when the
+ * live box takes its place. Without `placeholder` it says nothing, as a chat's box does before
+ * its chat is here: a box that asks for words it can't send yet would ask the owner to type.
+ *
+ *   ( Ask Auni                       (^) )      a route resolving
+ *   (                                (^) )      a chat's first read
  */
 export function ComposerStandin({ placeholder = "" }: { readonly placeholder?: string }) {
   return (
@@ -51,9 +56,26 @@ export function ComposerStandin({ placeholder = "" }: { readonly placeholder?: s
           {placeholder}
         </span>
         <span className="flex h-10 flex-none items-center">
-          <span className="size-10 rounded-full bg-ink/7 sm:size-9" />
+          <span className="flex size-10 items-center justify-center rounded-full bg-ink/7 text-ink-3 sm:size-9">
+            <SendArrow />
+          </span>
         </span>
       </div>
     </div>
+  );
+}
+
+/** The send arrow: a 14px stroke, round ends. */
+export function SendArrow() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+      <path
+        d="M7 11.5V2.5M7 2.5L3 6.5M7 2.5L11 6.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

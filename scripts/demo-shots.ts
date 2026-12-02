@@ -199,13 +199,23 @@ async function take(
   url: string,
   start: "top" | "end" | "here",
   first?: Opener,
-  { only, once = false }: { only?: ShotSize; once?: boolean } = {},
+  {
+    only,
+    once = false,
+    fresh = false,
+  }: {
+    only?: ShotSize;
+    once?: boolean;
+    /** Opened as a link from elsewhere is: with nothing of Auni's behind it in the tab. */
+    fresh?: boolean;
+  } = {},
 ): Promise<void> {
   const from = start === "end" ? "end" : "top";
   if (ONLY && !ONLY.test(name)) return;
   const screen = out.screen(name);
   for (const { name: size, width, height } of SHOT_WIDTHS.filter((w) => !only || w.name === only)) {
     await page.picture(width, height);
+    if (fresh) await page.open("about:blank");
     await page.open(url);
     // A blinking caret would make two pictures of one screen differ.
     await page.evaluate(
@@ -980,7 +990,10 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       only: "phone",
       once: true,
     });
-    await take(page, out, "page-not-found", `${origin}/app/nothing-here`, "top");
+    // A dead link, as one opened from outside Auni meets it: nothing of Auni's to go back to.
+    await take(page, out, "page-not-found", `${origin}/app/nothing-here`, "top", undefined, {
+      fresh: true,
+    });
     // The sidebar hidden, as its toggle leaves it on this device: shown again straight after.
     await take(page, out, "sidebar-hidden", `${origin}/app/new`, "top", HIDE_SIDEBAR, {
       only: "desktop",

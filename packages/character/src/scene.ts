@@ -21,7 +21,6 @@ import {
 import { PALETTES, toWhite, type Palette, type Stop } from "./palette.ts";
 import type { BrowPose, EyePose, MarkPose, Pose } from "./pose.ts";
 import {
-  BODY_CENTRE,
   BODY_HEIGHT,
   BODY_POINTS,
   CURL_DEPTH,
@@ -882,13 +881,9 @@ function edgesAt(outline: readonly Vec[], y: number): [number, number] {
 function placed(pose: Pose, detail: Detail, units: number) {
   const [sx, sy] = squashScale(pose.squash);
   const lag = pose.leanTop - pose.lean;
-  const grow = 1 + pose.grow;
   const body = compose(
     translation(pose.bodyX, pose.bodyY),
-    compose(
-      rotation(pose.lean, FOOT),
-      compose(scaling(sx, sy, FOOT), scaling(grow, grow, BODY_CENTRE)),
-    ),
+    compose(rotation(pose.lean, FOOT), scaling(sx, sy, FOOT)),
   );
   const [gx, gy] = pose.gaze;
   const reach = detail.gazeTravel;
@@ -1078,8 +1073,9 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
       const ring = rings[index];
       return ring ? Math.min(0.96, peak * ring.inside) : 0;
     };
-    // The hold's light spreads it at small sizes: it reaches further as the pill fills.
-    const spread = halo.spread * (1 + detail.hold.bloom * light);
+    // The hold's light spreads it at small sizes, gathering late (the fill squared): half reaches
+    // a little further than waiting's, full furthest.
+    const spread = halo.spread * (1 + detail.hold.bloom * light * light);
     rings.forEach((ring, index) => {
       const scale = 1 + spread * ring.u;
       const opacity = 1 - (1 - level(index)) / (1 - level(index + 1));

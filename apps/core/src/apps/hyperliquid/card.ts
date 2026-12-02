@@ -145,7 +145,8 @@ interface CloseWords {
 
 /**
  * What a close's card says: what it closes (its leverage beside its name, its size in the coin),
- * what that has made, and the worst price it goes at, each a short figure.
+ * what that has made, and the worst price it goes at (the lowest a long's sale takes, the highest a
+ * short's buying back pays), each a short figure.
  */
 export function closeFace(close: CloseWords): CardFace {
   const { side, percent } = close;
@@ -175,8 +176,9 @@ export function closeFace(close: CloseWords): CardFace {
         : made > 0
           ? { label: "Gain", value: `+${usdLabel(made)}`, tone: "gain" }
           : { label: "Loss", value: `-${usdLabel(-made)}`, tone: "loss" },
-      // It closes at the market, or not at all once the price is past this.
-      { label: "Worst price", value: close.worst },
+      // It closes at the market, or not at all once the price is past this: a long's close
+      // sells, so this is the lowest it takes, and a short's buys back, so the highest it pays.
+      { label: side === "long" ? "Lowest price" : "Highest price", value: close.worst },
       all && !close.orderWaits && stops.length > 0
         ? stops.length === 2
           ? { label: "Stop-loss, take-profit", value: "Cancel on close" }

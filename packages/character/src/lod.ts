@@ -86,15 +86,14 @@ export interface Detail {
   /** Degrees more sorry's curl droops at its middle joint, so the droop reads at 20 to 24 px. */
   readonly sorryDroop: number;
   /**
-   * The hold at this size, at full: how far Auni moves toward the pill (CSS px), how much it
-   * grows (×, about its middle), how much wider its eyes, how far its crown leans toward the pill
-   * (degrees; the base leans 1.5/3.5 of it), how much its glow rises past waiting's, and how much
-   * further the glow reaches (× its spread, with the fill). A 20 px Auni has no room for the light
-   * from within to show, so it moves, its eyes go wide and its glow spreads.
+   * The hold at this size, at full: how far its face turns toward the pill (art units), how much
+   * wider its eyes, how far its crown leans toward the pill (degrees; the base leans 1.5/3.5 of
+   * it), how much its glow rises past waiting's, and how much further the glow reaches (× its
+   * spread). A 20 px Auni has no room for the light from within to show, so it leans, turns to
+   * the pill wide-eyed, and its glow gathers round it; it never grows or leaves its place.
    */
   readonly hold: {
-    readonly reach: number;
-    readonly grow: number;
+    readonly face: number;
     readonly eyes: number;
     readonly tilt: number;
     readonly glow: number;
@@ -147,7 +146,7 @@ const L0: Detail = {
   answerNod: 0.5,
   sorryDroop: 0,
   // 3.5° × √gesture, as the crown has leaned since round 4.
-  hold: { reach: 0, grow: 0, eyes: 0.12, tilt: 4.3, glow: 0, bloom: 0 },
+  hold: { face: 4, eyes: 0.12, tilt: 4.3, glow: 0, bloom: 0 },
 };
 
 /** A hero: big enough that each step of the glow would show as a band. */
@@ -182,8 +181,9 @@ const L2: Detail = {
   browGap: 1.5,
   browFade: 0.75,
   browsApart: 1.5,
-  // One tick: two strokes at 20 px blur into a "v".
-  marks: [1],
+  // None: a tick of three pixels beside a 20 px Auni reads as a speck of dust, not a mark. Here
+  // the glow says it (waiting's light, the hold's gathering); 16 px, with no glow, keeps its ticks.
+  marks: [],
   markStroke: 22,
   markIn: 24,
   pixelMarks: true,
@@ -203,10 +203,11 @@ const L2: Detail = {
   shakeBody: 2.5,
   answerNod: 1,
   sorryDroop: 4,
-  // Readable in a still at 20 px: by half (the posture comes in early, `outQuad` of the fill) the
-  // body has come 2.5 px toward the pill and the crown leans 6°; at full 3.4 px, the crown at the
-  // calm cap (8°), the eyes at their widest, the glow at its brightest and twice as far out.
-  hold: { reach: 3.4, grow: 0.15, eyes: 0.25, tilt: 8, glow: 0.45, bloom: 1 },
+  // Readable in a still at 20 px, its footprint kept: by half (the posture comes in early,
+  // `outQuad` of the fill) the crown leans 6° and the face has turned down to the pill; at full
+  // the crown is at the calm cap (8°), the eyes at their widest, and the glow, which gathers late
+  // (the fill squared), at its brightest and furthest: half and full are two pictures.
+  hold: { face: 28, eyes: 0.25, tilt: 8, glow: 0.65, bloom: 1.6 },
 };
 
 const L3: Detail = {

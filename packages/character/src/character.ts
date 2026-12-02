@@ -1,7 +1,7 @@
 import { Behaviours, READ_FROM } from "./behaviours.ts";
 import { choreograph } from "./choreography.ts";
 import { gazeAt, GazeMotor, type GazeWant } from "./gaze.ts";
-import { detailFor, unitsPerPx, type Detail } from "./lod.ts";
+import { detailFor, type Detail } from "./lod.ts";
 import {
   clamp,
   inOutSine,
@@ -264,8 +264,6 @@ export class Character {
     sag: new Spring(4, SPRINGS.face),
     blush: new Spring(1, SPRINGS.light),
     glow: new Spring(0, SPRINGS.light),
-    /** How much bigger the body is drawn, about its middle: the hold's lean-in, let go. */
-    grow: new Spring(0, SPRINGS.body),
   };
   readonly browL = browSprings(BROWS.idle);
   readonly browR = browSprings(BROWS.sorryR);
@@ -530,9 +528,7 @@ export class Character {
     const full = hold.p >= 1;
     if (!this.reduced) {
       const layer = this.#holdLayer();
-      this.s.bodyX.value += layer.bodyX;
       this.s.bodyY.value += layer.bodyY;
-      this.s.grow.value += layer.grow;
       this.s.squash.value += layer.squash;
       this.s.lean.value += layer.lean;
       this.s.leanTop.value += layer.leanTop;
@@ -722,13 +718,14 @@ export class Character {
   }
 
   /**
-   * Where the eyes go for something to look at: listening, a caret below Auni is read with the
-   * eyes well down (at least 0.6), so the look at the words is seen, not only their side to side.
+   * Where the eyes go for something below Auni it looks at, read with the eyes well down, so the
+   * look is seen and not only its side to side: listening's caret (at least 0.6), and waiting's
+   * card (at least 0.8). The card docks under the answer the chat's mark stands by, and a look
+   * across at it read as idle at 20 px.
    */
   reading(target: Vec): Vec {
-    return this.mood === "listening" && target[1] > 0
-      ? [target[0], Math.max(target[1], 0.6)]
-      : target;
+    const least = READ_DOWN[this.mood];
+    return least !== undefined && target[1] > 0 ? [target[0], Math.max(target[1], least)] : target;
   }
 
   /** Where a mood's eyes rest: the thing it was asked to look at, or its own place. */
@@ -1048,9 +1045,11 @@ export class Character {
 
   /**
    * The hold, as offsets over the mood (bible 8.1). Its posture comes in early, as the owner
-   * commits (`outQuad` of the fill): by half it is leaning in, wide-eyed, brows up; its light and
-   * glow keep rising with the fill itself to full. `settled` is the pose a fill held still draws
-   * (reduced motion): the fill as it is, with no spring behind it and no "ready" at full.
+   * commits (`outQuad` of the fill): by half it is leaning in, its face turned to the pill,
+   * wide-eyed, brows up. Its light rises inside it with the fill itself, and a small Auni's glow
+   * gathers late (the fill squared), so half and full are two pictures. Its foot stays where it
+   * stands. `settled` is the pose a fill held still draws (reduced motion): the fill as it is,
+   * with no spring behind it and no "ready" at full.
    */
   #holdLayer(settled = false): HoldLayer {
     const hold = this.#hold;
@@ -1062,30 +1061,24 @@ export class Character {
     const below = Math.abs(cx) < 0.2 * this.size;
     const side = below ? 0 : Math.sign(cx);
     const length = Math.hypot(cx, cy) || 1;
-    // Its light rises inside it with the fill (the pose's `light`); its edge stays as waiting's.
+    // Its edge's glow is waiting's; a small Auni's rises past it as the fill nears full (lod.ts).
     const glow = hold.holding ? 0.55 : 0;
-    // A small Auni leans further and moves toward the pill, growing, its glow rising (lod.ts).
     const big = this.detail.hold;
-    const toward = big.reach * unitsPerPx(this.size) * lean;
     return {
-      bodyX: toward * (cx / length),
-      bodyY:
-        (below ? 7 : 5) * lean +
-        (settled ? 0 : hold.ready.value) +
-        toward * Math.max(0, cy / length),
-      grow: big.grow * lean,
+      bodyY: (below ? 7 : 5) * lean + (settled ? 0 : hold.ready.value),
       squash: 0.02 * lean,
       // It leans toward the pill, the base planted and the crown leading.
       lean: big.tilt * HOLD_BASE_LEAN * lean * side,
       leanTop: big.tilt * lean * side,
-      faceX: 4 * lean * (cx / length),
-      faceY: 4 * lean,
+      // The face turns on the head toward the pill, and down to it.
+      faceX: big.face * lean * (cx / length),
+      faceY: big.face * lean,
       size: big.eyes * lean,
       browY: -6 * lean,
       browCy: -3 * lean,
       curl: -8 * lean,
       stiff: 1 + 0.6 * lean,
-      glow: glow + (hold.holding ? big.glow * ps : 0),
+      glow: glow + (hold.holding ? big.glow * ps * ps : 0),
       // The waiting marks draw back as the fill rises: by full, nothing is asked any more.
       retract: ps,
       breath: hold.holding
@@ -1113,7 +1106,7 @@ export class Character {
     const layer = this.#holdLayer();
     const breath = this.habits.breath;
     return {
-      x: this.s.bodyX.value + this.o.bodyX + layer.bodyX,
+      x: this.s.bodyX.value + this.o.bodyX,
       y: this.s.bodyY.value + this.o.bodyY - breath.y * layer.breath + layer.bodyY,
       squash: this.s.squash.value + this.o.squash - breath.squash * layer.breath + layer.squash,
       lean: this.s.lean.value + this.o.lean + layer.lean,
@@ -1285,7 +1278,6 @@ export class Character {
       leanTop: s.leanTop.value + o.lean + layer.leanTop,
       bodyX: body.x,
       bodyY: body.y,
-      grow: s.grow.value + layer.grow,
       air: Math.max(0, -o.bodyY),
       faceX: s.faceX.value + o.faceX + layer.faceX,
       faceY: s.faceY.value + o.faceY + layer.faceY,
@@ -1310,7 +1302,8 @@ export class Character {
    * it never follows a scroll. Any other mood rests where its own pose looks.
    */
   #stillLook(): Vec | undefined {
-    const target = this.mood === "waiting" ? this.lookTarget : null;
+    const target =
+      this.mood === "waiting" && this.lookTarget ? this.reading(this.lookTarget) : null;
     const was = this.#looked;
     if (!target) this.#looked = null;
     else if (!was || Math.hypot(target[0] - was[0], target[1] - was[1]) >= 0.25)
@@ -1349,14 +1342,15 @@ export class Character {
 
 const HABIT_DOZES = (mood: Mood) => mood === "idle" || mood === "content";
 
+/** How far down the eyes go, at least, for something below Auni it looks at (`reading`). */
+const READ_DOWN: Partial<Record<Mood, number>> = { listening: 0.6, waiting: 0.8 };
+
 /** How far the base leans toward the pill, × the crown's: it stays planted while the crown leads. */
 const HOLD_BASE_LEAN = 1.5 / 3.5;
 
 /** The hold's offsets over the mood (bible 8.1), each a channel's units. */
 interface HoldLayer {
-  readonly bodyX: number;
   readonly bodyY: number;
-  readonly grow: number;
   readonly squash: number;
   readonly lean: number;
   readonly leanTop: number;
@@ -1392,9 +1386,7 @@ function held(pose: Pose, layer: HoldLayer, light: number): Pose {
     squash: pose.squash + layer.squash,
     lean: pose.lean + layer.lean,
     leanTop: pose.leanTop + layer.leanTop,
-    bodyX: pose.bodyX + layer.bodyX,
     bodyY: pose.bodyY + layer.bodyY,
-    grow: pose.grow + layer.grow,
     faceX: pose.faceX + layer.faceX,
     faceY: pose.faceY + layer.faceY,
     eyes: [

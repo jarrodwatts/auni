@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bringForward, dockHeight, EDGE_PX, placeOf, stackOrder } from "./stack";
+import { bringForward, dockHeight, EDGE_PX, placeOf, ROW_PX, stackOrder } from "./stack";
 
 describe("several cards in one chat", () => {
   it("puts the newest in front, as the chat's last words are about it, and older ones behind", () => {
@@ -23,13 +23,18 @@ describe("several cards in one chat", () => {
 
   // Behind the front, a card showed as a 20px sliver 4% smaller, which read as a toast stack, or
   // as nothing (council r2): each now shows its whole line over the front. A second floating card
-  // there fought the front (move-sheet-2 r1): the line is the back card, tucked under the front.
+  // there fought the front (move-sheet-2 r1), and a line tucked under the front read as a tab of
+  // it (r2): each is a whole row of its own, 8px clear of the card under it.
   it("shows two behind the front, each as its line over the one before, and the rest not at all", () => {
     expect(placeOf(0, 300, 300)).toEqual({ y: 0, shown: true });
     // A taller card behind still shows only its line above the front's top.
     expect(placeOf(1, 340, 300)).toEqual({ y: 340 - 300 - EDGE_PX, shown: true });
     expect(placeOf(2, 300, 300)).toEqual({ y: -2 * EDGE_PX, shown: true });
     expect(placeOf(3, 300, 300).shown).toBe(false);
+  });
+
+  it("keeps each row 8px clear of the card under it", () => {
+    expect(EDGE_PX - ROW_PX).toBe(8);
   });
 
   it("takes the front's height and an edge for each shown behind it", () => {

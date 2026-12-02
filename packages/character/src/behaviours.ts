@@ -863,7 +863,7 @@ class Waiting implements Script {
     const rng = auni.rng;
     const waited = now - this.#start;
     auni.patience = 1 - 0.25 * clamp((waited - 30_000) / 90_000);
-    const dock = auni.lookTarget ?? ([0, 0.25] as Vec);
+    const dock = auni.lookTarget ? auni.reading(auni.lookTarget) : ([0, 0.25] as Vec);
     if (now >= this.#switch) {
       this.#switch = now + rng.range(2000, 4000);
       this.#atDock = rng.chance(0.6);

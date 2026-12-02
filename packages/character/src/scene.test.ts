@@ -98,7 +98,9 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
         );
     });
 
-  it("draws each set's marks under 32 px as ticks of three whole pixels: one at 20 to 31, two apart at 16", () => {
+  // At 20 to 31 px a tick beside Auni read as a speck of dust (move-sheet-2 r2): the glow says it
+  // there. At 16 px, with no glow, two ticks do.
+  it("draws no marks at 20 to 31 px, and at 16 each set as two ticks of three whole pixels", () => {
     for (const size of [24, 16]) {
       const units = unitsPerPx(size);
       const [vx, vy] = detailFor(size).view;
@@ -136,7 +138,10 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
           expect(Math.abs(step[1])).toBeCloseTo(1, 1);
           return step;
         });
-        if (ticks.length === 1) continue;
+        if (size >= 20) {
+          expect(ticks).toHaveLength(0);
+          continue;
+        }
         // Parallel, and a clear pixel between them.
         expect(steps[0]![0]).toBeCloseTo(steps[1]![0], 1);
         expect(steps[0]![1]).toBeCloseTo(steps[1]![1], 1);

@@ -19,11 +19,11 @@ import { turnLineWords } from "./turn-time";
 import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
 
 /**
- * A card in an answer (a receipt, a quiet row) sits on its words' edge, so a turn reads down one
- * left edge, Auni alone in the margin: what the words led to, under them. On a phone, where the
- * margin is room a card can't spare, it takes the answer's whole width, from under Auni.
+ * A card in an answer (a receipt, a quiet row) sits on its words' edge at every width, so a turn
+ * reads down one left edge, Auni alone in the margin: what the words led to, under them. (On a
+ * phone it took the whole width from under Auni, and so stood on a second axis, move-sheet-2 r2.)
  */
-export const CARD_CLASS_NAME = "min-w-0 max-sm:-ms-8";
+export const CARD_CLASS_NAME = "min-w-0";
 
 /** Mid-turn quiet, with nothing visibly under way, before a thinking row shows. */
 const MID_TURN_PAUSE_MS = 700;

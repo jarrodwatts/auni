@@ -6,7 +6,7 @@ import { settledPose, type Pose } from "./pose.ts";
 import type { Reaction } from "./reactions.ts";
 import { PALETTES } from "./palette.ts";
 import { detailFor, unitsPerPx } from "./lod.ts";
-import { outQuad, type Vec } from "./math.ts";
+import type { Vec } from "./math.ts";
 import { landmarks, scene, type SvgNode } from "./scene.ts";
 import { poseToSvg } from "./svg.ts";
 
@@ -370,7 +370,7 @@ describe("poses you can read at 24 px (the bible, 5 and 9)", () => {
     }
   });
 
-  it("leans toward the pill with the fill, crown first, and at 24 px moves to it and grows", () => {
+  it("leans toward the pill with the fill, crown first, its foot planted, at 24 px", () => {
     const size = 24;
     const pill = { left: 30, top: 20, width: 80, height: 24 };
     const auni = settled("waiting", { size });
@@ -380,17 +380,16 @@ describe("poses you can read at 24 px (the bible, 5 and 9)", () => {
       play(auni, 400, () => auni.hold(fill, pill));
       const now = landmarks(auni.pose(), size);
       crowns.push(px(now.top[0] - rest.top[0], size));
-      // The base goes toward the pill no further than the hold's reach (its posture comes in
-      // early, on outQuad of the fill); the crown leads it.
+      // Its foot stays where it stands (the mark keeps its place beside the words); the crown
+      // leads toward the pill.
       const base = px(now.bottom[0] - rest.bottom[0], size);
-      expect(base).toBeLessThan(detailFor(size).hold.reach * outQuad(fill) + 0.5);
+      expect(Math.abs(base)).toBeLessThan(1);
       expect(crowns.at(-1)!).toBeGreaterThan(base);
     }
     expect(crowns[1]!).toBeGreaterThan(crowns[0]! + 0.2);
     expect(crowns[2]!).toBeGreaterThan(crowns[1]! + 0.2);
-    // At full the crown has come 3 px or more toward the pill, Auni a sixth bigger.
-    expect(crowns[2]!).toBeGreaterThanOrEqual(3);
-    expect(auni.pose().grow).toBeCloseTo(detailFor(size).hold.grow, 2);
+    // At full the crown has come 2.5 px or more toward the pill.
+    expect(crowns[2]!).toBeGreaterThanOrEqual(2.5);
     // The waiting marks have drawn back as the fill rose.
     for (const mark of auni.pose().marks.attention) expect(mark.to - mark.from).toBeLessThan(0.05);
     // Let go early, and it unwinds.
@@ -582,17 +581,23 @@ describe("reduced motion (the bible, 11)", () => {
     auni.hold(0.5, pill);
     const half = auni.pose();
     expect(half.light).toBe(0.5);
-    // By half it has leaned in most of the way: the crown 6° toward the pill, eyes wider, glow up.
+    // By half it has leaned in most of the way: the crown 6° toward the pill, its face turned
+    // down to it, eyes wider; its glow has only begun to gather.
     expect(half.leanTop - rest.leanTop).toBeCloseTo(6, 1);
+    expect(half.faceX).toBeGreaterThan(rest.faceX + 10);
+    expect(half.faceY).toBeGreaterThan(rest.faceY + 10);
     expect(half.eyes[0].size).toBeGreaterThan(rest.eyes[0].size + 0.15);
-    expect(half.glow).toBeGreaterThan(rest.glow + 0.2);
-    expect(half.bodyX).toBeGreaterThan(rest.bodyX);
+    expect(half.glow).toBeGreaterThan(rest.glow + 0.1);
+    // It never leaves its place: its foot stays where it stands.
+    expect(half.bodyX).toBe(rest.bodyX);
     play(auni, 1000, () => auni.hold(0.5, pill));
     expect(poseToSvg(auni.pose(), { size: 20 })).toBe(poseToSvg(half, { size: 20 }));
     auni.hold(1, pill);
     const full = auni.pose();
+    // Full is its own picture: the crown at the calm cap, and the glow, gathering late, well past
+    // half's (half and full read as one at chat size, move-sheet-2 r2).
     expect(full.leanTop - rest.leanTop).toBeCloseTo(8, 1);
-    expect(full.glow).toBeGreaterThan(half.glow);
+    expect(full.glow - half.glow).toBeGreaterThan(half.glow - rest.glow);
     // Let go, it is the mood's still pose again.
     auni.release();
     expect(auni.pose().leanTop).toBe(rest.leanTop);
@@ -608,6 +613,14 @@ describe("a still Auni's look (the bible, 11)", () => {
     auni.lookAt({ x: 360, y: 200 });
     const looked = auni.pose().gaze;
     expect(looked[0]).toBeGreaterThan(0.6);
+    // Down at it, well down (move-sheet-2 r2: a look across at the card read as idle at 20 px):
+    // its eyes a pixel and more below idle's.
+    expect(looked[1]).toBeGreaterThanOrEqual(0.8);
+    const eyesY = (pose: Pose) => {
+      const [left, right] = landmarks(pose, 20).eyes;
+      return (left![1] + right![1]) / 2 / unitsPerPx(20);
+    };
+    expect(eyesY(auni.pose()) - eyesY(settledPose("idle", 1, 20))).toBeGreaterThanOrEqual(1);
     expect(looked[1]).toBeGreaterThan(rest[1]);
     // A scroll of a few pixels leaves the eyes where they were.
     auni.lookAt({ x: 360, y: 190 });

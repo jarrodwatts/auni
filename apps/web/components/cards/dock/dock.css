@@ -29,10 +29,9 @@
   display: flex;
 }
 
-/* A card waiting behind the front shows only as its own row (WaitingLine): the back card of a
-   stack, a wash row tucked under the front's top edge in the room it takes over it (stack.ts), so
-   the card in front stands whole and alone and nothing more of another sheet shows behind it.
-   What it hides fades on its own transition. */
+/* A card waiting behind the front shows only as its own row (WaitingLine): a whole wash row in
+   the room it takes over the front (stack.ts), so the card in front stands whole and alone and
+   nothing more of another sheet shows behind it. What it hides fades on its own transition. */
 [data-sheet] > [data-part="surface"] {
   /* Opacity too: a sheet folded to its one line fades its surfaces out (compact). */
   transition:

@@ -703,7 +703,7 @@ export function MoveSheet(props: MoveSheetProps) {
         </div>
         {/* Declining is never the strong act: quiet words under the pill, 44px tall to tap, with
             20px over and under its words. While the pill is held, its place says the way out
-            instead (dock.css): drag off, by a mouse or a finger, or Escape for a key's hold. */}
+            instead (dock.css): let go while it fills; once full, drag off, or Escape for a key. */}
         <button
           type="button"
           data-part="decline"
@@ -729,6 +729,7 @@ export function MoveSheet(props: MoveSheetProps) {
           <span data-says="decline">{closing ? "Close" : "Decline"}</span>
           {(
             [
+              ["let-go", "Let go to cancel"],
               ["drag-off", "Drag off to cancel"],
               ["escape", "Escape to cancel"],
             ] as const

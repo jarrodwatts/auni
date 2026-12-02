@@ -43,8 +43,12 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
  *                           +---------------------+
  *   ---------------------------------------------
  *   Behind the scenes                           ⌄
+ *   ---------------------------------------------    closed by a hairline when the ask follows
  *
- *   ((gh) Star on GitHub)  x                     the one-time ask, when it's on
+ *   ((gh) Star on GitHub (x))                    the one-time ask, the page's foot, 32px under
+ *
+ * Its title stands on the same left edge as the tiles (the bar's usual 12px in is where a list's
+ * marks start; a tile's edge is the line here).
  */
 export function AppsScreen() {
   const apps = useApps();
@@ -95,7 +99,7 @@ export function AppsScreen() {
   return (
     <Tips>
       <section className="relative flex h-full min-h-0 min-w-0 flex-col">
-        <PlaceHeader root title="Apps" className={PAGE_BAR} />
+        <PlaceHeader root title="Apps" className={cn(PAGE_BAR, TILES_BAR)} />
         <PageScroll>
           {apps.isError && !apps.data ? (
             <ThreadFailureNotice failure={READ_FAILURE} onRetry={() => void apps.refetch()} />
@@ -111,7 +115,9 @@ export function AppsScreen() {
                 ))}
               </ul>
               <BehindTheScenes apps={all} onOpen={open} />
-              <StarAsk />
+              {/* The page's foot, not one of its sections: a hairline 12px under Behind the
+                  scenes closes it, as one 12px over it opens it, and the ask stands 32px clear. */}
+              <StarAsk className="-mt-3 border-t border-hairline pt-8" />
             </div>
           )}
         </PageScroll>
@@ -133,6 +139,12 @@ export function AppsScreen() {
 
 /** The tiles' grid: two to a line at every width, in the page's one column (PAGE_COLUMN). */
 const TILES = "grid grid-cols-2 gap-3";
+
+/**
+ * On a wide screen, the bar's title on the column's own left edge, where the tiles start
+ * (PAGE_BAR's, less 12px).
+ */
+const TILES_BAR = "md:pl-[max(var(--header-start,20px),calc((100%-36rem)/2))]";
 
 /**
  * One app the owner acts through, as a tile as tall as what it holds: its logo; 16px under it its

@@ -77,7 +77,7 @@ function ChatSpending({
       disabled={disabled}
       onChange={(next) =>
         void changeThread(threadId, next).catch(() =>
-          toast.error("Couldn't save what this chat may spend. Nothing changed. Try again."),
+          toast.error("Couldn’t save what this chat may spend. Nothing changed. Try again."),
         )
       }
     />
@@ -108,7 +108,7 @@ export function ChatModel({ threadId }: { readonly threadId: ThreadId }) {
           value={thread?.modelSelection}
           onChange={(modelSelection) =>
             void changeThread(threadId, { modelSelection }).catch(() =>
-              toast.error("Couldn't save that model choice. Try again."),
+              toast.error("Couldn’t save that model choice. Try again."),
             )
           }
         />

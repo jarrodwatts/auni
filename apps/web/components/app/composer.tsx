@@ -29,6 +29,7 @@ import {
   COMPOSER_DOCK_TUCK_PX,
   COMPOSER_PILL_INPUT_CLASS_NAME,
   COMPOSER_PILL_ROW_CLASS_NAME,
+  SendArrow,
 } from "@/components/app/composer-shell";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -371,21 +372,6 @@ function ComposerBox({
         <span className="flex h-10 flex-none items-center">{send}</span>
       </div>
     </form>
-  );
-}
-
-/** The send arrow: a 14px stroke, round ends. */
-function SendArrow() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
-      <path
-        d="M7 11.5V2.5M7 2.5L3 6.5M7 2.5L11 6.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 

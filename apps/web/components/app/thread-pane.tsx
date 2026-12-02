@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
-import { COMPOSER_DOCK_CLASS_NAME } from "@/components/app/composer-shell";
+import { COMPOSER_DOCK_CLASS_NAME, ComposerStandin } from "@/components/app/composer-shell";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
 import { TRANSCRIPT_COLUMN_CLASS_NAME } from "@/components/app/conversation-history-preview";
 import { ConversationMessage, type MessageFailure } from "@/components/app/conversation-message";
@@ -42,6 +42,7 @@ import {
   visibleThreadMessages,
 } from "@/lib/conversation";
 import { useSustained } from "@/lib/use-sustained";
+import { cn } from "@/lib/utils";
 import type { StickToBottomContext } from "use-stick-to-bottom";
 
 /**
@@ -102,6 +103,17 @@ function Conversing({
   } | null>(null);
 
   const initialLaunch = launch?.thread?.id === threadId ? launch : null;
+  // A chat opened before its messages are here holds its frame: Auni, thinking, where the words
+  // will be (TimelineSkeleton), and the box's still copy in its place, with no words in it (a box
+  // that asks for words it can't send yet asks the owner whether to type). As the messages land
+  // the words fade in and the live box takes the copy's place, so only its words appear. Only
+  // the first read: a chat read again later keeps its box.
+  const [firstRead, setFirstRead] = useState<"waiting" | "landing" | "here">(
+    historyReady || initialLaunch ? "here" : "waiting",
+  );
+  if (firstRead === "waiting" && historyReady) setFirstRead("landing");
+  const landing =
+    firstRead === "landing" && "animate-in fade-in-0 duration-300 motion-reduce:animate-none";
   const persistedVisibleMessages = visibleThreadMessages(messages);
   const visibleMessages =
     persistedVisibleMessages.length > 0
@@ -304,7 +316,7 @@ function Conversing({
             resize={smoothFollow ? "smooth" : "instant"}
           >
             <ConversationContent
-              className={TRANSCRIPT_COLUMN_CLASS_NAME}
+              className={cn(TRANSCRIPT_COLUMN_CLASS_NAME, landing)}
               data-timeline-loading={!historyReady || undefined}
               onReadOn={readOn}
             >
@@ -413,59 +425,63 @@ function Conversing({
           </Conversation>
 
           <div className={COMPOSER_DOCK_CLASS_NAME}>
-            <ChatComposer
-              threadId={threadId}
-              // A card docked on the box is the thing to decide: the box is only words and Send.
-              quiet={docked !== null}
-              // The box starts afresh with the returned or edited words under the cursor; the
-              // money sheet docked on it carries on.
-              resetKey={editing?.userMessageId ?? returnedDraft?.key ?? threadId}
-              // A waiting money card rises from behind the box's top edge (the money moment).
-              dock={
-                <MoneyDock
-                  cards={dockCards}
-                  threadId={threadId}
-                  pane={pane}
-                  thread={dockThread}
-                  linked={linkedCard}
-                  stepDown={stepDown}
-                  onDocked={setDocked}
-                />
-              }
-              // A linked card or open question gets the keyboard on arrival.
-              autoFocus={historyReady && !openQuestion && (!linkedCard || editing !== null)}
-              // With no AI to think with, a turn only asks for one: nothing is running to stop.
-              busy={busy && !brainless}
-              disabled={historyFailed}
-              draftKey={threadId}
-              initialMessage={editing?.text ?? returnedDraft?.text ?? ""}
-              lead={
-                openQuestion || boxFailure ? (
-                  <BoxLead
-                    failure={boxFailure}
-                    question={openQuestion}
-                    onRetry={() => void retry()}
-                    onCloseQuestion={({ id }) => {
-                      setClosedQuestionId(id);
-                      requestComposerFocus(threadId);
-                    }}
+            {firstRead === "waiting" ? (
+              <ComposerStandin />
+            ) : (
+              <ChatComposer
+                threadId={threadId}
+                // A card docked on the box is the thing to decide: the box is only words and Send.
+                quiet={docked !== null}
+                // The box starts afresh with the returned or edited words under the cursor; the
+                // money sheet docked on it carries on.
+                resetKey={editing?.userMessageId ?? returnedDraft?.key ?? threadId}
+                // A waiting money card rises from behind the box's top edge (the money moment).
+                dock={
+                  <MoneyDock
+                    cards={dockCards}
+                    threadId={threadId}
+                    pane={pane}
+                    thread={dockThread}
+                    linked={linkedCard}
+                    stepDown={stepDown}
+                    onDocked={setDocked}
                   />
-                ) : undefined
-              }
-              onStop={() => void stop()}
-              onSubmit={async (content) => {
-                setEditing(null);
-                await submitMessage(content, crypto.randomUUID(), editingMessageId);
-              }}
-              placeholder={
-                openQuestion
-                  ? "Or say something else"
-                  : docked === "move"
-                    ? "Ask about this move"
-                    : placeholder
-              }
-              sendDisabled={!historyReady}
-            />
+                }
+                // A linked card or open question gets the keyboard on arrival.
+                autoFocus={historyReady && !openQuestion && (!linkedCard || editing !== null)}
+                // With no AI to think with, a turn only asks for one: nothing is running to stop.
+                busy={busy && !brainless}
+                disabled={historyFailed}
+                draftKey={threadId}
+                initialMessage={editing?.text ?? returnedDraft?.text ?? ""}
+                lead={
+                  openQuestion || boxFailure ? (
+                    <BoxLead
+                      failure={boxFailure}
+                      question={openQuestion}
+                      onRetry={() => void retry()}
+                      onCloseQuestion={({ id }) => {
+                        setClosedQuestionId(id);
+                        requestComposerFocus(threadId);
+                      }}
+                    />
+                  ) : undefined
+                }
+                onStop={() => void stop()}
+                onSubmit={async (content) => {
+                  setEditing(null);
+                  await submitMessage(content, crypto.randomUUID(), editingMessageId);
+                }}
+                placeholder={
+                  openQuestion
+                    ? "Or say something else"
+                    : docked === "move"
+                      ? "Ask about this move"
+                      : placeholder
+                }
+                sendDisabled={!historyReady}
+              />
+            )}
           </div>
         </div>
       </section>

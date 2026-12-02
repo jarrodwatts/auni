@@ -19,8 +19,8 @@ import { cn } from "@/lib/utils";
  *   ghost        words or an icon alone until pointed at: toolbars and a row's actions
  *   destructive  red words on a wash pill: a button that starts something hard to take back
  *                (Disconnect), which then asks
- *   danger       the ask's own answer: a red pill with paper words (Delete, in ConfirmDialog),
- *                the one red fill, so taking something away never looks like a routine ink
+ *   danger       that ask's own answer, the one red fill: a pill with paper words (Delete, in
+ *                ConfirmDialog), so doing what can't be undone never looks like a routine ink
  *                action
  *   link         cobalt words, underlined while pointed at
  *

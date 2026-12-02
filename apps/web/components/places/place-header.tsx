@@ -74,7 +74,8 @@ export function PlaceHeader({
               onClick={details.onToggle}
               className={cn(
                 buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                "ml-1 aria-pressed:bg-hover [&_svg]:opacity-80",
+                // It comes with the chat's name, as the name does (chat-place.tsx).
+                "ml-1 animate-in duration-200 fade-in-0 aria-pressed:bg-hover motion-reduce:animate-none [&_svg]:opacity-80",
               )}
             >
               <SquareMenu aria-hidden />

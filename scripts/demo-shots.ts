@@ -199,13 +199,23 @@ async function take(
   url: string,
   start: "top" | "end" | "here",
   first?: Opener,
-  { only, once = false }: { only?: ShotSize; once?: boolean } = {},
+  {
+    only,
+    once = false,
+    fresh = false,
+  }: {
+    only?: ShotSize;
+    once?: boolean;
+    /** Opened as a link from elsewhere is: with nothing of Auni's behind it in the tab. */
+    fresh?: boolean;
+  } = {},
 ): Promise<void> {
   const from = start === "end" ? "end" : "top";
   if (ONLY && !ONLY.test(name)) return;
   const screen = out.screen(name);
   for (const { name: size, width, height } of SHOT_WIDTHS.filter((w) => !only || w.name === only)) {
     await page.picture(width, height);
+    if (fresh) await page.open("about:blank");
     await page.open(url);
     // A blinking caret would make two pictures of one screen differ.
     await page.evaluate(
@@ -814,16 +824,18 @@ const CONFIRM_DELETE: Opener = {
 };
 
 /**
- * Every page from here on whose address says `shot-hold=<path>` never hears back from core's
- * `<path>`, so it shows what it draws while that first loads; others are untouched.
+ * Every page from here on whose address says `shot-hold=<path>,<path>...` never hears back from
+ * core's reads of those paths, so it shows what it draws while they first load; others are
+ * untouched.
  */
 const HOLD_CORE_READS = `(() => {
   const held = new URLSearchParams(location.search).get("shot-hold");
   if (!held) return;
+  const paths = new Set(held.split(",").map((path) => "/core/" + path));
   const real = globalThis.fetch;
   globalThis.fetch = (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
-    return url.pathname === "/core/" + held ? new Promise(() => {}) : real(input, init);
+    return paths.has(url.pathname) ? new Promise(() => {}) : real(input, init);
   };
 })()`;
 
@@ -978,7 +990,10 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       only: "phone",
       once: true,
     });
-    await take(page, out, "page-not-found", `${origin}/app/nothing-here`, "top");
+    // A dead link, as one opened from outside Auni meets it: nothing of Auni's to go back to.
+    await take(page, out, "page-not-found", `${origin}/app/nothing-here`, "top", undefined, {
+      fresh: true,
+    });
     // The sidebar hidden, as its toggle leaves it on this device: shown again straight after.
     await take(page, out, "sidebar-hidden", `${origin}/app/new`, "top", HIDE_SIDEBAR, {
       only: "desktop",
@@ -1001,7 +1016,8 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     if (first) {
       const chat = `${origin}/app/chat/${first.id}`;
       await page.beforeEachPage(HOLD_CORE_READS);
-      await take(page, out, "first-load", `${chat}?shot-hold=threads`, "top", undefined, {
+      const held = `threads,threads/${first.id}/messages`;
+      await take(page, out, "first-load", `${chat}?shot-hold=${held}`, "top", undefined, {
         once: true,
       });
     }

@@ -46,7 +46,7 @@ export function useSetWatchPaused() {
     onMutate: ({ id, paused }) => replace({ id, status: paused ? "paused" : "active" }),
     onSuccess: replace,
     onError: () => {
-      toast.error("That didn't save. Try again.");
+      toast.error("That didn’t save. Try again.");
       void queryClient.invalidateQueries({ queryKey: ["watches"] });
     },
   });
@@ -61,7 +61,7 @@ export function useDeleteWatch() {
       queryClient.setQueriesData<AutomationWire[]>({ queryKey: ["watches"] }, (list) =>
         list?.filter((watch) => watch.id !== id),
       ),
-    onError: () => toast.error("That didn't delete. Try again."),
+    onError: () => toast.error("That didn’t delete. Try again."),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["watches"] }),
   });
 }

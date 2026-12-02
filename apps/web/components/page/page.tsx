@@ -34,14 +34,18 @@ import { cn } from "@/lib/utils";
 export const PAGE_COLUMN = "mx-auto flex w-full max-w-[var(--page-column,36rem)] min-w-0 flex-col";
 
 /**
+/**
  * The bar over a page in that column (PlaceHeader's `className`): on a wide screen its title and
  * its actions on the column's two inner edges, 12px in, where its rows' marks start and their
  * figures end, so title, list and actions share one axis on every page (a title at the pane's
  * edge over a centred list read as two; actions on the column's outer edge overshot the figures
- * by 12px). Still clear of the sidebar's toggle.
+ * by 12px). Still clear of the sidebar's toggle. A page whose list is wash tiles, their edge the
+ * one the eye follows, sets `--bar-inset` to 0 (Apps). As tall as the sidebar's head beside it
+ * (60px), so the title stands on the wordmark's line, not 4px over it pinned to the window's top
+ * (2026-12-02, Halo council, apps-2 round 2).
  */
 export const PAGE_BAR =
-  "md:pl-[max(var(--header-start,20px),calc((100%-var(--page-column,36rem))/2+12px))] md:pr-[max(12px,calc((100%-var(--page-column,36rem))/2+12px))]";
+  "md:h-[60px] md:pl-[max(var(--header-start,20px),calc((100%-var(--page-column,36rem))/2+var(--bar-inset,12px)))] md:pr-[max(12px,calc((100%-var(--page-column,36rem))/2+var(--bar-inset,12px)))]";
 
 /**
  * The page's scroller: its column 896px in the middle, its sections 32px apart. What scrolls up
@@ -53,7 +57,10 @@ export const PAGE_BAR =
  * `data-page-scroller` names it, for a part that scrolls itself into view. On a phone it runs
  * under the floating tab bar (`data-under-tabs`), its end padded clear of it (`--tab-bar-room`,
  * the shell's), and what scrolls under the bar fades out over the 16px above it, so the list ends
- * there: no scrap of a row shows round the bar's ends or in the strip below it.
+ * there: no scrap of a row shows round the bar's ends or in the strip below it. A wide screen
+ * keeps a gutter for its scrollbar at both edges, so the column stays in the middle as it comes
+ * and goes; a phone keeps none, as it draws its scrollbar over the page, so the column's edge is
+ * the bar's 16px, where the page's title stands (a gutter set the list 6px in from it).
  */
 export function PageScroll({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
@@ -61,7 +68,7 @@ export function PageScroll({ className, children, ...props }: React.ComponentPro
       data-page-scroller
       data-under-tabs=""
       className={cn(
-        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-(--page-top) pb-12 [--page-top:20px] [scrollbar-gutter:stable_both-edges] max-md:mask-b-from-[calc(100%-var(--tab-bar-room,0px)-4px)] max-md:mask-b-to-[calc(100%-var(--tab-bar-room,0px)+12px)] max-md:pb-[calc(48px+var(--tab-bar-room,0px))] sm:px-6 sm:[--page-top:24px]",
+        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-(--page-top) pb-12 [--page-top:20px] max-md:mask-b-from-[calc(100%-var(--tab-bar-room,0px)-4px)] max-md:mask-b-to-[calc(100%-var(--tab-bar-room,0px)+12px)] max-md:pb-[calc(48px+var(--tab-bar-room,0px))] sm:px-6 sm:[--page-top:24px] md:[scrollbar-gutter:stable_both-edges]",
         className,
       )}
       {...props}

@@ -33,7 +33,7 @@ export interface Turning {
   readonly failed: boolean;
   /** The switch was pressed (or "Turn off" picked from a menu). */
   readonly flip: (on: boolean) => void;
-  /** The way back: nothing changes. */
+  /** The way back: nothing changes, and nothing it asked or said stays. */
   readonly keep: () => void;
   /** Turn it off now, money there or not. */
   readonly confirm: () => void;
@@ -88,6 +88,7 @@ export function useTurning(app: AppWire, name: string): Turning {
     keep: () => {
       setAsking(false);
       setRefusal(null);
+      setFailed(false);
     },
     confirm: () => void turn(false),
   };
@@ -150,13 +151,14 @@ export function decisionLine(decision: Decision): string {
 /**
  * What turning an app off asks, answered: the one thing to do as the ink pill, named for what it
  * does, and the way back as quiet words under it, as a card's Decline is (2026-12-02, Halo
- * council: two equal halves inside the list's stage read as a third row, and Keep on beside the
- * sheet's close was two ways out). Whoever draws it shows the decision's line where it belongs
- * (under the amount it is about); `says` is what is read aloud as it opens, since it takes the
- * focus, so the keyboard stays where the owner is.
+ * council: two equal halves inside the list's stage read as a third row). Where the decision
+ * fills a sheet whose round close is the way out, there is no Keep on (`back` false): one way out
+ * on every app sheet (apps-2 round 2: Keep on and the close were two). Whoever draws it shows the
+ * decision's line where it belongs (under the amount it is about); `says` is what is read aloud
+ * as it opens, since it takes the focus, so the keyboard stays where the owner is.
  *
  *   [          Turn off          ]
- *              Keep on
+ *              Keep on                  in a row of Settings; a sheet's close instead
  */
 export function DecisionAnswers({
   decision,
@@ -164,6 +166,8 @@ export function DecisionAnswers({
   busy,
   onAsk,
   says,
+  open = 2,
+  back = true,
 }: {
   readonly decision: Decision;
   readonly turning: Turning;
@@ -173,6 +177,10 @@ export function DecisionAnswers({
   readonly onAsk: (prompt: string) => void;
   /** Read aloud as it opens: the question and its line, which the screen shows elsewhere. */
   readonly says: string;
+  /** How many open positions keep it on, when the sheet shows them; unknown reads as several. */
+  readonly open?: number;
+  /** Keep on under the pill, the way back; false where the sheet's close is. */
+  readonly back?: boolean;
 }) {
   const answers = useRef<HTMLDivElement>(null);
   useEffect(() => answers.current?.focus(), []);
@@ -194,9 +202,11 @@ export function DecisionAnswers({
         </Button>
       ) : decision.fix ? (
         // A chat that plans the close, whose move is a card of its own to hold: never a close at
-        // once. Named for what it is for, since the open position over it is why.
+        // once. Named for where the tap leads, Auni, and what it closes, by name ("Close to turn
+        // off" read as closing the sheet, round 4; "Close position" as closing it at once,
+        // 2026-12-02, Halo council, apps-2 round 1; "close it" left the thing unnamed, round 2).
         <Button size="lg" className="w-full" disabled={busy} onClick={() => onAsk(decision.fix!)}>
-          Close to turn off
+          {open === 1 ? "Ask Auni to close position" : "Ask Auni to close positions"}
         </Button>
       ) : (
         <Button size="lg" className="w-full" disabled={pending} onClick={turning.confirm}>
@@ -204,14 +214,16 @@ export function DecisionAnswers({
           Try again
         </Button>
       )}
-      <Button
-        variant="ghost"
-        className="text-ink-2 hover:text-ink"
-        disabled={pending}
-        onClick={turning.keep}
-      >
-        Keep on
-      </Button>
+      {back ? (
+        <Button
+          variant="ghost"
+          className="text-ink-2 hover:text-ink"
+          disabled={pending}
+          onClick={turning.keep}
+        >
+          Keep on
+        </Button>
+      ) : null}
     </div>
   );
 }

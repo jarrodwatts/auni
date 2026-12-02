@@ -1,22 +1,13 @@
 "use client";
 
 import { appListing, type AppWire } from "@auni/shared";
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronRight,
-  Ellipsis,
-  Flag,
-  LoaderCircle,
-  MessageCircle,
-  Power,
-} from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { Ellipsis, Flag, LoaderCircle, MessageCircle, Power } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useStartConversation } from "@/components/app/use-start-conversation";
 import { Auni } from "@/components/brand/auni";
-import { AssetLogo } from "@/components/brand/marks";
+import { AssetLogo, NoMark } from "@/components/brand/marks";
 import { BrainRow } from "@/components/brains/brain-row";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Group, Tip } from "@/components/page/page";
@@ -26,6 +17,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
   focusDialogTitle,
 } from "@/components/ui/dialog";
@@ -42,7 +34,7 @@ import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/use-viewport";
 
 import { AppJobs } from "./app-jobs";
-import { AddKeys, AppKeysNeeded, AppSettings, keysFrom, KeysSaved } from "./app-keys";
+import { AddKeys, AppKeysNeeded, AppSettings, CameOn, keysFrom } from "./app-keys";
 import { AppMark } from "./app-mark";
 import { AppPairing } from "./app-pairing";
 import {
@@ -60,36 +52,39 @@ import { Section } from "./sheet-section";
 /**
  * One app, opened from Apps, as Halo's one panel: in the middle of the screen, or up from the
  * bottom on a phone, as tall as what it holds. At its top, in the middle, the app's logo and name
- * and what the owner has there, with the ways money moves under it when there is no cash row to
- * hold them; then, left, one stage for each thing there is: what keeps going wrong for it, what is
- * held there (the ways money moves sit with the cash they move), what it does for Auni itself as
- * scenes; at its foot, where the thumb is, the one thing to do next as the ink pill (the keys it
- * still needs to trade, or turning on one that's off), and under it the one thing to ask Auni
- * about it. Turning it off, and reporting a problem with it, wait in its menu, in the corner
- * across from its close, the same on every app; one with nothing in it has none. What it does is
- * read aloud, never written under its name.
+ * and what the owner has there; then, left, one stage for each thing there is: what keeps going
+ * wrong for it, what is held there (a row a line), what it does for Auni itself as a scene; at its
+ * foot, where the thumb is, the one thing to do next (the keys it still needs to trade, turning
+ * on one that's off, or money's two ways, Withdraw and Add money, as Money draws them). What to
+ * ask Auni about it, turning it off, and reporting a problem with it wait in its menu, in the
+ * corner across from its close, the same on every app, so the sheet is about its one action
+ * (2026-12-02, Halo council, apps-2 round 2: a question under the pills read as a caption and
+ * pulled from them); one with none of those has no menu. What it does is read aloud, never
+ * written under its name.
  *
  *   (⋯)                                  (×)
  *                   [logo]
  *                  Its name
  *                 $1,523.49
  *   | (o) Cash                         $950.15 |
- *   |     ↓ Add money   ↑ Withdraw              |
- *   |     ------------------------------------ |
  *   | (o) BTC 3x long                  $573.34 |
- *     💬  What is funding costing me?         ›
+ *   [    Withdraw    ] [   Add money    ]
  *
- * While turning it off asks something (or says why not yet), the sheet is only that moment: the
- * app, the money it is about (the total and what off does to it, under it, or only the open
- * positions that keep it on), the one thing to do and Keep on under it, the one way back. Its
- * close and its menu step aside, and so does everything else.
+ * While its keys go in, they are the sheet: where to get them (under its name, or by the fields
+ * when its money stands there), the fields at its foot, and its close the one way back. The
+ * moment it comes on, Auni is glad beside its logo, and the line under its name says what
+ * happened, clear of the money.
  *
- *                   [logo]                                  [logo]
- *                  Its name                                Its name
- *                   $4,000                   | (o) BTC 3x long          $573.34 |
- *               Stays in <app>               [       Close to turn off        ]
- *   [            Turn off             ]                    Keep on
- *                  Keep on
+ * While turning it off asks something (or says why not yet), the sheet is only that moment, in
+ * one shape either way: the logo, its title the question or what must happen first, the one
+ * thing it is about (the money and where off leaves it, or the open position in the way), and
+ * the one thing to do. Its close is the way back, as on every app sheet; its menu steps aside.
+ *
+ *                  [logo]                                  [logo]
+ *              Turn off <app>?                       Close position first
+ *                $4,000.00                  | (o) BTC 3x long          $573.34 |
+ *              Stays in <app>
+ *   [            Turn off             ]     [   Ask Auni to close position   ]
  */
 export function AppSheet({
   app,
@@ -127,8 +122,27 @@ export function AppSheet({
   const firstKey = useRef<HTMLInputElement>(null);
   const onlyKeys = keysFirst(app) && app.on;
   const keysLater = keysNeeded(app).length > 0 && !keysFirst(app) && app.on;
-  // The moment its last key went in, said once, while this sheet stays open.
-  const [connected, setConnected] = useState(false);
+  // Keys one holding money waits on open in place of its main action, and are then the sheet.
+  const [keysOpen, setKeysOpen] = useState(false);
+  const keying = onlyKeys || (keysLater && keysOpen);
+  useEffect(() => {
+    if (keysOpen) firstKey.current?.focus();
+  }, [keysOpen]);
+  // The moment it came on while this sheet is open, said once with Auni glad: its last key went
+  // in, or it went from off to on here and needs nothing more.
+  const [keysIn, setKeysIn] = useState(false);
+  const [wasOn, setWasOn] = useState(app.on);
+  const [switchedOn, setSwitchedOn] = useState(false);
+  if (app.on !== wasOn) {
+    setWasOn(app.on);
+    setSwitchedOn(app.on);
+  }
+  const cameOn =
+    keysIn && keysNeeded(app).length === 0
+      ? "keys"
+      : switchedOn && app.needs.length === 0 && app.troubles.length === 0
+        ? "switch"
+        : null;
   const money = moneyInOut(app);
   const { busy, start } = useStartConversation();
   const { openReport } = useAppDialogs();
@@ -136,26 +150,47 @@ export function AppSheet({
   const ask = (prompt: string) => void start(prompt);
   const turning = useTurning(app, name);
   const { decision } = turning;
+  // Its close is the one way out of every moment it holds (asking about off, its keys open, the
+  // moment it came on), so the sheet opens afresh: one closed while it asked opens on the app.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      turning.keep();
+      setKeysOpen(false);
+      setKeysIn(false);
+      setSwitchedOn(false);
+    }
+  }
   // What is held there is listed as rows, unless it is the account itself (the big number alone).
   const held = !word && app.account?.usd !== null ? (app.account?.holdings ?? []) : [];
   // Why it must stay on is what is still open there, when Auni's own reading named it: then
   // those rows alone are the sheet, in place of its total and core's words (read aloud).
   const stillOpen = held.filter((holding) => !holding.cash);
-  const blocker = decision?.kind === "refused" && decision.fix !== null && stillOpen.length > 0;
+  const closeFirst = decision?.kind === "refused" && decision.fix !== null;
+  const blocker = closeFirst && stillOpen.length > 0;
   const holdings = blocker ? stillOpen : decision ? [] : held;
-  // The decision's line sits under the amount it is about; a refusal is about no amount.
+  // The decision's line sits under the amount it is about, as one unit with it; a refusal is
+  // about no amount.
   const line = decision && !blocker ? decisionLine(decision) : null;
   const total = holds && decision?.kind !== "refused";
-  // The ways money moves, with the cash they move when there is a row of it, else under the
-  // total. Not while something is asked.
-  const cashRow = holdings.some((holding) => holding.cash);
-  // While something is in the way (its keys, it's off), they don't show.
+  // Asking about off, the title is the question; when positions must close first, it says so, so
+  // the position under it reads as the reason (2026-12-02, Halo council, apps-2 round 2: "Turn off
+  // <app>?" over a sheet with no Turn off).
+  const title = !decision
+    ? name
+    : closeFirst
+      ? stillOpen.length === 1
+        ? "Close position first"
+        : "Close positions first"
+      : `Turn off ${name}?`;
+  // The ways money moves, at the foot. Not while something is asked, nor while something is in
+  // the way (its keys, it's off).
   const moves = money && !money.blocked && (money.in || money.out) ? money : null;
-  const ways =
-    moves && !decision ? (
-      <MoneyWays money={moves} busy={busy} name={name} onAsk={ask} inRow={cashRow} />
-    ) : null;
-  const turnOff = place === "menu" && !decision ? () => turning.flip(false) : null;
+  // Off waits in the menu, but not while the app can't work until its key is in: the key is the
+  // one thing to do then, as Settings has it.
+  const turnOff = place === "menu" && !decision && !onlyKeys ? () => turning.flip(false) : null;
+  const askAbout = question && !keying && !decision ? question : null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -172,19 +207,30 @@ export function AppSheet({
         }}
         className="gap-0 overscroll-contain"
       >
-        {/* Reporting a problem is offered where there is one; a sheet with nothing in its menu
-            (one Auni runs on, working) has only its close. */}
-        {turnOff || (app.troubles.length > 0 && !decision) ? (
-          <SheetMenu name={name} onTurnOff={turnOff} onReport={() => openReport({ app: app.id })} />
+        {/* Asking Auni about it, and reporting a problem, are offered where there is one; a
+            sheet with nothing in its menu (one Auni runs on, working) has only its close. */}
+        {turnOff || askAbout || (app.troubles.length > 0 && !decision) ? (
+          <SheetMenu
+            name={name}
+            ask={
+              askAbout
+                ? { title: askAbout.title, busy, onAsk: () => ask(askAbout.prompt) }
+                : null
+            }
+            onTurnOff={turnOff}
+            onReport={() => openReport({ app: app.id })}
+          />
         ) : null}
-        <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
+        {/* On a phone its foot keeps the air its head has (the head's 8px over the sheet's own),
+            so a field at its foot isn't pinched against the round corners. */}
+        <div className="flex min-w-0 flex-col gap-5 max-sm:pb-2 sm:gap-6">
           <header className="flex flex-col items-center px-8 pt-2 text-center">
-            <span className={cn("flex", !app.on && app.canSwitch && "opacity-55 grayscale")}>
-              <HeroMark app={app} />
-            </span>
-            <DialogTitle className="mt-4">{name}</DialogTitle>
-            {/* Its keys the whole sheet: where to get them, in the head, as a chat's key card
-                says it in its own. */}
+            <HeroMark app={app} glad={cameOn !== null && app.on} />
+            <DialogTitle className="mt-4">{title}</DialogTitle>
+            {cameOn ? <CameOn app={app} by={cameOn} /> : null}
+            {/* Its key the whole sheet: where to get it, under its name, as a chat's key card
+                says it in its own. With its money in the head, the fields say it instead, so
+                nothing parts its name from its worth. */}
             {onlyKeys && keysFrom(app).link ? (
               <GetKey href={keysFrom(app).link!} many={keysFrom(app).many} className="mt-1" />
             ) : null}
@@ -194,7 +240,7 @@ export function AppSheet({
             {total ? (
               <p className="mt-1">
                 <span className="sr-only">You have </span>
-                <Money value={formatUsd(usd)} className="text-money" />
+                <Money value={formatUsd(usd)} pad className="text-money" />
                 {word ? (
                   <span className="sr-only">
                     , {word.word.toLowerCase()}, {word.detail}
@@ -204,11 +250,16 @@ export function AppSheet({
             ) : null}
             {/* Read aloud with the answers, which take the focus as they open. */}
             {line ? (
-              <p aria-hidden className="mt-1 text-body text-pretty text-ink-2 sm:text-ui">
+              <p
+                aria-hidden
+                className={cn(
+                  "text-body text-pretty text-ink-2 sm:text-ui",
+                  total ? "-mt-1" : "mt-1",
+                )}
+              >
                 {line}
               </p>
             ) : null}
-            {ways && !cashRow ? <div className="mt-3">{ways}</div> : null}
           </header>
 
           {decision ? null : (
@@ -241,12 +292,7 @@ export function AppSheet({
             </>
           )}
           {holdings.length > 0 ? (
-            <Holdings
-              app={app}
-              holdings={holdings}
-              totalShown={total}
-              ways={cashRow ? ways : null}
-            />
+            <Holdings holdings={holdings} totalShown={total} app={app} />
           ) : null}
           {decision ? (
             <DecisionAnswers
@@ -259,31 +305,31 @@ export function AppSheet({
                   ? `Turn ${name} off? ${decision.outcome}`
                   : decision.why
               }
+              open={blocker ? stillOpen.length : undefined}
+              back={false}
             />
           ) : (
             <>
+              {app.pairing ? <AppPairing app={app} name={name} /> : null}
+              {/* The one thing to do next, at the foot where the thumb is: turn it on, give the
+                  keys it needs (the sheet's whole foot once opened), or move money; never two of
+                  them, since money waits while the app is off or its keys are missing. */}
               <AutoHeight className="has-[>div:empty]:hidden">
-                {connected && keysNeeded(app).length === 0 ? <KeysSaved app={app} /> : null}
-                {onlyKeys ? (
-                  <AppKeysNeeded app={app} focusRef={firstKey} onSaved={() => setConnected(true)} />
+                {place === "action" ? (
+                  <TurnOn turning={turning} />
+                ) : keying ? (
+                  <AppKeysNeeded
+                    app={app}
+                    focusRef={firstKey}
+                    getKey={!onlyKeys}
+                    onSaved={() => setKeysIn(true)}
+                  />
+                ) : keysLater ? (
+                  <AddKeys app={app} onOpen={() => setKeysOpen(true)} />
+                ) : moves ? (
+                  <MoneyWays money={moves} busy={busy} name={name} onAsk={ask} />
                 ) : null}
               </AutoHeight>
-              {app.pairing ? <AppPairing app={app} name={name} /> : null}
-              {/* The one thing to do next, at the foot where the thumb is: turn it on, or give
-                  the keys it needs to trade. */}
-              {place === "action" ? (
-                <TurnOn turning={turning} />
-              ) : keysLater ? (
-                <AddKeys app={app} onSaved={() => setConnected(true)} />
-              ) : null}
-              {question ? (
-                <AskRow
-                  title={question.title}
-                  busy={busy}
-                  onAsk={() => ask(question.prompt)}
-                  className={connected ? "auni-stagger-in" : undefined}
-                />
-              ) : null}
               {/* One Auni's own work runs on says what that work is, as scenes. */}
               {app.canSwitch ? null : <AppJobs app={app} apps={apps} whichBrain={whichBrain} />}
               <AppSettings app={app} settingsFile={settingsFile} />
@@ -297,25 +343,43 @@ export function AppSheet({
 }
 
 /**
- * The app's logo at the sheet's top, alone, as every app's sheet wears it: one Auni itself runs
- * on says so in its words ("Behind the scenes"), never with Auni's mark beside its logo, which
- * is Auni's alone.
+ * The app's logo at the sheet's top, as every app's sheet wears it, faded while it's off. The
+ * moment it comes on (`glad`), Auni is beside it, glad once (AUNI-MOMENTS: an app turning on,
+ * 32px; the engine's glad hops and goes back to idle by itself), at the logo's foot on its far
+ * side, so the logo keeps the sheet's middle and Auni is with the app it turned on, never under
+ * the money (2026-12-02, Halo council, apps-2 round 1).
+ *
+ *            [logo](auni)
  */
-function HeroMark({ app }: { readonly app: AppWire }) {
-  return <AppMark id={app.id} name={app.name} size={56} />;
+function HeroMark({ app, glad }: { readonly app: AppWire; readonly glad: boolean }) {
+  return (
+    <span className="relative flex">
+      <span className={cn("flex", !app.on && app.canSwitch && "opacity-55 grayscale")}>
+        <AppMark id={app.id} name={app.name} size={56} />
+      </span>
+      {glad ? (
+        <span className="absolute start-full bottom-0 ms-1">
+          <Auni size={32} mood="glad" />
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 /**
  * The sheet's menu, a quiet disc in the corner across from its close: what the owner rarely
- * needs here, so it never takes a line of the sheet. Turning the app off, and reporting a
+ * needs here, so it never takes a line of the sheet. The one thing to ask Auni about the app (a
+ * tap starts a new chat with it as its first message), turning the app off, and reporting a
  * problem with it.
  */
 function SheetMenu({
   name,
+  ask,
   onTurnOff,
   onReport,
 }: {
   readonly name: string;
+  readonly ask: { readonly title: string; readonly busy: boolean; readonly onAsk: () => void } | null;
   readonly onTurnOff: (() => void) | null;
   readonly onReport: () => void;
 }) {
@@ -332,6 +396,12 @@ function SheetMenu({
         <span className="sr-only">More for {name}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
+        {ask ? (
+          <DropdownMenuItem onSelect={ask.onAsk} disabled={ask.busy} data-testid="app-ask">
+            <MessageCircle aria-hidden />
+            {ask.title}
+          </DropdownMenuItem>
+        ) : null}
         {onTurnOff ? (
           <DropdownMenuItem onSelect={onTurnOff} data-testid="app-menu-off">
             <Power aria-hidden />
@@ -347,7 +417,7 @@ function SheetMenu({
   );
 }
 
-/** An off app's one action, at the sheet's foot: turning it back on, at once. */
+/** An off app's one action, at the sheet's foot: turning it back on, at once, said in words alone. */
 function TurnOn({ turning }: { readonly turning: Turning }) {
   return (
     <Button
@@ -357,74 +427,64 @@ function TurnOn({ turning }: { readonly turning: Turning }) {
       onClick={() => turning.flip(true)}
       data-testid="app-turn-on"
     >
-      {turning.pending ? (
-        <LoaderCircle aria-hidden className="animate-spin" />
-      ) : (
-        <Power aria-hidden />
-      )}
+      {turning.pending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
       {turning.pending ? "Turning on" : "Turn on"}
     </Button>
   );
 }
 
 /**
- * The two ways money moves, as quiet words with their arrows, as a card's Decline is: the ink
- * pill stays the sheet's one pill (2026-12-02, Halo council: white pills inside the cash row
- * doubled its height and read as two more main actions). Inside the cash row they move
- * (`inRow`), they start where its name does; under the total, they sit in the middle. Each asks
- * Auni for it where the app has a move for that; a way the app words instead (how a buy spends
- * its cash) is the same words, its own one tap away.
+ * Money's two ways at the sheet's foot, as every sheet's two actions are (DialogFooter): Withdraw
+ * a wash pill, Add money the ink one on its right, in words alone, which say the way already
+ * (2026-12-02, Halo council round 4: quiet words under Cash were the sheet's real actions drawn
+ * as its quietest thing; apps-2 round 1: the arrows said it twice). Each asks Auni for it where
+ * the app has a move for that; a way the app words instead (how a buy spends its cash) is the
+ * same pill, its words one tap away.
  *
- *   ↓ Add money   ↑ Withdraw      Money's own words and arrows, for the same two ways
+ *   [    Withdraw     ] [    Add money    ]
  */
 function MoneyWays({
   money,
   busy,
   name,
   onAsk,
-  inRow,
 }: {
   readonly money: NonNullable<ReturnType<typeof moneyInOut>>;
   readonly busy: boolean;
   readonly name: string;
   readonly onAsk: (prompt: string) => void;
-  readonly inRow: boolean;
 }) {
   return (
-    <div className={cn("flex items-center gap-5", inRow ? "pt-0.5" : "justify-center gap-6")}>
-      <Way
-        way={money.in}
-        busy={busy}
-        icon={<ArrowDown aria-hidden />}
-        label="Add money"
-        onAsk={() => onAsk(`I want to put money into ${name}.`)}
-      />
+    <DialogFooter>
       <Way
         way={money.out}
         busy={busy}
-        icon={<ArrowUp aria-hidden />}
+        variant="secondary"
         label="Withdraw"
         onAsk={() => onAsk(`I want to bring cash back from ${name}.`)}
       />
-    </div>
+      <Way
+        way={money.in}
+        busy={busy}
+        variant="primary"
+        label="Add money"
+        onAsk={() => onAsk(`I want to put money into ${name}.`)}
+      />
+    </DialogFooter>
   );
 }
 
-/** A quiet action: ink-2 words with their icon, ink while pointed at, 44px to tap on a phone. */
-const QUIET =
-  "auni-touch-target inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full text-ui font-medium text-ink-2 transition-colors duration-150 ease-standard hover:text-ink focus-ring disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-4";
-
-/** One direction money moves, as quiet words that ask Auni for it, or hold the app's words on it. */
+/** One direction money moves, as a pill that asks Auni for it, or holds the app's words on it. */
 function Way({
   way,
   busy,
-  icon,
+  variant,
   label,
   onAsk,
 }: {
   readonly way: MoneyWay;
   readonly busy: boolean;
-  readonly icon: ReactNode;
+  readonly variant: "primary" | "secondary";
   readonly label: string;
   readonly onAsk: () => void;
 }) {
@@ -432,147 +492,97 @@ function Way({
   if ("words" in way)
     return (
       <Tip tip={way.words}>
-        <span tabIndex={0} className={QUIET}>
-          {icon}
+        <span tabIndex={0} className={buttonVariants({ variant, size: "lg" })}>
           {label}
           <span className="sr-only">. {way.words}</span>
         </span>
       </Tip>
     );
   return (
-    <button type="button" disabled={busy || way.waits} onClick={onAsk} className={QUIET}>
-      {icon}
+    <Button size="lg" variant={variant} disabled={busy || way.waits} onClick={onAsk}>
       {label}
-    </button>
+    </Button>
   );
 }
 
 type AppHolding = NonNullable<AppWire["account"]>["holdings"][number];
 
 /**
- * What the owner has there, from Auni's last reading: each thing held as a row of its picture,
- * its name and, at its end, its value, the rows parted by a hairline from the words' edge. The
- * sheet's big number is their total, so a lone holding under it doesn't say it again: its end
- * says what it is instead ("Yes" over "620 shares"), and when its picture would be the app's own
- * logo, the sheet's already, it has none. With a value, what each is (how much BTC) is one tap
- * away. The
- * sheet is the app's, so nothing says where it's held. The ways money moves (`ways`) sit under
- * the cash they move, in its words' column.
+ * What the owner has there, from Auni's last reading: each thing held as a row of one line, its
+ * picture, its name and, at its end, its value, the rows apart by their own space alone in the
+ * one stage (2026-12-02, Halo council, apps-2 round 1: a hairline between two rows was one line
+ * too many). The sheet's big number is their total, so a lone holding under it doesn't say it
+ * again: it is that number's caption, its name (at most two lines) over what it is ("Yes, 620
+ * shares"), at the size of a line under a figure. Its picture is its own; one that has none wears
+ * its app's logo everywhere else, which on the app's own sheet, under that logo, said it twice
+ * (apps-2 round 2), so here it has none: alone, its words have the row; among others, its
+ * letter keeps the rows' edge. With a value, what each is (how much BTC) is one tap away. The
+ * sheet is the app's, so nothing says where it's held.
  *
  *   | (o) Cash                         $950.15 |
- *   |     ↓ Add money   ↑ Withdraw              |
- *   |     ------------------------------------ |
  *   | (o) BTC 3x long                  $573.34 |
+ *
+ *   | Will the Fed cut rates in December?      |       a lone holding
+ *   | Yes, 620 shares                          |
  */
 function Holdings({
-  app,
   holdings,
   totalShown,
-  ways,
+  app,
 }: {
-  readonly app: AppWire;
   readonly holdings: readonly AppHolding[];
   /** The sheet's big number, their total, is over them. */
   readonly totalShown: boolean;
-  readonly ways: ReactNode;
+  /** Whose sheet: its name ends a holding's line ("620 shares on <app>"), its logo is the sheet's. */
+  readonly app: Pick<AppWire, "id" | "name">;
 }) {
   // Each says its value unless it is the total over it, said once.
   const valued = holdings.length > 1 || !totalShown;
-  const waysAt = holdings.find((holding) => holding.cash)?.id;
-  const own = appListing(app.id)?.logo;
-  // Its line ends where it is held ("620 shares on <app>"), which this sheet is already.
   const here = ` on ${app.name}`;
   const hereless = (detail: string) =>
     detail.endsWith(here) ? detail.slice(0, -here.length) : detail;
+  const sheetLogo = appListing(app.id)?.logo ?? null;
   return (
-    <ul aria-label="You have" className="min-w-0 overflow-hidden rounded-stage wash-surface">
-      {holdings.map((holding, at) => {
+    <ul aria-label="You have" className="min-w-0 overflow-hidden rounded-stage wash-surface py-1">
+      {holdings.map((holding) => {
         const detail = hereless(holding.detail);
-        const pictured = valued || holding.logoUrl !== own;
-        // A lone holding's end is what it is, its first part over the rest: "Yes" / "620 shares".
-        const [lead, ...rest] = detail.split(", ");
-        const row = (
+        const ownPicture = holding.logoUrl !== null && holding.logoUrl !== sheetLogo;
+        const row = valued ? (
           <div
-            tabIndex={valued ? 0 : undefined}
-            className={cn(
-              "flex min-w-0 items-center gap-3 rounded-field focus-ring",
-              // With the ways under it, the two lines are as tall as one row's picture and more.
-              holding.id === waysAt && ways ? "min-h-5" : "min-h-9",
-            )}
+            tabIndex={0}
+            className="flex min-h-9 min-w-0 items-center gap-3 rounded-field focus-ring"
           >
             <span className="min-w-0 flex-1 text-body font-medium text-pretty text-ink sm:text-ui">
               {holding.name}
-              {valued ? <span className="sr-only">, {detail}</span> : null}
+              <span className="sr-only">, {detail}</span>
             </span>
-            {valued ? (
-              <ListMoney
-                value={formatUsd(holding.usdValue)}
-                className="flex-none text-body sm:text-ui"
-              />
-            ) : (
-              <span className="flex flex-none flex-col items-end text-end">
-                <span className="text-body font-medium text-ink sm:text-ui">{lead}</span>
-                {rest.length > 0 ? (
-                  <span className="text-caption text-ink-2 tabular-nums">{rest.join(", ")}</span>
-                ) : null}
-              </span>
-            )}
+            <ListMoney
+              value={formatUsd(holding.usdValue)}
+              className="flex-none text-body sm:text-ui"
+            />
           </div>
+        ) : (
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="line-clamp-2 text-ui font-medium text-pretty text-ink">
+              {holding.name}
+            </span>
+            <span className="text-caption text-pretty text-ink-2">{detail}</span>
+          </span>
         );
         return (
-          <li key={holding.id} className="relative flex min-w-0 items-center gap-3 px-4 py-2.5">
-            {at > 0 ? (
-              <span aria-hidden className="absolute inset-x-4 top-0 ms-11 h-px bg-hairline" />
+          <li key={holding.id} className="flex min-w-0 items-center gap-3 px-4 py-2">
+            {ownPicture ? (
+              <AssetLogo holding={holding} size={32} />
+            ) : valued ? (
+              <NoMark size={32} name={holding.name} />
             ) : null}
-            {pictured ? <AssetLogo holding={holding} size={32} /> : null}
             <div className="flex min-w-0 flex-1 flex-col">
               {valued ? <Tip tip={detail}>{row}</Tip> : row}
-              {holding.id === waysAt ? ways : null}
             </div>
           </li>
         );
       })}
     </ul>
-  );
-}
-
-/**
- * The one thing to ask Auni about this app, as a row of its own under the rest: a speech mark in
- * the logos' column, the words, and a chevron, since a tap goes on to a new chat with them as its
- * first message. On paper, never a stage: a wash row read as one more holding, or as a composer
- * with nothing in it (2026-12-02, Halo council).
- *
- *     💬  What is funding costing me?         ›
- */
-function AskRow({
-  title,
-  busy,
-  onAsk,
-  className,
-}: {
-  readonly title: string;
-  readonly busy: boolean;
-  readonly onAsk: () => void;
-  readonly className?: string | undefined;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={onAsk}
-      className={cn(
-        "-my-1.5 flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-3 rounded-stage px-4 py-2 text-left transition-[background-color,scale] duration-150 ease-standard focus-ring hover:bg-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:active:scale-100",
-        className,
-      )}
-    >
-      <span aria-hidden className="grid size-8 flex-none place-items-center text-ink-2">
-        <MessageCircle className="size-5" />
-      </span>
-      <span className="min-w-0 flex-1 text-body font-medium text-pretty text-ink sm:text-ui">
-        {title}
-      </span>
-      <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
-    </button>
   );
 }
 

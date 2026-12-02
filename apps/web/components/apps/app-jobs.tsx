@@ -1,23 +1,22 @@
 import { listed, type AppJob, type AppWire } from "@auni/shared";
-import { ArrowRight, BellRing, Check, DollarSign } from "lucide-react";
+import { ArrowRight, BellRing, Check } from "lucide-react";
 import { Fragment } from "react";
 
 import { LogoImage, NoMark } from "@/components/brand/marks";
-import { Group, Tip } from "@/components/page/page";
+import { Tip } from "@/components/page/page";
 
 import { Section } from "./sheet-section";
 
 /**
  * One step of a job's scene, drawn as the real thing it is, with its whole sentence one hover
  * away (`says`): the owner's words, quoted as said; a card as a tiny card with its hold; a token
- * or a network as its own logo and name; what a token is worth, as a dollar sign (never a figure:
- * one on a still scene would be made up, and go stale); a done tick; or a ping.
+ * or a network as its own logo and name, or a token's price as its pair ("MON/USD": never a
+ * figure, which on a still scene would be made up, and go stale); a done tick; or a ping.
  */
 type Step = { readonly says: string } & (
   | { readonly kind: "words"; readonly words: string }
   | { readonly kind: "card" }
   | { readonly kind: "coin"; readonly src: string; readonly name: string }
-  | { readonly kind: "dollars" }
   | { readonly kind: "done" }
   | { readonly kind: "ping" }
 );
@@ -33,7 +32,7 @@ const MON = "/brand/tokens/mon.png";
 export const JOBS: Record<
   AppJob,
   {
-    /** Its name over the apps that do it in Apps, and beside its scene: "Swaps". */
+    /** Its name over the apps that do it in Apps, and its scene's, read aloud: "Swaps". */
     readonly short: string;
     /** The job said after "Also", for an app shown under another of its jobs: "prices tokens". */
     readonly does: string;
@@ -91,10 +90,10 @@ export const JOBS: Record<
   prices: {
     short: "Prices",
     does: "prices tokens",
-    // A token, then what it's worth: USDC's own $1.00 said nothing (2026-12-02, Halo council).
+    // A token's price as its pair, one step: USDC's own $1.00 said nothing, and MON -> $ wore the
+    // swap's arrow, so it read as a second swap (2026-12-02, Halo council rounds 3 and 4).
     scene: (name) => [
-      { kind: "coin", src: MON, name: "MON", says: "A token sits in your wallet" },
-      { kind: "dollars", says: `${name} says what it's worth` },
+      { kind: "coin", src: MON, name: "MON/USD", says: `${name} says what a token is worth` },
     ],
   },
   watches: {
@@ -108,14 +107,17 @@ export const JOBS: Record<
 };
 
 /**
- * What an app does for Auni itself, in one stage, a row for each job: its name at the start and
- * its scene at the end, the steps with an arrow between (2026-12-02, Halo council: a centred
- * heading over a centred scene, twice, stood tall and read as a settings page). The other apps
- * that do the same job are in Apps, behind the scenes, not here. One that another app is doing
- * the job of says who, in place of a scene that isn't playing.
+ * What an app does for Auni itself, as one scene in the middle of one stage, under its name: what
+ * goes in and what comes out, the app itself the arrow between them, its logo the sheet's above.
+ * It is what the app can do, not what it did lately, so it is the things alone, with no time and
+ * no figure. Its first job only: a second scene repeated a coin and said nothing the owner acts on,
+ * and each job's name to the left of its scene read as a settings table (2026-12-02, Halo
+ * council, apps-2 round 2). What it does in words is read aloud with the sheet, and each step's
+ * whole sentence is one hover away. The other apps that do the same job are in Apps, behind the
+ * scenes, not here. One that another app is doing the job of says who, in place of a scene that
+ * isn't playing.
  *
- *   | Swaps          (usdc) USDC  ->  (mon) MON |
- *   | Prices                   (mon) MON  ->  $ |
+ *   |        (usdc) USDC  ->  (mon) MON        |
  */
 export function AppJobs({
   app,
@@ -157,41 +159,34 @@ export function AppJobs({
       </Section>
     );
   }
+  const job = app.jobs[0];
+  if (!job) return null;
   return (
-    <Group>
-      {app.jobs.map((job, index) => (
-        <section key={job} aria-label={JOBS[job].short} className="flex flex-col gap-1 px-4 py-3">
-          <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h3 className="text-body font-medium text-ink sm:text-ui">{JOBS[job].short}</h3>
-            <ol className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-              {JOBS[job].scene(app.name).map((step, at) => (
-                <Fragment key={step.says}>
-                  {at > 0 ? (
-                    <li aria-hidden className="grid place-items-center text-ink-3">
-                      <ArrowRight className="size-4" />
-                    </li>
-                  ) : null}
-                  <Tip tip={step.says}>
-                    <li
-                      tabIndex={0}
-                      className="flex min-h-10 items-center rounded-inner focus-ring"
-                    >
-                      <StepPicture step={step} />
-                      <span className="sr-only">{step.says}</span>
-                    </li>
-                  </Tip>
-                </Fragment>
-              ))}
-            </ol>
-          </div>
-          {/* How it stands now: the login it thinks on, when its limit lifts. */}
-          {index === 0 && app.standing ? (
-            <p className="text-caption text-ink-2">{app.standing}</p>
-          ) : null}
-          {job === "thinks" && rule ? <p className="text-caption text-ink-2">{rule}</p> : null}
-        </section>
-      ))}
-    </Group>
+    <section
+      aria-label={JOBS[job].short}
+      className="flex min-w-0 flex-col items-center gap-2 rounded-stage wash-surface px-4 py-5 text-center"
+    >
+      <ol className="flex min-h-10 min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        {JOBS[job].scene(app.name).map((step, at) => (
+          <Fragment key={step.says}>
+            {at > 0 ? (
+              <li aria-hidden className="grid place-items-center text-ink-3">
+                <ArrowRight className="size-4" />
+              </li>
+            ) : null}
+            <Tip tip={step.says}>
+              <li tabIndex={0} className="flex min-h-10 items-center rounded-inner focus-ring">
+                <StepPicture step={step} />
+                <span className="sr-only">{step.says}</span>
+              </li>
+            </Tip>
+          </Fragment>
+        ))}
+      </ol>
+      {/* How it stands now: the login it thinks on, when its limit lifts; and which brain answers. */}
+      {app.standing ? <p className="text-caption text-ink-2">{app.standing}</p> : null}
+      {rule ? <p className="text-caption text-pretty text-ink-2">{rule}</p> : null}
+    </section>
   );
 }
 
@@ -221,17 +216,8 @@ function StepPicture({ step }: { readonly step: Step }) {
     case "coin":
       return (
         <span aria-hidden className="flex items-center gap-2">
-          <LogoImage src={step.src} size={24} fallback={<NoMark size={24} />} />
+          <LogoImage src={step.src} size={28} fallback={<NoMark size={28} />} />
           <span className="text-body font-medium text-ink sm:text-ui">{step.name}</span>
-        </span>
-      );
-    case "dollars":
-      return (
-        <span
-          aria-hidden
-          className="grid size-6 place-items-center rounded-full bg-raised text-ink shadow-knob"
-        >
-          <DollarSign className="size-3.5" strokeWidth={2.25} />
         </span>
       );
     case "done":

@@ -8,9 +8,8 @@ import { Tip } from "@/components/page/page";
 import { cn } from "@/lib/utils";
 
 import { JOBS } from "./app-jobs";
-import { AppMark } from "./app-mark";
+import { AppBadge, NeedMark } from "./app-badge";
 import { needOf } from "./app-standing";
-import { AppBadge } from "./app-badge";
 
 /**
  * The jobs Apps shows the services for. Thinking and keeping the keys are the owner's AI and
@@ -53,21 +52,22 @@ export function byJob(apps: readonly AppWire[]): readonly {
 }
 
 /**
- * The services Auni uses on its own, as a section of its own under the owner's apps: a hairline
- * as wide as the tiles, then its heading at the start and a chevron at the end, pointing down,
- * since it opens in place and goes nowhere (2026-12-02, Halo council: a row the size of a tile sat
- * in the grid as one of them; grey words alone under the grid floated as a link). How many there
- * are, and any that waits on the owner, are read aloud. Open, one stage holds a part for each job
+ * The services Auni uses on its own, as a section of its own under the owner's apps: its heading
+ * on the tiles' edge and a chevron at the end, pointing down, since it opens in place and goes
+ * nowhere, the space over it the fold (2026-12-02, Halo council: a row the size of a tile sat in
+ * the grid as one of them; grey words alone under the grid floated as a link; apps-2 round 1: a
+ * hairline over it as well was one line too many). How many there are, and any that waits on the
+ * owner, are read aloud. Open, one stage holds a part for each job
  * (routing a swap, moving cash across chains, pricing a token, watching the clock and the market)
  * under its name, each service as its logo and name, and what it waits for beside it. None has a
  * switch, since turning one off would quietly break what depends on it. Any of them opens its
  * sheet, which shows the job as a scene.
  *
- *   ------------------------------------------
  *   Behind the scenes                        ⌄
  *   +----------------------------------------+      open
  *   | Swaps                                  |
- *   | (o) A router 🔑         (o) Another    |
+ *   | (o) A router            (o) Another    |
+ *   |   (k) Needs a key                      |
  *   +----------------------------------------+
  */
 export function BehindTheScenes({
@@ -84,7 +84,7 @@ export function BehindTheScenes({
   const waiting = all.filter((app) => app.inUse && needOf(app) !== null);
   const says = waiting.map((app) => `${app.name}: ${needOf(app)!.toLowerCase()}`).join(". ");
   return (
-    <section aria-labelledby="apps-behind" className="flex flex-col border-t border-hairline pt-3">
+    <section aria-labelledby="apps-behind" className="flex flex-col">
       <button
         type="button"
         aria-expanded={open}
@@ -147,7 +147,8 @@ export function BehindTheScenes({
 
 /**
  * One service Auni uses: its logo and its name; the other jobs it does and what it is one hover
- * away; what it needs, if anything, as a badge.
+ * away; what it needs, if anything, on a line of its own under its name, so neither is cut short
+ * beside the other ("Jupit... Needs a ..."; 2026-12-02), its keys a badge on its logo as a tile's.
  */
 function Plumbing({
   app,
@@ -174,10 +175,8 @@ function Plumbing({
         onClick={onOpen}
         className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-3 rounded-field px-2 py-2 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
       >
-        <span className={cn("flex flex-none", !app.inUse && "opacity-55 grayscale")}>
-          <AppMark id={app.id} name={app.name} size={24} />
-        </span>
-        <span className="flex min-w-0 items-center gap-2">
+        <NeedMark app={app} size={24} faded={!app.inUse} />
+        <span className="flex min-w-0 flex-col">
           <span className="truncate text-body text-ink sm:text-ui">
             {app.name}
             {tip ? <span className="sr-only">. {tip}</span> : null}

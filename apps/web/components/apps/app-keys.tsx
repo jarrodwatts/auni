@@ -1,10 +1,9 @@
 "use client";
 
 import { appListing, type AppSettingWire, type AppWire } from "@auni/shared";
-import { Check, KeyRound, LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { useState, type ReactNode, type Ref } from "react";
 
-import { Auni } from "@/components/brand/auni";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Group } from "@/components/page/page";
 import {
@@ -15,14 +14,10 @@ import {
 } from "@/components/private-input/secret-input";
 import { Button } from "@/components/ui/button";
 import { clearAppSecret, saveAppSecrets, useRefreshApps } from "@/lib/data/apps";
-import { cn } from "@/lib/utils";
 
 import { AppMark } from "./app-mark";
 import { keysNeeded } from "./app-standing";
 import { Section } from "./sheet-section";
-
-/** How big a key form's main button is: `lg` where the form is the sheet, `md` inside a part of it. */
-type FormSize = "md" | "lg";
 
 /**
  * Where an app's keys come from: the page the app names, else the site its help names, and that
@@ -49,33 +44,35 @@ export function keysFrom(app: AppWire): {
  * for each, drawn as a chat's key card draws its own (the one key field, SecretInput): its name
  * inside it, without the app's name its sheet says already, Paste at its end, and once what's
  * pasted has a key's shape, the app's logo and a tick. Where to get them is the sheet's head's
- * (GetKey). Under the fields, Save, the one main action: the ink pill, faint until something is
- * pasted.
+ * (GetKey) while the key is the whole sheet; with the app's money in the head (`getKey`), it is
+ * the fields' own, at the end of their line, so nothing parts the name from its worth. Its close
+ * is the way back. Save, the one main action, the ink pill, comes in once something is pasted.
  *
  *   [ API key                         (Paste) ]
- *   [                 Save                    ]
+ *   [                 Save                    ]      once pasted
+ *
+ *   Builder                         Get keys ↗       keys sharing a name, the money over them
+ *   [ API key                         (Paste) ]
+ *   [ Secret                          (Paste) ]
+ *   [ Passphrase                      (Paste) ]
  */
 export function AppKeysNeeded({
   app,
   focusRef,
+  getKey = false,
   onSaved,
-  cancel,
-  size = "lg",
 }: {
   readonly app: AppWire;
-  /** The first field, for a sheet that opens with the cursor in it. */
+  /** The first field, for a sheet that puts the cursor in it. */
   readonly focusRef?: Ref<HTMLInputElement>;
+  /** Where to get them, by the fields: the sheet's head holds its money, not the link. */
+  readonly getKey?: boolean;
   /** Told once every key it asked for is saved. */
   readonly onSaved?: () => void;
-  /** The way back, beside Save, for a form opened from a button. */
-  readonly cancel?: ReactNode;
-  readonly size?: FormSize;
 }) {
   const needed = keysNeeded(app);
   if (needed.length === 0) return null;
   const { link, help, many } = keysFrom(app);
-  // In the head while the keys are the whole sheet; over the fields where they open under money.
-  const where = link && cancel ? <GetKey href={link} many={many} className="self-end" /> : null;
   return (
     <section aria-label={`${needed.length > 1 ? "Keys" : "Key"} to use ${app.name}`}>
       <KeyForm
@@ -84,9 +81,8 @@ export function AppKeysNeeded({
         focusRef={focusRef}
         onSaved={onSaved}
         help={link ? [] : help}
-        where={where}
-        cancel={cancel}
-        size={size}
+        getKey={getKey && link ? <GetKey href={link} many={many} /> : null}
+        size="lg"
       />
     </section>
   );
@@ -94,65 +90,55 @@ export function AppKeysNeeded({
 
 /**
  * The keys an app holding the owner's money still needs before it can trade, as its sheet's main
- * action at its foot, under the money: one ink pill, which opens their fields in its place. The
- * money there comes first, and the owner may not want to give them.
+ * action at its foot, under the money: one ink pill, named for what the keys unlock, which opens
+ * their fields in its place (`onOpen`; the sheet then is its keys). The money there comes first,
+ * and the owner may not want to give them. Its words say it, as every other main pill's do, with
+ * no key drawn in it.
  *
- *   [                🔑 Add keys                 ]
+ *   [              Add trading keys              ]
  */
-export function AddKeys({
-  app,
-  onSaved,
-}: {
-  readonly app: AppWire;
-  readonly onSaved?: () => void;
-}) {
-  const [open, setOpen] = useState(false);
+export function AddKeys({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () => void }) {
   const count = keysNeeded(app).length;
   if (count === 0) return null;
   return (
-    <AutoHeight>
-      {open ? (
-        <div className="pt-1">
-          <AppKeysNeeded
-            app={app}
-            size="md"
-            onSaved={onSaved}
-            cancel={
-              <Button variant="secondary" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-            }
-          />
-        </div>
-      ) : (
-        <Button
-          size="lg"
-          className="w-full"
-          onClick={() => setOpen(true)}
-          data-testid="app-add-keys"
-        >
-          <KeyRound aria-hidden />
-          {count > 1 ? "Add keys" : "Add key"}
-        </Button>
-      )}
-    </AutoHeight>
+    <Button size="lg" className="w-full" onClick={onOpen} data-testid="app-add-keys">
+      {count > 1 ? "Add trading keys" : "Add trading key"}
+    </Button>
   );
 }
 
 /**
- * The moment an app's last key went in, as it now stands: connected only when it's on, since a
- * key saved never turns on an app the owner turned off (whose sheet's action is "Turn on").
+ * The moment an app came on while its sheet is open, said under its name: its last key went in
+ * (`keys`, "Connected"), or the owner turned it on (`switch`, "Turned on"); the sheet's logo has
+ * Auni glad beside it then. Keys saved for an app that is off say only that: a key never turns on
+ * an app the owner turned off (whose sheet's action is "Turn on"), so nothing came on and Auni
+ * isn't there. Its name, the title just over it, is read aloud with it.
+ *
+ *          [logo](auni)
+ *            Its name
+ *            Turned on
  */
-export function KeysSaved({ app }: { readonly app: AppWire }) {
+export function CameOn({
+  app,
+  by = "keys",
+}: {
+  readonly app: AppWire;
+  readonly by?: "keys" | "switch";
+}) {
   const many =
     app.settings.filter(({ kind, required }) => kind === "secret" && required).length > 1;
+  const said = !app.on
+    ? many
+      ? "Keys saved"
+      : "Key saved"
+    : by === "keys"
+      ? "Connected"
+      : "Turned on";
   return (
-    <div className="flex flex-col items-center gap-2 text-center" data-testid="app-keys-saved">
-      {app.on ? <Auni size={48} mood="glad" /> : null}
-      <p className="text-heading text-ink">
-        {app.on ? `${app.name} is connected` : many ? "Keys saved" : "Key saved"}
-      </p>
-    </div>
+    <p role="status" data-testid="app-came-on" className="mt-1 text-body text-ink-2 sm:text-ui">
+      <span className="sr-only">{app.name}: </span>
+      {said}
+    </p>
   );
 }
 
@@ -191,28 +177,54 @@ export function AppSettings({
 /** What was typed for each key, by the key's name. */
 type TypedKeys = Readonly<Record<string, string>>;
 
+/** `words` with its first letter up: "secret" is "Secret". */
+function capital(words: string): string {
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** A key's name as its field says it, without the app's name the sheet says already: "API key". */
 function fieldName(label: string, app: Pick<AppWire, "name"> | undefined): string {
   const named = app ? `${app.name} ` : null;
   if (!named || !label.startsWith(named) || label.length === named.length) return label;
-  const rest = label.slice(named.length);
-  return rest.charAt(0).toUpperCase() + rest.slice(1);
+  return capital(label.slice(named.length));
+}
+
+/**
+ * The fields' names, with the word all of several share said once over them, as their group:
+ * "Builder API key", "Builder secret" and "Builder passphrase" are "Builder" over "API key",
+ * "Secret" and "Passphrase" (2026-12-02, Halo council, apps-2 round 2: the word three times down
+ * the fields). One key, or keys sharing no word, have no group.
+ */
+export function keyNames(
+  labels: readonly string[],
+  app?: Pick<AppWire, "name">,
+): { readonly group: string | null; readonly names: readonly string[] } {
+  const names = labels.map((label) => fieldName(label, app));
+  const first = names[0]?.split(" ")[0] ?? "";
+  const shared =
+    names.length > 1 &&
+    first !== "" &&
+    names.every((name) => name.startsWith(`${first} `) && name.length > first.length + 1);
+  return shared
+    ? { group: first, names: names.map((name) => capital(name.slice(first.length + 1))) }
+    : { group: null, names };
 }
 
 /**
  * One field for each key, stacked, each under its name (the whole name read aloud), and one Save
- * for all of them. What is typed lives in this component alone and goes only to core's
- * `/private/:id`, all of it in one request, which saves none of it if the service refuses one;
- * core's refusal is said in its own fixed words, which never repeat what was typed. `where` is
- * the way to the site the keys come from, at the end of the first field's name; `cancel` the way
- * back, beside Save.
+ * for all of them, which comes in once something is typed: a main action that would only wait
+ * isn't drawn (2026-12-02, Halo council, apps-2 round 1: a faint grey slab was the loudest thing
+ * on a sheet while it did nothing). What is typed lives in this component alone and goes only to
+ * core's `/private/:id`, all of it in one request, which saves none of it if the service refuses
+ * one; core's refusal is said in its own fixed words, which never repeat what was typed.
+ * `cancel` is the way back, beside Save, for a form opened in a row.
  */
 function KeyForm({
   settings,
   app,
   focusRef,
   help = [],
-  where,
+  getKey = null,
   cancel,
   size = "md",
   onSaved,
@@ -224,9 +236,11 @@ function KeyForm({
   readonly focusRef?: Ref<HTMLInputElement> | undefined;
   /** Where to get them, said under the fields where no link to the site does. */
   readonly help?: readonly string[];
-  readonly where?: ReactNode;
+  /** The link to where they come from, at the end of the fields' line. */
+  readonly getKey?: ReactNode;
   readonly cancel?: ReactNode;
-  readonly size?: FormSize;
+  /** How big Save is: `lg` where the form is the sheet's foot, `md` inside a row. */
+  readonly size?: "md" | "lg";
   readonly onSaved?: (() => void) | undefined;
   readonly onDone?: () => void;
 }) {
@@ -235,6 +249,7 @@ function KeyForm({
   const [saving, setSaving] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const filled = settings.filter(({ key }) => (typed[key] ?? "").trim() !== "");
+  const ready = filled.length > 0 || saving;
   // Every secret of an app is typed into the app's one field.
   const field = settings.find((setting) => setting.field)?.field;
 
@@ -257,9 +272,21 @@ function KeyForm({
     if (saved) onDone?.();
   };
 
+  const { group, names } = keyNames(
+    settings.map(({ label }) => label),
+    app,
+  );
   return (
     <div className="flex flex-col gap-3" data-testid="app-key-form">
-      {where}
+      {group || getKey ? (
+        // Their line: the name they share, at the fields' edge, and where to get them at its end.
+        <div className="-mb-1 flex min-h-6 items-center justify-between gap-3 ps-4 pe-1">
+          <span aria-hidden className="text-caption font-medium text-ink-2">
+            {group}
+          </span>
+          {getKey}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-3">
         {settings.map((setting, index) => {
           const value = typed[setting.key] ?? "";
@@ -272,7 +299,7 @@ function KeyForm({
               disabled={saving}
               labelHidden
               paste
-              placeholder={fieldName(setting.label, app)}
+              placeholder={names[index]!}
               format={KEY_SHAPE}
               mark={looksRight && app ? <AppMark id={app.id} name={app.name} size={24} /> : null}
               {...(index === 0 && focusRef ? { inputRef: focusRef } : {})}
@@ -294,16 +321,22 @@ function KeyForm({
           <Linked text={line} />
         </p>
       ))}
-      <div className={cn("mt-1 grid gap-2.5", cancel ? "grid-cols-2" : "grid-cols-1")}>
-        {cancel}
-        {/* Nothing pasted yet: the same ink pill, faint, so it reads as the action it will be
-            (a wash pill under a wash field read as a second field; 2026-12-02, Halo council).
-            The field's name says what is saved. */}
-        <Button size={size} disabled={filled.length === 0 || saving} onClick={() => void save()}>
-          {saving ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-          {saving ? "Saving" : "Save"}
-        </Button>
-      </div>
+      {cancel || ready ? (
+        <div className="mt-1 grid auto-cols-fr grid-flow-col gap-2.5">
+          {cancel}
+          {ready ? (
+            <Button
+              size={size}
+              disabled={saving}
+              onClick={() => void save()}
+              className="auni-stagger-in"
+            >
+              {saving ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+              {saving ? "Saving" : "Save"}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

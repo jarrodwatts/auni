@@ -157,13 +157,12 @@ function Overview({
 const MONEY_BAR = cn(PAGE_BAR, "md:h-16 max-md:h-auto max-md:px-7 max-md:pt-4 max-md:pb-2");
 
 /**
- * Money's scroller on a phone: no gutter kept for a scrollbar, which a phone draws over the page,
- * so the list's edges are the screen's own and its marks stand on the pills' edges; and its
- * total 12px under the pills (the bar's own 8px under them and 4px), the bar already clear of the
- * screen's top.
+ * Money's scroller on a phone: no scrollbar drawn (and, as every page on a phone, no gutter kept
+ * for one: PageScroll), so the list's edges are the screen's own and its marks stand on the
+ * pills' edges; and its total 12px under the pills (the bar's own 8px under them and 4px), the
+ * bar already clear of the screen's top.
  */
-const PHONE_SCROLL =
-  "max-md:[--page-top:4px] max-md:[scrollbar-gutter:auto] max-md:[scrollbar-width:none]";
+const PHONE_SCROLL = "max-md:[--page-top:4px] max-md:[scrollbar-width:none]";
 
 /**
  * Balances that couldn't be read, where the total would be: Auni sorry (a failure told, 48, as a

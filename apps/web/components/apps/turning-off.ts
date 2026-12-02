@@ -22,8 +22,9 @@ export function turningOff(app: AppWire, name: string): TurningOff {
     };
   const usd = app.account?.usd;
   if (!usd || Number(usd) < 0.01) return { kind: "free" };
-  // The sheet's big number is the money there, so the line never says it again, and its answer
-  // says "Turn off", so it never asks: the line is what off does to that money, set under the
-  // amount as its caption, "$4,000 / Stays in <app>" (2026-12-02, Halo council).
+  // The sheet's big number is the money there, so the line never says it again, and its title
+  // asks ("Turn off <app>?"): the line is what off does to that money, set under the amount as
+  // its caption, naming where it stays, "$4,000.00 / Stays in <app>" ("Stays put" left where
+  // unsaid; 2026-12-02, Halo council, apps-2 round 1).
   return { kind: "question", outcome: `Stays in ${name}` };
 }

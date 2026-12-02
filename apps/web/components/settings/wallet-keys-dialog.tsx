@@ -15,12 +15,17 @@ import { cn } from "@/lib/utils";
 type WalletKeys = Awaited<ReturnType<typeof revealWalletKeys>>;
 type KeyKind = keyof WalletKeys;
 
-/** How long a key shows once revealed before it's hidden again, and a copy of it stays copied. */
+/** How long a key shows once revealed before it's hidden again. */
 const SHOWN_FOR_MS = 60_000;
 
-/** How long the key shows, and a copy of it stays, one tap away by the warning (audit section 5). */
+/**
+ * How long the key shows, and what to do with a copy, one tap away by the warning (audit section
+ * 5). A page can't tell a copy from something copied after it without asking to read the
+ * clipboard, so Auni never empties it on its own: emptying it could wipe something newer (codex on
+ * #34). The owner clears it, as they'd clear any secret they copied.
+ */
 const MINUTE =
-  "It hides again after 60 seconds, and a copy leaves your clipboard 60 seconds later while Auni is open.";
+  "It hides again after 60 seconds. Once it's saved, copy something else to clear your clipboard.";
 
 /** What else a screen reader hears of the sheet, in place of lines under its title. */
 const ABOUT =
@@ -231,7 +236,7 @@ function KeyStage({ value, shown }: { readonly value: string; readonly shown: bo
 
 /**
  * The one action under a key: Show while it's hidden, Copy while it shows, so the strongest
- * action never acts on what can't be seen. A copy leaves the clipboard a minute later.
+ * action never acts on what can't be seen.
  */
 function KeyAction({
   reveal,
@@ -256,12 +261,9 @@ function KeyAction({
             variant={variant}
             className="w-full"
             aria-label={
-              copied ? "Copied. It leaves your clipboard in a minute." : `Copy the ${key.label} key`
+              copied ? "Copied. Once it's saved, copy something else." : `Copy the ${key.label} key`
             }
-            onClick={() => {
-              clipboard.copy(key.value);
-              clearClipboardLater();
-            }}
+            onClick={() => clipboard.copy(key.value)}
           >
             {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
             {/* The title, or the picked pill, already names what's copied. */}
@@ -292,26 +294,6 @@ function KeyAction({
       ) : null}
     </div>
   );
-}
-
-/** The copy waiting to be cleared, which outlives the sheet: it's usually closed right after. */
-let clearing: number | null = null;
-
-/**
- * Empties the clipboard a minute after a key was copied to it. A page may write to it only while
- * it has focus, so one away by then clears it as soon as it's back.
- */
-function clearClipboardLater() {
-  if (clearing !== null) window.clearTimeout(clearing);
-  clearing = window.setTimeout(() => {
-    clearing = null;
-    const clear = () => {
-      void navigator.clipboard
-        ?.writeText("")
-        .catch(() => window.addEventListener("focus", clear, { once: true }));
-    };
-    clear();
-  }, SHOWN_FOR_MS);
 }
 
 /**

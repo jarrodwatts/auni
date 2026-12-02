@@ -364,6 +364,46 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     );
   });
 
+  // A plan that sold a fractional position said "12.3 TSLA" in its leg row and counted both sides
+  // as said, so the exact quantity the owner was allowing showed nowhere (codex on #34).
+  it("says exactly what a plan leg gives in the details, never cut", () => {
+    const sell = MIXED.legs[0]!;
+    const fractional = {
+      ...MIXED,
+      legs: [
+        {
+          ...sell,
+          lines: [
+            { label: "You give", value: "12.34567 TSLA" },
+            { label: "You get", value: "at least $352.80" },
+          ],
+          card: {
+            ...sell.card,
+            figures: [
+              { role: "pays", label: "You sell", value: "12.34567 TSLA" },
+              { role: "gets", label: "You get, at least", value: "$352.80" },
+            ],
+          },
+        },
+        MIXED.legs[1]!,
+      ],
+    } as typeof MIXED;
+    const said = sheetOf(fractional).details.map((row) => `${row.label}: ${row.value}`);
+    expect(said.some((row) => row.includes("12.34567 TSLA"))).toBe(true);
+  });
+
+  // The same on a single sheet: what it gives, cut at rest, is said whole in the details.
+  it("says exactly what a single move gives when the sheet at rest cuts it", () => {
+    const fractional = {
+      ...SELL,
+      card: { ...SELL.card, pick: null, figures: [{ role: "pays", label: "You sell", value: "12.34567 TSLA" }] },
+      lines: [{ label: "You give", value: "12.34567 TSLA" }],
+    } as unknown as typeof SELL;
+    const sheet = sheetOf(fractional);
+    const said = [sheet.sub ?? "", ...sheet.details.map((row) => row.value)].join(" | ");
+    expect(said).toContain("12.34567 TSLA");
+  });
+
   // A bet leg's worst price per share, which its order is held to, was on its own card but not in
   // the plan's details: the owner held to allow without seeing it (codex on #29, 2026-12-01).
   it("keeps each plan leg's own limits in the details, a bet's worst price too", () => {

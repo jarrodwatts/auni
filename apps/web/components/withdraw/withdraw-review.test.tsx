@@ -130,14 +130,30 @@ describe("Withdraw's commit is the hold, and never an accident", () => {
   // out of sight before the hold that sends it (2026-12-01 review and codex). The Halo council
   // (2026-12-02) found the sentence told what the scene shows, so the coin is named under itself,
   // in words at rest by the hold, and a screen reader hears the whole question.
-  it("names in words what the other side must take", () => {
+  // It then went to screen readers only, and a sighted owner held to send without seeing it
+  // (codex on #34): the question is in sight, by the hold.
+  it("names in words, in sight, what the other side must take", () => {
     show();
-    const named = [...host.querySelectorAll("span")].find((line) =>
-      line.textContent?.startsWith("USDC on Monad"),
+    const asked = [...host.querySelectorAll("p")].find((line) =>
+      line.textContent?.includes("Your exchange must take USDC on Monad."),
     );
-    expect(named?.querySelector(".sr-only")?.textContent).toContain(
-      "Your exchange must take USDC on Monad.",
-    );
+    expect(asked).toBeDefined();
+    expect(asked?.closest(".sr-only")).toBeNull();
+    expect(host.querySelector(".sr-only")?.textContent ?? "").not.toContain("must take");
+  });
+
+  // A withdrawal moved between networks showed what leaves and its fee, but not what lands or
+  // when, as the bridge quoted it (codex on #34).
+  it("says what lands and when, of one moved between networks", () => {
+    show({
+      ...WITHDRAWAL,
+      action: {
+        ...WITHDRAWAL.action,
+        details: { network: "Base", arrives: "In about a minute", fee: "$1.25", landsUsd: "118.75" },
+      },
+    } as unknown as Withdrawal);
+    expect(host.textContent).toContain("About $118.75 arrives in about a minute");
+    expect(host.textContent).toContain("$1.25 fee");
   });
 
   // Withdraw asked only when it knew whose the place was, and a chat's send asks always: the two

@@ -21,6 +21,8 @@ import {
 } from "@/lib/data/withdrawals";
 import { formatUsd } from "@/lib/money";
 
+import { NetworkQuestion } from "./network-question";
+
 // An Allow that went through: the withdrawal is on its way or already settled.
 const SENT: ReadonlySet<ActionStatus> = new Set(["running", "done", "failed"]);
 
@@ -99,6 +101,11 @@ export function WithdrawReview({
   ]
     .filter(Boolean)
     .join(", ");
+  // Moved between networks, less arrives than leaves: what lands, and when, as the bridge quoted
+  // it, so the owner can tell the money leaving from the money arriving (codex on #34).
+  const arrival = pinned.lands
+    ? `About ${pinned.lands} arrives${pinned.arrives ? ` ${pinned.arrives.toLowerCase()}` : ""}`
+    : null;
   // The place: new above all, since that's what to check hardest; else whose it is, or an address.
   const place = review.newAddress ? "New address" : whose ? sentenceCase(whose) : "This address";
 
@@ -115,12 +122,7 @@ export function WithdrawReview({
             coin={USDC_LOGO}
             network={{ key: review.network, logo: NETWORKS[review.network].logo }}
           >
-            <span>
-              USDC on {network}
-              <span className="sr-only">
-                . {networkQuestion(review.destination, "USDC", network)}
-              </span>
-            </span>
+            <span>USDC on {network}</span>
           </CoinCaption>
         </div>
 
@@ -138,9 +140,22 @@ export function WithdrawReview({
           ) : null}
         </div>
 
-        {costs ? (
-          <p className="-mt-1 text-center text-body text-ink-2 tabular-nums sm:text-ui">{costs}</p>
+        {arrival || costs ? (
+          <div className="-mt-1 flex flex-col items-center gap-0.5 text-center text-body text-ink-2 tabular-nums sm:text-ui">
+            {arrival ? <p>{arrival}</p> : null}
+            {costs ? <p>{costs}</p> : null}
+          </div>
         ) : null}
+
+        {/* Money sent on a network the other side doesn't take is lost for good, so the question
+            stays in sight, by the hold that sends it (codex on #29 and #34). A lookalike's
+            warning above already stops the owner. */}
+        {review.lookalike ? null : (
+          <NetworkQuestion
+            className="mx-auto text-center text-body sm:text-ui"
+            text={networkQuestion(review.destination, "USDC", network)}
+          />
+        )}
 
         {pairAgain ? <PairAgain then="Then hold to withdraw again. Nothing was sent." /> : null}
 

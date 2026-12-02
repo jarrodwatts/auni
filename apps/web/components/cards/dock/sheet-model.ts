@@ -249,10 +249,12 @@ export function subOf(
   amount: string,
   flow: ActionCardWire["flow"],
   caption = "",
+  exact = false,
 ): string | null {
   const side = sideOf(figures, amount, flow, caption);
   if (side) {
-    const short = shortQuantity(side.value);
+    // At rest a quantity is cut to read at a glance; the details say it exactly.
+    const short = exact ? side.value : shortQuantity(side.value);
     return sureOf(side) === "about" ? `about ${short}` : short;
   }
   const first = figures.find(
@@ -710,7 +712,9 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   const takesProof = card.takesProof === true || withdrawal?.newAddress === true;
   const said: SaidAtRest = {
     words: [caption, sub, gain?.value].filter(Boolean).join(" "),
-    pays: sells || side?.role === "pays",
+    // What the owner gives is said at rest only if the sub line said it whole: one it cut
+    // ("12.3 TSLA" for 12.34567) is said again, exactly, in the details.
+    pays: sells || (side?.role === "pays" && shortQuantity(side.value) === side.value),
     gets: Boolean(lands) || side?.role === "gets",
     gain: gain !== null,
   };
@@ -864,7 +868,8 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
     ...card.moves.map((move) => ({ label: "First", value: move.name, prose: true })),
     ...each.flatMap(({ leg }, index) => {
       const amount = usd(leg.amount.baseUnits, decimals);
-      const other = subOf(leg.card.figures, amount, leg.flow);
+      // Exactly: LEG_SAYS counts this row as saying both sides, so it must say them whole.
+      const other = subOf(leg.card.figures, amount, leg.flow, "", true);
       const row: DetailRow = {
         label: one ? legName(leg) : `${legs[index]!.verb} ${legName(leg)}`,
         value: [legs[index]!.amount, other].filter(Boolean).join(", "),

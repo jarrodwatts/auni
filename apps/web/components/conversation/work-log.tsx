@@ -177,8 +177,9 @@ export function WorkLogDetails({
 }
 
 /**
- * Words Auni is at work on, painted by a band of ink sliding across them. It runs only while on
- * screen, and not at all under reduced motion.
+ * Words Auni is at work on, in quiet ink, a soft lighter band passing across them (only the
+ * ink's strength moves, never its weight). It runs only while on screen, and not at all under
+ * reduced motion.
  */
 export function Shine({
   children,

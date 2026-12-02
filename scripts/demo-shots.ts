@@ -422,8 +422,9 @@ const OPEN_WORK: Opener = {
  * waits on `__auniShot`, which an opener sets before it sends: "hold" stops hearing core's live
  * stream at the first step that finishes, so what the page showed then stays (core answers as
  * ever, unheard); "fail" hears the turn through, and its end as a failure. The step's shine,
- * which pictures (taken with reduced motion) never show, is drawn standing still at one place,
- * so the picture shows it and two runs give one picture.
+ * which pictures (taken with reduced motion) never show, is drawn as work-log.css draws it,
+ * standing still with its band over the words' middle, so the picture shows it and two runs give
+ * one picture.
  */
 const LIVE_AS_TOLD = `(() => {
   const Real = globalThis.EventSource;
@@ -453,8 +454,8 @@ const LIVE_AS_TOLD = `(() => {
     document.head.append(Object.assign(document.createElement("style"), {
       textContent: \`.auni-shine {
         color: transparent;
-        background: linear-gradient(to right, transparent, var(--ink), transparent) 2.5rem 0 / 4.5rem 100% no-repeat,
-          linear-gradient(var(--ink-2), var(--ink-2));
+        background: linear-gradient(to right, var(--ink-2) 0 38%, var(--ink-3) 50%, var(--ink-2) 62% 100%)
+          50% 0 / 300% 100% no-repeat;
         -webkit-background-clip: text;
         background-clip: text;
       }\`,

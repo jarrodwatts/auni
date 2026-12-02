@@ -177,9 +177,10 @@ function FoundFigure({ figure }: { readonly figure: string }) {
 }
 
 /**
- * A tool's own mark, every one a 16px disc so marks side by side read as one set: its app's logo
- * in the round plate a holding's sits on (a glyph app's glyph on the wash), else, for a part of
- * Auni itself, its glyph on the wash, as a list draws Auni's own parts.
+ * A tool's own mark, every one in a 16px square so marks side by side read as one set: its app's
+ * logo in the round plate a holding's sits on (a glyph app's glyph on the wash), else, for a part
+ * of Auni itself, its glyph alone in quiet ink, with no plate or ring round it: a clean mark
+ * beside a coin's logo, never a grey token.
  */
 export function ToolStepIcon({ toolName }: { readonly toolName: string }) {
   const appId = toolAppId(toolName);
@@ -192,11 +193,8 @@ export function ToolStepIcon({ toolName }: { readonly toolName: string }) {
     );
   const Icon = TOOL_ICONS[toolName] ?? Wrench;
   return (
-    <span
-      aria-hidden
-      className="flex size-4 flex-none items-center justify-center rounded-full bg-wash text-ink-2 ring-1 ring-mark-line ring-inset"
-    >
-      <Icon className="size-2.5" strokeWidth={2.5} />
+    <span aria-hidden className="flex size-4 flex-none items-center justify-center text-ink-2">
+      <Icon className="size-3.5" strokeWidth={2.25} />
     </span>
   );
 }

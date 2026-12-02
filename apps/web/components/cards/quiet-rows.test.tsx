@@ -65,8 +65,9 @@ const text = (html: string) =>
 describe("what only reports is a quiet row", () => {
   it("says money in by its coin and core's words, what moved one tap away", () => {
     const html = renderToStaticMarkup(<ArrivalCard card={arrival("in")} />);
-    // What happened, then its amount at the row's end, as every receipt says it.
-    expect(text(html)).toBe("Arrived $750");
+    // The coin that came and what happened, then its amount at the row's end, as every receipt
+    // says it: the row names the coin its mark shows.
+    expect(text(html)).toBe("USDC arrived $750");
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain("<section");
   });

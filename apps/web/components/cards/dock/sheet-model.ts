@@ -50,7 +50,7 @@ export interface DetailRow {
   readonly strong?: boolean;
   /** A plan's leg, by its own mark. */
   readonly mark?: MoneyCardMark;
-  /** Where money lands, by the mark of its place, beside the value: "(HL) Hyperliquid cash". */
+  /** Where money lands, by the mark of its place, beside the value: "(V) the venue's cash". */
   readonly valueMark?: SheetMark;
   /** A sentence rather than a value: it reads across the whole row. */
   readonly prose?: boolean;
@@ -698,7 +698,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   };
   const details = detailsOf(card, amount, takesProof, said);
   // Where money coming back lands, when its gain stands in that line at rest: drawn by its
-  // place's mark when the words name it ("(HL) Hyperliquid cash"), else in the words alone.
+  // place's mark when the words name it ("(V) the venue's cash"), else in the words alone.
   if (lands && !sub) {
     const where = lands.replace(/^back to (?:your\s+)?/u, "");
     const place = appListing(card.venue)?.name;

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { AuniDirector, AuniScope } from "@/components/brand/director";
 
-import { MarkRank, ThreadMarks, TurnMark } from "./turn-mark";
+import { MarkRank, markAnchor, ThreadMarks, TurnMark } from "./turn-mark";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -118,5 +118,22 @@ describe("a chat's one Auni", () => {
       </>,
     );
     expect([...faces()].map(answerOf).sort()).toEqual(["a", "b"]);
+  });
+
+  it("leads its answer on every chat: by its first words, failed or not, else what it does", () => {
+    const column = (html: string) => {
+      const element = document.createElement("div");
+      element.innerHTML = html;
+      return element;
+    };
+    const failed = column(
+      '<p data-mark-anchor="words">Words</p><div data-mark-anchor="failure">Cut off</div>',
+    );
+    expect(markAnchor(failed)?.textContent).toBe("Words");
+    expect(markAnchor(column('<div data-mark-anchor="failure">Cut off</div>'))?.textContent).toBe(
+      "Cut off",
+    );
+    expect(markAnchor(column('<div data-mark-anchor="thinking">Thinking</div>'))).not.toBeNull();
+    expect(markAnchor(column("<p>A receipt</p>"))).toBeNull();
   });
 });

@@ -29,19 +29,22 @@ function Said({
 }
 
 /**
- * The one way on: Ask again, Send again, Reload. Where it is the page's only action it is the ink
- * pill; in a chat, under a card that may be waiting on the owner, it is the small wash pill
- * beside what happened (its touch target still 44px): unmistakably the thing to press, and still
- * the other way, so the card keeps the one main action, in ink.
+ * The one way on: Ask again, Send again, Reload, as an ink pill, the state's one action: the
+ * page's (`sm`), or small beside what happened in a chat (`xs`, its touch target still 44px).
+ * Beside words that may not have reached Auni it is the small wash pill (`quiet`): a money sheet
+ * often waits docked under them, and it keeps the one main action, in ink.
  */
 function WayOn({
   failure,
   onRetry,
+  small = false,
   quiet = false,
 }: {
   readonly failure: ThreadFailure;
   readonly onRetry: () => void;
-  /** Words beside what happened, rather than the page's main action. */
+  /** Beside what happened, rather than the page's main action. */
+  readonly small?: boolean;
+  /** The other way, in wash: something else on screen holds the main action. */
   readonly quiet?: boolean;
 }): ReactNode {
   if (!failure.action) return null;
@@ -49,7 +52,7 @@ function WayOn({
     <Button
       className="flex-none"
       onClick={onRetry}
-      size={quiet ? "xs" : "sm"}
+      size={small || quiet ? "xs" : "sm"}
       type="button"
       variant={quiet ? "secondary" : "primary"}
     >
@@ -59,13 +62,15 @@ function WayOn({
 }
 
 /**
- * An answer that stopped ends on how it ended, one recovery line right under its words: what
- * happened in quiet words and the one thing to do as a small pill, on the words' own edge. The
- * chat's Auni comes down to this line, a little bigger, at a loss (TurnMark): sorry for the
- * failure, never beside the words it got to. No red: the words and Auni's face say it.
+ * An answer that stopped ends on how it ended, one recovery line after everything it got to (its
+ * words, their work), nearest the box: what happened in quiet words and the one thing to do as
+ * a small ink pill, on the words' own edge. The chat's Auni stays where it leads every answer,
+ * by its first words, a little bigger and sorry (TurnMark). No red: the words and Auni's face
+ * say it.
  *
- *         ...the words it got to.
- *    (x)  Cut off mid-answer  ( Ask again )
+ *    (x)  The words it got to...
+ *         [S] [W] 2 steps v
+ *         Cut off mid-answer  ( Ask again )
  */
 export function ThreadFailureNotice({
   failure,
@@ -81,7 +86,7 @@ export function ThreadFailureNotice({
       role="alert"
     >
       <Said failure={failure} className="text-ink-2" />
-      <WayOn failure={failure} onRetry={onRetry} quiet />
+      <WayOn failure={failure} onRetry={onRetry} small />
     </div>
   );
 }

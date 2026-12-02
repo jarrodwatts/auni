@@ -1,13 +1,12 @@
 "use client";
 
 import type { ThreadId } from "@auni/shared";
-import { ChevronDown, ChevronRight, History, NotebookText } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, History, NotebookText } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { amountText, TONE_CLASS_NAME } from "@/components/activity/activity-groups";
 import { useActivity } from "@/components/activity/use-activity";
 import { liveWatches, useWatches } from "@/components/watching/use-watches";
-import { WatchGlyph } from "@/components/watching/watch-icon";
 import { WatchSheet } from "@/components/watching/watch-sheet";
 import { shortDate } from "@/lib/dates";
 import type { Thread } from "@/lib/data/views";
@@ -83,11 +82,12 @@ export function FoldRow({
 }
 
 /**
- * What Auni watches for this chat, a row each: the mark of what it watches and what for, one
- * line; the mark says it is a watch, so only a paused one says more. Any opens the watch sheet,
- * where they pause or go. A long watch wraps to two lines rather than losing its end.
+ * What Auni watches for this chat, a row each: the eye every watch wears (as its chip in the chat
+ * does) and what it waits for, one line; the eye says it is a watch, so only a paused one says
+ * more. Any opens the watch sheet, where they pause or go. A long watch wraps to two lines
+ * rather than losing its end.
  *
- *   (/)  Bitcoin falls below $90,000   >
+ *   (o)  Bitcoin falls below $90,000   >
  */
 export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
   const [open, setOpen] = useState(false);
@@ -108,7 +108,7 @@ export function PaneWatches({ threadId }: { readonly threadId: ThreadId }) {
             className={cn(DETAIL_ROW, "hover:bg-hover focus-ring-inset")}
           >
             <RowMark>
-              <WatchGlyph watch={watch} className={on ? "text-ink-2" : "text-ink-3"} />
+              <Eye className={on ? "text-ink-2" : "text-ink-3"} />
             </RowMark>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className={cn("line-clamp-2 font-medium", !on && "text-ink-2")}>

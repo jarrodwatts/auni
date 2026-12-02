@@ -19,11 +19,11 @@ import { turnLineWords } from "./turn-time";
 import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
 
 /**
- * A card in an answer (a receipt, a quiet row) sits on its words' edge, so a turn reads down one
- * left edge, Auni alone in the margin: what the words led to, under them. On a phone, where the
- * margin is room a card can't spare, it takes the answer's whole width, from under Auni.
+ * A card in an answer (a receipt, a quiet row) sits on its words' edge at every width, so a turn
+ * reads down one left edge, Auni alone in the margin: what the words led to, under them, its
+ * amount on the column's end.
  */
-export const CARD_CLASS_NAME = "min-w-0 max-sm:-ms-8";
+export const CARD_CLASS_NAME = "min-w-0";
 
 /** Mid-turn quiet, with nothing visibly under way, before a thinking row shows. */
 const MID_TURN_PAUSE_MS = 700;
@@ -74,8 +74,8 @@ interface Segment {
  * then its words as they stream in. The moment it ends, its steps step out of the way, leaving
  * the words and cards where they were read, and under the words the marks of the services it
  * went to open the work again, in one quiet stage of its steps (or, for a turn that only
- * thought, its thoughts). A turn that ended
- * short (the owner stopped it, or it failed) says how, right after its words.
+ * thought, its thoughts). A turn that ended short (the owner stopped it, or it failed) says how
+ * last, after its words and their work, nearest the box.
  */
 export function TurnBody({
   activities = [],
@@ -154,9 +154,6 @@ export function TurnBody({
       <TurnMark column={column} failed={!live && Boolean(failed || ending)} />
     ) : null;
 
-  // How a turn that ended short ended: the line that offers a way on, else a quiet word.
-  const endedShort = !live && Boolean(stopped || failed || ending);
-
   const marks = trailMarks(activities);
   // A turn that only thought went nowhere to show: its toggle is a bare glyph, so at rest it
   // waits with the answer's own actions, after everything the turn put up, and shows while the
@@ -202,25 +199,26 @@ export function TurnBody({
             // The first words lead, and Auni stands by them; what the answer read follows them.
             first={index === firstWords}
             lead={index === firstWords ? lead : undefined}
-            // How a turn that ended short ended sits right under its words; its work after.
-            under={index === lastWords && !hangs && !endedShort ? trail : undefined}
+            // Its work right under its words, on every answer, however the turn ended.
+            under={index === lastWords && !hangs ? trail : undefined}
           />
         ))}
         {firstWords === -1 && lead ? <div className="pb-2">{lead}</div> : null}
-        {lastWords === -1 && !hangs && !endedShort ? trail : null}
+        {lastWords === -1 && !hangs ? trail : null}
         {thinking ? (
           <div data-mark-anchor="thinking">
             <ThinkingRow />
           </div>
         ) : null}
+        {trailing}
+        {/* How a turn that ended short ended comes last, nearest the box, after its words, its
+            work and what it put up: one order on every answer. */}
         {!live && (stopped || failed) && !ending ? (
           <p className="text-ui text-ink-2" data-mark-anchor={failed ? "failure" : undefined}>
             {said}
           </p>
         ) : null}
         {ending ? <div data-mark-anchor="failure">{ending}</div> : null}
-        {endedShort && !hangs ? trail : null}
-        {trailing}
         {/* With no marks to stand beside, the actions take no room: they hang under the answer,
             in the space before the next message. */}
         {!folds && meta ? <div className="absolute start-0 top-full pt-1">{meta}</div> : null}

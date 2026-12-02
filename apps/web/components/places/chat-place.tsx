@@ -93,8 +93,8 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
 /**
  * The chat's name in the header, a title in Halo's 16/600 on one line: pointed at it shows a
  * chevron, and it opens the chat's menu. A phone, where nothing points, keeps no room for the
- * chevron, so the name has all of it; a name longer than the bar ends on its last whole word, as
- * a long name does in the sidebar (WordLine), never mid-word, a second line or dots.
+ * chevron, so the name has all of it; a name longer than the bar ends on its last whole word and
+ * an ellipsis, as a long name does in the sidebar (WordLine).
  */
 function TitleMenu({ thread }: { readonly thread: Thread }) {
   return (
@@ -120,14 +120,24 @@ function TitleMenu({ thread }: { readonly thread: Thread }) {
 
 /**
  * An archived chat, opened from search, says so by the one thing to do about it: Restore, in its
- * bar. Writing in it brings it back too, as does Auni's next answer here.
+ * bar. Writing in it brings it back too, as does Auni's next answer here. On a phone, where the
+ * bar is the title's, it is its glyph alone in a round wash button the details' toggle's size
+ * (still 44px to touch, and named): the title keeps the room.
  */
 function Restore({ thread }: { readonly thread: Thread }) {
   const { restore } = useTidyChat(thread);
   return (
-    <Button variant="secondary" size="sm" onClick={restore} className="ms-1">
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={restore}
+      aria-label="Restore"
+      className="ms-1 max-md:size-9 max-md:px-0"
+    >
       <ArchiveRestore aria-hidden />
-      Restore
+      <span aria-hidden className="max-md:hidden">
+        Restore
+      </span>
     </Button>
   );
 }

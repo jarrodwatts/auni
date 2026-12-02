@@ -24,15 +24,14 @@ export function autoLabel(state: ThreadState | undefined): string {
 /**
  * A chat's details: what its take is worth, as its one figure in Halo money (each holding a row
  * under it when there are several); what Auto has left, as a meter; what it watches; Auni's
- * notes; its moves; then, a step apart, which AI answers here, a row like the rest. What it may
+ * notes; its moves; then which AI answers here, a row like the rest, at one rhythm. What it may
  * spend is the box's own chip, in one place; on Auto, the meter at the top says what is left.
  *
  *   (B) BTC 3x long
  *   $573.34              <- 44/300, cents half size
  *   -4.6% today          <- 14/20, 60% ink, tight under it
- *   (/) Bitcoin falls below $90,000   >
+ *   (o) Bitcoin falls below $90,000   >
  *   (h) 6 moves                       v
- *
  *   (b) AI                     Opus   v
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
@@ -59,8 +58,8 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
       </section>
-      {/* How the chat runs, a step apart from what the take is: rows of the same column. */}
-      <section aria-label="How this chat runs" className="flex flex-col pt-3">
+      {/* How the chat runs, after what the take is: a row of the same column, at its rhythm. */}
+      <section aria-label="How this chat runs" className="flex flex-col">
         <ChatModel threadId={thread.id} />
       </section>
     </div>

@@ -85,7 +85,7 @@ network on purpose, as a later `-H` wins.
   per card in a centred column. The shell sets `--sidebar-width`, `--header-start` and
   `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
   Every place wears `PlaceHeader`; every chat's names it. A chat (`chat-place.tsx`) has details
-  (`details-card.tsx`, a float card at its right, `thread-inspector-pane.tsx`): its worth,
+  (`details-card.tsx`, a float pane down its right, `thread-inspector-pane.tsx`): its worth,
   Auto, watches, notes, moves, AI.
   Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`).
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,

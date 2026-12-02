@@ -101,7 +101,7 @@ export function ChatModel({ threadId }: { readonly threadId: ThreadId }) {
   const name = useModelName(thread?.modelSelection);
   if (!name) return null;
   return (
-    <FoldRow mark={<Brain />} label="AI" end={name} quiet>
+    <FoldRow mark={<Brain />} label="AI" end={name}>
       {/* The choices' words under the row's own ("AI"), their tick under its chevron. */}
       <div className="ps-[42px] pe-1 pb-2">
         <ModelChoices

@@ -1,19 +1,42 @@
-/* The words end cleanly where the chat's frame does: cut at the header's edge, and at the box's
-   (or a sheet docked on it: `--money-dock`, the room it takes over the window's foot), never a
-   half-faded line under either, which read as a ghost of the words above it. Only while the
-   reader is away from the end does the foot ease out, clear under the jump control and into the
-   words above it. */
+/* The words end cleanly at the box (or a sheet docked on it: `--money-dock`, the room it takes
+   over the window's foot), never a half-faded line under it, which read as a ghost of the words
+   above it. Only while the reader is away from the end does the foot ease out, clear under the
+   jump control and into the words above it. At the header's edge, once there are words scrolled
+   above it, they ease out over 24px (`--auni-transcript-top`, which the scroll itself draws on:
+   none at the very top, all of it 24px down), so a bubble half under the header reads as going
+   on above it, never as cut in two. */
+@property --auni-transcript-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes auni-transcript-top {
+  to {
+    --auni-transcript-top: 24px;
+  }
+}
+
 .auni-transcript {
   --auni-transcript-fade: 0px;
   --auni-transcript-mask: linear-gradient(
     to bottom,
-    #000 0,
+    transparent 0,
+    #000 var(--auni-transcript-top),
     #000 calc(100% - var(--money-dock, 0px) - var(--auni-transcript-fade)),
     transparent calc(100% - var(--money-dock, 0px))
   );
   -webkit-mask-image: var(--auni-transcript-mask);
   mask-image: var(--auni-transcript-mask);
   transition: --auni-transcript-fade 200ms ease-out;
+}
+/* Where the scroll can't draw it, the header's edge stays a clean cut. */
+@supports (animation-timeline: scroll()) {
+  .auni-transcript {
+    animation: auni-transcript-top linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 24px;
+  }
 }
 [role="log"]:has(> [data-slot="conversation-scroll-button"][data-at-bottom="false"])
   > .auni-transcript {

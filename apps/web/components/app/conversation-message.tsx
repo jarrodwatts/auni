@@ -60,6 +60,8 @@ import { cn } from "@/lib/utils";
 export interface MessageFailure {
   readonly failure: ThreadFailure;
   readonly onRetry: () => void;
+  /** No Auni of the chat's comes to it (nothing of Auni's above): it draws its own. */
+  readonly alone?: boolean;
 }
 
 interface ConversationMessageProps {
@@ -120,7 +122,7 @@ export function ConversationMessage({
         {text.length > 0 ? <OwnerWords text={text} /> : null}
         <ConversationCards cards={messageCards(message)} onAskAgent={onAskAgent} />
         {failure ? (
-          <SentFailure failure={failure.failure} onRetry={failure.onRetry} />
+          <SentFailure failure={failure.failure} onRetry={failure.onRetry} alone={failure.alone} />
         ) : createdAt || text.length > 0 ? (
           <MessageActionsRow align="end" className="absolute end-1 bottom-1.5 gap-2">
             {createdAt ? <MessageTimestamp createdAt={createdAt} /> : null}

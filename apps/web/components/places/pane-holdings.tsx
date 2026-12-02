@@ -16,7 +16,7 @@ import { takeValue, type TakeValue } from "./use-takes";
  *
  *   (B) BTC 3x long
  *   $573.34
- *   -4.6%
+ *   -4.6% today
  */
 export function PaneWorth({ holdings }: { readonly holdings: readonly Holding[] }) {
   const take = takeValue(holdings);
@@ -31,12 +31,12 @@ export function PaneWorth({ holdings }: { readonly holdings: readonly Holding[] 
       <Money value={formatUsdcBalance(take.value)} className="mt-3 text-money" />
       {/* Tight under the figure, as one value with it: the figure's line keeps room under its
           digits that would set the change apart. */}
+      {/* Its period said, so the move is never read as since the take began. */}
       {take.change === null ? null : (
-        <Change
-          pct={changePercent(take.change, take.value)}
-          period="today"
-          className="-mt-1 text-ui text-ink-2"
-        />
+        <span className="-mt-1 text-ui text-ink-2">
+          <Change pct={changePercent(take.change, take.value)} period="today" />
+          <span aria-hidden> today</span>
+        </span>
       )}
     </div>
   );

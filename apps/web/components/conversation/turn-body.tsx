@@ -11,7 +11,7 @@ import { useAuniReport } from "@/components/brand/director";
 import { useSustained } from "@/lib/use-sustained";
 import { cn } from "@/lib/utils";
 
-import type { TurnStep } from "./step-row";
+import { stepMark, type TurnStep } from "./step-row";
 import { WorkToggle, type TrailMark } from "./turn-line";
 import { turnBlocks, turnFolds } from "./turn-model";
 import { TurnMark } from "./turn-mark";
@@ -154,6 +154,9 @@ export function TurnBody({
       <TurnMark column={column} failed={!live && Boolean(failed || ending)} />
     ) : null;
 
+  // How a turn that ended short ended: the line that offers a way on, else a quiet word.
+  const endedShort = !live && Boolean(stopped || failed || ending);
+
   const marks = trailMarks(activities);
   // A turn that only thought went nowhere to show: its toggle is a bare glyph, so at rest it
   // waits with the answer's own actions, after everything the turn put up, and shows while the
@@ -199,11 +202,12 @@ export function TurnBody({
             // The first words lead, and Auni stands by them; what the answer read follows them.
             first={index === firstWords}
             lead={index === firstWords ? lead : undefined}
-            under={index === lastWords && !hangs ? trail : undefined}
+            // How a turn that ended short ended sits right under its words; its work after.
+            under={index === lastWords && !hangs && !endedShort ? trail : undefined}
           />
         ))}
         {firstWords === -1 && lead ? <div className="pb-2">{lead}</div> : null}
-        {lastWords === -1 && !hangs ? trail : null}
+        {lastWords === -1 && !hangs && !endedShort ? trail : null}
         {thinking ? (
           <div data-mark-anchor="thinking">
             <ThinkingRow />
@@ -215,6 +219,7 @@ export function TurnBody({
           </p>
         ) : null}
         {ending ? <div data-mark-anchor="failure">{ending}</div> : null}
+        {endedShort && !hangs ? trail : null}
         {trailing}
         {/* With no marks to stand beside, the actions take no room: they hang under the answer,
             in the space before the next message. */}
@@ -235,12 +240,16 @@ export function TurnBody({
   );
 }
 
-/** The marks of where a turn's steps went, once each, in the order it first went there. */
+/**
+ * The marks of where a turn's steps went, once each, in the order it first went there: each the
+ * mark its step wears opened (stepMark), so the trail and the opened work are one set.
+ */
 function trailMarks(activities: readonly TurnActivity[]): readonly TrailMark[] {
   const marks = new Map<string, TrailMark>();
-  for (const { step } of activities)
-    if (step && !marks.has(step.iconKey))
-      marks.set(step.iconKey, { key: step.iconKey, icon: step.icon });
+  for (const { step } of activities) {
+    const mark = step ? stepMark(step) : null;
+    if (mark && !marks.has(mark.key)) marks.set(mark.key, mark);
+  }
   return [...marks.values()];
 }
 
@@ -353,13 +362,13 @@ function Words({
     return (
       <>
         <MessageResponse isAnimating={streaming}>{words}</MessageResponse>
-        {streaming ? null : <div className="pt-3 pb-1">{lead}</div>}
+        {streaming ? null : <div className="py-3">{lead}</div>}
       </>
     );
   return (
     <>
       <MessageResponse isAnimating={false}>{words.slice(0, split.index)}</MessageResponse>
-      <div className="pt-3 pb-1">{lead}</div>
+      <div className="py-3">{lead}</div>
       <MessageResponse isAnimating={streaming}>
         {words.slice(split.index + split[0].length)}
       </MessageResponse>

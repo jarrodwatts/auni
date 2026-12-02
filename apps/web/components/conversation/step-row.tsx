@@ -111,14 +111,8 @@ export function StepRow({
       ) : null}
     </span>
   );
-  // What it found about a coin wears that coin's logo, not the mark of the app it asked: "SOL
-  // $184.87" by Solana's logo, never by the price app's, which would read as SOL's own.
-  const subject = wrap && step.found && !failed ? foundCoin(step.found) : null;
-  const icon = subject ? (
-    <LogoImage src={subject.logoUrl} size={16} fallback={step.icon} />
-  ) : (
-    step.icon
-  );
+  // Opened under an answer, it wears the mark the trail above showed for it (stepMark).
+  const icon = wrap ? stepMark(step).icon : step.icon;
   if (!disclosure) return <WorkLogRow icon={icon} label={label} wrap={wrap} />;
   return (
     <WorkLogDisclosure icon={icon} label={label} open={open} onOpenChange={setOpen} wrap={wrap}>
@@ -146,6 +140,23 @@ function splitFound(found: string): readonly [words: string | null, figure: stri
 function foundCoin(found: string) {
   const [words] = splitFound(found);
   return words ? knownAsset(words) : null;
+}
+
+/**
+ * The mark a step wears once its turn is over, the same under the words (the trail) and opened
+ * (its row): what it found about a coin wears that coin's logo, not the mark of the app it asked,
+ * so "SOL $184.87" is Solana's, closed and open, never the price app's, which would read as SOL's
+ * own. Anything else wears its tool's. Its key is what it shows, so a turn that read one coin
+ * twice shows it once.
+ */
+export function stepMark(step: TurnStep): { readonly key: string; readonly icon: ReactNode } {
+  const coin = step.found && step.status !== "failed" ? foundCoin(step.found) : null;
+  return coin
+    ? {
+        key: `coin:${coin.symbol}`,
+        icon: <LogoImage src={coin.logoUrl} size={16} fallback={step.icon} />,
+      }
+    : { key: step.iconKey, icon: step.icon };
 }
 
 /** What a step found: its words quiet, its figure in ink, on one line where it fits. */

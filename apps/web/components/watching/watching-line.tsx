@@ -19,15 +19,14 @@ import { WatchSheet } from "./watch-sheet";
 /**
  * What the agent set up to watch in one answer, as one thing under its words, on their edge: the
  * thing Auni now keeps, drawn as every such thing is (`KeptChip`), and opening the watch sheet,
- * where it pauses or goes. A watch on a coin Auni knows is that coin's logo and "Watching Solana":
- * the price it waits for is in the words above it, so the chip shows what, not the number again.
- * A watch on anything else wears its kind's glyph and its own words; several say how many.
- * Watches that run a routine the same answer saved are that routine (`routine`): its name, and
- * under it when it runs, in the clock's words ("Every Friday at 5:00 pm").
+ * where it pauses or goes. A watch is what it waits for, in its own words, the same as the
+ * chat's details say it: "Solana falls below $140", by that coin's logo when its words start
+ * with a coin Auni knows, else by its kind's glyph. Several say how many. Watches that run a
+ * routine the same answer saved are that routine (`routine`): its name and the repeat glyph, and
+ * no more; when it runs is in the words above it, and a tap away in the sheet.
  *
- *   ( (S)  Watching Solana                    > )
+ *   ( (S)  Solana falls below $140            > )
  *   ( [~]  Friday check                       > )
- *   (      Every Friday at 5:00 pm              )
  */
 export function WatchingLine({
   threadId,
@@ -51,17 +50,13 @@ export function WatchingLine({
 
   const shown = routine
     ? routine
-    : coin
-      ? paused
-        ? `${coin.name}, paused`
-        : `Watching ${coin.name}`
-      : only
-        ? only.description
-        : paused
-          ? "Paused"
-          : many
-            ? `${many} watches`
-            : "Watching";
+    : only
+      ? only.description
+      : paused
+        ? "Paused"
+        : many
+          ? `${many} watches`
+          : "Watching";
   const when = routine ? (mine ?? []).map(scheduleOf).find((said) => said !== null) : null;
   const said = routine
     ? `${routine}${when ? `, ${when}` : ""}`
@@ -92,7 +87,7 @@ export function WatchingLine({
           )
         }
         title={shown}
-        under={when ?? undefined}
+        under={paused && !routine ? "Paused" : undefined}
         muted={paused}
         onOpen={() => setOpen(true)}
       />

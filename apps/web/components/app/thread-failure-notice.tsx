@@ -30,9 +30,9 @@ function Said({
 
 /**
  * The one way on: Ask again, Send again, Reload. Where it is the page's only action it is the ink
- * pill; in a chat, under a card that may be waiting on the owner, it is ink words in 500, quiet
- * beside what happened, on that line's own height (its touch target still 44px), so the card
- * keeps the one main action.
+ * pill; in a chat, under a card that may be waiting on the owner, it is the small wash pill
+ * beside what happened (its touch target still 44px): unmistakably the thing to press, and still
+ * the other way, so the card keeps the one main action, in ink.
  */
 function WayOn({
   failure,
@@ -47,11 +47,11 @@ function WayOn({
   if (!failure.action) return null;
   return (
     <Button
-      className={cn("flex-none", quiet && "auni-touch-target h-6 px-2 text-ui text-ink")}
+      className="flex-none"
       onClick={onRetry}
-      size="sm"
+      size={quiet ? "xs" : "sm"}
       type="button"
-      variant={quiet ? "ghost" : "primary"}
+      variant={quiet ? "secondary" : "primary"}
     >
       {FAILURE_ACTIONS[failure.action]}
     </Button>
@@ -59,13 +59,13 @@ function WayOn({
 }
 
 /**
- * An answer that stopped ends on how it ended, one recovery line under its words: what happened
- * in quiet words and the one thing to do in ink, on the words' own edge. The chat's Auni comes
- * down to this line, a little bigger, at a loss (TurnMark): sorry for the failure, never beside
- * the words it got to. No red: the words and Auni's face say it.
+ * An answer that stopped ends on how it ended, one recovery line right under its words: what
+ * happened in quiet words and the one thing to do as a small pill, on the words' own edge. The
+ * chat's Auni comes down to this line, a little bigger, at a loss (TurnMark): sorry for the
+ * failure, never beside the words it got to. No red: the words and Auni's face say it.
  *
  *         ...the words it got to.
- *    (x)  Stopped mid-answer  Ask again
+ *    (x)  Cut off mid-answer  ( Ask again )
  */
 export function ThreadFailureNotice({
   failure,
@@ -76,7 +76,7 @@ export function ThreadFailureNotice({
 }) {
   return (
     <div
-      className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-1 text-ui"
+      className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-ui"
       data-slot="turn-stopped"
       role="alert"
     >
@@ -87,23 +87,39 @@ export function ThreadFailureNotice({
 }
 
 /**
- * Words the owner sent that may not have reached Auni, said under their own bubble, as a
- * phone says a message didn't send: a few words at the row's own size, readable in a glance,
- * and Send again in ink words beside them.
+ * Words the owner sent that may not have reached Auni, said under their own bubble, as a phone
+ * says a message didn't send: the few words, and Send again as the small pill at the bubble's
+ * edge. Before them, the place the chat's one Auni comes to, small and sorry (TurnMark), from
+ * beside its last answer: the doubt is where Auni is now. Where no Auni of the chat's can come
+ * (`alone`: nothing of Auni's above yet), the line draws its own there.
+ *
+ *              [ Is now a good time to add more? ]
+ *          (x) Maybe not sent  ( Send again )
  */
 export function SentFailure({
   failure,
   onRetry,
+  alone = false,
 }: {
   readonly failure: ThreadFailure;
   readonly onRetry: () => void;
+  readonly alone?: boolean;
 }) {
   return (
     <div
-      className="-me-2 flex min-h-8 min-w-0 items-center justify-end gap-0.5 text-ui text-ink-2"
+      className="flex min-h-8 min-w-0 items-center justify-end gap-3 text-ui text-ink-2"
       role="alert"
     >
-      <Said failure={failure} />
+      <span className="flex min-w-0 items-center gap-2">
+        <span
+          aria-hidden
+          className="flex size-6 flex-none items-center justify-center"
+          data-mark-anchor="unsent"
+        >
+          {alone ? <Auni size={24} mood="sorry" /> : null}
+        </span>
+        <Said failure={failure} />
+      </span>
       <WayOn failure={failure} onRetry={onRetry} quiet />
     </div>
   );

@@ -222,7 +222,8 @@ function Conversing({
   const boxFailure = place === "box" ? shownFailure : null;
   // A turn that stopped before saying anything has no answer to end: it ends on its own.
   const failedBeforeWords = place === "turn" && trailingMessage?.role === "user";
-  // Anything told as failed, wherever it's told, is Auni's to be sorry for.
+  // Anything told as failed, wherever it's told, is Auni's to be sorry for: the chat's one Auni
+  // comes to where it is told (TurnMark), even to words under their own bubble.
   useAuniReport(shownFailure ? { kind: "failed" } : null);
   // The latest answer wears the chat's one Auni (an answer that ended before its words is drawn
   // on its own, below the turns, and wears it then). What core posted outside any turn (a move's
@@ -296,7 +297,7 @@ function Conversing({
 
   return (
     <DockBoardProvider>
-      <section ref={setPane} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <section ref={setPane} className="flex min-h-0 min-w-0 flex-1 flex-col" data-dock-pane="">
         <div className="relative flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pb-4 lg:px-8 lg:pb-5">
           <Conversation
             contextRef={conversation}
@@ -348,9 +349,12 @@ function Conversing({
                       <ConversationMessage
                         answering={answeredQuestion(turns, index)}
                         failure={
+                          told &&
                           message.id === trailingMessage?.id &&
                           place === (message.role === "user" ? "bubble" : "turn")
-                            ? told
+                            ? // With no answer of Auni's above to bring the chat's Auni down,
+                              // words that may not have reached it draw their own.
+                              { ...told, alone: newestAnswer === null }
                             : null
                         }
                         threadId={threadId}

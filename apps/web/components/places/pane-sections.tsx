@@ -39,21 +39,18 @@ const MORE_CLASS_NAME = "ps-[52px] pe-3 pb-3 text-caption text-ink-2";
 
 /**
  * A row that opens what's under it: `mark`, `label`, `end` (its figure), and a turning chevron.
- * `quiet`, a setting the owner rarely changes: its name in quiet words, not a row's ink. Open,
- * what it holds lies on the card itself, as a sheet's list does (never a block of wash inside
- * the card), and `end` steps out: the choice it named is ticked in the list now.
+ * Open, what it holds lies on the card itself, as a sheet's list does (never a block of wash
+ * inside the card), and `end` steps out: the choice it named is ticked in the list now.
  */
 export function FoldRow({
   mark,
   label,
   end,
-  quiet = false,
   children,
 }: {
   readonly mark: ReactNode;
   readonly label: ReactNode;
   readonly end?: ReactNode;
-  readonly quiet?: boolean;
   readonly children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -65,11 +62,7 @@ export function FoldRow({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className={cn(
-          DETAIL_ROW,
-          "hover:bg-hover focus-ring-inset",
-          quiet ? "text-ink-2" : "font-medium",
-        )}
+        className={cn(DETAIL_ROW, "font-medium hover:bg-hover focus-ring-inset")}
       >
         <RowMark>{mark}</RowMark>
         <span className="min-w-0 flex-1 truncate">{label}</span>

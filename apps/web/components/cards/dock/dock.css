@@ -11,10 +11,9 @@
 }
 
 /* While the owner holds a sheet's pill, the pill is the one thing alive: the box the sheet
-   stands on steps back until the press lets go, its words and Send gone and its wash faint, so
-   it holds its place (nothing moves) but no longer looks like a place to type; its wash fades
-   into the page rather than turning see-through, so the sheet's foot, tucked under it, never
-   shows through. */
+   stands on empties until the press lets go, its words and Send gone and its wash faint, holding
+   its place so nothing moves. Its wash fades into the page rather than turning see-through or
+   vanishing, so the sheet's shadow, clipped where the box begins, still ends on the box's edge. */
 [data-slot="composer-dock"]:has([data-part="hold"][data-pressed]) ~ [data-slot="composer-box"] {
   background-color: color-mix(in srgb, var(--wash) 30%, var(--paper));
   transition: background-color 160ms ease-out;
@@ -24,17 +23,19 @@
   transition: opacity 160ms ease-out;
 }
 
-/* And Decline's place says the way out, as plainly as Decline did, from the moment the press
-   starts: dragging off lets go unsent at any fill, even full, when letting go would send, by a
-   mouse or a finger alike; a key's hold lets go on Escape. One change, never a Decline that
-   fades and comes back. */
+/* And Decline's place says the simplest way out at each moment, as plainly as Decline did:
+   filling, letting go cancels; full, letting go would send, so dragging off cancels, by a mouse
+   or a finger alike, and a key's hold lets go on Escape. */
 [data-sheet]:has([data-part="hold"][data-pressed]) [data-part="decline"] > [data-says="decline"] {
   visibility: hidden;
 }
-[data-sheet]:has([data-part="hold"][data-pressed="pointer"])
+[data-sheet]:has([data-part="hold"][data-pressed]:not([data-armed]))
+  [data-part="decline"]
+  > [data-says="let-go"],
+[data-sheet]:has([data-part="hold"][data-armed][data-pressed="pointer"])
   [data-part="decline"]
   > [data-says="drag-off"],
-[data-sheet]:has([data-part="hold"][data-pressed="key"])
+[data-sheet]:has([data-part="hold"][data-armed][data-pressed="key"])
   [data-part="decline"]
   > [data-says="escape"] {
   display: flex;

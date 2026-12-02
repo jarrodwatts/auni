@@ -234,14 +234,15 @@ describe("no accidental allow", () => {
 
   // "Let go to buy" is showing, and the owner changes their mind (council r2, hold-3-full): a
   // full pill still lets them off, and Decline's place says how from the press's start (council
-  // r3, r4: a Decline faded mid-press read as a control gone dead), by what holds it: a mouse or a
-  // finger drags off, a key's hold lets go on Escape.
+  // r3, r4: a Decline faded mid-press read as a control gone dead): let go while it fills; once
+  // full, a mouse or a finger drags off, a key's hold lets go on Escape.
   it("dragging off, or Escape, even once the pill is full", () => {
     const declined = vi.fn();
     show({ onDecline: declined });
     const hold = () => pill().closest<HTMLElement>('[data-part="hold"]')!;
     const says = (way: string) => host.querySelector(`[data-part="decline"] [data-says="${way}"]`);
     // Said only to the eye: a screen reader's Decline stays Decline.
+    expect(says("let-go")?.textContent).toBe("Let go to cancel");
     expect(says("drag-off")?.textContent).toBe("Drag off to cancel");
     expect(says("drag-off")?.getAttribute("aria-hidden")).toBe("true");
     expect(says("escape")?.textContent).toBe("Escape to cancel");

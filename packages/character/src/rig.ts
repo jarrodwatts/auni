@@ -19,7 +19,7 @@ export const BODY_POINTS: readonly Vec[] = [
   [347.4, 494.3], [374.7, 491.5], [401.5, 485.9], [427.3, 476.5], [450.6, 462.2], [469.5, 442.4],
   [483.2, 418.6], [490.7, 392.3], [493, 365], [489.7, 337.8], [482.1, 311.5], [470.9, 286.4],
   [456, 263.3], [440, 241.2], [433, 230.5], [427.5, 222], [421.5, 209], [408, 178], [382, 140],
-  [346, 116],
+  [346, 106.5],
 ];
 
 /**
@@ -184,15 +184,17 @@ export type MarkSet = keyof typeof MARKS;
  * The fold under the curl, as the art draws it: one crisp dark stroke along the curl's underside,
  * where it meets the head. It starts as nothing at the root inside the crown, is `width` units
  * thick at `peak` of the way along (the art's, measured: 9 by x 320, 14 by x 360), and thins to
- * `end` × that by the notch, where a soft shadow takes over: `shadow`, a round fall of the fold's
- * colour about the notch, from `dark` at its centre to nothing `r` units out. One shape and one
+ * `end` × that by the notch, where a soft shadow takes over: `shadow`, a fall of the fold's colour
+ * from `dark` at the notch to nothing at the edge of an ellipse `r` long and `squeeze` × as wide,
+ * turned `angle` degrees down the rim below the notch, as the art's runs on down it. One shape and one
  * gradient, so nothing in it can alias (round 3's 48 stacked copies drew a moiré at hero sizes).
  */
 export const FOLD = {
+  from: [285, 126.5] as Vec,
   width: 13,
-  peak: 0.5,
-  end: 0.4,
-  shadow: { centre: [425, 211] as Vec, r: 38, dark: 0.45 },
+  peak: 0.48,
+  end: 0.15,
+  shadow: { centre: [427, 215] as Vec, r: 50, squeeze: 0.55, angle: 52, dark: 0.55 },
 } as const;
 /**
  * The curl grows out of the crown: its paint comes in round its root (none within a fifth of `r`
@@ -205,7 +207,7 @@ export const CURL_GROWS = { centre: [291, 127] as Vec, r: 34 } as const;
  * a point above it (none within `from` of `r`, the most at `r`), and catches a soft light on the
  * lobe's top (`SHINE`).
  */
-export const CURL_DEPTH = { centre: [380, 40] as Vec, r: 190, from: 0.6 } as const;
+export const CURL_DEPTH = { centre: [380, 40] as Vec, r: 180, from: 0.6 } as const;
 export const CURL_SHINE = { centre: [450, 150] as Vec, r: 60 } as const;
 /**
  * The hold's light comes from within: a broad soft light behind the face, brightest at `centre`

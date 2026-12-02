@@ -98,7 +98,7 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
         );
     });
 
-  it("draws each set's marks under 32 px as two parallel ticks of three whole pixels, a pixel apart", () => {
+  it("draws each set's marks under 32 px as two parallel ticks, three whole steps on a diagonal, a pixel apart", () => {
     for (const size of [24, 16]) {
       const units = unitsPerPx(size);
       const [vx, vy] = detailFor(size).view;
@@ -118,8 +118,16 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
           },
         );
         expect(ticks).toHaveLength(2);
-        const steps = ticks.map((tick) => {
-          expect(tick).toHaveLength(3);
+        // At 16 px each step is two pixels side by side, so a tick is one unbroken stroke.
+        const wide = detailFor(size).tickWidth;
+        const steps = ticks.map((all) => {
+          expect(all).toHaveLength(3 * wide);
+          for (let k = 0; k < 3 && wide === 2; k++) {
+            const [a, b] = [all[2 * k]!, all[2 * k + 1]!];
+            expect(Math.abs(b[0] - a[0]) / units).toBeCloseTo(1, 1);
+            expect(b[1]).toBeCloseTo(a[1], 1);
+          }
+          const tick = all.filter((_, index) => index % wide === 0);
           // On the grid: each pixel's corner on a pixel's corner.
           for (const [x, y] of tick) {
             const gx = (x + shift[0] - vx) / units;
@@ -270,7 +278,7 @@ describe("the fold under the curl (the bible, 10)", () => {
       scene(settledPose("idle", 1, 400), { size: 400, palette: PALETTES.light, id: "a" }),
       (node) => {
         if (node.attrs.fill === "url(#a-fold)") folds.push(node);
-        if (node.attrs.transform?.startsWith("rotate(")) turned += 1;
+        if (node.tag === "use" && node.attrs.transform?.startsWith("rotate(")) turned += 1;
       },
     );
     expect(folds).toHaveLength(1);

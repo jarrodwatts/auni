@@ -218,7 +218,7 @@ export const POSES: Record<Mood, MoodPose> = {
     gaze: [-0.25, 0.45],
     browL: BROWS.sorryL,
     browRDraw: 1,
-    curl: [0, 1, 8],
+    curl: [0, 1.5, 10],
     curlStiff: 0.7,
     // The sad art keeps idle's warm cheek: sorry is not cold.
     blush: 0.9,
@@ -226,9 +226,9 @@ export const POSES: Record<Mood, MoodPose> = {
   },
   asleep: {
     ...IDLE,
-    squash: 0.045,
+    // Melted, the foot planted: all of it in the squash, the crown 7% of the body lower.
+    squash: 0.065,
     lean: 3,
-    bodyY: 4,
     face: [2, 10, 2],
     open: 0,
     sag: 8,
@@ -250,7 +250,8 @@ export const POSES: Record<Mood, MoodPose> = {
     browL: browMoved(BROWS.idle, 0, 5, 14),
     curl: [0, 0.5, 4],
     curlStiff: 0.9,
-    blush: 1.15,
+    // Warm, as pleased is: the cheek glows (it carries "all caught up" at 24 px with the squint).
+    blush: 1.35,
     glow: 0.1,
   },
   away: {
@@ -260,9 +261,9 @@ export const POSES: Record<Mood, MoodPose> = {
     // far one a little narrower; the shoulder and the curl go with it. The lids are clean, slightly
     // upturned lines set high (asleep's sit low), both near full length: the slide, the twist and
     // the curl carry the turn, not a squiggle of a far eye.
-    lean: 3,
-    twist: 4,
-    face: [44, -6, -4],
+    lean: 4,
+    twist: 6,
+    face: [54, -6, -4],
     eyeL: [9, -12],
     eyeR: [-11, -12],
     width: [0.9, 0.78],

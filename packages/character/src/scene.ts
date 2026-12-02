@@ -586,7 +586,7 @@ function pixelTicks(
   const out: Vec = set === "attention" ? [-1, -1] : [1, -1];
   const cell = (value: number, origin: number) =>
     origin + (Math.floor((value - origin) / units) + 0.5) * units;
-  const clearOf = (point: Vec) => distanceTo(outline, point) >= 1.6 * units;
+  const clearOf = (point: Vec) => distanceTo(outline, point) >= 2 * units;
   const centres = detail.marks.map((index) => {
     const { inner, outer } = markShift(
       MARKS[set].lines[index]!,
@@ -598,7 +598,12 @@ function pixelTicks(
     );
     const mid = mixVec(inner, outer, 0.5);
     let centre: Vec = [cell(mid[0], grid[0]), cell(mid[1], grid[1])];
-    for (let step = 0; step < 4 && !clearOf([centre[0] - out[0] * units, centre[1] - out[1] * units]); step++)
+    // A clear pixel and more between every pixel of it and Auni: out along itself until there is.
+    for (
+      let step = 0;
+      step < 4 && !tickPixels(centre, out, detail.tickWidth, units).every(clearOf);
+      step++
+    )
       centre = [centre[0] + out[0] * units, centre[1] + out[1] * units];
     return centre;
   });
@@ -617,11 +622,12 @@ function pixelTicks(
     const mark = marks[detail.marks[n]!]!;
     // Seen only once two of its pixels are: a lone pixel of a tick is a speck of dust.
     const whole = smoothstep(0.3, 0.7, mark.to - mark.from);
-    const pixels = [-1, 0, 1].map((k) => {
-      const shown = clamp(3 * mark.to - (k + 1)) - clamp(3 * mark.from - (k + 1));
+    const pixels = tickPixels(centre, out, detail.tickWidth, units).map(([x, y], index) => {
+      const k = Math.floor(index / detail.tickWidth);
+      const shown = clamp(3 * mark.to - k) - clamp(3 * mark.from - k);
       return node("rect", {
-        x: num(centre[0] + out[0] * k * units - units / 2),
-        y: num(centre[1] + out[1] * k * units - units / 2),
+        x: num(x - units / 2),
+        y: num(y - units / 2),
         width: num(units),
         height: num(units),
         opacity: num(clamp(shown) * whole, 3),
@@ -629,6 +635,20 @@ function pixelTicks(
     });
     return node("g", {}, pixels);
   });
+}
+
+/**
+ * A tick's pixels' centres, inner end first, a step of the diagonal at a time: one pixel a step,
+ * or two side by side (the second toward the head), so a tick at 16 px is one unbroken stroke and
+ * never a row of pixels touching only at their corners, which reads as dots.
+ */
+function tickPixels(centre: Vec, out: Vec, width: number, units: number): Vec[] {
+  return [-1, 0, 1].flatMap((k) =>
+    Array.from({ length: width }, (_, side): Vec => [
+      centre[0] + (out[0] * k - out[0] * side) * units,
+      centre[1] + out[1] * k * units,
+    ]),
+  );
 }
 
 /** A linear gradient in the drawing's own units, from the first point to the second. */
@@ -658,16 +678,21 @@ const radial = (id: string, centre: Vec, r: number, list: SvgNode[]): SvgNode =>
 const outlinePoints = memo((lag) => BODY_POINTS.map((point) => bend(Number(lag), point)));
 const outlineFor = memo((lag) => smoothPath(outlinePoints(lag), true));
 
+/** The whole numbers from `from` down to `to`, both in. */
+const range = (from: number, to: number): number[] =>
+  Array.from({ length: from - to + 1 }, (_, index) => from - index);
+
 /**
- * The curl's underside as drawn (its Catmull-Rom curve, as `smoothPath` draws it), sampled from
- * its root inside the crown to the notch, with how far along it each sample is (0..1).
+ * The fold's line: one smooth curve (Catmull-Rom, as `smoothPath` draws) from its start on the
+ * head, through the curl's underside points from its root to the notch, sampled three to a
+ * segment, with how far along it each sample is (0..1). Its own curve, not the curl's closed one,
+ * whose tangent at the root turns up toward the crown and would kink the fold where it starts.
  */
 const UNDERSIDE = (() => {
-  const count = CURL_POINTS.length;
-  const at = (index: number) => CURL_POINTS[(index + count) % count]!;
+  const line: Vec[] = [FOLD.from, ...range(21, 13).map((index) => CURL_POINTS[index]!)];
+  const at = (index: number) => line[Math.max(0, Math.min(line.length - 1, index))]!;
   const points: Vec[] = [];
-  // The loop runs along the underside from the notch (13) back to the root (21).
-  for (let index = 13; index < 21; index++) {
+  for (let index = 0; index < line.length - 1; index++) {
     const [p0, p1, p2, p3] = [at(index - 1), at(index), at(index + 1), at(index + 2)];
     const c1: Vec = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
     const c2: Vec = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
@@ -680,8 +705,7 @@ const UNDERSIDE = (() => {
       ]);
     }
   }
-  points.push(at(21));
-  points.reverse();
+  points.push(line.at(-1)!);
   const run = points.map((_, index) =>
     points
       .slice(1, index + 1)
@@ -744,9 +768,6 @@ const curlFor = memo((key) => {
   };
 });
 
-/** The whole numbers from `from` down to `to`, both in. */
-const range = (from: number, to: number): number[] =>
-  Array.from({ length: from - to + 1 }, (_, index) => from - index);
 
 /** Twice the signed area of a closed outline: its sign says which way round it runs. */
 const winding = (points: readonly Vec[]): number =>
@@ -762,7 +783,7 @@ const silhouetteFor = (body: readonly Vec[], curl: readonly Vec[]): string =>
   smoothPath(body, true) + smoothPath(CURL_TURNED ? [...curl].reverse() : curl, true);
 
 /** The glow's peak, at the silhouette, at full glow. */
-const HALO_PEAK = 0.7;
+const HALO_PEAK = 0.6;
 /** The hold's light from within, at its brightest (× the light channel). */
 const INNER_PEAK = 0.75;
 
@@ -817,7 +838,7 @@ const stopsFor = memo((name) => {
     ]),
     depth: stops([
       [CURL_DEPTH.from, palette.curlDepth, 0],
-      [1, palette.curlDepth, 0.38],
+      [1, palette.curlDepth, 0.45],
     ]),
     shine: stops([
       [0, palette.curlShine, 0.3],
@@ -1092,6 +1113,7 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
   if (detail.shading) {
     defs.push(
       linear(`${id}-fold`, curl.foldEnds, shared.fold),
+      // Across the ellipse in its own box: the fall runs to its edge every way.
       node("radialGradient", { id: `${id}-shadow` }, shared.shadow),
       radial(`${id}-depth`, curl.depth, CURL_DEPTH.r, shared.depth),
       radial(`${id}-shine`, curl.shine, CURL_SHINE.r, shared.shine),
@@ -1161,11 +1183,14 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
   if (detail.shading) {
     // The fold under the curl: its soft shadow by the notch, then the one crisp tapered stroke.
     const [sx0, sy0] = curl.shadow;
+    const { r, squeeze, angle } = FOLD.shadow;
     inBody.push(
-      node("circle", {
+      node("ellipse", {
         cx: num(sx0),
         cy: num(sy0),
-        r: String(FOLD.shadow.r),
+        rx: String(r),
+        ry: num(r * squeeze),
+        transform: `rotate(${angle} ${num(sx0)} ${num(sy0)})`,
         fill: ref("shadow"),
       }),
       node("path", { d: curl.fold, fill: ref("fold") }),

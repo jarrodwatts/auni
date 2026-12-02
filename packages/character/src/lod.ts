@@ -53,6 +53,8 @@ export interface Detail {
    * grid: a slanted line of a pixel and a bit reads as a speck of dust at 1x (scene.ts).
    */
   readonly pixelMarks: boolean;
+  /** How many pixels wide each step of a tick is: two at 16 px, so it reads as one stroke. */
+  readonly tickWidth: number;
   /**
    * Each brow a crisp line one pixel thick and three long, square-ended, keeping its slant: a
    * round-capped stroke two pixels long is a blob at 16 px.
@@ -106,11 +108,12 @@ const L0: Detail = {
   markStroke: 9,
   markIn: 0,
   pixelMarks: false,
+  tickWidth: 1,
   pixelBrows: false,
   squintReach: 1,
   browSlant: 1,
   gesture: 1.5,
-  halo: { rings: 10, spread: 0.1 },
+  halo: { rings: 10, spread: 0.12 },
   crease: 1,
   floor: true,
   gazeTravel: 1,
@@ -122,7 +125,7 @@ const L0: Detail = {
 };
 
 /** A hero: big enough that each step of the glow would show as a band. */
-const HERO: Detail = { ...L0, halo: { rings: 18, spread: 0.1 } };
+const HERO: Detail = { ...L0, halo: { rings: 18, spread: 0.12 } };
 
 const L1: Detail = {
   ...L0,
@@ -156,7 +159,7 @@ const L2: Detail = {
   markStroke: 22,
   markIn: 24,
   pixelMarks: true,
-  squintReach: 1.7,
+  squintReach: 1.9,
   browSlant: 1.25,
   gesture: 2,
   halo: { rings: 4, spread: 0.14 },
@@ -192,6 +195,7 @@ const L3: Detail = {
   marks: [0, 1],
   markStroke: 32,
   markIn: 30,
+  tickWidth: 2,
   pixelBrows: true,
   squintReach: 1.8,
   browSlant: 1.6,

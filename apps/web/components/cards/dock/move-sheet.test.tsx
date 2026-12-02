@@ -35,6 +35,7 @@ function show(over: Partial<MoveSheetProps> = {}, key = "one") {
           standing={waiting}
           front
           edge={0}
+          docked={null}
           onMotion={() => undefined}
           onAllow={allow}
           onRetry={allow}
@@ -232,16 +233,17 @@ describe("no accidental allow", () => {
   });
 
   // "Let go to buy" is showing, and the owner changes their mind (council r2, hold-3-full): a
-  // full pill still lets them off, and Decline's place says how (council r3), by what holds it.
-  it("sliding off, or Escape, once the pill is full", () => {
+  // full pill still lets them off, and Decline's place says how from the press's start (council
+  // r3, r4: a Decline faded mid-press read as a control gone dead), by what holds it: a mouse or a
+  // finger drags off, a key's hold lets go on Escape.
+  it("dragging off, or Escape, even once the pill is full", () => {
     const declined = vi.fn();
     show({ onDecline: declined });
     const hold = () => pill().closest<HTMLElement>('[data-part="hold"]')!;
-    const says = (way: string) =>
-      host.querySelector(`[data-part="decline"] [data-says="${way}"]`);
+    const says = (way: string) => host.querySelector(`[data-part="decline"] [data-says="${way}"]`);
     // Said only to the eye: a screen reader's Decline stays Decline.
-    expect(says("slide-off")?.textContent).toBe("Slide off to cancel");
-    expect(says("slide-off")?.getAttribute("aria-hidden")).toBe("true");
+    expect(says("drag-off")?.textContent).toBe("Drag off to cancel");
+    expect(says("drag-off")?.getAttribute("aria-hidden")).toBe("true");
     expect(says("escape")?.textContent).toBe("Escape to cancel");
     wait(600);
     press();

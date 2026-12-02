@@ -176,7 +176,7 @@ export function closeFace(close: CloseWords): CardFace {
           ? { label: "Gain", value: `+${usdLabel(made)}`, tone: "gain" }
           : { label: "Loss", value: `-${usdLabel(-made)}`, tone: "loss" },
       // It closes at the market, or not at all once the price is past this.
-      { label: "Worst fill price", value: close.worst },
+      { label: "Worst price", value: close.worst },
       all && !close.orderWaits && stops.length > 0
         ? stops.length === 2
           ? { label: "Stop-loss, take-profit", value: "Both cancel on close" }

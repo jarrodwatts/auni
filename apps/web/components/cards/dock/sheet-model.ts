@@ -50,6 +50,8 @@ export interface DetailRow {
   readonly strong?: boolean;
   /** A plan's leg, by its own mark. */
   readonly mark?: MoneyCardMark;
+  /** Where money lands, by the mark of its place, beside the value: "(HL) Hyperliquid cash". */
+  readonly valueMark?: SheetMark;
   /** A sentence rather than a value: it reads across the whole row. */
   readonly prose?: boolean;
 }
@@ -90,19 +92,17 @@ export interface SheetModel {
   readonly marks: readonly SheetMark[];
   /**
    * The marks its caption wears, by one rule on every card: a logo stands beside the one asset it
-   * names. A card of one asset (Close 3x BTC long, Sell 310 Yes shares) wears it in its caption;
+   * names. A card of one asset (Close 3x BTC long, a bet's market) wears it in its caption;
    * a card of several (a basket's split, a conversion's from and to) wears each beside its own
    * figure in the line under the big number, and its caption none, so each logo shows once. The
    * caption's chevron has one job on every card: it opens the card's details.
    */
   readonly captionMarks: readonly SheetMark[];
-  /** The verb and the thing: "Buy Nvidia". */
-  readonly caption: string;
   /**
-   * Which thing, under the caption, when the caption alone can't say: a bet's market as it asks,
-   * "Will the Fed cut rates in December?", the name the shares in "Sell 310 Yes shares" belong to.
+   * The verb and the thing: "Buy Nvidia". A bet is named by its market alone, "Fed cut rates in
+   * December?", which bet it is mattering most, and what it does says the line under its money.
    */
-  readonly name: string | null;
+  readonly caption: string;
   /** The one big thing: the money at stake, or for a move with none, its one figure. */
   readonly hero: {
     readonly value: string;
@@ -113,6 +113,12 @@ export interface SheetModel {
   };
   /** The other side, in its own unit ("about 1.43 NVDA"), or where money coming back lands. */
   readonly sub: string | null;
+  /**
+   * What a bet does, to which side, "Sell 310 Yes shares": its line under the money, since its
+   * caption names its market. A list's row says it under the caption too, so two cards on one bet
+   * never read alike. Null for anything but a bet.
+   */
+  readonly bet: string | null;
   /**
    * The line under the figure as a tiny scene, drawn in place of the sub line's words: what money
    * coming back has made or lost, alone in ink ("+$73.47 gain"; where it lands is in the
@@ -550,10 +556,7 @@ function sendOf(card: ActionCardWire): {
   };
 }
 
-/**
- * How many words of a bet's market its sheet says at rest, under the bet: its question as the
- * market asks it ("Will the Fed cut rates in December?"), which can only read as the bet's name.
- */
+/** How many words of a bet's market its title says at rest; the details say it whole. */
 const MARKET_WORDS = 8;
 
 /**
@@ -630,17 +633,19 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     : { value: lone?.value ?? captionOf(face.title), qualifier: null, money: Boolean(lone) };
   const send = withdrawal || pick ? null : sendOf(card);
   const verbWord = captionOf(face.title).split(" ")[0] ?? "";
-  // A bet is its side over the market it is on: which bet it is matters as much as how much of it.
-  // One sold names its shares, as core's own line says what it gives: "Sell 310 Yes shares".
+  // A bet is named by its market, short, as its title (its whole question the details' first
+  // row), and what it does to which side is the line under its money: one sold names its shares,
+  // as core's own line says what it gives, "Sell 310 Yes shares".
   const gives = card.lines.find(({ label }) => label === "You give")?.value;
   const sells = Boolean(pick?.tag && card.flow === "back" && gives);
   const bet = pick?.tag ? `${verbWord} ${sells ? gives : pick.tag}` : null;
+  const market = pick && bet ? betTitle(pick.name) : null;
   // A coin drawn as a mark is said once: "Stake 60 MON with Kintsu" reads "Stake with Kintsu".
   const coin = send || pick ? null : coinGiven(face);
   const titled = captionOf(face.title);
   const plain = send
     ? send.caption
-    : (bet ??
+    : (market ??
       (coin
         ? titled
             .replace(coin.said, "")
@@ -651,16 +656,14 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   const lands = send || pick ? null : landsIn(card);
   const side =
     money && !send && !pick && !lands ? sideOf(face.figures, amount, card.flow, plain) : null;
-  // A bet goes by its market's question, under its caption: which bet its shares are of.
-  const name = pick && bet ? cutTo(pick.name, MARKET_WORDS) : null;
   // What it has made or lost so far: under the figure of money coming back, in place of where it
   // lands, which its details say.
   const toned = face.figures.find((figure) => figure.tone);
   const gain = toned ? { value: toned.value, label: toned.label.toLowerCase() } : null;
   let sub =
     send?.sub ??
-    (name
-      ? null
+    (market
+      ? bet
       : lands
         ? gain
           ? null
@@ -688,16 +691,23 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   });
   const takesProof = card.takesProof === true || withdrawal?.newAddress === true;
   const said: SaidAtRest = {
-    words: [caption, name, sub, gain?.value].filter(Boolean).join(" "),
+    words: [caption, sub, gain?.value].filter(Boolean).join(" "),
     pays: sells || side?.role === "pays",
     gets: Boolean(lands) || side?.role === "gets",
     gain: gain !== null,
   };
   const details = detailsOf(card, amount, takesProof, said);
-  // Where money coming back lands, when its gain stands in that line at rest.
+  // Where money coming back lands, when its gain stands in that line at rest: drawn by its
+  // place's mark when the words name it ("(HL) Hyperliquid cash"), else in the words alone.
   if (lands && !sub) {
-    const where = lands.replace(/^back to /u, "");
-    details.unshift({ label: "To", value: where.charAt(0).toUpperCase() + where.slice(1) });
+    const where = lands.replace(/^back to (?:your\s+)?/u, "");
+    const place = appListing(card.venue)?.name;
+    const shown = place && where.toLowerCase().includes(place.toLowerCase());
+    details.unshift({
+      label: "To",
+      value: where.charAt(0).toUpperCase() + where.slice(1),
+      ...(shown ? { valueMark: { kind: "integration", integration: card.venue } as const } : {}),
+    });
   }
   if (withdrawal && network) {
     // The network sits at rest: money sent on the wrong one is lost.
@@ -718,13 +728,13 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
       });
   }
   const named = (words: string) =>
-    [said.words, ...details.map((row) => row.value)].some((text) =>
+    [said.words, lands ?? "", ...details.map((row) => row.value)].some((text) =>
       text.toLowerCase().includes(words.toLowerCase()),
     );
   const venue = appListing(card.venue)?.name;
   if (venue && !named(venue)) details.push({ label: "Via", value: venue });
-  // A bet's whole question leads its details, unless its name line already asks it.
-  if (pick && name !== pick.name)
+  // A bet's whole question leads its details, unless its title already asks it whole.
+  if (pick && caption !== pick.name)
     details.unshift({ label: "Market", value: pick.name, prose: true });
   const to = once([...sentTo(card.lines), ...(withdrawal ? [withdrawal.address] : [])]);
   const mark = cardMark(card);
@@ -745,9 +755,9 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     marks,
     captionMarks: marks.filter((each) => !scene.some((part) => part.mark === each)),
     caption,
-    name,
     hero,
     sub,
+    bet: market ? bet : null,
     scene,
     seen,
     gain,
@@ -767,7 +777,6 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     asked,
     aria: [
       caption,
-      name,
       hero.qualifier ? `${hero.qualifier} ${hero.value}` : hero.value,
       sub ?? lands,
       gain ? `${gain.value} ${gain.label}` : null,
@@ -787,6 +796,17 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
  */
 export function marketName(question: string): string {
   return question.replace(/^Will\s+(?:the\s+)?/iu, "").replace(/\?$/u, "");
+}
+
+/**
+ * A bet's market as its sheet's title: its question, short and still a question, "Will the Fed
+ * cut rates in December?" reads "Fed cut rates in December?", so it can only read as which bet it
+ * is, never as what happened.
+ */
+function betTitle(question: string): string {
+  const name = cutTo(marketName(question), MARKET_WORDS);
+  const asked = /\?$/u.test(question) && !name.endsWith("…") ? `${name}?` : name;
+  return asked.charAt(0).toUpperCase() + asked.slice(1);
 }
 
 /** A plan's leg by the name it goes by: its pick's name, else what its logo shows. */
@@ -896,9 +916,9 @@ function planSheet(card: ActionPlanCardWire): SheetModel {
     // Its split draws each pick's mark beside its money, so the caption wears none.
     captionMarks: [],
     caption,
-    name: null,
     hero: { value: total, qualifier, money: true },
     sub: null,
+    bet: null,
     scene: [],
     seen: false,
     gain: null,
@@ -962,9 +982,9 @@ function askSheet(card: AskCardWire): SheetModel {
     marks: [mark],
     captionMarks: [mark],
     caption,
-    name: null,
     hero,
     sub: budget ? "to spend unasked" : null,
+    bet: null,
     scene: [],
     seen: false,
     gain: null,
@@ -1001,9 +1021,9 @@ function secretSheet(card: AskCardWire): SheetModel {
     marks: card.app ? [{ kind: "app", app: card.app, name: app ?? card.app }] : [],
     captionMarks: [],
     caption,
-    name: null,
     hero: { value: name.charAt(0).toUpperCase() + name.slice(1), qualifier: null, money: false },
     sub: null,
+    bet: null,
     scene: [],
     seen: false,
     gain: null,

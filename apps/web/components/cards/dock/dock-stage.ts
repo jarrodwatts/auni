@@ -40,6 +40,8 @@ export class DockStage {
   /** The room the dock takes above the composer now, in px. */
   private room = 0;
   private pane: HTMLElement | null = null;
+  /** The room's own element, as tall as the room, its foot on the composer's edge. */
+  private roomEl: HTMLElement | null = null;
   private layer: HTMLElement | null = null;
   private stack: HTMLElement | null = null;
   private fly: HTMLElement | null = null;
@@ -47,12 +49,16 @@ export class DockStage {
 
   constructor(private readonly board: DockBoard | null) {}
 
-  /** The elements it moves: its own layers, the pane its room is said on, and the thread. */
+  /**
+   * The elements it moves: its own layers, the pane its room is said on, the room itself (whose
+   * top is where the chat's words are cut, so Auni's mark stands just over it), and the thread.
+   */
   attach(parts: {
     readonly layer: HTMLElement | null;
     readonly stack: HTMLElement | null;
     readonly fly: HTMLElement | null;
     readonly pane: HTMLElement | null;
+    readonly room: HTMLElement | null;
     readonly thread: () => DockThread;
   }): void {
     ({
@@ -60,8 +66,10 @@ export class DockStage {
       stack: this.stack,
       fly: this.fly,
       pane: this.pane,
+      room: this.roomEl,
       thread: this.thread,
     } = parts);
+    this.roomEl?.style.setProperty("height", `${Math.max(0, Math.round(this.room))}px`);
   }
 
   /**
@@ -123,7 +131,9 @@ export class DockStage {
     const { viewport, content } = this.thread();
     const apply = () => {
       this.room = height;
-      this.pane?.style.setProperty("--money-dock", `${Math.max(0, Math.round(height))}px`);
+      const px = `${Math.max(0, Math.round(height))}px`;
+      this.pane?.style.setProperty("--money-dock", px);
+      this.roomEl?.style.setProperty("height", px);
       change?.();
     };
     if (!viewport || !content) {

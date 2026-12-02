@@ -10,6 +10,8 @@ export interface WaitingFace {
   readonly marks: readonly SheetMark[];
   /** What it does, to what, as its sheet's caption says it: "Buy Nvidia". */
   readonly caption: string;
+  /** A bet's line under its caption, which names its market: "Sell 310 Yes shares". */
+  readonly bet: string | null;
   /** Said before the figure, as the sheet says it: "about". A row draws it as "~". */
   readonly qualifier: string | null;
   readonly figure: string;
@@ -26,17 +28,19 @@ export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFac
     return {
       marks: [],
       caption: says,
+      bet: null,
       qualifier: null,
       figure: says,
       says,
       money: false,
       secret: false,
     };
-  const { marks, caption, hero } = sheetOf(card);
+  const { marks, caption, bet, hero } = sheetOf(card);
   const secret = card.kind === "ask" && card.ask === "request_secret";
   return {
     marks,
     caption,
+    bet,
     qualifier: hero.qualifier,
     figure: hero.value,
     says,
@@ -50,7 +54,9 @@ export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFac
  * card in front asks, as its sheet's caption says it ("Buy Coinbase and Nvidia" beside its
  * $500), never the chat's first words, which may name an earlier card's sum or another asset;
  * the chat keeps its own words inside. A card that moves no money (a routine, a question) is named
- * by its chat. A key it asks for is the line ("Add Elfa key"), the whole row the way to it.
+ * by its chat. A key it asks for is the line ("Add Elfa key"), the whole row the way to it; a bet,
+ * named by its market as its sheet is, says what it does under it ("Sell 310 Yes shares"), so two
+ * cards on one bet never read alike.
  */
 export function waitingRow(thread: Pick<Thread, "title" | "waiting">): {
   readonly title: string;
@@ -60,6 +66,6 @@ export function waitingRow(thread: Pick<Thread, "title" | "waiting">): {
   const face = waitingFace(thread.waiting);
   return {
     title: face.money && face.caption ? face.caption : thread.title,
-    line: face.secret ? `Add ${face.figure}` : null,
+    line: face.secret ? `Add ${face.figure}` : face.bet,
   };
 }

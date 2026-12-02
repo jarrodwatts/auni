@@ -7,9 +7,8 @@ import { Check, Copy } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { AssetLogo } from "@/components/brand/marks";
 import { Button } from "@/components/ui/button";
-import { DialogClose, DialogTitle, SheetBar } from "@/components/ui/dialog";
+import { DialogClose, SheetBar } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
 import type { FundingNeed } from "@/lib/app-links";
 import { coinArt } from "@/lib/coin-art";
@@ -18,10 +17,9 @@ import { dollarsToBaseUnits } from "@/lib/data/usdc";
 import { formatUsd, formatUsdcBalance, formatUsdcChange } from "@/lib/money";
 import { QR_COLORS } from "@/lib/qr";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
-import { cn } from "@/lib/utils";
 
 import { landedTotal, stillNeeded } from "../deposit-watch";
-import { AddressBlock, MoneySheetBody } from "../money-sheet";
+import { AddressBlock, CoinCaption, CoinMarks, MoneySheetBody } from "../money-sheet";
 import { NetworkSelect, type PickedNetwork } from "../network-picker";
 import {
   depositAddresses,
@@ -29,15 +27,7 @@ import {
   PLACEHOLDERS,
   type DepositAddress,
 } from "./deposit-addresses";
-import { NetworkMark } from "./network-mark";
-import {
-  ARRIVE_MS,
-  COUNT_DELAY_MS,
-  COUNT_UP_MS,
-  NOD,
-  play,
-  PortalHero,
-} from "./portal-parts";
+import { COUNT_DELAY_MS, COUNT_UP_MS, NOD, play, PortalHero } from "./portal-parts";
 import { useCountUp } from "./use-count-up";
 
 /** How many of its own squares of clear light a code keeps all round, as QR codes ask. */
@@ -84,12 +74,25 @@ interface PortalProps {
  *      [        Copy address        ]
  *
  * What to send on each network is beside it in the network's list, and the watch for the money
- * is said to a screen reader alone. When money lands, the bar and the code fall away and a coin
- * of what arrived flies in from its network's mark to where the code was, which ticks; what came
- * in counts up under it, signed ("+$250"), with Done and, quiet under it, Add more. Money for a card is the USDC
- * on the network the card is short on, and nothing else: its amount leads, with "USDC on Base"
- * under it as that amount's caption, not a choice (other money comes in by Add money itself).
- * While what came in falls short, the amount is what's left and the watch goes on.
+ * is said to a screen reader alone. When money lands, the bar and the code fall away and Auni
+ * comes in where the code was, glad (the hop, once: the money is in); what came in counts up
+ * under it, signed ("+$250"), named under that as every amount on these sheets is ("(usdc)
+ * USDC on Base"), and Done is the one way on (Add money is a tap away on the page for more):
+ *
+ *                 (Auni)
+ *                 +$250
+ *           (usdc) USDC on Base
+ *      [            Done            ]
+ *
+ * Money for a card is the USDC on the network the card is short on, and nothing else, drawn as a
+ * card is: its head in the bar, the coin and network's marks and what to do ("Send USDC on
+ * Base"), then its amount, then the code. The network isn't a choice (other money comes in by
+ * Add money itself). While what came in falls short, the amount is what's left, with a nod, and
+ * the watch goes on.
+ *
+ *         (usdc)(base) Send USDC on Base    (x)
+ *                      $50
+ *               [ code ] ...
  */
 export function Portal({
   landed,
@@ -113,33 +116,26 @@ export function Portal({
 
   const total = landedTotal(landed);
   const left = stillNeeded(need, landed);
-  // How many had landed when the owner chose to add more: the code comes back until the next.
-  const [addingAfter, setAddingAfter] = useState(0);
-  // Done once something new landed and, for a card, once there's enough.
-  const done = landed.length > addingAfter && left === 0n;
+  // Done once something landed and, for a card, once there's enough.
+  const done = landed.length > 0 && left === 0n;
   const newest = landed[0] ?? null;
-  const arrivingKey = done && newest ? networkNamed(promised, newest.network) : null;
-  const arriving = promised.find(({ key }) => key === arrivingKey) ?? null;
+  const arrivedKey = done && newest ? networkNamed(promised, newest.network) : null;
+  const arrived = promised.find(({ key }) => key === arrivedKey) ?? null;
 
-  const coinMark = useRef<HTMLSpanElement>(null);
+  const cardAmount = useRef<HTMLParagraphElement>(null);
   const landedTitle = useRef<HTMLParagraphElement>(null);
-  const copyButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     // What was focused goes inert as the amount takes its place: the news is where focus goes,
     // so a screen reader hears it, and no button is ringed that nobody reached by keyboard.
     if (done) landedTitle.current?.focus();
   }, [done]);
-  // Money that isn't enough yet gets a nod from the card's coin; the amount says what's left.
+  // Money that isn't enough yet gets a nod from the card's amount, which now says what's left.
   const shortLandings = left > 0n ? landed.length : 0;
   useEffect(() => {
-    if (shortLandings > 0) play(coinMark.current, NOD, 700);
+    if (shortLandings > 0) play(cardAmount.current, NOD, 700);
   }, [shortLandings]);
 
-  const counted = useCountUp(
-    done ? total : null,
-    COUNT_UP_MS,
-    arriving ? ARRIVE_MS + COUNT_DELAY_MS : COUNT_DELAY_MS,
-  );
+  const counted = useCountUp(done ? total : null, COUNT_UP_MS, COUNT_DELAY_MS);
   const what = newest
     ? `${AMOUNT.format(Number(newest.amount))} ${newest.symbol} on ${newest.network}` +
       (landed.length > 1 ? `, and ${landed.length - 1} more` : "")
@@ -158,7 +154,6 @@ export function Portal({
       className="auni-portal flex flex-col"
       data-qr={done ? undefined : ""}
       data-copied={copied ? "" : undefined}
-      data-arriving={arriving ? "" : undefined}
       data-counting={done && counted !== null ? "" : undefined}
       data-landed={done ? "" : undefined}
     >
@@ -166,7 +161,7 @@ export function Portal({
       <div className="auni-portal-fold" inert={done}>
         <div>
           <SheetBar
-            title={need ? undefined : "Add money"}
+            title={need ? <CardHead network={network} /> : "Add money"}
             description={
               need
                 ? forTheCard(need, left, landed.length > 0 ? what : null)
@@ -176,14 +171,13 @@ export function Portal({
         </div>
       </div>
 
-      {/* Spaced by padding inside each fold, not a gap, so what folds away takes its space too.
-          A card's amount is the sheet's title, so it starts just under the bar's close. */}
-      <MoneySheetBody className={cn("auni-portal-body items-center gap-0", need && "pt-1 sm:pt-1")}>
+      {/* Spaced by padding inside each fold, not a gap, so what folds away takes its space too. */}
+      <MoneySheetBody className="auni-portal-body items-center gap-0">
         <div className="auni-portal-fold w-full" inert={done}>
           <div>
             <div className="flex justify-center pb-4 sm:pb-5">
               {need ? (
-                <CardAmount need={need} left={left} network={network} coinMark={coinMark} />
+                <CardAmount need={need} left={left} ref={cardAmount} />
               ) : (
                 <NetworkSelect
                   label="Network to send on"
@@ -197,11 +191,13 @@ export function Portal({
           </div>
         </div>
 
-        <PortalHero coin={newest?.symbol ?? null} arriving={arriving}>
+        <PortalHero landed={done}>
           <QrCard addresses={ready ? addresses : []} shown={entry} />
         </PortalHero>
 
-        <div className="auni-portal-swap w-full pt-5">
+        {/* The address close under its code (the code keeps its own clear squares inside the
+            tile), so the two read as one thing. */}
+        <div className="auni-portal-swap w-full pt-3.5">
           <div className="auni-portal-fold auni-portal-before" inert={done}>
             <div className="flex flex-col items-center gap-3">
               {ready && entry ? (
@@ -247,44 +243,26 @@ export function Portal({
               {done && counted !== null ? <Money value={formatUsdcChange(counted)} /> : null}
               <span className="sr-only">{done ? ` arrived` : null}</span>
             </p>
-            <p className="flex min-h-6 items-center justify-center gap-2 text-center text-body text-ink-2 sm:text-ui">
-              {done && newest ? (
-                <>
-                  {arriving ? <ArrivedMark symbol={newest.symbol} network={arriving} /> : null}
-                  {arrivedLine(newest, landed.length)}
-                </>
-              ) : null}
-            </p>
+            {done && newest && arrived ? (
+              <CoinCaption coin={coinArt(newest.symbol)} network={arrived} className="min-h-6">
+                {arrivedLine(newest, landed.length)}
+              </CoinCaption>
+            ) : (
+              <p className="min-h-6" />
+            )}
           </div>
         </div>
       </MoneySheetBody>
 
       <div className="flex flex-col items-center gap-3 px-5 pb-5 sm:px-6 sm:pb-6">
         {done ? (
-          // Every confirm's shape: the way on as one full-width pill, the other way as quiet
-          // words under it.
-          <div className="flex w-full flex-col items-stretch gap-1">
-            <DialogClose asChild>
-              <Button size="lg" className="w-full">
-                Done
-              </Button>
-            </DialogClose>
-            <Button
-              size="lg"
-              variant="ghost"
-              className="text-ink-2 hover:text-ink"
-              onClick={() => {
-                setAddingAfter(landed.length);
-                // The amount goes inert as the code comes back; the address is what's wanted next.
-                requestAnimationFrame(() => copyButton.current?.focus());
-              }}
-            >
-              Add more
+          <DialogClose asChild>
+            <Button size="lg" className="w-full">
+              Done
             </Button>
-          </div>
+          </DialogClose>
         ) : (
           <Button
-            ref={copyButton}
             size="lg"
             className="w-full"
             disabled={!ready || !entry}
@@ -310,60 +288,37 @@ export function Portal({
 }
 
 /**
- * What money for a card must be, as the sheet's hero and its title: the dollars at Halo's money
- * size, and close under them what to send them in, as their caption: USDC's coin and "USDC on
- * Base". The card needs that network, so it isn't a choice. Once some has come in, the dollars
- * are what's still to come ("$30", "more USDC on Base").
+ * Money for a card's title, as a card's head is drawn: USDC's coin and the network's mark, then
+ * what to do, "Send USDC on Base". The QR carries no amount, so the verb is what says the amount
+ * under it is the owner's to type at their exchange.
  */
-function CardAmount({
-  need,
-  left,
-  network,
-  coinMark,
-}: {
-  readonly need: FundingNeed;
-  readonly left: bigint;
-  readonly network: DepositNetwork;
-  /** The coin, which nods as money lands short. */
-  readonly coinMark: RefObject<HTMLSpanElement | null>;
-}) {
-  const some = left > 0n && left < dollarsToBaseUnits(need.usd);
+function CardHead({ network }: { readonly network: DepositNetwork }) {
   return (
-    <div className="flex flex-col items-center gap-1">
-      <DialogTitle className="text-money text-ink">
-        <span className="sr-only">Add </span>
-        <Money value={some ? formatUsdcBalance(left) : formatUsd(need.usd)} />
-      </DialogTitle>
-      {/* The coin flies back out of here (data-networks) when money lands. */}
-      <p
-        data-networks={network.key}
-        className="flex items-center gap-2 text-body font-medium text-ink sm:text-ui"
-      >
-        <span ref={coinMark} data-slot="network-stack" className="flex">
-          <AssetLogo holding={{ logoUrl: USDC_LOGO }} size={20} />
-        </span>
-        {some ? "more " : ""}USDC on {network.networkName}
-      </p>
-    </div>
+    <span className="inline-flex items-center gap-2 align-top">
+      <CoinMarks coin={USDC_LOGO} network={network} />
+      Send USDC on {network.networkName}
+    </span>
   );
 }
 
 /**
- * What landed, as its coin, or its network's mark for a coin Auni has no art for. The words
- * beside it name the network, so no badge says it again.
+ * What money for a card must be, under its head: the dollars at Halo's money size; once some has
+ * come in, what's still to come ("$30"), which nods as it changes.
  */
-function ArrivedMark({
-  symbol,
-  network,
+function CardAmount({
+  need,
+  left,
+  ref,
 }: {
-  readonly symbol: string;
-  readonly network: DepositNetwork;
+  readonly need: FundingNeed;
+  readonly left: bigint;
+  readonly ref: RefObject<HTMLParagraphElement | null>;
 }) {
-  const art = coinArt(symbol);
-  return art ? (
-    <AssetLogo holding={{ logoUrl: art }} size={20} />
-  ) : (
-    <NetworkMark network={network} size={20} />
+  const some = left > 0n && left < dollarsToBaseUnits(need.usd);
+  return (
+    <p ref={ref} className="text-money text-ink">
+      <Money value={some ? formatUsdcBalance(left) : formatUsd(need.usd)} />
+    </p>
   );
 }
 

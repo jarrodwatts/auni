@@ -6,8 +6,7 @@ import { useState } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { HoldPill } from "@/components/cards/dock/hold-pill";
-import { AddressBlock, MoneySheetBody } from "@/components/money/money-sheet";
-import { CoinOnNetwork } from "@/components/money/portal/network-mark";
+import { AddressBlock, CoinCaption, MoneySheetBody } from "@/components/money/money-sheet";
 import { shortAddress } from "@/components/ui/address";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
@@ -35,16 +34,15 @@ function refusal(error: unknown): string {
 }
 
 /**
- * The confirm step every withdrawal passes, as a scene and one card, then the hold:
+ * The confirm step every withdrawal passes: the amount, what it goes as, where, then the hold:
  *
  *                     $120
- *         (S) -------(usdc)--------> (place)         from the owner, what goes, to where: one
- *                                                    path, the coin riding on it
- *                  USDC on Monad                     what the other side must take, named
+ *             (usdc) USDC on Monad                   what goes, and what the other side must
+ *                                                    take, as every amount on these sheets is named
  *    +------------------------------------------+
  *    |               New address                |   where it goes: whose, or that it's new,
  *    |       0x8ba1 f109 551b D432 8030         |   over the address whole, to check
- *    |         1264 5Ac1 36dd d64D BA72         |
+ *    |        1264 5Ac1 36dd d64D BA72          |
  *    +------------------------------------------+   (and a lookalike's warning, when it is one)
  *    [            Hold to withdraw             ]
  *
@@ -107,25 +105,29 @@ export function WithdrawReview({
   return (
     <>
       <MoneySheetBody className="gap-5 pt-5">
-        {/* The amount, then where it goes: whose the place is, the coin and network it goes on
-            just under that, where the form showed the network from the start, and the address
+        {/* The amount and what it goes as, then where: whose the place is over the address
             whole. Money sent on a network the other side doesn't take is lost, so what it is
             shows in words at rest, beside the hold that sends it. */}
-        <Money value={formatUsd(action.amountUsd)} className="text-center text-money" />
-
-        <div className="flex flex-col items-center gap-2 rounded-stage bg-wash px-5 py-4 text-center">
-          <span className="text-caption font-medium text-ink-2">{place}</span>
-          <span className="flex items-center gap-2 text-ui font-medium text-ink">
-            <CoinOnNetwork
-              coin={USDC_LOGO}
-              network={{ key: review.network, logo: NETWORKS[review.network].logo }}
-              size={20}
-            />
-            USDC on {network}
-            <span className="sr-only">
-              . {networkQuestion(review.destination, "USDC", network)}
+        <div className="flex flex-col items-center gap-1">
+          {/* The figure typed a step before, at the size it was typed (64), carried forward. */}
+          <Money value={formatUsd(action.amountUsd)} className="text-center text-money-hero" />
+          <CoinCaption
+            coin={USDC_LOGO}
+            network={{ key: review.network, logo: NETWORKS[review.network].logo }}
+          >
+            <span>
+              USDC on {network}
+              <span className="sr-only">
+                . {networkQuestion(review.destination, "USDC", network)}
+              </span>
             </span>
-          </span>
+          </CoinCaption>
+        </div>
+
+        <div className="flex flex-col items-center gap-1.5 rounded-stage bg-wash px-5 py-4 text-center">
+          {/* What to check hardest before holding, so it reads before the address: a label's
+              weight at a control's size, not a caption's. */}
+          <span className="text-body font-medium text-ink-2 sm:text-ui">{place}</span>
           <AddressBlock address={review.address} />
           {review.lookalike ? (
             <p role="alert" className="mt-2 text-body text-pretty text-danger sm:text-ui">

@@ -14,7 +14,8 @@ import { FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feedback-bo
 
 /**
  * A problem the owner reports themselves, from a move that failed or from an app's sheet, drawn
- * as Settings is, so the two read as Auni's one panel: on a computer 440px wide with its top edge
+ * as Settings is, so the two read as Auni's one panel: on a computer 448px wide (every sheet's
+ * width) with its top edge
  * 48px from the window's top; on a phone up from the bottom edge. Settings' bar (its title in the
  * middle, a plain ink cross at its end), then what the issue is about as a hero (its logo over
  * its name), and Draft issue on GitHub the whole width of its foot, with Copy report as quiet
@@ -51,7 +52,7 @@ export function ReportDialog({
       <DialogContent
         sheetOnPhone
         showCloseButton={false}
-        className="flex w-[calc(100vw-32px)] flex-col gap-0 p-0 sm:max-w-[440px] sm:p-0 max-sm:p-0"
+        className="flex w-[calc(100vw-32px)] flex-col gap-0 p-0 sm:max-w-md sm:p-0 max-sm:p-0"
         // Its title first, so no ring shows on a control the owner hasn't reached yet.
         onOpenAutoFocus={focusDialogTitle}
         onCloseAutoFocus={(event) => {

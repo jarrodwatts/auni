@@ -99,8 +99,10 @@ describe("the director's rules", () => {
     expect(direct([{ kind: "move", moment: "landed" }], { landed: true }).mood).toBe("glad");
     // Glad holds its moment after the sheet that said so has gone, over a turn starting.
     expect(direct([turn("thinking")], { landed: true }).mood).toBe("glad");
-    // Its moment over, it is here.
-    expect(direct([{ kind: "move", moment: "landed" }])).toEqual({ mood: "idle" });
+    // Its moment over, it rests content (done, nothing waits) while the sheet still says so.
+    expect(direct([{ kind: "move", moment: "landed" }])).toEqual({ mood: "content" });
+    // A turn running in the place still says what the agent is doing.
+    expect(direct([{ kind: "move", moment: "landed" }, turn("thinking")]).mood).toBe("thinking");
   });
 
   it("lets its breath go when the owner lets go early, then waits on the card again", () => {

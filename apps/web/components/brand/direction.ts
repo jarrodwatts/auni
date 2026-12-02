@@ -70,11 +70,16 @@ export interface Direction {
 }
 
 /**
- * How long glad lasts once a move has really landed: the hop, and a beat after it, then idle
- * (the receipt says the rest). The director keeps it that long even when the sheet that said so
- * folds away sooner, so the hop is never cut short, and no longer, so joy never lingers.
+ * How long glad lasts once a move has really landed: the engine's own glad moment (MOTION T12:
+ * the hop, its joy marks, and a beat after it settles), then content while its sheet still says
+ * so, idle once it has gone (the receipt says the rest). The director keeps it that long even
+ * when the sheet that said so folds away sooner, so the moment is never cut short (1.2s took
+ * glad away as its marks were still drawn, and the landed sheet spent its life in content, which
+ * at 72px reads as idle). It ends a beat before the engine would go back to idle by itself
+ * (2.6s), so content follows glad directly, never by way of idle; and no later, so joy never
+ * lingers.
  */
-export const GLAD_MS = 1_200;
+export const GLAD_MS = 2_400;
 
 /**
  * Let go before full: Auni settles (idle, a relieved out-breath) for this long, then the card,
@@ -107,6 +112,7 @@ export interface Lately {
  *                                 owner signs in on its page; else waiting on them, eyes on it
  *   the owner typing              listening, eyes on the caret
  *   a card waiting                waiting on you, looking toward it
+ *   a move landed, its sheet up   content: done, nothing waits (after glad's moment)
  *   anything else                 idle
  *
  * The chat's mark shows all of it where it stands, on its answer's first line, beside the card
@@ -152,7 +158,10 @@ export function direct(reports: readonly Report[], lately: Lately = {}): Directi
   const typing = find("typing");
   if (typing) return { mood: "listening", lookAt: typing.caret };
   if (card) return card.at ? { mood: "waiting", lookAt: card.at } : { mood: "waiting" };
-  return { mood: "idle" };
+  // Money that landed, its sheet still saying so (Add money's, Withdraw's, a card's before it
+  // folds): the work is done and nothing waits, so Auni rests content, cheeks up and calm, never
+  // idle's glancing about beside "+$250". The same for money out: it's done, not a gain.
+  return { mood: move?.moment === "landed" ? "content" : "idle" };
 }
 
 /**

@@ -199,7 +199,9 @@ function SheetBar({
           </span>
         </span>
       )}
-      <span className="flex justify-end">
+      {/* A step's end is free (it has Back, not Close): a pane may put one thing of its own
+          there, opposite Back (`data-slot`, as the keys' countdown does). */}
+      <span data-slot="sheet-bar-end" className="flex justify-end">
         {onBack ? null : (
           <DialogPrimitive.Close asChild>
             <SheetClose aria-label={closeLabel} onClick={onClose} />

@@ -97,6 +97,16 @@ describe("the director", () => {
     expect(seen.direction?.mood).toBe("idle");
   });
 
+  it("rests content after the hop while the landed sheet still shows, idle once it goes", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    draw([{ kind: "move", moment: "landed" }]);
+    expect(seen.direction?.mood).toBe("glad");
+    act(() => vi.advanceTimersByTime(GLAD_MS + 100));
+    expect(seen.direction?.mood).toBe("content");
+    draw([null]);
+    expect(seen.direction?.mood).toBe("idle");
+  });
+
   it("lets its breath go when the owner lets go before full, then waits again", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     const early = { progress: () => 0.4, pill: () => null };

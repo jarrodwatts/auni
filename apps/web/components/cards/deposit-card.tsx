@@ -6,9 +6,8 @@ import { useEffect, useState } from "react";
 
 import type { Report } from "@/components/brand/direction";
 import { useAuniReport, useAuniReporter } from "@/components/brand/director";
-import { AddressBlock } from "@/components/money/money-sheet";
+import { AddressBlock, CoinMarks } from "@/components/money/money-sheet";
 import { useMoney } from "@/components/money/money-provider";
-import { NetworkMark } from "@/components/money/portal/network-mark";
 import {
   depositAddresses,
   networkNames,
@@ -299,14 +298,7 @@ function SendWhat({
       data-networks={network.key}
       className="flex h-8 items-center gap-2 text-body font-medium text-ink sm:h-7 sm:text-ui"
     >
-      <span aria-hidden className="flex flex-none items-center">
-        {coin ? <LogoImage fallback={null} size={20} src={coin} /> : null}
-        <NetworkMark
-          network={network}
-          size={20}
-          className={coin ? "-ms-1 outline-2 outline-wash" : undefined}
-        />
-      </span>
+      <CoinMarks coin={coin} network={network} on="wash" />
       {network.networkName}
     </p>
   );

@@ -1,14 +1,13 @@
 /*
  * Add money (the Portal): the network, then the code, then the address under it. When money
- * lands the bar and the code fade, a coin of what arrived flies in from its network's mark to a
- * quiet disc where the code was, an ink tick draws in it, and the amount takes the address's
- * place, so the sheet closes round the tick and the amount, one small receipt. The states are
- * set on the root as data attributes: data-qr (the code shows), data-arriving (a coin is on its
- * way), data-counting and data-landed. Where motion is reduced, everything still shows, by
- * fading alone.
+ * lands the bar and the code fade, Auni comes in where the code was (glad, its hop the
+ * director's), and the amount takes the address's place, so the sheet closes round Auni and the
+ * amount, one small receipt. The states are set on the root as data attributes: data-qr (the
+ * code shows), data-counting and data-landed. Where motion is reduced, everything still shows,
+ * by fading alone.
  */
 .auni-portal {
-  --auni-portal-hero: 44px;
+  --auni-portal-hero: 72px;
   --auni-portal-qr: 208px;
 
   /* Lets the folds close from their own height; where it isn't known, they close at once. */
@@ -21,7 +20,7 @@
   }
 }
 
-/* As tall as the code while it shows; as tall as the tick once the money is in. */
+/* As tall as the code while it shows; as tall as Auni once the money is in. */
 .auni-portal-stage {
   position: relative;
   isolation: isolate;
@@ -37,7 +36,7 @@
   height: var(--auni-portal-hero);
 }
 
-/* The code's tile, centred where the tick will be: the wash, a stage's corner, no ring. */
+/* The code's tile, centred where Auni will be: the wash, a stage's corner, no ring. */
 .auni-portal-qr {
   position: absolute;
   inset: 0;
@@ -86,100 +85,25 @@
   height: var(--auni-portal-hero);
 }
 
-/* The tick's disc: out of sight behind the code while one shows, whole once money lands. */
+/* Auni, come in where the code was once the money is in: it grows from the code's middle. */
 .auni-portal-pos {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  border-radius: 999px;
-  background: var(--color-wash);
-  transition:
-    transform 750ms var(--motion-settle),
-    opacity 300ms ease;
+  animation: auni-portal-in 600ms 120ms var(--motion-settle) both;
 }
 
-.auni-portal[data-qr] .auni-portal-pos {
-  opacity: 0;
-  transform: scale(0.4);
-}
-
-.auni-portal[data-arriving] .auni-portal-pos {
-  transition-delay: 600ms;
-}
-
-/* The tick, drawn in one stroke once the money is in: once the coin is home, if one flies. */
-.auni-portal-tick {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: var(--color-ink);
-  stroke-width: 2.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.auni-portal-tick path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-
-.auni-portal[data-landed] .auni-portal-tick path {
-  animation: auni-portal-tick 420ms 300ms var(--motion-settle) both;
-}
-
-.auni-portal[data-arriving] .auni-portal-tick path {
-  animation-delay: 1000ms;
-}
-
-@keyframes auni-portal-tick {
-  to {
-    stroke-dashoffset: 0;
+@keyframes auni-portal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
   }
-}
-
-/* The coin, in the disc, where its flight ends; its trail is copies of it, each fainter. */
-.auni-portal-coin {
-  position: absolute;
-  z-index: 4;
-  top: 55%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-.auni-portal-coin-step {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 0;
-  height: 0;
-  opacity: 0;
-}
-
-.auni-portal-coin-step > * {
-  flex: none;
-}
-
-.auni-portal-coin-step[data-step="1"] > * {
-  filter: opacity(0.55) blur(0.5px);
-}
-
-.auni-portal-coin-step[data-step="2"] > * {
-  filter: opacity(0.32) blur(1px);
-}
-
-.auni-portal-coin-step[data-step="3"] > * {
-  filter: opacity(0.16) blur(1.5px);
 }
 
 /*
  * What asks for the money (the network above the code, the address under it) folds away once it
- * lands, so the sheet closes round the tick and the amount. With a coin on its way, only once it
- * has left its network's mark and is home.
+ * lands, so the sheet closes round Auni and the amount.
  */
 .auni-portal-fold {
   display: grid;
@@ -203,13 +127,11 @@
   opacity: 0;
 }
 
-.auni-portal[data-arriving] :is(.auni-portal-fold, .auni-portal-stage) {
-  transition-delay: 1000ms;
-}
-
 /*
- * With the bar gone, the tick sits as far from the sheet's top as the pills do from its foot,
- * and the amount right under it.
+ * With the bar gone, Auni comes in under the sheet's top with room for what glad does there: its
+ * joy marks reach about 5px above its 72px box and its hop lifts it about 7px more, so its
+ * drawing starts a little lower than Done ends above the foot (the footer's 20px and 24px), and
+ * the amount sits right under it.
  */
 .auni-portal-body,
 .auni-portal-swap {
@@ -217,21 +139,17 @@
 }
 
 .auni-portal[data-landed] .auni-portal-body {
-  padding-top: 20px;
+  padding-top: 24px;
 }
 
 @media (min-width: 640px) {
   .auni-portal[data-landed] .auni-portal-body {
-    padding-top: 24px;
+    padding-top: 28px;
   }
 }
 
 .auni-portal[data-landed] .auni-portal-swap {
   padding-top: 12px;
-}
-
-.auni-portal[data-arriving] :is(.auni-portal-body, .auni-portal-swap) {
-  transition-delay: 1000ms;
 }
 
 /* The address, then the amount, in one place: one fades as the other comes up. */
@@ -272,13 +190,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auni-portal[data-landed] .auni-portal-tick path {
-    animation: none;
-    stroke-dashoffset: 0;
+  /* Nothing grows or slides: the code fades, and Auni and the amount fade in. */
+  .auni-portal-pos {
+    animation-name: auni-portal-fade;
   }
-  /* Nothing grows or slides: the code fades, and the tick and the amount are simply there. */
   .auni-portal-qr,
-  .auni-portal-pos,
   .auni-portal-stage,
   .auni-portal-body,
   .auni-portal-swap {
@@ -290,5 +206,11 @@
   .auni-portal-code {
     clip-path: none;
     transition: opacity 300ms ease;
+  }
+}
+
+@keyframes auni-portal-fade {
+  from {
+    opacity: 0;
   }
 }

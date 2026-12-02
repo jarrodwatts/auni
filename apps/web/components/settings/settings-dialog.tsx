@@ -37,8 +37,8 @@ const PANES: Record<SettingsSection, () => React.JSX.Element> = {
 /**
  * Settings, as one Halo sheet with one thing in it at a time: its list (`?settings=open`), the
  * panes with what needs the owner at a row's end, or a pane, pushed over it. As tall as what it
- * holds (easing as that changes): on a computer's screen 440px wide (Report a problem's width
- * too, so the two read as one panel), in the middle of the window as every dialog is (Add money,
+ * holds (easing as that changes): on a computer's screen 448px wide (every sheet's width:
+ * Report a problem's, Add money's, Withdraw's, so its keys pane reads as theirs), in the middle of the window as every dialog is (Add money,
  * Withdraw), growing from its middle as a pane is taller; on a phone, up from the bottom edge as
  * every sheet is, clear of the bar above. Its bar is every sheet's (SheetBar): the title in the
  * middle and one way on, the list's Close or a pane's Back to what it opens from (the page behind
@@ -141,7 +141,7 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent
         sheetOnPhone
-        className="flex max-h-[calc(100dvh-96px)] w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[440px] sm:p-0 max-sm:max-h-[calc(100dvh-72px)] max-sm:p-0"
+        className="flex max-h-[calc(100dvh-96px)] w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-md sm:p-0 max-sm:max-h-[calc(100dvh-72px)] max-sm:p-0"
         showCloseButton={false}
         onOpenAutoFocus={focusDialogTitle}
         aria-describedby={undefined}

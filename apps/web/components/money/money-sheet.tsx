@@ -1,10 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { addressGroups } from "@/components/ui/address";
 import { Dialog, DialogContent, focusDialogTitle } from "@/components/ui/dialog";
+import type { DepositNetwork } from "@/lib/data/portfolio";
 import { cn } from "@/lib/utils";
+
+import { NetworkMark } from "./portal/network-mark";
 
 /**
  * Where money comes in and goes out (Add money, Withdraw, the wallet's keys), as Halo's sheet:
@@ -114,6 +118,65 @@ export function AddressBlock({
           {group}
         </span>
       ))}
+    </p>
+  );
+}
+
+/**
+ * A coin and its network's mark, side by side, the network tucked over the coin's edge (a badge
+ * on the coin's corner was too small to read at 10px), cut out of it by the surface they sit on
+ * (`on`: a sheet, or a card's wash). A coin Auni has no art for is its network's mark alone.
+ */
+export function CoinMarks({
+  coin,
+  network,
+  on = "sheet",
+}: {
+  /** The coin's logo, or null to show the network's mark alone. */
+  readonly coin: string | null;
+  readonly network: Pick<DepositNetwork, "key" | "logo">;
+  readonly on?: "sheet" | "wash";
+}) {
+  return (
+    <span aria-hidden className="flex flex-none items-center">
+      {coin ? <Image alt="" height={20} src={coin} width={20} className="rounded-full" /> : null}
+      <NetworkMark
+        network={network}
+        size={20}
+        className={coin ? cn("-ms-1 outline-2", CUT_FROM[on]) : undefined}
+      />
+    </span>
+  );
+}
+
+/** The outline that cuts a network's mark out of the coin under it: the surface's own colour. */
+const CUT_FROM = { sheet: "outline-sheet", wash: "outline-wash" } as const;
+
+/**
+ * What an amount is in, as its caption close under it: its `CoinMarks`, then the words ("USDC on
+ * Base"). Money landed and Withdraw's review name their money this one way; money for a card
+ * puts the same marks in its title, over the amount, as a card's head is drawn.
+ */
+export function CoinCaption({
+  coin,
+  network,
+  className,
+  children,
+}: {
+  readonly coin: string | null;
+  readonly network: Pick<DepositNetwork, "key" | "logo">;
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <p
+      className={cn(
+        "flex items-center justify-center gap-2 text-center text-body font-medium text-ink sm:text-ui",
+        className,
+      )}
+    >
+      <CoinMarks coin={coin} network={network} />
+      {children}
     </p>
   );
 }

@@ -12,9 +12,10 @@ import { cn } from "@/lib/utils";
  * link, a Radix trigger, a dialog's action). Halo's: every button is a pill.
  *
  *   primary      the main action: an ink pill with paper words (Use this wallet, Review, Copy);
- *                not ready yet, the same pill at 30% ink, drawn as a colour (see-through, the
- *                words got a layer of their own), never a wash one that reads as the other way.
- *                Every main action that waits, anywhere, is this one.
+ *                not ready yet, it recedes: a wash pill with its words in 45% ink (`ink-3`, what's
+ *                disabled), never a mid-grey slab with white words, the heaviest and least legible
+ *                thing on a form that waits for the owner. Every main action that waits,
+ *                anywhere, is this one.
  *   secondary    the other way: a wash pill with ink words (Cancel, Not now, Edit)
  *   ghost        words or an icon alone until pointed at: toolbars and a row's actions
  *   destructive  red words on a wash pill: a button that starts something hard to take back
@@ -35,7 +36,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-ink text-paper hover:bg-ink/88 disabled:bg-ink/30 disabled:opacity-100 aria-disabled:bg-ink/30 aria-disabled:opacity-100",
+          "bg-ink text-paper hover:bg-ink/88 disabled:bg-wash disabled:text-ink-3 disabled:opacity-100 aria-disabled:bg-wash aria-disabled:text-ink-3 aria-disabled:opacity-100",
         secondary: "bg-wash text-ink hover:bg-ink/8 data-[state=open]:bg-ink/8",
         ghost: "text-ink hover:bg-hover data-[state=open]:bg-hover",
         destructive: "bg-wash text-danger hover:bg-ink/8",

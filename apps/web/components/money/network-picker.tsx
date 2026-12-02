@@ -29,8 +29,7 @@ export interface PickedNetwork {
  * where it is whichever is picked.
  *
  *   pill    Add money's, centred over the code:         ( (M) Monad v )
- *   label   an address's, just over its field:            (M) Monad v
- *                                                     [ 0x2222 2222 ... ]
+ *   label   Withdraw's, leading what it can send:        (M) Monad v   $5,270  [Max]
  */
 export function NetworkSelect({
   label,
@@ -72,7 +71,7 @@ export function NetworkSelect({
           "auni-touch-target inline-flex max-w-full items-center rounded-full font-medium whitespace-nowrap text-ink transition-colors duration-150 ease-standard focus-ring",
           look === "pill"
             ? "h-10 gap-2 bg-wash ps-1.5 pe-3 text-body hover:bg-ink/8 data-[state=open]:bg-ink/8 sm:h-9 sm:ps-1 sm:text-ui"
-            : "h-8 gap-1.5 ps-1.5 pe-2 text-body hover:bg-wash data-[state=open]:bg-wash sm:h-7 sm:text-ui",
+            : "h-8 gap-1.5 ps-1.5 pe-2 text-body hover:bg-ink/8 data-[state=open]:bg-ink/8 sm:h-7 sm:text-ui",
           className,
         )}
       >
@@ -80,7 +79,8 @@ export function NetworkSelect({
           <NetworkMark network={picked} size={look === "pill" ? 28 : 20} />
         </span>
         {picked.name}
-        <ChevronDown aria-hidden className="size-4 text-ink-3" />
+        {/* Secondary ink, as a control's words are: at 45% it read as a decoration. */}
+        <ChevronDown aria-hidden className="size-4 text-ink-2" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="min-w-60">
         {networks.map(item)}

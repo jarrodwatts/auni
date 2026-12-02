@@ -702,7 +702,9 @@ const SEND_UNCONFIRMED: Opener = {
 /**
  * Money landing while Add money is open: every read of what landed from here on carries one more
  * deposit, as if it had just been sent from an exchange, and the picture waits for the next read
- * (every 10 seconds while Add money watches) and the landing it plays.
+ * (every 10 seconds while Add money watches) and the landing it plays. It opens as the money
+ * lands, so the picture is of the landing itself (Auni glad, within GLAD_MS of it), not of
+ * whatever came after in the next 15 seconds.
  */
 const LAND = `new Promise((landed) => {
   const real = window.fetch;
@@ -713,7 +715,13 @@ const LAND = `new Promise((landed) => {
     body.deposits = [{ id: "shot-landed", symbol: "USDC", amount: "250", network: "Base", usdValue: "250", cash: "base" }, ...body.deposits];
     return new Response(JSON.stringify(body), { status: response.status, headers: response.headers });
   };
-  setTimeout(() => landed(true), 15_000);
+  let waited = 0;
+  const watch = setInterval(() => {
+    waited += 100;
+    if (!document.querySelector("[data-landed]") && waited < 15_000) return;
+    clearInterval(watch);
+    landed(waited < 15_000);
+  }, 100);
 })`;
 
 /**
@@ -1097,17 +1105,19 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       [
         "add-money-landed",
         `${origin}/app?fund=open`,
-        { does: LAND, shows: `document.querySelector("[data-landed]")` },
+        { does: LAND, shows: `document.querySelector('[data-landed] [data-mood="glad"]')` },
       ],
       ["withdraw", `${origin}/app`, { does: PRESS("Withdraw"), shows: onTop("Withdraw") }],
       [
         "withdraw-over-limit",
         `${origin}/app`,
         {
+          // With an address in, so the amount is all that keeps Review off.
           does: `(async () => {
             ${PRESS("Withdraw")};
             await ${PAUSE(800)};
             ${FILL("amount", "6000")};
+            ${FILL("address", "0x8ba1f109551bD432803012645Ac136ddd64DBA72")};
             await ${PAUSE(300)};
             return true;
           })()`,

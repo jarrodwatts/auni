@@ -17,9 +17,11 @@ const MARKS: Readonly<
   // switched off beside the others' full colour (2026-12-02 council): on ink, as its brand sets
   // it, a filled disc as theirs are, with the line a dark tile wears in the dark.
   ethereum: { disc: "bg-plate-ink ring-1 ring-mark-line ring-inset", fill: 0.8 },
-  // Marks that are a whole disc of their own (Base's is its round network mark, never its plain
-  // square, which reads as a picture that failed to load; Polygon's purple tile, cut round, is its
-  // disc). BNB Chain's disc is near-black, so in the dark it takes the line a mark wears there,
+  // Marks that are a whole disc of their own (Base's is its filled round mark, the blue disc with
+  // its notch: never its plain square, which reads as a picture that failed to load, nor that
+  // mark in white on a blue disc, whose ring and bar read as a minus sign at 20px; Polygon's
+  // purple tile, cut round, is its disc). BNB Chain's disc is near-black, so in the dark it takes
+  // the line a mark wears there,
   // as every dark tile does, or its edge is lost.
   robinhood: { disc: "", fill: 1 },
   base: { disc: "", fill: 1 },
@@ -27,35 +29,6 @@ const MARKS: Readonly<
   bnb: { disc: "ring-1 ring-mark-line ring-inset", fill: 1 },
 };
 const MARK = { disc: MARK_DISC, fill: 0.68 };
-
-/**
- * A coin on a network, as one mark: the coin's logo, with its network's mark as a small badge on
- * its corner ("USDC on Base"), so the network never stands for the coin.
- */
-export function CoinOnNetwork({
-  coin,
-  network,
-  size,
-  className,
-}: {
-  /** The coin's logo. */
-  readonly coin: string;
-  readonly network: Pick<DepositNetwork, "key" | "logo">;
-  readonly size: number;
-  readonly className?: string;
-}) {
-  const badge = Math.round(size * 0.5);
-  return (
-    <span className={cn("relative flex-none", className)} style={{ width: size, height: size }}>
-      <Image alt="" height={size} src={coin} width={size} className="rounded-full" />
-      <NetworkMark
-        className="absolute -right-1 -bottom-1 ring-2 ring-sheet"
-        network={network}
-        size={badge}
-      />
-    </span>
-  );
-}
 
 /**
  * A network's mark. As a `coin`, every network wears one plain white disc, its own mark

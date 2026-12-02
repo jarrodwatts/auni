@@ -63,7 +63,8 @@ it("holds money for a card to the card's network, with other money a separate wa
   // The amount it takes leads, over what it takes it in: USDC, on the card's network.
   expect(words).toContain("$50");
   expect(words).toContain("USDC on Base");
-  expect(sheet).toContain('data-networks="base"');
+  // Shown as well as told: Base's own mark beside USDC's coin.
+  expect(sheet).toContain('src="/brand/chains/base.svg"');
   expect(words).toContain("Getting ready to watch for your transfer on Base");
   expect(sheet).not.toContain('role="radiogroup"');
   // The card needs Base, so "USDC on Base" is the amount's caption, never a choice (Halo council,

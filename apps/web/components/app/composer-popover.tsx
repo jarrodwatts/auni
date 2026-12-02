@@ -3,6 +3,7 @@
 import { Popover } from "radix-ui";
 import { useLayoutEffect, useMemo, type ComponentProps, type RefObject } from "react";
 
+import { useAuniReport } from "@/components/brand/director";
 import { cn } from "@/lib/utils";
 
 /** The reply box's own frame, which a chip's sheet stands off (composer.tsx). */
@@ -17,17 +18,17 @@ export const COMPOSER_BOX_SLOT = "composer-box";
  *           that the wash box and the white sheet never read as one double box; the starting
  *           points step aside meanwhile (TakeHero)
  *
- * Side to side each sheet is as wide as what it holds, placed by its caller (`align`): the AI's
- * menu hangs from its chip, its end at the chip's (BoxAnchor's `byChip`); Spending's sits centred
- * under a new take's box, on the hero's axis, and over a chat from the box's end, above its chip
- * there. On a phone every sheet is the box's width.
+ * Every chip's sheet is the same: one width, centred on the box, on the page's own axis (a new
+ * take's hero, a chat's column), so the AI's menu and Spending's sheet open in one place and
+ * never crowd the details at the chat's side. On a phone every sheet is the box's width. The
+ * chip it came from is filled while it is open (ComposerControl), which ties the two together.
  *
  *   .------------------------------------------.
  *   | I think…   (hand) Ask first v  Opus v (^) |
  *   '------------------------------------------'
- *           .--------------.     .----------.
- *           |  Spending's  |     | the AI's |     <- its end at the chip's
- *           '--------------'     '----------'
+ *             .------------------------.
+ *             |   either chip's sheet  |          <- one width, the box's centre
+ *             '------------------------'
  */
 export type BoxSheet = "over" | "under";
 
@@ -35,47 +36,33 @@ export type BoxSheet = "over" | "under";
 const OFF_BOX = { over: 8, under: 16 } as const;
 
 /**
- * What a chip's sheet is placed by: the box the chip sits in, whose edges the sheet stands off
- * and hangs from (`align`), and whose width a phone's sheet takes (`--radix-popover-trigger-width`).
- * A menu (`byChip`) hangs from its own chip's side instead, wider than a phone: under the box, its
- * end at the chip's. Measured afresh each time the sheet is placed; its context element lets the
- * placing follow the box's scrolling ancestors.
+ * What a chip's sheet is placed by: the box the chip sits in, whose edges it stands off and whose
+ * centre it hangs from, and whose width a phone's sheet takes (`--radix-popover-trigger-width`).
+ * Measured afresh each time the sheet is placed; its context element lets the placing follow the
+ * box's scrolling ancestors.
  */
-export function BoxAnchor({
-  chip,
-  byChip = false,
-}: {
-  readonly chip: RefObject<HTMLElement | null>;
-  readonly byChip?: boolean;
-}) {
+export function BoxAnchor({ chip }: { readonly chip: RefObject<HTMLElement | null> }) {
   const box = useMemo(
     () => ({
       current: {
-        getBoundingClientRect: () => {
-          const own = chip.current?.getBoundingClientRect() ?? new DOMRect();
-          const frame = chip.current
-            ?.closest(`[data-slot="${COMPOSER_BOX_SLOT}"]`)
-            ?.getBoundingClientRect();
-          if (!frame) return own;
-          if (!byChip || matchMedia(PHONE).matches) return frame;
-          return new DOMRect(own.x, frame.y, own.width, frame.height);
-        },
+        getBoundingClientRect: () =>
+          chip.current?.closest(`[data-slot="${COMPOSER_BOX_SLOT}"]`)?.getBoundingClientRect() ??
+          chip.current?.getBoundingClientRect() ??
+          new DOMRect(),
         get contextElement() {
           return chip.current ?? undefined;
         },
       },
     }),
-    [byChip, chip],
+    [chip],
   );
   return <Popover.Anchor virtualRef={box} />;
 }
 
-/** Where every sheet is the box's width (the `sm` breakpoint). */
-const PHONE = "(width < 40rem)";
-
 /**
- * While a chip's `sheet` is open, the room it takes off what the box stands under, so nothing
- * there is cut by its edge:
+ * While a chip's `sheet` is open, Auni here listens with its eyes on it (the director's
+ * `choosing`), and the sheet takes its room off what the box stands under, so nothing there is
+ * cut by its edge:
  *
  *   a chat      the thread's foot, said as a docked money sheet says its own (`--money-dock`,
  *               ai-elements/conversation.css), but on the thread's scroller rather than the pane,
@@ -90,6 +77,7 @@ export function useSheetRoom(
   sheet: HTMLElement | null,
   box: BoxSheet,
 ): void {
+  useAuniReport(sheet ? { kind: "choosing", at: sheet } : null);
   useLayoutEffect(() => {
     const frame = chip.current?.closest<HTMLElement>(`[data-slot="${COMPOSER_BOX_SLOT}"]`);
     if (!sheet || !frame) return undefined;
@@ -132,9 +120,9 @@ export function useSheetRoom(
 
 /**
  * What a chip in the reply box opens: Halo's floating sheet on the one float shadow, where `box`
- * says (BoxSheet), as wide as its caller's class says. It takes focus itself, not its first
- * choice: a ring on a choice read as the one picked; Tab reaches the choices from it. `ease`
- * scales it in; a menu opens at once. Never taller than the room the window leaves it.
+ * says (BoxSheet), 384px wide and centred on the box (the box's width on a phone). It takes focus
+ * itself, not its first choice: a ring on a choice read as the one picked; Tab reaches the
+ * choices from it. `ease` scales it in. Never taller than the room the window leaves it.
  */
 export function ComposerPopoverContent({
   className,
@@ -152,6 +140,7 @@ export function ComposerPopoverContent({
     <Popover.Portal>
       <Popover.Content
         side={box === "over" ? "top" : "bottom"}
+        align="center"
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         tabIndex={-1}
@@ -162,7 +151,7 @@ export function ComposerPopoverContent({
           (event.currentTarget as HTMLElement | null)?.focus();
         }}
         className={cn(
-          "relative z-[130] max-h-(--radix-popover-content-available-height) origin-(--radix-popover-content-transform-origin) overflow-x-hidden overflow-y-auto bg-sheet text-ink shadow-float outline-none",
+          "relative z-[130] max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) origin-(--radix-popover-content-transform-origin) overflow-x-hidden overflow-y-auto bg-sheet text-ink shadow-float outline-none sm:w-96",
           ease &&
             "duration-150 ease-standard data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 motion-reduce:animate-none",
           className,

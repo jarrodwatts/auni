@@ -1,39 +1,29 @@
 "use client";
 
-import { SpendingChoices, SpendingIcon, spendingLabel } from "@/components/app/autonomy-picker";
-import { ChatModel, useChatSpending } from "@/components/app/composer-controls";
+import type { ThreadId } from "@auni/shared";
+
+import { useActivity } from "@/components/activity/use-activity";
 import { useThread } from "@/components/app/use-threads";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Thread, ThreadState } from "@/lib/data/views";
-import { formatUsd } from "@/lib/money";
+import { liveWatches, useWatches } from "@/components/watching/use-watches";
+import type { Thread } from "@/lib/data/views";
 
 import { PaneHoldings, PaneWorth } from "./pane-holdings";
-import { FoldRow, PaneNotes, PaneRecord, PaneWatches } from "./pane-sections";
+import { PaneNotes, PaneRecord, PaneWatches } from "./pane-sections";
 
 /**
- * What Auto has left, in words, once the chat's state says. Until then, or if that read fails,
- * nothing: the whole budget in its place would say nothing of it was spent.
- */
-export function autoLeft(state: ThreadState | undefined): string | null {
-  return state ? `${formatUsd(state.freeBudgetUsd)} left` : null;
-}
-
-/**
- * A chat's details: what its take is worth, as its one figure in Halo money (each holding a row
- * under it when there are several); what it watches; Auni's notes; its moves; then, a step
- * apart, how the chat runs, rows like the rest: what it may spend on its own, and which AI
- * answers here. Each folds open to the same choices the box's chips open (SpendingChoices,
- * ModelChoices), so the agent's "from this take's details" is always true.
+ * A chat's details: what its take is, and nothing of how the chat runs. What its take is worth,
+ * as its one figure in Halo money (each holding a row under it when there are several); what it
+ * watches; Auni's notes; its moves, rows of one column at one rhythm. What the chat may spend and
+ * which AI answers are the box's two chips, as in a new take's box: each setting has one home
+ * (composer-controls.tsx).
  *
  *   (B) BTC 3x long
  *   $573.34              <- 44/300, cents half size
  *   -4.6% today          <- 14/20, 60% ink, tight under it
  *   (/) Bitcoin falls below $90,000   >
  *   (h) 6 moves                       v
- *
- *   (z) Auto            $1,300 left   v     <- or (hand) Ask first   v
- *   (b) AI                     Opus   v
  */
 export function ThreadInspectorPane({ threadId }: { readonly threadId: Thread["id"] }) {
   const thread = useThread(threadId);
@@ -57,41 +47,25 @@ function TakeDetails({ thread }: { readonly thread: Thread }) {
         <PaneNotes notes={thread.notes} />
         <PaneRecord thread={thread} />
       </section>
-      {/* How the chat runs, a step apart from what the take is: rows of the same column. */}
-      <section aria-label="How this chat runs" className="flex flex-col pt-3">
-        {thread.archived ? null : <SpendingRow thread={thread} state={state.data} />}
-        <ChatModel threadId={thread.id} />
-      </section>
     </div>
   );
 }
 
 /**
- * What the chat may spend on its own, as a row: its mark and its word, and on Auto what is left
- * at its end. Open, the same choices as the box's chip, on the card itself. The figure steps out
- * while the box's own sheet is open, which says it (composer.css).
+ * Whether a chat's take has anything for its details to show: something held, a watch, Auni's
+ * notes or a move. A chat with none has no details to open, never an empty card; one whose parts
+ * are still being read has none yet, so its toggle comes once there is something under it.
  */
-function SpendingRow({
-  thread,
-  state,
-}: {
-  readonly thread: Thread;
-  readonly state: ThreadState | undefined;
-}) {
-  const spending = useChatSpending(thread.id);
-  if (!spending) return null;
-  const auto = spending.actMode === "within_limits";
-  const left = auto ? autoLeft(state) : null;
-  return (
-    <FoldRow
-      mark={<SpendingIcon auto={auto} />}
-      label={spendingLabel(spending)}
-      end={left === null ? undefined : <span data-auto-left="">{left}</span>}
-    >
-      <div className={auto ? "px-3" : "px-3 pb-3"}>
-        <SpendingChoices {...spending} />
-      </div>
-    </FoldRow>
+export function useHasDetails(threadId: ThreadId, thread: Thread | undefined): boolean {
+  const holdings = useThreadState(thread ? threadId : undefined).data?.holdings;
+  const watches = useWatches({ threadId }).data;
+  const moves = useActivity(threadId).data?.items;
+  if (!thread) return false;
+  return Boolean(
+    thread.notes ||
+    (holdings && holdings.length > 0) ||
+    (watches && liveWatches(watches).length > 0) ||
+    (moves && moves.length > 0),
   );
 }
 

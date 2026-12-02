@@ -42,7 +42,7 @@ const MORE_CLASS_NAME = "ps-[52px] pe-3 pb-3 text-caption text-ink-2";
  * Open, what it holds lies on the card itself, as a sheet's list does (never a block of wash
  * inside the card), and `end` steps out: the choice it named is ticked in the list now.
  */
-export function FoldRow({
+function FoldRow({
   mark,
   label,
   end,

@@ -73,17 +73,20 @@ export function budgetFrom(typed: string): string | null {
   return n > 0 && n <= MAX_BUDGET ? String(n) : null;
 }
 
-/** Spending's one mark, wherever it is shown: a hand for Ask first, a bolt for Auto. */
-export function SpendingIcon({ auto }: { readonly auto: boolean }) {
+/** Spending's one mark: a hand for Ask first, a bolt for Auto. */
+function SpendingIcon({ auto }: { readonly auto: boolean }) {
   return auto ? <Zap aria-hidden /> : <Hand aria-hidden />;
 }
 
 /**
- * The chip's words, the same in a new take's box and a chat's: "Ask first" or "Auto". The budget
- * is the sheet's one figure, said there and in a chat's details, never on the chip too.
+ * The chip's words, the same in a new take's box and a chat's: "Ask first", or "Auto" and the
+ * budget the hold granted ("Auto $500"), the one fact the owner carries from the hold. The chip
+ * is the only place it is said until its sheet is opened.
  */
-export function spendingLabel(spending: Pick<Spending, "actMode">): string {
-  return spending.actMode === "within_limits" ? "Auto" : "Ask first";
+export function spendingLabel(spending: Spending): string {
+  return spending.actMode === "within_limits"
+    ? `Auto ${formatBudget(spending.budgetUsd)}`
+    : "Ask first";
 }
 
 /** What Auto never does alone, one tap from where it is granted. */
@@ -100,16 +103,16 @@ export function grants(auto: boolean, budget: string | null, now: string): strin
 }
 
 /**
- * What a take may spend on its own: Ask first, or Auto within a dollar budget. Ask first applies
- * the moment it's picked (asking is never the risk). Auto lets money move unasked, so it applies
- * only by the hold every money move takes (SpendingChoices).
+ * What a take may spend on its own: Ask first, or Auto within a dollar budget, as a chip in its
+ * reply box, a new take's and a chat's alike, and nowhere else. Ask first applies the moment it's
+ * picked (asking is never the risk). Auto lets money move unasked, so it applies only by the
+ * hold every money move takes (SpendingChoices).
  *
- * In the reply box (`box` says where its sheet stands) the chip is the hand and its words, quiet,
- * or on Auto the bolt and "Auto" lifted out of the wash: the setting that isn't the default is
- * the one that stands out. Either way a chevron says it opens, as the AI's chip does, so Auto
- * never reads as a badge with no way back. Its sheet is as wide as what it holds: centred under
- * a new take's box, on the hero's one axis, as the figure in it is; over a chat, from the box's
- * end, above its chip (BoxSheet).
+ * The chip is the hand and "Ask first", quiet, or on Auto the bolt, "Auto" and its budget lifted
+ * out of the wash: the setting that isn't the default is the one that stands out, and says what
+ * it may spend. A chevron says it opens, as the AI's chip does, so Auto never reads as a badge
+ * with no way back. Its sheet is every chip's (ComposerPopoverContent): one width, centred on
+ * the box, under a new take's and over a chat's (BoxSheet).
  */
 export function AutonomyPicker({
   actMode,
@@ -147,7 +150,7 @@ export function AutonomyPicker({
     return () => window.removeEventListener("keydown", onKey);
   }, [disabled, shortcut]);
 
-  const label = spendingLabel({ actMode });
+  const label = spendingLabel({ actMode, budgetUsd });
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -162,21 +165,16 @@ export function AutonomyPicker({
           aria-label={`${label}. What ${threadTitle ? `"${threadTitle}"` : "this take"} may spend on its own.`}
         >
           <SpendingIcon auto={auto} />
-          <span className="truncate">{label}</span>
+          <span className="truncate tabular-nums">{label}</span>
           <ChevronDown aria-hidden className="-ms-0.5 size-3.5 text-ink-3" />
         </ComposerControl>
       </Popover.Trigger>
       <ComposerPopoverContent
         ref={setSheet}
         box={box}
-        align={box === "under" ? "center" : "end"}
         aria-label="Spending"
         data-spending-sheet=""
-        className={cn(
-          "flex w-(--radix-popover-trigger-width) flex-col rounded-sheet px-4 pt-4 sm:w-96",
-          // Switch to Ask first, as quiet words 48px tall, brings its own room under it.
-          auto ? "pb-1" : "pb-4",
-        )}
+        className="flex flex-col rounded-sheet p-4"
       >
         <SpendingChoices
           actMode={actMode}
@@ -204,35 +202,30 @@ interface SpendingProps {
 }
 
 /**
- * Spending's choices, the same wherever they open: the box's sheet, or a chat's details folded
- * open under their Spending row (as the AI's are, ModelChoices). Drawn as a money sheet is: a
- * caption, one figure, the hold, and the other way as quiet words under it. One sheet in two
- * states, each row where it is in the other: from Ask first it offers Auto at a budget, stepped
- * by − and + or typed over; once Auto is on, it shows that budget and how much of it is spent,
- * offers a new one by the same hold, what the new one adds or takes away quiet under the figure,
- * and Ask first as the quiet way back. What Auto never does alone is one tap away, on the (i) by
- * the caption, where it is granted and nowhere else. Each opening starts from what is set: it
- * is drawn afresh.
+ * Spending's sheet, drawn as a money sheet is: one figure and the hold under it. One sheet in two
+ * states. From Ask first it is the offer of Auto: its name, what Auto never does alone one tap
+ * away on the (i) beside it, a budget stepped by − and + or typed over, and the hold. Once Auto is
+ * on there are two ways to run, so it leads with them, Ask first | Auto, as Halo's segmented
+ * track, Auto the raised one: Ask first is a tap and applies at once. Under it the budget, how
+ * much of it is spent, and what's left, named under the bar's empty end; a new figure brings the
+ * hold that grants it ("Hold to raise budget"), the budget Auto has staying until then. Each
+ * opening starts from what is set: it is drawn afresh.
  *
- *          Auto budget (i)                      Auto budget (i)
- *   (-)          $500          (+)      (-)         $5,000         (+)
- *                                                  +$1,000             <- the figure moved
- *                                       ==============--------------   spent, in ink
- *                                                 $2,300 left
- *   [       Hold to turn on Auto        ]  [     Hold to raise budget      ]
- *                                       <- only while there is something to grant: Auto is
- *                                          new, or the figure moved
- *                                               Switch to Ask first   once Auto is on
+ *          Auto budget (i)              ( Ask first |[  Auto  ]| )
+ *     (-)       $500       (+)         (-)        $5,000        (+)
+ *                                      ==============------------   spent, in ink
+ *                                                        $2,300 left
+ *   [     Hold to turn on Auto     ]   [     Hold to raise budget    ]  <- once the figure moves
  */
-export function SpendingChoices({
+function SpendingChoices({
   actMode,
   budgetUsd,
   freeBudgetUsd,
   onChange,
   onDone,
 }: SpendingProps & {
-  /** The choice is made: a sheet closes. */
-  readonly onDone?: () => void;
+  /** The choice is made: the sheet closes. */
+  readonly onDone: () => void;
 }) {
   const auto = actMode === "within_limits";
   // Paused to Ask first, a chat keeps the budget Auto had, and offers it again.
@@ -243,17 +236,15 @@ export function SpendingChoices({
   const budget = budgetFrom(typed);
   // Auto already on at this very budget: there is nothing to hold for.
   const unchanged = auto && budget !== null && Number(budget) === Number(budgetUsd);
-  // What a new figure on Auto would add or take away, against the budget it has now.
-  const moved = auto && budget !== null && !unchanged ? Number(budget) - Number(budgetUsd) : null;
 
   const chooseAskFirst = () => {
-    onDone?.();
-    if (auto) void onChange({ actMode: "ask_first" });
+    onDone();
+    void onChange({ actMode: "ask_first" });
   };
 
   const turnOn = () => {
     if (!budget || unchanged) return;
-    onDone?.();
+    onDone();
     void onChange({ actMode: "within_limits", budgetUsd: budget });
   };
 
@@ -263,33 +254,10 @@ export function SpendingChoices({
 
   return (
     <>
-      {/* The caption on the sheet's axis, its (i) hung off its end. */}
-      <p className="flex h-6 items-center justify-center text-heading text-ink">
-        <span className="relative">
-          Auto budget
-          <span className="absolute start-full top-1/2 ms-1 -translate-y-1/2">
-            <Tip tip={STILL_ASKS}>
-              <button
-                type="button"
-                aria-label="What still asks first"
-                className="auni-touch-target grid size-6 place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-standard hover:text-ink focus-ring [&_svg]:size-4"
-              >
-                <Info aria-hidden />
-              </button>
-            </Tip>
-          </span>
-        </span>
-      </p>
+      {auto ? <RunsOn onAskFirst={chooseAskFirst} /> : <AutoCaption />}
       {/* Nothing here submits: Auto is granted only by the hold. */}
       <form className="flex flex-col pt-3" onSubmit={(event) => event.preventDefault()}>
         <BudgetDial typed={typed} onType={setTyped} />
-        {moved === null ? null : (
-          <p className="text-center text-ui text-ink-2 tabular-nums">
-            {moved < 0 ? "−" : "+"}
-            {formatBudget(Math.abs(moved))}
-            <span className="sr-only"> on {formatBudget(budgetUsd)}</span>
-          </p>
-        )}
         {used > 0 ? <Spent used={used} budget={budget === null ? null : Number(budget)} /> : null}
         {/* Auto at the budget it already has offers nothing to grant: the hold comes once the
             figure moves, never as a faint grey pill. */}
@@ -303,30 +271,80 @@ export function SpendingChoices({
           />
         )}
       </form>
-      {auto ? (
-        // The way back is never the strong act: quiet words, as Decline is under a move.
-        <button
-          type="button"
-          data-mode="ask_first"
-          onClick={chooseAskFirst}
-          className={cn(
-            "mx-auto flex h-12 min-w-32 items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-colors duration-150 ease-standard hover:text-ink focus-ring sm:text-ui",
-            unchanged && "mt-2",
-          )}
-        >
-          Switch to Ask first
-        </button>
-      ) : null}
     </>
+  );
+}
+
+/** The offer's name on the sheet's axis, what Auto never does alone hung off its end. */
+function AutoCaption() {
+  return (
+    <p className="flex h-6 items-center justify-center text-heading text-ink">
+      <span className="relative">
+        Auto budget
+        <span className="absolute start-full top-1/2 ms-1 -translate-y-1/2">
+          <Tip tip={STILL_ASKS}>
+            <button
+              type="button"
+              aria-label="What still asks first"
+              className="auni-touch-target grid size-6 place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-standard hover:text-ink focus-ring [&_svg]:size-4"
+            >
+              <Info aria-hidden />
+            </button>
+          </Tip>
+        </span>
+      </span>
+    </p>
+  );
+}
+
+/**
+ * How a take on Auto runs, as Halo's segmented track (the board's own): Ask first | Auto, the
+ * raised white segment the one it is on. Ask first is the way back, never the strong act: a tap
+ * (or ← from Auto) applies it and closes the sheet. 40px tall, 44 to a finger.
+ */
+function RunsOn({ onAskFirst }: { readonly onAskFirst: () => void }) {
+  const segment =
+    "auni-touch-target grid place-items-center rounded-full text-body font-medium transition-colors duration-150 ease-standard focus-ring-inset sm:text-ui";
+  return (
+    <div
+      role="radiogroup"
+      aria-label="How this take runs"
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowUp" && event.key !== "Home") return;
+        event.preventDefault();
+        onAskFirst();
+      }}
+      className="grid h-10 grid-cols-2 rounded-full bg-wash p-[3px]"
+    >
+      <button
+        type="button"
+        role="radio"
+        aria-checked={false}
+        tabIndex={-1}
+        data-mode="ask_first"
+        onClick={onAskFirst}
+        className={cn(segment, "text-ink-2 hover:text-ink")}
+      >
+        Ask first
+      </button>
+      <button
+        type="button"
+        role="radio"
+        aria-checked
+        className={cn(segment, "bg-raised text-ink shadow-knob")}
+      >
+        Auto
+      </button>
+    </div>
   );
 }
 
 /**
  * The budget as one figure, Halo's money at 44, stepped by − and + through BUDGET_STEPS or
- * typed over: one way to set one number (the caption over it, and the hold under it, name it).
- * − and + stand on the sheet's two edges, the hold's own, so a run of presses never chases a
- * figure that widens and the two rows line up. ↑/↓ in the figure step it too. Nothing underlines
- * it: − and +, and the caret a tap puts in it, say it changes.
+ * typed over: one way to set one number. − and + stand in the middle of the room either side of
+ * it, so the three read as one control, close to a short figure and giving way to a long one
+ * without ever crowding it. ↑/↓ in the figure step it too. Nothing underlines it: − and +, and the
+ * caret a tap puts in it, say it changes.
  */
 function BudgetDial({
   typed,
@@ -343,47 +361,47 @@ function BudgetDial({
     if (next !== null) onType(typedBudget(next));
   };
   return (
-    <div className="flex flex-col items-center">
-      <div className="flex w-full items-center justify-between gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          aria-label="Lower the budget"
-          disabled={toward(-1) === null}
-          onClick={() => step(-1)}
-        >
-          <Minus aria-hidden />
-        </Button>
-        <span className="flex min-w-0 cursor-text items-baseline justify-center text-money text-ink">
-          <span aria-hidden>$</span>
-          <input
-            aria-label="Budget in dollars"
-            value={typed}
-            inputMode="decimal"
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={now === 0 || undefined}
-            onChange={(event) => onType(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-              event.preventDefault();
-              step(event.key === "ArrowUp" ? 1 : -1);
-            }}
-            className="max-w-full min-w-[1ch] bg-transparent p-0 text-left text-money text-ink caret-auni outline-none field-sizing-content aria-invalid:text-ink-3"
-          />
-        </span>
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          aria-label="Raise the budget"
-          disabled={toward(1) === null}
-          onClick={() => step(1)}
-        >
-          <Plus aria-hidden />
-        </Button>
-      </div>
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center">
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        aria-label="Lower the budget"
+        disabled={toward(-1) === null}
+        onClick={() => step(-1)}
+        className="justify-self-center"
+      >
+        <Minus aria-hidden />
+      </Button>
+      <span className="flex min-w-0 cursor-text items-baseline justify-center text-money text-ink">
+        <span aria-hidden>$</span>
+        <input
+          aria-label="Budget in dollars"
+          value={typed}
+          inputMode="decimal"
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={now === 0 || undefined}
+          onChange={(event) => onType(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+            event.preventDefault();
+            step(event.key === "ArrowUp" ? 1 : -1);
+          }}
+          className="max-w-full min-w-[1ch] bg-transparent p-0 text-left text-money text-ink caret-auni outline-none field-sizing-content aria-invalid:text-ink-3"
+        />
+      </span>
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        aria-label="Raise the budget"
+        disabled={toward(1) === null}
+        onClick={() => step(1)}
+        className="justify-self-center"
+      >
+        <Plus aria-hidden />
+      </Button>
     </div>
   );
 }
@@ -391,11 +409,11 @@ function BudgetDial({
 /**
  * How much of Auto's budget is spent, as a gauge under the figure, read as every gauge in Halo
  * is: what's spent fills the track in ink from its start, what's left is the empty rest, named
- * under it on the sheet's one axis (what was spent already shows in the chat, as its moves). A
- * new budget typed moves the end, not what's spent, and what's left with it.
+ * under that end (what was spent already shows in the chat, as its moves). A new budget typed
+ * moves the end, not what's spent, and what's left with it.
  *
  *   ==============--------------
- *            $2,300 left
+ *                    $2,300 left
  */
 function Spent({ used, budget }: { readonly used: number; readonly budget: number | null }) {
   const left = budget === null ? null : Math.max(0, budget - used);
@@ -409,7 +427,7 @@ function Spent({ used, budget }: { readonly used: number; readonly budget: numbe
         />
       </div>
       {left === null ? null : (
-        <p className="text-center text-caption tracking-normal text-ink-2 tabular-nums">
+        <p className="text-end text-caption tracking-normal text-ink-2 tabular-nums">
           {formatBudget(left)} left
           <span className="sr-only"> of {formatBudget(budget ?? 0)}</span>
         </p>

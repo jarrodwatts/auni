@@ -125,11 +125,11 @@ the terminal where Auni runs, open its link, and tap Allow again.
 ## Threads and acting on its own
 
 Every view, task, or ongoing job lives in a thread, with its own working notes, watches, and
-details card beside the chat showing positions opened in that thread, its budget headroom,
-its watches, and its record. By default every thread asks before every move.
+details card beside the chat showing positions opened in that thread, its watches, and its
+record. By default every thread asks before every move.
 
-Only the owner can set a thread to act on its own (Auto, a row of the take's details card,
-or by tapping an ask card), with a dollar budget it can never spend past. Even then it acts unasked only in that
+Only the owner can set a thread to act on its own (Auto, the chip beside Send in the chat's
+reply box, which says its budget, or by tapping an ask card), with a dollar budget it can never spend past. Even then it acts unasked only in that
 thread, for buys and sells inside its budget that it can price: stocks, tokens for cash,
 savings, and prediction-market orders at the market price. Perps, limit orders, moving cash
 between networks and anything leaving the account still ask. It spends only its budget's free

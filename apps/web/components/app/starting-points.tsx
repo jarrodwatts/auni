@@ -1,6 +1,7 @@
 "use client";
 
 import { appListing, STARTING_POINTS, type FactSource } from "@auni/shared";
+import { Compass } from "lucide-react";
 import { useEffect } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
@@ -12,15 +13,17 @@ import { clockTime } from "@/lib/dates";
 
 /** A point's picture, whether a coin, a market's own, or a way in to Auni itself. */
 const PICTURE = 20;
+/** The list's inset, which with a row's own lands its pictures on the box's text inset (20px). */
+const LIST_INSET = 8;
 /** The row's own inset, inside its pill. */
 const INSET = 12;
 /** From the picture to the words. */
 const GAP = 10;
 /**
- * What a row takes beside its words in the box's column: its picture with the inset before it
- * and the gap after it, and its inset at the end.
+ * What a row takes beside its words in the box's column: the list's inset and its own before its
+ * picture, the gap after it, and its inset at the end.
  */
-export const BESIDE_WORDS = INSET + PICTURE + GAP + INSET;
+export const BESIDE_WORDS = LIST_INSET + INSET + PICTURE + GAP + INSET;
 /**
  * The rows' widths of words while they're written: as many rows as come (STARTING_POINTS), so
  * nothing on the page moves when they arrive.
@@ -28,19 +31,20 @@ export const BESIDE_WORDS = INSET + PICTURE + GAP + INSET;
 const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
 // Each point is a pill of one line, its picture then its words in one voice, read as one short
-// prompt (what's true, then what to do about it). The rows are one block as wide as its widest,
-// centred under the box on the hero's one axis, and left-aligned inside it: pictures in one
-// column, words in the next. Where a claim about the markets was read is one hover away.
-const LIST = "mx-auto flex w-fit max-w-full flex-col items-start gap-0.5";
+// prompt (what's true, then what to do about it). The rows are the box's own list: their
+// pictures stand on the box's text inset (its 20px, the list's 8 and a row's 12), so pictures,
+// words and the box's "I think…" share one edge. Where a claim about the markets was read is one
+// hover away.
+const LIST = "flex max-w-full flex-col items-start gap-0.5 ps-2";
 const ROW =
   "flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-9";
 
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
- * wearing a picture of what it's about. They are a list, so they read from the left, but as one
- * block centred under the box: rows each centred put their pictures at three different places,
- * and a block on the box's left edge gave a centred page a second axis (2026-12-02 council).
- * Picking one puts its words in the box (pickStartingPoint).
+ * wearing a picture of what it's about. They are a list, so they read from the left, from the
+ * box's own text edge, as the box's suggestions: a block centred on its own lined up with
+ * nothing (2026-12-02 council, round 2). Picking one puts its words in the box
+ * (pickStartingPoint).
  */
 export function StartingPoints() {
   const { points, observedAt, waiting } = useStartingPoints();
@@ -124,37 +128,22 @@ export function StartingPointsReady() {
 
 /**
  * What a point is about: its picture in a circle, as the portfolio shows a logo. One about Auni
- * itself (its first steps), or a picture that won't load, is a compass drawn as a logo is: the
- * filled grey disc is its face and an ink needle its glyph. Never a second Auni under the one over
- * the question (a 16px Auni read as a blue dot), never a grey glyph beside full-colour logos,
- * never a solid ink disc, which outweighed them, and never a ring round a compass's own circle,
- * which read as "@" (2026-12-02 councils).
+ * itself (its first steps), or a picture that won't load, is a compass drawn as the box's chips
+ * draw their marks, a line at 60% ink in the logos' column. Never a second Auni under the one
+ * over the question (a 16px Auni read as a blue dot), never a disc of its own: a solid ink one
+ * outweighed the logos, a ringed one read as "@", and a filled needle on a grey one as a leaf
+ * (2026-12-02 councils).
  */
 function PointImage({ image }: { readonly image: string | null }) {
   const way = (
-    <span className="grid size-5 place-items-center rounded-full bg-ink/7 text-ink">
-      <CompassNeedle />
+    <span className="grid size-5 place-items-center text-ink-2">
+      <Compass aria-hidden className="size-4" />
     </span>
   );
   return (
     <span aria-hidden className="flex h-5 flex-none items-center">
       {image ? <LogoImage src={image} size={PICTURE} fallback={way} /> : way}
     </span>
-  );
-}
-
-/** A compass's needle, lucide's own, without the compass's circle: the disc it sits on is that. */
-function CompassNeedle() {
-  return (
-    <svg width="12" height="12" viewBox="6 6 12 12" aria-hidden>
-      <path
-        d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"
-        fill="currentColor"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 

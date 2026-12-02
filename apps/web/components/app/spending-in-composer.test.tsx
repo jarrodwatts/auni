@@ -176,8 +176,9 @@ describe("Spending in a chat's box", () => {
     expect(changed).toHaveBeenCalledWith({ actMode: "within_limits", budgetUsd: "5000" });
   });
 
-  // "$5,000" alone read as the budget already in force; the hold grants the difference.
-  it("says what a new figure adds or takes away, and nothing at the budget Auto has", async () => {
+  // On Auto the sheet leads with the two ways to run, and its hold says which way a new figure
+  // moves the budget: no "+$1,000" line beside the figure saying it again (2026-12-02 council).
+  it("leads with Ask first | Auto, and names the budget's way only on the hold", async () => {
     const host = await draw(
       <AutonomyPicker
         box="over"
@@ -191,16 +192,22 @@ describe("Spending in a chat's box", () => {
       host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
     );
     const sheet = () => document.querySelector('[role=dialog][aria-label="Spending"]')!;
+    const ways = [...sheet().querySelectorAll('[role="radiogroup"] [role="radio"]')];
+    expect(ways.map((way) => [way.textContent, way.getAttribute("aria-checked")])).toEqual([
+      ["Ask first", "false"],
+      ["Auto", "true"],
+    ]);
     const press = (label: string) =>
       act(async () =>
         document.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click(),
       );
-    expect(sheet().textContent).not.toMatch(/[+−]\$/u);
     await press("Raise the budget");
-    expect(sheet().textContent).toContain("+$1,000");
-    // A step down from $5,000 is $2,500.
+    await act(async () => new Promise((done) => setTimeout(done, 600)));
+    expect(said(sheet().querySelector("[data-pill]")!)).toBe("Hold to raise budget");
+    expect(sheet().textContent).not.toMatch(/[+−]\$/u);
+    // A step down from $5,000 is $2,500, under the $4,000 it has.
     await press("Lower the budget");
-    expect(sheet().textContent).toContain("−$1,500");
+    expect(said(sheet().querySelector("[data-pill]")!)).toBe("Hold to lower budget");
   });
 
   it("offers the budget Auto had when it is turned back on", async () => {

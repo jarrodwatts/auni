@@ -90,7 +90,7 @@ export const HERO_AUNI = 72;
  * the box's top edge 5rem above the middle of the page, Auni and the question just over it and
  * the starting points just under it, neither in its flow. On a phone the box is at the thumb,
  * where a chat's is, the points just over it, and Auni and the question in the room over them,
- * two parts of it above and one below, so the question and its points read together (the points'
+ * four parts of it above and one below, so the question and its points read together (the points'
  * room measured, so a different count of them never overlaps; a sheet the box opens takes their
  * place, and Auni moves only for one taller than the room under the question). With
  * none under it (a start that was lost), the box and what's over it are the whole page, centred
@@ -162,15 +162,16 @@ export function TakeStage({
           <div
             className={cn(
               // On a phone, Auni and the question stand in the room over what the box keeps at
-              // the thumb (the starting points, --points-room), twice as much of it over them as
-              // under, so the question reads with the points it asks about and neither floats.
+              // the thumb (the starting points, --points-room), four parts of it over them to one
+              // under, so the question reads with the points it asks about: at two to one it
+              // stood some 110px over them and only 16 over the box (2026-12-02 council).
               "flex flex-1 flex-col items-center pb-(--points-room)",
               anchored ? "sm:absolute sm:inset-x-0 sm:bottom-full sm:pb-4" : "sm:flex-none sm:pb-4",
             )}
           >
             <div
               aria-hidden
-              className={cn(anchored ? "flex-[2_1_0]" : "flex-[1_1_0]", "sm:hidden")}
+              className={cn(anchored ? "flex-[4_1_0]" : "flex-[1_1_0]", "sm:hidden")}
             />
             {/* One mascot a view: a dialog that brings its own (Bring your wallet) hides this. Its
                 place is where a take's Auni flies from into the chat's turn mark as it's sent. */}

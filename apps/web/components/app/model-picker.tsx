@@ -165,15 +165,16 @@ function useModelChoice(value: ModelSelectionWire | null | undefined) {
 }
 
 /**
- * Which AI answers and how hard it thinks, in a new take's box. The chip, by Send, is the AI's
- * mark and the model's one name (modelName) in quiet ink. Its sheet (where `box` says, hung from
- * the chip) is the models, the picked one ticked in Auni's cobalt and a search only once
- * there are many, then Effort (EffortScale).
+ * Which AI answers and how hard it thinks, as a chip in the reply box, a new take's and a chat's
+ * alike. The chip, by Send, is the AI's mark and the model's one name (modelName) in quiet ink.
+ * Its sheet is every chip's (ComposerPopoverContent: one width, centred on the box): the models,
+ * the picked one ticked in Auni's cobalt and a search only once there are many, then Effort
+ * (EffortScale).
  *
- *   * Opus                      v     <- picked
+ *   * Opus                            ✓     <- picked
  *   * Sonnet
  *   Effort  High
- *   (  .    .   (.)   .    .  )
+ *   ▂▂▂▂▂ ▃▃▃▃▃ ▅▅▅▅▅ ▆▆▆▆▆ █████
  */
 export function ModelPicker({
   value,
@@ -214,7 +215,7 @@ export function ModelPicker({
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <BoxAnchor chip={chip} byChip />
+      <BoxAnchor chip={chip} />
       <Tooltip>
         <TooltipTrigger asChild>
           <Popover.Trigger asChild ref={chip}>
@@ -255,8 +256,7 @@ export function ModelPicker({
           event.preventDefault();
           event.currentTarget.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         }}
-        align="end"
-        className="w-(--radix-popover-trigger-width) rounded-stage p-2 sm:w-72"
+        className="rounded-stage p-2"
       >
         <PickerBody
           brains={choice.usable}
@@ -267,36 +267,6 @@ export function ModelPicker({
         />
       </ComposerPopoverContent>
     </Popover.Root>
-  );
-}
-
-/** The name of the model a selection comes to (modelName), or null until one can answer. */
-export function useModelName(value: ModelSelectionWire | null | undefined): string | null {
-  const choice = useModelChoice(value);
-  return choice ? modelName(choice.active.brain, choice.active.model) : null;
-}
-
-/**
- * The same choices as the box's sheet, drawn in place where they are opened (a chat's details
- * fold them under its AI row): the models, then Effort.
- */
-export function ModelChoices({
-  value,
-  onChange,
-}: {
-  readonly value: ModelSelectionWire | null | undefined;
-  readonly onChange: (next: ModelSelectionWire) => void;
-}) {
-  const choice = useModelChoice(value);
-  if (!choice) return null;
-  return (
-    <PickerBody
-      brains={choice.usable}
-      active={choice.active}
-      canConnect={choice.canConnect}
-      onClose={() => undefined}
-      onChange={onChange}
-    />
   );
 }
 
@@ -428,16 +398,18 @@ function PickerBody({
   );
 }
 /**
- * How hard the model thinks, as Halo's segmented track (the board's Ask first | Auto), a stop a
- * level: the level it is on is the raised white segment, the knob, and a pip in each stop is ink
- * up to it and faint after, so it reads as a choice to move and as how far up it is. Its name sits
- * beside "Effort", on the rows' own line, and follows the knob (or the stop pointed at, whose
- * pips toward it show faint before it is picked). Each stop is a segment to tap, 40px tall (44 to
- * a finger); a drag along the track picks each level it crosses; the arrow keys step it, each step
- * a pick. The sheet stays open, as it does for a model.
+ * How hard the model thinks, shown as how hard: five bars rising like a signal's, ink up to the
+ * level it is on and faint after, so it reads as a level at a glance (2026-12-02 council: five
+ * like dots read as a carousel's pages, or as stops that were off). Its name sits beside
+ * "Effort", on the rows' own line, and follows the bars (or the bar pointed at, whose bars toward
+ * it show half inked before it is picked). Each bar is a stop the same width to tap, from the
+ * rows' text edge, 28px on a computer and 44 to a finger; a drag along them picks each level it
+ * crosses; the arrow keys step it, each step a pick. The sheet stays open, as it does for a model.
  *
  *   Effort  High
- *   (  .    .   (.)   .    .  )     <- wash track, the knob on High, pips ink up to it
+ *               |  |
+ *         |  |  |  |     <- ink to High, faint after
+ *      .  |  |  |  |
  */
 export function EffortScale({
   efforts,
@@ -449,8 +421,8 @@ export function EffortScale({
   readonly onPick: (effort: string) => void;
 }) {
   const at = Math.max(0, value ? efforts.indexOf(value) : 0);
-  // The level a mouse points at, named before it is picked, the pips it would add or take away
-  // drawn faint.
+  // The level a mouse points at, named before it is picked, the bars it would add or take away
+  // drawn half inked.
   const [pointed, setPointed] = useState<number | null>(null);
   // The level a drag last picked, so a drag picks each level it crosses once.
   const dragged = useRef<number | null>(null);
@@ -483,7 +455,7 @@ export function EffortScale({
   };
   const shown = pointed ?? at;
   return (
-    // Last in the sheet, it keeps a little of its own room under the track.
+    // Last in the sheet, it keeps a little of its own room under the bars.
     <div className="flex flex-col last:pb-1">
       <p className="flex min-h-11 items-center gap-1.5 px-2.5 text-body sm:min-h-9 sm:text-ui">
         <span id={named} className="text-ink-2">
@@ -498,7 +470,7 @@ export function EffortScale({
         aria-labelledby={named}
         onKeyDown={onKey}
         // A press picks the level under it and holds the pointer, so a drag picks along the
-        // track; the click it ends in comes to the track, not a stop (only keys click one).
+        // bars; the click it ends in comes to the group, not a stop (only keys click one).
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -517,8 +489,7 @@ export function EffortScale({
         onPointerUp={() => (dragged.current = null)}
         onPointerCancel={() => (dragged.current = null)}
         onPointerLeave={() => setPointed(null)}
-        className="grid h-10 touch-none rounded-full bg-wash p-[3px]"
-        style={{ gridTemplateColumns: `repeat(${stops}, minmax(0, 1fr))` }}
+        className="ms-2.5 flex h-12 w-fit touch-none sm:h-11"
       >
         {efforts.map((effort, index) => (
           <button
@@ -528,23 +499,23 @@ export function EffortScale({
             aria-checked={index === at}
             aria-label={effortLabel(effort)}
             tabIndex={index === at ? 0 : -1}
-            // A key's click (Enter, Space) has no pointer under it; a press is the track's.
+            // A key's click (Enter, Space) has no pointer under it; a press is the group's.
             onClick={(event) => {
               if (event.detail === 0) pick(index);
             }}
-            className={cn(
-              "auni-touch-target grid cursor-pointer place-items-center rounded-full transition-[background-color,box-shadow] duration-150 ease-standard focus-ring-inset motion-reduce:transition-none",
-              index === at && "bg-raised shadow-knob",
-            )}
+            className="flex w-11 cursor-pointer items-end rounded-inner pb-1.5 focus-ring-inset sm:w-7"
           >
             <span
               className={cn(
-                "size-1.5 rounded-full transition-colors duration-150 ease-standard",
+                "w-3.5 rounded-full transition-colors duration-150 ease-standard motion-reduce:transition-none sm:w-2.5",
+                BAR_HEIGHTS[
+                  Math.round((index * (BAR_HEIGHTS.length - 1)) / Math.max(1, stops - 1))
+                ],
                 index <= Math.min(at, shown)
                   ? "bg-ink"
                   : index <= Math.max(at, shown)
                     ? "bg-ink/35"
-                    : "bg-ink/15",
+                    : "bg-ink/10",
               )}
             />
           </button>
@@ -553,6 +524,9 @@ export function EffortScale({
     </div>
   );
 }
+
+/** The bars' heights, low to high, however many levels a model has (12 to 36px). */
+const BAR_HEIGHTS = ["h-3", "h-4.5", "h-6", "h-7.5", "h-9"] as const;
 
 /** Arrow keys step the focus along a group's radios, without picking (Enter or Space picks). */
 function moveAlong(back: string, on: string) {

@@ -36,10 +36,13 @@ describe("what the Spending sheet's hold grants", () => {
   });
 });
 
+// The budget is the one fact the owner carries from the hold that granted Auto (2026-12-02
+// council): the chip says it, and nothing of a budget Ask first keeps for next time.
 describe("the Spending chip", () => {
-  it("says Ask first, or Auto, its budget one tap away", () => {
-    expect(spendingLabel({ actMode: "ask_first" })).toBe("Ask first");
-    expect(spendingLabel({ actMode: "within_limits" })).toBe("Auto");
+  it("says Ask first, or Auto and the budget it may spend", () => {
+    expect(spendingLabel({ actMode: "ask_first", budgetUsd: "100" })).toBe("Ask first");
+    expect(spendingLabel({ actMode: "within_limits", budgetUsd: "500" })).toBe("Auto $500");
+    expect(spendingLabel({ actMode: "within_limits", budgetUsd: "4000.00" })).toBe("Auto $4,000");
     expect(formatBudget("12.5")).toBe("$12.50");
     expect(formatBudget("1300.00")).toBe("$1,300");
   });

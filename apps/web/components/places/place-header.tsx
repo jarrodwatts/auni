@@ -3,7 +3,7 @@
 // MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { ChevronLeft, SquareMenu } from "lucide-react";
+import { ChevronLeft, Info } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -24,7 +24,8 @@ export interface DetailsToggle {
  * 16/24 600; `icon` its marks), and its controls at the end. On a wide screen it starts at the shell's
  * `--header-start`: clear of the fixed sidebar toggle while the sidebar is hidden. On a phone a chat is pushed over the list it came from, so it leads
  * with the way back; a `root` place is one the tab bar reaches, so it has none. `details` puts
- * the details card's toggle in the corner, where T3 keeps its panel toggles.
+ * the details card's toggle in the corner, as the (i) that means "about this" on a phone (a
+ * document glyph there read as nothing in particular, 2026-12-02 council).
  */
 export function PlaceHeader({
   icon,
@@ -77,7 +78,7 @@ export function PlaceHeader({
                 "ml-1 aria-pressed:bg-hover [&_svg]:opacity-80",
               )}
             >
-              <SquareMenu aria-hidden />
+              <Info aria-hidden />
             </button>
           </Hint>
         ) : null}

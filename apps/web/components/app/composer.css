@@ -1,23 +1,8 @@
 /*
- * Where a chat's thread meets its reply box.
- *
- * A sheet a chip in the box opens over a chat (composer-popover.tsx) takes room at the thread's
- * foot, as a docked money sheet does (useSheetRoom): the thread's end rides up clear of it, and
- * what lies under it fades out at its top edge (ai-elements/conversation.css), so no line of the
- * chat is cut by the sheet and none reads beside it.
- *
- * While Spending's sheet is open it is where Auto's figures show: the details' Spending row keeps
- * its name but its figure steps out, so one budget, and one "left", are on screen at a time.
- */
-:root:has([data-spending-sheet]) [data-auto-left] {
-  display: none;
-}
-
-/*
- * Chips that wait for the owner to be in the box (a new take's Ask first and AI, a chat's Ask
- * first): the box is one line at rest. They come in beside Send, all of them together, once the
- * box has focus, a chip's sheet is open, words are in it, or a chip holds what isn't the default
- * (Auto), which always shows, and with it the AI that would act on it: never Auto alone.
+ * Chips that wait for the owner to be in the box (Ask first and the AI, a new take's and a
+ * chat's alike): the box is one line at rest. They come in beside Send, all of them together,
+ * once the box has focus, a chip's sheet is open, words are in it, or a chip holds what isn't the
+ * default (Auto), which always shows, and with it the AI that would act on it: never Auto alone.
  */
 [data-slot="composer-box"] [data-reveal] {
   display: none;

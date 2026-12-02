@@ -17,7 +17,7 @@ import { HoldsMarks } from "./pane-holdings";
 import { PlaceHeader } from "./place-header";
 import { WordLine } from "./sidebar-rows";
 import { useStoredFlag } from "./stored-state";
-import { ThreadInspectorPane } from "./thread-inspector-pane";
+import { ThreadInspectorPane, useHasDetails } from "./thread-inspector-pane";
 import { takeValue } from "./use-takes";
 
 export const CHAT_PLACEHOLDER = "Ask Auni";
@@ -41,8 +41,8 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   const mode = useDetailsMode(canvas);
   const [kept, setKept] = useStoredFlag("auni:details-open", false);
   const [asked, setAsked] = useState(false);
-  // Every chat has details: at least which AI answers in it.
-  const details = thread !== undefined;
+  // Details only for a take with something in them; how the chat runs is its box's.
+  const details = useHasDetails(threadId, thread);
   const open = details && (mode === "inline" ? kept : asked);
   const setOpen = mode === "inline" ? setKept : setAsked;
   const inline = mode === "inline" && open;

@@ -38,9 +38,9 @@ network on purpose, as a later `-H` wins.
   First run's ask for a brain and a brain's sheet both show it.
 - A new take (`/app/new`): `components/app/conversation-welcome.tsx`, on first run's own stage
   (`TakeStage`: the box's top 5rem above the middle, at a phone's foot, Auni and the question
-  over it), the chat's own box with Spending in it (sent with the first message as `actMode`
-  and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, a centred block
-  of rows, stepping aside while a sheet the box opened is up).
+  over it), the chat's own box (its chips sent with the first message), and the starting
+  points core wrote (`starting-points.tsx`, rows on the box's text edge, stepping aside while a
+  sheet the box opened is up).
 - A chat's timeline (`components/conversation/`): each answer is its words, the latest with the
   chat's one Auni in its margin (`turn-mark.tsx`); while it runs, one line of
   the step under way. Once it ends, its steps fold behind the marks of where it went and how
@@ -86,15 +86,15 @@ network on purpose, as a later `-H` wins.
   `--tab-bar-room`: a page keeps clear of the bar, or scrolls under it (`data-under-tabs`).
   Every place wears `PlaceHeader`; every chat's names it. A chat (`chat-place.tsx`) has details
   (`details-card.tsx`, a float column at its right, `thread-inspector-pane.tsx`): its worth,
-  watches, notes, moves, Spending, AI.
+  watches, notes, moves.
   Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`).
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,
   one line at rest, the words, `controls`, then Send (an ink circle), and a `dock` slot behind
   its top edge, where a chat's money sheet rises from (`resetKey` starts the box afresh, never
   the dock). Its chips show together once focused (`data-reveal`, `composer.css`; a phone's two
-  get a row): Ask first or Auto (`autonomy-picker.tsx`; Auto is granted only by the hold, and
-  always shows), and in a new take's box the AI (`model-picker.tsx`; a chat's is in its
-  details). Its sheets: `composer-popover.tsx`.
+  get a row), a new take's and a chat's alike: Ask first or Auto and its budget
+  (`autonomy-picker.tsx`; Auto is granted only by the hold, and always shows), and the AI
+  (`model-picker.tsx`). Their sheets: `composer-popover.tsx`, one width, centred on the box.
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `SettingsSection`, `Group`, `SettingRow`, `PressRow`, `Fold`, `FoldedSection`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.

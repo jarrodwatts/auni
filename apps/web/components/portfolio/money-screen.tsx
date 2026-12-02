@@ -114,7 +114,7 @@ function Overview({
             onOpenMove={open}
           />
         )}
-        <section aria-label="Where your money is" className="mt-2 flex min-w-0 flex-col">
+        <section aria-label="Where your money is" className="mt-3 flex min-w-0 flex-col sm:mt-4">
           <TakeRows
             takes={takes.data?.takes ?? null}
             failed={takes.isError && !takes.data}

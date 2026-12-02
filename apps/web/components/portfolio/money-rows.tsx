@@ -158,7 +158,7 @@ export function FoldingRow({
                 )}
               >
                 <span
-                  className="flex min-h-0 items-baseline justify-between gap-3 overflow-hidden"
+                  className="flex min-h-0 items-baseline justify-between gap-3 overflow-hidden pt-0.5"
                   inert={!open}
                 >
                   <span className="pointer-events-auto">{second.start}</span>
@@ -257,23 +257,23 @@ export function Line({
 }
 
 /**
- * A line's share of what its row holds: a soft bar under its name, as long as its share of the
- * width from the name's edge to the figure's. Each sits under the thing it measures, so there is
- * no key to read, and the bars' lengths compare as the split: no track, so nothing reads as a
- * bar left unfilled.
+ * A line's share of what its row holds: a soft bar under its name, filled as far as its share on
+ * a faint track from the name's edge to the figure's. Each sits under the thing it measures, so
+ * there is no key to read, and every track is as long, so the fills compare as the split.
  *
  *   (nv) Nvidia                $1,984.62
- *        ====================
+ *        ====================--------
  *   (t)  Tesla                   $947.68
- *        ==========
+ *        ==========------------------
  */
 function Share({ share }: { readonly share: number }) {
   return (
-    <span
-      aria-hidden
-      className="block h-[3px] min-w-[3px] rounded-full bg-ink-3"
-      style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
-    />
+    <span aria-hidden className="flex h-[3px] overflow-hidden rounded-full bg-ink/[0.07]">
+      <span
+        className="min-w-[3px] rounded-full bg-ink-3"
+        style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
+      />
+    </span>
   );
 }
 

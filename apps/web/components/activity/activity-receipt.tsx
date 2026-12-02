@@ -203,7 +203,7 @@ export function ActivityReceipt({
     <div className="flex flex-col gap-6">
       <header className="flex flex-col items-center px-6 pt-2 text-center">
         <ItemMark item={item} size={48} />
-        <Title className="mt-4 text-heading text-balance text-ink">{item.title}</Title>
+        <Title className="mt-3 text-heading text-balance text-ink">{item.title}</Title>
         {amount ? (
           <p className="mt-1 text-money text-ink">
             {became && shown ? (

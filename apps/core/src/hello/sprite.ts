@@ -42,10 +42,12 @@ const JUT = 0.8;
 
 /** Auni's pixels in `pose`, rows top to bottom: `SPRITE_COLUMNS` by `2 × SPRITE_ROWS`. */
 export function spritePixels(pose: Pose): Pixel[][] {
-  const raster = posePixels(
-    { ...pose, glow: 0 },
-    { size: SPRITE_SIZE, bleed: BLEED, sharpness: SHARPNESS },
-  );
+  const raster = posePixels(pose, {
+    size: SPRITE_SIZE,
+    bleed: BLEED,
+    sharpness: SHARPNESS,
+    unlit: true,
+  });
   const { width } = raster;
   const height = SPRITE_ROWS * 2;
   const cover = (x: number, y: number) =>

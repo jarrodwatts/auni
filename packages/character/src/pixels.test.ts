@@ -66,8 +66,13 @@ describe("a pose as pixels", () => {
     expect(curl.rgb[1]! - curl.rgb[0]!).toBeLessThan(head.rgb[1]! - head.rgb[0]! - 10);
   });
 
-  it("draws what reaches past the box into the bleed: waiting's marks, in cobalt", () => {
-    const waiting = posePixels(settledPose("waiting", 1, SIZE), { size: SIZE, bleed: BLEED });
+  // At 24 px waiting's glow says it; a terminal draws no light, so there its marks do.
+  it("draws what reaches past the box into the bleed: an unlit waiting's marks, in cobalt", () => {
+    const waiting = posePixels(settledPose("waiting", 1, SIZE), {
+      size: SIZE,
+      bleed: BLEED,
+      unlit: true,
+    });
     let cobalt = 0;
     for (let y = 0; y < waiting.height; y++)
       for (let x = 0; x < waiting.width; x++) {

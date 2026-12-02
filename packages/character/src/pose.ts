@@ -16,8 +16,6 @@ export interface Pose {
   readonly leanTop: number;
   readonly bodyX: number;
   readonly bodyY: number;
-  /** How much bigger than itself it is drawn, about its middle (the hold leaning in): 0.15 is ×1.15. */
-  readonly grow: number;
   /** How far off the floor a reaction has lifted it (units): the floor shadow shrinks with it. */
   readonly air: number;
   /** The face's slide on the head, and its roll (degrees). */
@@ -115,7 +113,6 @@ export function settledPose(mood: Mood, intensity = 1, size = 96, look?: Vec): P
     leanTop: lean + pose.twist,
     bodyX: 0,
     bodyY: pose.bodyY,
-    grow: 0,
     air: 0,
     faceX: pose.face[0] + GAZE.head[0] * gx,
     faceY: pose.face[1] + GAZE.head[1] * gy,

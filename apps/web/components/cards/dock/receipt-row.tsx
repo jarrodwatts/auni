@@ -416,10 +416,13 @@ function ReceiptMark({ mark, size }: { readonly mark: SheetMark; readonly size: 
   );
 }
 
-/** A receipt's mark: big enough to read a logo at a glance, small enough to sit beside words. */
-const MARK = 28;
+/**
+ * A receipt's mark: a logo read at a glance that never outweighs the words beside it, as the
+ * sheet it folded from drew its split's (a pair at 28px led the row, move-sheet-2 r2).
+ */
+const MARK = 20;
 /** A line of history's mark (one the owner dismissed): a step down, as its words are. */
-const HISTORY_MARK = 20;
+const HISTORY_MARK = 16;
 
 interface QuietRowProps {
   /** The one thing to do from the row itself: a held move's Check again, Back up. */

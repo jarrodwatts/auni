@@ -42,15 +42,24 @@ export interface PixelOptions {
    * pixels an eye's or a brow's edge is ink or body and not a smudge of both. 1 is pixel art.
    */
   readonly sharpness?: number;
+  /** Draw no light round Auni, for a background nobody can see (the scene's `unlit`). */
+  readonly unlit?: boolean;
 }
 
 /** A pose drawn as pixels: one pixel a device pixel, as the page draws a 1x screen. */
 export function posePixels(
   pose: Pose,
-  { size, palette = "light", bleed = 0, samples = 4, sharpness = 0 }: PixelOptions,
+  { size, palette = "light", bleed = 0, samples = 4, sharpness = 0, unlit = false }: PixelOptions,
 ): Raster {
   // Drawn for whole pixels: one a device pixel, a still face on the grid.
-  const tree = scene(pose, { size, palette: PALETTES[palette], id: "px", dpr: 1, snap: true });
+  const tree = scene(pose, {
+    size,
+    palette: PALETTES[palette],
+    id: "px",
+    dpr: 1,
+    snap: true,
+    unlit,
+  });
   const [vx, vy, vw] = (tree.attrs.viewBox ?? "0 0 1 1").split(" ").map(Number) as [
     number,
     number,

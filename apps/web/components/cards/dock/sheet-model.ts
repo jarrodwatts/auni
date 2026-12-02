@@ -50,8 +50,6 @@ export interface DetailRow {
   readonly strong?: boolean;
   /** A plan's leg, by its own mark. */
   readonly mark?: MoneyCardMark;
-  /** Where money lands, by the mark of its place, beside the value: "(V) the venue's cash". */
-  readonly valueMark?: SheetMark;
   /** A sentence rather than a value: it reads across the whole row. */
   readonly prose?: boolean;
 }
@@ -115,9 +113,9 @@ export interface SheetModel {
   readonly sub: string | null;
   /**
    * The line under the figure as a tiny scene, drawn in place of the sub line's words: what money
-   * coming back has made or lost, alone in ink ("+$73.47 gain"; where it lands is in the
-   * details), or a coin going into an app for what comes back ("(MON) 60 MON -> (K) 60 sMON").
-   * Each piece after the first follows an arrow. Empty for none.
+   * coming back has made or lost, in ink, and where it lands ("+$73.47 gain -> (V) cash"), or a
+   * coin going into an app for what comes back ("(MON) 60 MON -> (K) 60 sMON"). Each piece after
+   * the first follows an arrow. Empty for none.
    */
   readonly scene: readonly ScenePart[];
   /**
@@ -576,23 +574,43 @@ function sceneOf({
   mark,
   coin,
   lands,
+  venue,
   gain,
   gets,
 }: {
   readonly mark: MoneyCardMark;
   readonly coin: { readonly mark: MoneyCardMark; readonly said: string } | null;
   readonly lands: string | null;
+  readonly venue: ActionCardWire["venue"];
   readonly gain: { readonly value: string; readonly label: string } | null;
   /** What comes back, as the sub line says it. */
   readonly gets: string | null;
 }): ScenePart[] {
-  if (lands) return gain ? [{ text: gain.value, strong: true, tail: gain.label }] : [];
+  if (lands)
+    return gain
+      ? [{ text: gain.value, strong: true, tail: gain.label }, landingOf(lands, venue)]
+      : [];
   if (coin && gets)
     return [
       { mark: coin.mark, text: shortQuantity(coin.said) },
       { mark, text: gets },
     ];
   return [];
+}
+
+/**
+ * Where money coming back lands, as a scene's last piece: drawn by its place's mark where the
+ * words name the venue ("back to your <venue> cash" is "(V) cash"), else in its words.
+ */
+function landingOf(lands: string, venue: ActionCardWire["venue"]): ScenePart {
+  const where = lands.replace(/^back to (?:your\s+)?/u, "");
+  const place = appListing(venue)?.name;
+  const at = place ? where.toLowerCase().indexOf(place.toLowerCase()) : -1;
+  if (!place || at < 0) return { text: where };
+  const rest = `${where.slice(0, at)} ${where.slice(at + place.length)}`
+    .replace(/\s+/gu, " ")
+    .trim();
+  return { mark: { kind: "integration", integration: venue }, text: rest || place };
 }
 
 /**
@@ -654,14 +672,11 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   // lands, which its details say.
   const toned = face.figures.find((figure) => figure.tone);
   const gain = toned ? { value: toned.value, label: toned.label.toLowerCase() } : null;
-  // A bet's line under its money: what it does to which side ("Buy Yes"); a sale, its shares
-  // alone ("310 Yes shares"), since the pill under it says the verb.
+  // A bet's line under its money: what it does to which side ("Buy Yes", "Sell 310 Yes shares").
   let sub =
     send?.sub ??
     (market
-      ? sells && gives
-        ? gives
-        : bet
+      ? bet
       : lands
         ? gain
           ? null
@@ -695,18 +710,6 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     gain: gain !== null,
   };
   const details = detailsOf(card, amount, takesProof, said);
-  // Where money coming back lands, when its gain stands in that line at rest: drawn by its
-  // place's mark when the words name it ("(V) the venue's cash"), else in the words alone.
-  if (lands && !sub) {
-    const where = lands.replace(/^back to (?:your\s+)?/u, "");
-    const place = appListing(card.venue)?.name;
-    const shown = place && where.toLowerCase().includes(place.toLowerCase());
-    details.unshift({
-      label: "To",
-      value: where.charAt(0).toUpperCase() + where.slice(1),
-      ...(shown ? { valueMark: { kind: "integration", integration: card.venue } as const } : {}),
-    });
-  }
   if (withdrawal && network) {
     // The network sits at rest: money sent on the wrong one is lost.
     sub = `USDC on ${network}`;
@@ -743,6 +746,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     mark,
     coin,
     lands,
+    venue: card.venue,
     gain,
     gets: side?.role === "gets" ? sub : null,
   });

@@ -21,7 +21,8 @@ import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
 /**
  * A card in an answer (a receipt, a quiet row) sits on its words' edge at every width, so a turn
  * reads down one left edge, Auni alone in the margin: what the words led to, under them, its
- * amount on the column's end.
+ * amount on the column's end. (On a phone it took the whole width from under Auni, and so stood
+ * on a second axis, move-sheet-2 r2.)
  */
 export const CARD_CLASS_NAME = "min-w-0";
 

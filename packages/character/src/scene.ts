@@ -21,7 +21,6 @@ import {
 import { PALETTES, toWhite, type Palette, type Stop } from "./palette.ts";
 import type { BrowPose, EyePose, MarkPose, Pose } from "./pose.ts";
 import {
-  BODY_CENTRE,
   BODY_HEIGHT,
   BODY_POINTS,
   CURL_DEPTH,
@@ -75,7 +74,17 @@ export interface SceneOptions {
    * on the grid (half a device pixel) anyway.
    */
   readonly snap?: boolean;
+  /**
+   * Draw no light round Auni, for a renderer whose background nobody can see (the terminal's):
+   * a glow is only light fading into what is behind it. From 20 to 31 px the glow is what says
+   * waiting (a tick there reads as dust beside a line of text), so unlit, the marks say it as at
+   * 16 px, which has no glow either: two ticks.
+   */
+  readonly unlit?: boolean;
 }
+
+/** The marks an unlit Auni draws where its size draws none and leaves them to the glow. */
+const UNLIT_MARKS = [0, 1];
 
 /** A small cache: what is drawn the same way again and again (an outline at rest, a still curl) is built once. */
 function memo<T>(make: (key: string) => T): (key: string) => T {
@@ -907,13 +916,9 @@ function edgesAt(outline: readonly Vec[], y: number): [number, number] {
 function placed(pose: Pose, detail: Detail, units: number) {
   const [sx, sy] = squashScale(pose.squash);
   const lag = pose.leanTop - pose.lean;
-  const grow = 1 + pose.grow;
   const body = compose(
     translation(pose.bodyX, pose.bodyY),
-    compose(
-      rotation(pose.lean, FOOT),
-      compose(scaling(sx, sy, FOOT), scaling(grow, grow, BODY_CENTRE)),
-    ),
+    compose(rotation(pose.lean, FOOT), scaling(sx, sy, FOOT)),
   );
   const [gx, gy] = pose.gaze;
   const reach = detail.gazeTravel;
@@ -959,10 +964,14 @@ function placed(pose: Pose, detail: Detail, units: number) {
 
 /** The pose as an SVG tree, for `size` px in `palette`. */
 export function scene(
-  pose: Pose,
-  { size, palette, id, dpr = 2, snap = false }: SceneOptions,
+  lit: Pose,
+  { size, palette, id, dpr = 2, snap = false, unlit = false }: SceneOptions,
 ): SvgNode {
-  const detail = detailFor(size);
+  const sized = detailFor(size);
+  const detail: Detail = unlit
+    ? { ...sized, halo: null, marks: sized.marks.length > 0 ? sized.marks : UNLIT_MARKS }
+    : sized;
+  const pose: Pose = unlit ? { ...lit, glow: 0 } : lit;
   const units = unitsPerPx(size);
   const minLine = 1.25 * units;
   const { sx, lag, body, face, eyes, counter } = placed(pose, detail, units);
@@ -1116,8 +1125,9 @@ export function scene(
       const ring = rings[index];
       return ring ? Math.min(0.96, peak * ring.inside) : 0;
     };
-    // The hold's light spreads it at small sizes: it reaches further as the pill fills.
-    const spread = halo.spread * (1 + detail.hold.bloom * light);
+    // The hold's light spreads it at small sizes, gathering late (the fill squared): half reaches
+    // a little further than waiting's, full furthest.
+    const spread = halo.spread * (1 + detail.hold.bloom * light * light);
     rings.forEach((ring, index) => {
       const scale = 1 + spread * ring.u;
       const opacity = 1 - (1 - level(index)) / (1 - level(index + 1));

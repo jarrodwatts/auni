@@ -98,7 +98,9 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
         );
     });
 
-  it("draws each set's marks under 32 px as ticks of three whole steps: one at 20 to 31, two apart at 16", () => {
+  // At 20 to 31 px a tick beside Auni read as a speck of dust (move-sheet-2 r2): the glow says it
+  // there. At 16 px, with no glow, two ticks do.
+  it("draws no marks at 20 to 31 px, and at 16 each set as two ticks of three whole pixels", () => {
     for (const size of [24, 16]) {
       const units = unitsPerPx(size);
       const [vx, vy] = detailFor(size).view;
@@ -144,7 +146,10 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
           expect(Math.abs(step[1])).toBeCloseTo(1, 1);
           return step;
         });
-        if (ticks.length === 1) continue;
+        if (size >= 20) {
+          expect(ticks).toHaveLength(0);
+          continue;
+        }
         // Parallel, and a clear pixel between them.
         expect(steps[0]![0]).toBeCloseTo(steps[1]![0], 1);
         expect(steps[0]![1]).toBeCloseTo(steps[1]![1], 1);
@@ -156,6 +161,29 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
         expect(Math.abs(gap)).toBeGreaterThan(3.95);
       }
     }
+  });
+
+  // A renderer that draws no light (the terminal's) has no glow to say waiting at 20 to 31 px.
+  it("draws an unlit Auni with no glow, and its marks where its size leaves them to the glow", () => {
+    const drawn = (unlit: boolean) => {
+      const tree = scene(settledPose("waiting", 1, 24), {
+        size: 24,
+        palette: PALETTES.light,
+        id: "a",
+        unlit,
+      });
+      const seen = { glow: 0, ticks: 0 };
+      walk(tree, (node) => {
+        if (node.attrs.fill === PALETTES.light.glow) seen.glow++;
+        const pixels = (node.children ?? []).filter(
+          (child) => child.tag === "rect" && Number(child.attrs.opacity) > 0,
+        );
+        if (node.tag === "g" && pixels.length > 0) seen.ticks++;
+      });
+      return seen;
+    };
+    expect(drawn(false)).toEqual({ glow: 1, ticks: 0 });
+    expect(drawn(true)).toEqual({ glow: 0, ticks: 2 });
   });
 
   for (const size of [24, 16])

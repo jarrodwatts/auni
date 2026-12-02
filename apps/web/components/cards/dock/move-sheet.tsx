@@ -475,10 +475,10 @@ export function MoveSheet(props: MoveSheetProps) {
               ) : null}
               <span className="inline-flex items-baseline text-money">
                 {/* An estimate's "about": a tilde of the figure's own size and weight, set
-                    tight to its $ as one more character of it, so "~$573.34" reads as one
-                    figure and stands whole on the sheet's centre. */}
+                    tight to its $ as one more character of it, so "~$573.34" stands whole on
+                    the sheet's centre, and at 60% ink, as its cents are, so the digits lead. */}
                 {model.hero.qualifier && model.hero.money ? (
-                  <span data-part="about" className="text-ink">
+                  <span data-part="about" className="text-ink-2">
                     ~
                   </span>
                 ) : null}
@@ -591,7 +591,7 @@ export function MoveSheet(props: MoveSheetProps) {
         </div>
 
         {/* Uncovered by the sheet's own top edge as it rises, never drawn over the words above:
-            a wash stage of rows as wide as the pill, 16px over it. */}
+            a wash stage of rows, 16px under the words and 16px over the pill. */}
         <div
           data-part="details"
           id={detailsId}
@@ -783,16 +783,15 @@ export function MoveSheet(props: MoveSheetProps) {
 }
 
 /**
- * A card waiting behind the front, as the back card of a stack (stack.ts): a plain wash row with
- * no float of its own, 16px narrower a side for each card back, its foot tucked 16px under the
- * top edge of the one in front, so 44px of it shows to tap and only the front sheet floats. It
- * reads down one line, quieter than the sheet in front: its marks and what it does on the left,
- * its money and Review on the right, so it reads as a move of its own still to decide, never part
- * of the one in front; the whole row is the button that brings it forward to review.
+ * A card waiting behind the front, as its own row over it (stack.ts): a whole wash row, the box's
+ * width, 44px tall (`ROW_PX`), 8px clear of the card under it, with no float of its own, so only
+ * the front sheet floats and the row reads as a move of its own still to decide, never a tab of
+ * the one in front. It reads down one line: its marks and what it does on the left, its money on
+ * the right, all in ink; the whole row is the button that brings it forward to review.
  *
- *      ( (N) Buy Nvidia                       $250  (Review) )
- *   .------------------------------------------------------.
- *   |                Buy Coinbase and Nvidia v               |
+ *   ( (N) Buy Nvidia                                       $250 )
+ *   .----------------------------------------------------------.
+ *   |                 Buy Coinbase and Nvidia v                  |
  */
 export function WaitingLine({
   model,
@@ -815,8 +814,7 @@ export function WaitingLine({
       onClick={onBringForward}
       data-part="waiting"
       className={cn(
-        "group/line absolute top-0 z-[4] flex h-15 touch-manipulation items-center gap-2.5 rounded-t-sheet bg-wash ps-4 pe-2 pb-4 text-start text-ui font-medium text-ink-2 transition-[color,opacity] duration-200 hover:text-ink focus-ring",
-        edge > 1 ? "inset-x-8" : "inset-x-4",
+        "absolute inset-x-0 top-0 z-[4] flex h-11 touch-manipulation items-center gap-2.5 rounded-field bg-wash px-4 text-start text-ui font-medium text-ink transition-[background-color,opacity] duration-200 hover:bg-ink/8 focus-ring",
         // It comes in once the sheets have crossed over, never over the one coming forward.
         shown ? "opacity-100 delay-150" : "pointer-events-none opacity-0",
       )}
@@ -825,16 +823,10 @@ export function WaitingLine({
       <span className="min-w-0 flex-1 truncate">{model.caption}</span>
       {hero.money ? (
         <span className="flex-none tabular-nums">
-          {hero.qualifier ? "~" : null}
+          {hero.qualifier ? <span className="text-ink-2">~</span> : null}
           {hero.value}
         </span>
       ) : null}
-      <span
-        aria-hidden
-        className="flex h-7 flex-none items-center rounded-full bg-raised px-3 text-ink"
-      >
-        Review
-      </span>
     </button>
   );
 }
@@ -915,7 +907,7 @@ function LegBadge({ ok }: { readonly ok: boolean }) {
  * a leg, or a place drawn by its mark, keeps it.
  */
 function reads(row: DetailRow): boolean {
-  if (row.address || row.mark || row.valueMark) return false;
+  if (row.address || row.mark) return false;
   return row.prose === true || row.label.length + row.value.length > 40;
 }
 
@@ -934,8 +926,9 @@ function WarningIcon({ icon }: { readonly icon: "key" | "alert" | "shield" }) {
  * the right in one column of figures, the rows set apart by space alone (the stage is the one
  * surface; no lines inside it); then anything said in words (a warning, what it leaves, its fine
  * print), each one quiet line led by what it is, so nothing waits behind a second tap. The stage
- * is as wide as the pill; what is in it keeps to a centred column a phone's width or so, so on a
- * computer each label stays by its value and the pairs read as pairs, never across the sheet.
+ * is as wide as its rows, a phone's width or so, centred over the pill with 24px of wash either
+ * side of them on a computer (16px on a phone, where it is the pill's width): each label stays
+ * by its value, the pairs read as pairs, and no wash lies empty beside them.
  */
 function Details({
   rows,
@@ -951,58 +944,55 @@ function Details({
   const words = rows.filter(reads);
   if (!lead && !context && rows.length === 0) return null;
   return (
-    // As wide as the pill under it: the sheet has one edge, top to bottom.
-    <div className="w-full rounded-stage bg-wash px-4 py-2">
-      <div className="mx-auto max-w-105">
-        {lead}
-        {context ? <p className="py-2 text-caption text-ink-2">{context}</p> : null}
-        {figures.length > 0 ? (
-          <dl className="flex flex-col">
-            {figures.map((row, index) => (
-              <div
-                key={index}
+    // Its rows' width (420px at most) and their insets, centred over the pill.
+    <div className="mx-auto w-full max-w-117 rounded-stage bg-wash px-4 py-2 sm:px-6">
+      {lead}
+      {context ? <p className="py-2 text-caption text-ink-2">{context}</p> : null}
+      {figures.length > 0 ? (
+        <dl className="flex flex-col">
+          {figures.map((row, index) => (
+            <div
+              key={index}
+              className={cn(
+                "flex min-h-9 justify-between gap-4 py-2 text-ui",
+                row.address ? "items-start" : "items-center",
+              )}
+            >
+              <dt className="flex flex-none items-center gap-2 text-ink-2">
+                {row.mark ? <SheetMarkFace mark={row.mark} size={16} /> : null}
+                {row.label}
+              </dt>
+              <dd
                 className={cn(
-                  "flex min-h-9 justify-between gap-4 py-2 text-ui",
-                  row.address ? "items-start" : "items-center",
+                  "flex min-w-0 items-center justify-end gap-2 text-right font-medium break-words text-ink tabular-nums",
+                  row.address && "max-w-[17em] font-mono font-normal",
                 )}
               >
-                <dt className="flex flex-none items-center gap-2 text-ink-2">
-                  {row.mark ? <SheetMarkFace mark={row.mark} size={16} /> : null}
-                  {row.label}
-                </dt>
-                <dd
-                  className={cn(
-                    "flex min-w-0 items-center justify-end gap-2 text-right font-medium break-words text-ink tabular-nums",
-                    row.address && "max-w-[17em] font-mono font-normal",
-                  )}
-                >
-                  {row.valueMark ? <SheetMarkFace mark={row.valueMark} size={16} /> : null}
-                  {row.address ? <Address value={row.value} className="justify-end" /> : row.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-        {words.length > 0 ? (
-          <div className={cn("flex flex-col gap-2 py-2", figures.length > 0 && "mt-1")}>
-            {words.map((row, index) => (
-              <p
-                key={index}
-                className={cn(
-                  "text-caption text-pretty break-words",
-                  row.strong ? "font-medium text-ink" : "text-ink-2",
-                )}
-              >
-                {/* The card's own fine print needs no name; anything else is led by what it is. */}
-                {row.label === "Note" ? null : (
-                  <span className="font-medium text-ink">{row.label}: </span>
-                )}
-                {row.value}
-              </p>
-            ))}
-          </div>
-        ) : null}
-      </div>
+                {row.address ? <Address value={row.value} className="justify-end" /> : row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {words.length > 0 ? (
+        <div className={cn("flex flex-col gap-2 py-2", figures.length > 0 && "mt-1")}>
+          {words.map((row, index) => (
+            <p
+              key={index}
+              className={cn(
+                "text-caption text-pretty break-words",
+                row.strong ? "font-medium text-ink" : "text-ink-2",
+              )}
+            >
+              {/* The card's own fine print needs no name; anything else is led by what it is. */}
+              {row.label === "Note" ? null : (
+                <span className="font-medium text-ink">{row.label}: </span>
+              )}
+              {row.value}
+            </p>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

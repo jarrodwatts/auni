@@ -1583,7 +1583,9 @@ its marks need, 13 rows.
 1. **Every pixel solid.** A terminal's background may be light or dark and nothing can see it,
    so a pixel is Auni where Auni covers more than half of it; a pixel covered under 0.8 that
    only juts (one neighbour, or a bump of one or two a pixel proud of the edge) is left out. The
-   glow, a light that exists only by fading into what is behind, is not drawn. A pale edge pixel
+   glow, a light that exists only by fading into what is behind, is not drawn (`unlit`); since
+   from 20 to 31 px the glow is what says waiting (1.6), unlit there draws 16 px's two ticks
+   instead. A pale edge pixel
    (the cheek, low right) deepens toward the curl's `#7B91F8`, up to 45% with how light it is,
    so the silhouette holds on white.
 2. **Crisp, not smudged** (`sharpness` 0.5): a shape's coverage goes through

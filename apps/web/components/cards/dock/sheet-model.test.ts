@@ -77,13 +77,14 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   // "Sell Yes" didn't show it sold half (council r1): a bet sold says its shares, as core's own
   // line does. Which bet it is leads: its market, short and still a question, is the title, and the
   // shares are the line under the money, as every sheet reads title, figure, line (council r4).
-  // "Sell 310 Yes shares" said the pill's verb again (move-sheet-2 r1): the line is the shares.
-  it("says what comes back from a sale as about, and a bet sold as its market over its shares", () => {
+  // The shares alone left the only sheet with no verb on it, its title a bare question that
+  // could read as Auni asking (move-sheet-2 r2): the line says what it does, as a list's row does.
+  it("says what comes back from a sale as about, and a bet sold as its market over its sale", () => {
     const sheet = sheetOf(SELL);
     expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
     expect(sheet.caption).toBe("Fed cut rates in December?");
     expect(sheet.captionMarks).toHaveLength(1);
-    expect(sheet.sub).toBe("310 Yes shares");
+    expect(sheet.sub).toBe("Sell 310 Yes shares");
     expect(sheet.verb).toBe("sell");
     // The whole question is one tap away, first.
     expect(sheet.details[0]).toEqual({
@@ -115,27 +116,31 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   // then two lines of words, "back to your Hyperliquid cash" and "+$73.47 gain" (council r2), then
   // the venue's mark beside "+$73.47", which read as the gain being what lands there (r3): its
   // line is what it made, alone, and where the cash lands is the first row of its details.
-  it("shows a close as what it made, and where the money lands one tap away", () => {
+  // Where the cash lands was one tap away, so the owner couldn't see where $573.34 goes without
+  // opening the details (move-sheet-2 r2): it ends the line under the money, by its place's mark.
+  it("shows a close as what it made and where the money lands", () => {
     const sheet = sheetOf(CLOSE);
     expect(sheet.caption).toBe("Close 3x BTC long");
     expect(sheet.hero).toEqual({ value: "$573.34", qualifier: "about", money: true });
-    expect(sheet.scene).toEqual([{ text: "+$73.47", strong: true, tail: "gain" }]);
+    expect(sheet.scene).toEqual([
+      { text: "+$73.47", strong: true, tail: "gain" },
+      { text: "exchange cash" },
+    ]);
     expect(sheet.sub).toBeNull();
     // Said whole to a screen reader.
     expect(sheet.aria).toBe(
       "Close 3x BTC long, about $573.34, back to your exchange cash, +$73.47 gain",
     );
     expect([sheet.verb, sheet.done]).toEqual(["close", "Closed"]);
-    // Opened: short rows, the money said nowhere again, and no position's worth beside it.
+    // Opened: short rows, the money and where it lands said nowhere again, and no position's
+    // worth beside it.
     expect(sheet.details.map((row) => `${row.label}: ${row.value}`)).toEqual([
-      "To: Exchange cash",
       "Size: 0.01627 BTC",
-      "Worst price: $95,720",
+      "Lowest price: $95,720",
       "Stop-loss, take-profit: Cancel on close",
     ]);
     expect(sheet.context).toBeNull();
-    // Cash an app it isn't named for wears no app's mark; Hyperliquid's own cash wears its own.
-    expect(sheet.details[0]?.valueMark).toBeUndefined();
+    // Hyperliquid's own cash is drawn by its own mark.
     const venueCash = sheetOf({
       ...CLOSE,
       venue: "hyperliquid",
@@ -145,10 +150,9 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
           : line,
       ),
     });
-    expect(venueCash.details[0]).toEqual({
-      label: "To",
-      value: "Hyperliquid cash",
-      valueMark: { kind: "integration", integration: "hyperliquid" },
+    expect(venueCash.scene[1]).toEqual({
+      mark: { kind: "integration", integration: "hyperliquid" },
+      text: "cash",
     });
   });
 

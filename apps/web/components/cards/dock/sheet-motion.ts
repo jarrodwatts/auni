@@ -193,8 +193,9 @@ export class SheetMotion implements DockedSheet {
    * thrown back to either end (direction.md 7.2).
    */
   measureDetails(): void {
-    // Its rows 20px under the words (room for a reason line there) and 16px over the pill.
-    const height = Math.round(this.details.offsetHeight + 12);
+    // Its stage 16px under the words and 16px over the pill: at rest the words stand 24px over
+    // the pill, so the sheet grows by the stage and 8px more.
+    const height = Math.round(this.details.offsetHeight + 8);
     if (height === this.detailsHeight) return;
     const now = this.review.halt();
     this.detailsHeight = height;

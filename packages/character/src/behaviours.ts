@@ -437,7 +437,10 @@ export class Behaviours {
     const auni = this.#auni;
     const pointer = auni.pointerAt;
     const awake = auni.mood !== "asleep" && auni.mood !== "away";
-    auni.want("lookAt", auni.lookTarget && awake ? { to: auni.lookTarget, how: "auto" } : null);
+    auni.want(
+      "lookAt",
+      auni.lookTarget && awake ? { to: auni.reading(auni.lookTarget), how: "auto" } : null,
+    );
     auni.want(
       "pointer",
       auni.follows && pointer && awake && now - pointer.moved < 2500
@@ -555,7 +558,10 @@ function script(auni: Character, mood: Mood, now: number): Script | null {
     case "thinking":
       return new Ponder(auni, now);
     case "working":
-      return auni.task === "do" ? new Doing(auni, now) : new Reading(auni, now);
+      // Under 32 px a doing Auni's small looks don't show (no micro-saccades): it reads in lines.
+      return auni.task === "do" && auni.detail.microSaccades
+        ? new Doing(auni, now)
+        : new Reading(auni, now);
     case "waiting":
       return new Waiting(auni, now);
     case "sorry":
@@ -621,7 +627,8 @@ class Ponder implements Script {
     this.#auni = auni;
     this.#next = now + auni.rng.range(1600, 3200);
     this.#knit = now + auni.rng.range(2500, 5000);
-    this.#hmm = now + auni.rng.range(6000, 12_000);
+    // The first "hmm" comes soon, so a short think shows it.
+    this.#hmm = now + auni.rng.range(1800, 3600);
     auni.want("script", { to: auni.motor.target, how: "follow" });
   }
 
@@ -661,14 +668,17 @@ class Ponder implements Script {
       );
     }
     if (now >= this.#hmm) {
-      this.#hmm = now + rng.range(6000, 12_000);
+      this.#hmm = now + rng.range(5000, 10_000);
       auni.play(
         act(
           "hmm",
           1200,
           (t, o) =>
+            // The head tilts toward where it looks (up and left), further at small sizes, as a
+            // gesture does: a pixel at 20 px.
             (o.lean =
-              1.5 *
+              -1.5 *
+              auni.detail.gesture *
               curve(
                 [
                   [0, 0],

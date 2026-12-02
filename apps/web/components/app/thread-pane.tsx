@@ -48,7 +48,7 @@ import type { StickToBottomContext } from "use-stick-to-bottom";
  * A place's one conversation, split by day: the transcript and the reply
  * box. The place around it draws the header and the money. It is one of Auni's places (an
  * AuniScope): what happens in it (the turn, a card, the hold, the owner typing) is its Auni's
- * mood, which the latest answer's Auni wears.
+ * mood, worn by the chat's one Auni (ThreadMarks), in the latest answer's margin.
  */
 export function ThreadPane({
   threadId,
@@ -126,11 +126,13 @@ function Conversing({
     [sendTranscriptMessage],
   );
 
+  // The launch stage hands the chat over once its words are here, or once its turn has failed:
+  // the failure is told here (the stage has nowhere to say it), and Auni is sorry on its line.
   useEffect(() => {
-    if (initialLaunch && messages.some(({ id }) => id === initialLaunch.messageId)) {
+    if (initialLaunch && (failure || messages.some(({ id }) => id === initialLaunch.messageId))) {
       settleLaunch(threadId);
     }
-  }, [initialLaunch, messages, settleLaunch, threadId]);
+  }, [failure, initialLaunch, messages, settleLaunch, threadId]);
 
   const busy = status === "submitted" || status === "streaming";
   // With no AI to think with, a message's answer can only ask for one: it's drawn so from the send.
@@ -222,11 +224,13 @@ function Conversing({
   const failedBeforeWords = place === "turn" && trailingMessage?.role === "user";
   // Anything told as failed, wherever it's told, is Auni's to be sorry for.
   useAuniReport(shownFailure ? { kind: "failed" } : null);
-  // The latest answer wears the chat's own Auni (an answer that ended before its words is drawn
-  // on its own, below the turns, and wears it then).
+  // The latest answer wears the chat's one Auni (an answer that ended before its words is drawn
+  // on its own, below the turns, and wears it then). What core posted outside any turn (a move's
+  // receipt, money arriving) is no answer of Auni's: the Auni stays where it is, never let go.
   const newestAnswer = failedBeforeWords
     ? null
-    : (turns.findLast(({ role }) => role === "assistant")?.id ?? null);
+    : (turns.findLast(({ role, metadata }) => role === "assistant" && !metadata?.posted)?.id ??
+      null);
   // Sending takes the reader to the end, once the words are on the page and again once what
   // became of them is (a failure told under them): the follow can lose a send whose words and
   // failure land in one frame, leaving both under the dock.

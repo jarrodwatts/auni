@@ -398,7 +398,8 @@ export async function threadMessages(threadId: string): Promise<MessageRow[]> {
 export function messagesWire(rows: readonly MessageRow[]): MessageWire[] {
   const targets = replyTargets(rows);
   return rows.map((row) => {
-    const replyToId = targets.get(row.id);
+    // The one it answers as kept with it, else the owner's message before it.
+    const replyToId = row.metadata.replyToId ?? targets.get(row.id);
     return {
       id: row.id,
       role: row.role,

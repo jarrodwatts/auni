@@ -59,7 +59,7 @@ describe("a page before the app", () => {
   });
 
   it("rises from where the boot shell stood when a gate takes over", () => {
-    act(() => root.render(<BootShell pose="opening" label="Opening Auni" />));
+    act(() => root.render(<BootShell label="Opening Auni" />));
     const alone = tall();
 
     act(() => root.render(<StandalonePage title="Pair this browser">way on</StandalonePage>));
@@ -67,7 +67,7 @@ describe("a page before the app", () => {
   });
 
   it("stands still when nothing came before it", async () => {
-    act(() => root.render(<BootShell pose="opening" label="Opening Auni" />));
+    act(() => root.render(<BootShell label="Opening Auni" />));
     act(() => root.unmount());
     // What the last page left is only for one taking over in the same commit.
     await Promise.resolve();

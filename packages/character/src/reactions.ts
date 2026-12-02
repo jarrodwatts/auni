@@ -177,7 +177,8 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
         640,
         (t, o) => {
           o.faceX = wave(t);
-          o.bodyX = 0.4 * wave(t - 30);
+          // The whole body takes its share: at 20 px a face's swing alone is under a pixel.
+          o.bodyX = detail.shakeBody * wave(t - 30);
           o.lean = 0.2 * wave(t - 30);
         },
         { body: true },

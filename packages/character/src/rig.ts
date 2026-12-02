@@ -39,6 +39,8 @@ export const CURL_POINTS: readonly Vec[] = [
 export const FOOT: Vec = [300, 494];
 /** The face's roll pivots here. */
 export const FACE_CENTRE: Vec = [297, 267];
+/** The body's middle: the hold's lean-in grows it about here. */
+export const BODY_CENTRE: Vec = [299, 300];
 /**
  * The glow is Auni's own outline (body and curl) drawn a little bigger, again and again, about
  * this point: below the body's centre, so the light reaches further above Auni than beneath it.

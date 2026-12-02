@@ -37,15 +37,18 @@ export function useStartConversation() {
       if (!content || launch) return;
 
       setError(null);
-      const composerFromTop =
-        pathname === "/app/new" && !carried
-          ? (document.querySelector('[data-slot="welcome-composer"] form')?.getBoundingClientRect()
-              .top ?? null)
-          : null;
+      const here = pathname === "/app/new" && !carried;
+      const composerFromTop = here
+        ? (document.querySelector('[data-slot="welcome-composer"] form')?.getBoundingClientRect()
+            .top ?? null)
+        : null;
+      // The take's Auni flies from where it stood into the chat's turn mark (HeroFlight).
+      const hero = here ? document.querySelector("[data-hero-mascot] svg") : null;
+      const heroFrom = hero ? rectOf(hero.getBoundingClientRect()) : null;
       // Chosen here, so this tab hears the chat's first turn from before core makes it; the same
       // words sent again after an answer that never came keep them, so core gives that chat back.
       const ids = startIdsFor(content, options?.spending);
-      const started = begin(content, ids.messageId, carried, composerFromTop);
+      const started = begin(content, ids.messageId, carried, composerFromTop, heroFrom);
       if (!started) return;
 
       await startInOrder({
@@ -92,6 +95,9 @@ export function useStartConversation() {
 
   return { busy: launch !== null, error, start } as const;
 }
+
+/** A box as plain numbers, kept past the element it was read from. */
+const rectOf = ({ left, top, width, height }: DOMRect) => ({ left, top, width, height });
 
 /** The click behind a link to /app/new: a blank thread, its box ready for the next thing. */
 export function useStartNew() {

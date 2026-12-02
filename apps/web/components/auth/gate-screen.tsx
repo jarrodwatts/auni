@@ -130,23 +130,20 @@ export function GateWayOn({ children }: { readonly children: ReactNode }) {
 /**
  * The first blink of a page while it asks who this browser is, or waits for Auni to answer:
  * Auni alone in the middle of the paper, with no words either way (what it waits for is
- * `label`, read aloud), so the two waits read as one moment: the opening (Auni wakes for the
- * owner), then, while Auni itself is `starting`, thinking gently until it answers. One Auni
- * through both, so the one becomes the other. Nothing shows for the first 150ms, so a quick
- * open draws nothing.
+ * `label`, read aloud). Auni wakes for the owner, then thinks gently until Auni answers: one
+ * Auni through both waits, so the one becomes the other. Nothing shows for the first 150ms, so
+ * a quick open draws nothing.
  */
 export function BootShell({
-  pose,
   label,
 }: {
-  readonly pose: "opening" | "starting";
   /** What a screen reader hears for the whole page. */
   readonly label: string;
 }) {
   return (
     <GateFrame role="status" aria-label={label}>
       <div className="flex flex-col items-center auni-appear-late">
-        <Opening starting={pose === "starting"} />
+        <Opening />
       </div>
     </GateFrame>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, Info } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { useCallback, type ComponentProps, type ReactNode } from "react";
 
 import { Auni, type AuniMood } from "@/components/brand/auni";
 import { useAuni } from "@/components/brand/director";
@@ -82,12 +82,15 @@ export function FirstRunStage({
   );
 }
 
+/** The take's Auni, over its question: a character, not an icon over 32 px words. */
+export const HERO_AUNI = 72;
+
 /**
  * Where every take begins, first run's and each new take's (conversation-welcome.tsx): on a computer
  * the box's top edge 5rem above the middle of the page, Auni and the question just over it and
  * the starting points just under it, neither in its flow. On a phone the box is at the thumb,
- * where a chat's is, the points just over it, and Auni and the question in the middle of the rest,
- * the points again out of its flow. So the points never move Auni, the question or the box. With
+ * where a chat's is, the points just over it, and Auni and the question just over them, one block
+ * (the points' room measured, so a different count of them never overlaps). With
  * none under it (a start that was lost), the box and what's over it are the whole page, centred
  * on a computer as any step is (the launch that failed covered the page, so nothing is seen to
  * move). One axis: all of it centred, in a column of 40rem. A way in that is not a take (Bring
@@ -129,6 +132,7 @@ export function TakeStage({
 }) {
   const anchored = points != null;
   const direction = useAuni();
+  const pointsRoom = usePointsRoom();
   return (
     <section
       className="relative h-full min-h-0 overflow-hidden bg-paper"
@@ -152,16 +156,19 @@ export function TakeStage({
         >
           <div
             className={cn(
-              "flex flex-1 flex-col items-center justify-center pb-[6vh]",
+              // On a phone, Auni and the question stand just over the starting points (however
+              // tall they are: --points-room), one block with them, over the box at the thumb.
+              "flex flex-1 flex-col items-center pb-[calc(var(--points-room,0px)+2rem)]",
               anchored ? "sm:absolute sm:inset-x-0 sm:bottom-full sm:pb-4" : "sm:flex-none sm:pb-4",
             )}
           >
-            {/* One mascot a view: a dialog that brings its own (Bring your wallet) hides this. */}
-            <div data-hero-mascot="">
+            {/* One mascot a view: a dialog that brings its own (Bring your wallet) hides this. Its
+                place is where a take's Auni flies from into the chat's turn mark as it's sent. */}
+            <div data-hero-mascot="" className="mt-auto">
               <Auni
                 follows={!preview}
                 {...(mascot ? { mood: mascot } : direction)}
-                size={56}
+                size={HERO_AUNI}
                 className="mb-4"
               />
             </div>
@@ -172,7 +179,10 @@ export function TakeStage({
             {points ? (
               // On a short phone there's no room over the box, so they follow it. While a sheet
               // the box opened stands here, they step aside: the sheet never cuts across them.
-              <div className="absolute inset-x-0 bottom-full pb-3 transition-opacity duration-150 ease-standard group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:pointer-events-none group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:opacity-0 sm:static sm:pt-6 sm:pb-0 [@media(max-height:35rem)]:static [@media(max-height:35rem)]:pt-3 [@media(max-height:35rem)]:pb-0">
+              <div
+                ref={pointsRoom}
+                className="absolute inset-x-0 bottom-full pb-3 transition-opacity duration-150 ease-standard group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:pointer-events-none group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:opacity-0 sm:static sm:pt-6 sm:pb-0 [@media(max-height:35rem)]:static [@media(max-height:35rem)]:pt-3 [@media(max-height:35rem)]:pb-0"
+              >
                 {points}
               </div>
             ) : null}
@@ -182,6 +192,27 @@ export function TakeStage({
       {corner ? <div className="absolute end-3 top-3 z-10 sm:end-5 sm:top-5">{corner}</div> : null}
     </section>
   );
+}
+
+/**
+ * How much room the starting points take over a phone's box, as `--points-room` on the stage,
+ * so Auni and the question stand just over them: nothing while they follow the box (a short
+ * phone) or stand under it (a computer).
+ */
+function usePointsRoom() {
+  return useCallback((points: HTMLDivElement | null) => {
+    const stage = points?.closest("section");
+    if (!points || !stage) return undefined;
+    const measure = () =>
+      stage.style.setProperty(
+        "--points-room",
+        getComputedStyle(points).position === "absolute" ? `${points.offsetHeight}px` : "0px",
+      );
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(points);
+    return () => watch.disconnect();
+  }, []);
 }
 
 /** The question a take begins with, the same on first run and every new take: by name once known. */

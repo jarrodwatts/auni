@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { Character } from "./character.ts";
 import type { Vec } from "./math.ts";
@@ -6,7 +6,7 @@ import { MOODS, type Mood } from "./moods.ts";
 import { settledPose, type Pose } from "./pose.ts";
 import type { Reaction } from "./reactions.ts";
 import { PALETTES } from "./palette.ts";
-import { unitsPerPx } from "./lod.ts";
+import { detailFor, unitsPerPx } from "./lod.ts";
 import { landmarks, scene, type SvgNode } from "./scene.ts";
 import { poseToSvg } from "./svg.ts";
 
@@ -297,8 +297,9 @@ describe("the body says sorry with the face (T15)", () => {
     expect(crown[frame(360)]! - caught).toBeGreaterThanOrEqual(0.03 * 390 * 0.85);
     // The crown has settled by +350 (as it is before the shake at +620) while the tip is still on
     // its way down at +450.
+    // (Within a breath: at 96 px a breath moves the crown 2 to 3 px.)
     const settledCrown = crown[frame(600)]!;
-    expect(Math.abs(crown[frame(350)]! - settledCrown)).toBeLessThan(3);
+    expect(Math.abs(crown[frame(350)]! - settledCrown)).toBeLessThan(3 * detailFor(96).breathing);
     expect(tip[frame(450)]! - tip[frame(350)]!).toBeGreaterThan(1.5);
     // The foot stays planted.
     for (const y of foot) expect(Math.abs(y - foot[0]!)).toBeLessThan(2);
@@ -369,7 +370,7 @@ describe("poses you can read at 24 px (the bible, 5 and 9)", () => {
     }
   });
 
-  it("leans toward the pill with the fill, crown first and base planted", () => {
+  it("leans toward the pill with the fill, crown first, and at 24 px moves to it and grows", () => {
     const size = 24;
     const pill = { left: 30, top: 20, width: 80, height: 24 };
     const auni = settled("waiting", { size });
@@ -379,11 +380,18 @@ describe("poses you can read at 24 px (the bible, 5 and 9)", () => {
       play(auni, 400, () => auni.hold(fill, pill));
       const now = landmarks(auni.pose(), size);
       crowns.push(px(now.top[0] - rest.top[0], size));
-      expect(Math.abs(px(now.bottom[0] - rest.bottom[0], size))).toBeLessThan(0.5);
+      // The base goes toward the pill no further than the hold's reach; the crown leads it.
+      const base = px(now.bottom[0] - rest.bottom[0], size);
+      expect(base).toBeLessThan(detailFor(size).hold.reach * fill + 0.5);
+      expect(crowns.at(-1)!).toBeGreaterThan(base);
     }
     expect(crowns[1]!).toBeGreaterThan(crowns[0]! + 0.2);
     expect(crowns[2]!).toBeGreaterThan(crowns[1]! + 0.2);
-    expect(crowns[2]!).toBeGreaterThanOrEqual(1);
+    // At full the crown has come 3 px or more toward the pill, Auni a sixth bigger.
+    expect(crowns[2]!).toBeGreaterThanOrEqual(3);
+    expect(auni.pose().grow).toBeCloseTo(detailFor(size).hold.grow, 2);
+    // The waiting marks have drawn back as the fill rose.
+    for (const mark of auni.pose().marks.attention) expect(mark.to - mark.from).toBeLessThan(0.05);
     // Let go early, and it unwinds.
     auni.hold(0.6, pill);
     auni.release();
@@ -608,5 +616,89 @@ describe("every mood", () => {
     const idle = poseToSvg(settled("idle").pose(), { size: 96 });
     for (const mood of MOODS.filter((name) => name !== "idle"))
       expect(poseToSvg(settled(mood).pose(), { size: 96 })).not.toBe(idle);
+  });
+});
+
+describe("Auni in the app's sizes (the bible, 19)", () => {
+  const px = (units: number, size: number) => units / unitsPerPx(size);
+  it("draws its body the size of its box", () => {
+    for (const size of [96, 72, 48, 20]) {
+      const marks = landmarks(settledPose("idle", 1, size), size);
+      // The body's height, crown to foot, is nearly the whole box.
+      expect(px(marks.bottom[1] - marks.top[1], size)).toBeGreaterThan(0.9 * size);
+    }
+  });
+
+  it("breathes 2 to 3 px at 96", () => {
+    const auni = settled("idle");
+    let low = Infinity;
+    let high = -Infinity;
+    play(auni, 12_000, (pose) => {
+      const crown = landmarks(pose, 96).top[1];
+      low = Math.min(low, crown);
+      high = Math.max(high, crown);
+    });
+    expect(px(high - low, 96)).toBeGreaterThanOrEqual(2);
+    expect(px(high - low, 96)).toBeLessThanOrEqual(4.5);
+  });
+
+  it("wakes slowly enough to see: open by 800 ms, the left eye first, a blink soon after", () => {
+    const auni = new Character({ seed: 7, mood: "asleep" });
+    play(auni, 1500);
+    auni.setMood("idle");
+    const opens: [number, number][] = [];
+    let blinked = -1;
+    let wasOpen = false;
+    play(auni, 2400, (pose, at) => {
+      opens.push([1 - pose.eyes[0].close, 1 - pose.eyes[1].close]);
+      const open = pose.eyes[0].close < 0.2;
+      if (at > 900 && wasOpen && pose.eyes[0].close > 0.9 && blinked < 0) blinked = at;
+      wasOpen = open || wasOpen;
+    });
+    const frame = (ms: number) => Math.round(ms / FRAME);
+    // Shut until the stir is done, open by 800 ms.
+    expect(opens[frame(380)]![0]).toBeLessThan(0.05);
+    expect(opens[frame(820)]![0]).toBeGreaterThan(0.9);
+    // The right eye a frame behind the left as the lids first lift.
+    expect(opens[frame(500)]![0]).toBeGreaterThan(opens[frame(500)]![1] + 0.02);
+    // A blink within 0.8 s of the eyes opening.
+    expect(blinked).toBeGreaterThan(800);
+    expect(blinked).toBeLessThan(1600);
+  });
+
+  it("hops about 3 px at 20 px, and shakes its sorry 1 px or more there", () => {
+    const size = 20;
+    const glad = settled("waiting", { size });
+    const rest = landmarks(glad.pose(), size).bottom[1];
+    glad.setMood("glad");
+    let lift = 0;
+    play(glad, 1200, (pose) => {
+      lift = Math.max(lift, rest - landmarks(pose, size).bottom[1]);
+    });
+    expect(px(lift, size)).toBeGreaterThanOrEqual(2.7);
+    const sorry = settled("working", { size });
+    sorry.setMood("sorry");
+    const xs: number[] = [];
+    play(sorry, 1600, (pose, at) => {
+      if (at > 600) xs.push(landmarks(pose, size).eyes[0]![0]);
+    });
+    expect(px(Math.max(...xs) - Math.min(...xs), size)).toBeGreaterThanOrEqual(1);
+  });
+
+  it("nods as an answer's blocks land while it is still working, and reads in lines at 20 px", () => {
+    const size = 20;
+    const auni = settled("working", { size, task: "do" });
+    const nod = vi.spyOn(auni, "react");
+    auni.streamed();
+    expect(nod).toHaveBeenCalledWith("nod", 1);
+    // Doing, its eyes still step across in lines: a pixel or more from end to end.
+    let low = Infinity;
+    let high = -Infinity;
+    play(auni, 5000, (pose) => {
+      const [left] = landmarks(pose, size).eyes;
+      low = Math.min(low, left![0]);
+      high = Math.max(high, left![0]);
+    });
+    expect(px(high - low, size)).toBeGreaterThanOrEqual(1);
   });
 });

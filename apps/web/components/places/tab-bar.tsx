@@ -138,8 +138,9 @@ export function TabBar({
 /**
  * Needs you's glyph: Auni itself, the director's mood for it, waiting on the owner while
  * anything waits and asleep while nothing does, so the tab says by its face whether it needs
- * them; how many wait is a small ink count beside it, never over it. Each time the count changes it springs
- * up once from a little smaller (`quick`), and Auni perks (a new card is noticed, not
+ * them; how many wait is a small ink badge raised at its top end, 4px clear of it, so it never
+ * covers the face or the curl, and Auni stays centred over its word. Each time the count changes
+ * it springs up once from a little smaller (`quick`), and Auni perks (a new card is noticed, not
  * announced).
  */
 function WaitingMark({ count }: { readonly count: number }) {
@@ -156,14 +157,14 @@ function WaitingMark({ count }: { readonly count: number }) {
       void springTo(el, { scale: 0.6 }, { scale: 1 }, springs.quick);
   }, [count]);
   return (
-    <span className="flex items-center gap-1">
+    <span className="relative flex">
       <Auni mood={needsYouMood(count)} beat={seen.came} size={24} />
       {count > 0 ? (
         <>
           <span
             ref={ref}
             aria-hidden
-            className="grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-caption leading-none font-medium text-paper tabular-nums"
+            className="absolute start-[calc(100%+4px)] -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-caption leading-none font-medium text-paper tabular-nums"
           >
             {count}
           </span>

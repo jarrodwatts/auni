@@ -6,27 +6,22 @@ import { Auni, type AuniSize } from "./auni";
 
 /** Still asleep for this long, so the owner sees it wake for them (MOTION.md T18). */
 const ASLEEP_MS = 800;
-/** The wake itself (T17): a stir, the lids flutter open, the curl springs, it looks up. */
-const WAKE_MS = 1_100;
+/**
+ * The wake itself (T17): a slow stir, the lids flutter open, the body pops up with the curl a
+ * beat behind, and it looks up at the owner and holds there a moment.
+ */
+const WAKE_MS = 1_500;
 
 /**
- * Auni's opening, as the app opens: Auni asleep for a beat, then it wakes for the owner, the
- * engine's wake (it stirs with a deeper breath, its lids flutter open, the body pops up, the
- * curl springs from its sleepy hook past rest and back, and it looks at the owner). Then it is
- * here (idle), or, while Auni itself is still `starting`, thinks gently until it's ready. One
- * Auni throughout, so opening into starting is a transition, never a swap. Reduced motion
- * crossfades the same steps. `data-opened` marks the wake played, for a picture of what follows.
+ * Auni's opening, while the app waits for Auni (core) to answer: Auni asleep for a beat, then it
+ * wakes for the owner (the engine's wake), then thinks gently until core answers and the page
+ * goes on. One Auni throughout, so the wake into thinking is a transition, never a swap. Reduced
+ * motion crossfades the same steps. `data-opened` marks the wake played, for a picture of what
+ * follows.
  *
- *   (-_-)  ──800ms──▶  (o_o)  ──▶  here, or thinking gently while it starts
+ *   (-_-)  ──800ms──▶  (o_o)  ──1.5s──▶  thinking gently, until core answers
  */
-export function Opening({
-  starting = false,
-  size = 96,
-}: {
-  /** Auni itself is starting: once awake, it thinks gently until it answers. */
-  readonly starting?: boolean;
-  readonly size?: AuniSize;
-}) {
+export function Opening({ size = 96 }: { readonly size?: AuniSize }) {
   const [step, setStep] = useState<"asleep" | "waking" | "awake">("asleep");
   useEffect(() => {
     const wake = setTimeout(() => setStep("waking"), ASLEEP_MS);
@@ -36,14 +31,14 @@ export function Opening({
       clearTimeout(woken);
     };
   }, []);
-  const thinking = starting && step === "awake";
+  const awake = step === "awake";
   return (
-    <span className="flex" data-opened={step === "awake" || undefined}>
+    <span className="flex" data-opened={awake || undefined}>
       <Auni
         label="Auni"
         size={size}
-        mood={step === "asleep" ? "asleep" : thinking ? "thinking" : "idle"}
-        intensity={thinking ? 0.5 : 1}
+        mood={step === "asleep" ? "asleep" : awake ? "thinking" : "idle"}
+        intensity={awake ? 0.5 : 1}
       />
     </span>
   );

@@ -32,9 +32,9 @@ export function Waking({ step = "opening" }: { readonly step?: "opening" | "star
 
   // Opening is Auni alone, waking for the owner: they just opened it, so words would tell them
   // nothing.
-  if (step === "opening") return <BootShell pose="opening" label={`Opening Auni${on}`} />;
+  if (step === "opening") return <BootShell label={`Opening Auni${on}`} />;
   // Starting is the same Auni, thinking gently, as alone as the opening: the same wait, read aloud.
-  if (!slow) return <BootShell pose="starting" label={`Starting Auni${on}`} />;
+  if (!slow) return <BootShell label={`Starting Auni${on}`} />;
   return (
     <StandalonePage
       mascot="thinking"

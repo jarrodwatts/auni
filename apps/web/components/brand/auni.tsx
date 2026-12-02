@@ -90,6 +90,8 @@ export interface AuniProps {
    * waiting (a tick, a perk), never a new mood.
    */
   readonly beat?: string | number;
+  /** How many blocks of an answer have landed as it streams: a small nod as each one does. */
+  readonly blocks?: number;
   readonly hold?: AuniHold;
   readonly lookAt?: AuniLook | null;
   /** Names it for a screen reader; without, it is decoration. */
@@ -131,6 +133,7 @@ export function Auni({
   intensity = 1,
   task,
   beat,
+  blocks,
   hold,
   lookAt,
   label,
@@ -226,11 +229,17 @@ export function Auni({
     if (mood !== was.mood) {
       if (character.mood !== mood) character.setMood(mood, options);
     } else if (task !== was.task || beat !== was.beat) {
-      // Idle's beat is a block of an answer landing: a nod, now and then.
-      if (mood === "idle") character.streamed();
-      else character.setMood(mood, options);
+      character.setMood(mood, options);
     }
   }, [mood, task, beat]);
+
+  // A block of the answer landed: a small nod (the engine keeps them few).
+  const landed = useRef(blocks ?? 0);
+  useEffect(() => {
+    const was = landed.current;
+    landed.current = blocks ?? 0;
+    if ((blocks ?? 0) > was) live.current?.character.streamed();
+  }, [blocks]);
 
   useEffect(() => {
     live.current?.character.setIntensity(intensity);

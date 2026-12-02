@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
-import { Auni, type AuniHandle, type AuniMood } from "@/components/brand/auni";
+import { Auni, type AuniHandle, type AuniMood, type AuniSize } from "@/components/brand/auni";
 import { cn } from "@/lib/utils";
 
 /**
@@ -27,11 +27,14 @@ export const STATE_TITLE = "text-center text-title text-balance text-ink";
 /** Auni at the head of a whole-page moment. */
 export function StateAuni({
   mood,
+  size = STATE_AUNI,
   follows = false,
   ref,
   className,
 }: {
   readonly mood: AuniMood;
+  /** A moment that is Auni's own (a page not found) draws it bigger. */
+  readonly size?: AuniSize;
   readonly follows?: boolean;
   /** For a moment that plays a reaction (a page not found looks about). */
   readonly ref?: Ref<AuniHandle>;
@@ -40,7 +43,7 @@ export function StateAuni({
   return (
     <Auni
       ref={ref}
-      size={STATE_AUNI}
+      size={size}
       mood={mood}
       follows={follows}
       // 16px to the title under it.

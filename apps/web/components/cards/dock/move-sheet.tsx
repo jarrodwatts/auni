@@ -206,7 +206,7 @@ export function MoveSheet(props: MoveSheetProps) {
   const [moment, setMoment] = useState<"sending" | "landed" | "failed" | null>(null);
   useAuniReport(
     moment
-      ? { kind: "move", moment }
+      ? { kind: "move", moment, at: drawn }
       : front && !compact && step === "rest" && !instead
         ? { kind: "card", at: drawn }
         : null,

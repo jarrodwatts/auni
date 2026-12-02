@@ -21,6 +21,7 @@ import {
 import { PALETTES, toWhite, type Palette, type Stop } from "./palette.ts";
 import type { BrowPose, EyePose, MarkPose, Pose } from "./pose.ts";
 import {
+  BODY_CENTRE,
   BODY_HEIGHT,
   BODY_POINTS,
   CURL_DEPTH,
@@ -598,17 +599,21 @@ function pixelTicks(
     );
     const mid = mixVec(inner, outer, 0.5);
     let centre: Vec = [cell(mid[0], grid[0]), cell(mid[1], grid[1])];
-    for (let step = 0; step < 4 && !clearOf([centre[0] - out[0] * units, centre[1] - out[1] * units]); step++)
+    for (
+      let step = 0;
+      step < 4 && !clearOf([centre[0] - out[0] * units, centre[1] - out[1] * units]);
+      step++
+    )
       centre = [centre[0] + out[0] * units, centre[1] + out[1] * units];
     return centre;
   });
-  // A clear pixel between the two: across the diagonal they stand four steps apart or more.
+  // A clear pixel between two: across the diagonal they stand four steps apart or more.
   const across: Vec = [-out[1], out[0]];
   const first = centres[0]!;
   const gap = () =>
     ((centres[1]![0] - first[0]) * across[0] + (centres[1]![1] - first[1]) * across[1]) / units;
-  const side = gap() >= 0 ? 1 : -1;
-  for (let step = 0; Math.abs(gap()) < 4 && step < 8; step++) {
+  const side = centres.length > 1 && gap() >= 0 ? 1 : -1;
+  for (let step = 0; centres.length > 1 && Math.abs(gap()) < 4 && step < 8; step++) {
     const [x, y] = centres[1]!;
     centres[1] =
       step % 2 === 0 ? [x + side * across[0] * units, y] : [x, y + side * across[1] * units];
@@ -877,9 +882,13 @@ function edgesAt(outline: readonly Vec[], y: number): [number, number] {
 function placed(pose: Pose, detail: Detail, units: number) {
   const [sx, sy] = squashScale(pose.squash);
   const lag = pose.leanTop - pose.lean;
+  const grow = 1 + pose.grow;
   const body = compose(
     translation(pose.bodyX, pose.bodyY),
-    compose(rotation(pose.lean, FOOT), scaling(sx, sy, FOOT)),
+    compose(
+      rotation(pose.lean, FOOT),
+      compose(scaling(sx, sy, FOOT), scaling(grow, grow, BODY_CENTRE)),
+    ),
   );
   const [gx, gy] = pose.gaze;
   const reach = detail.gazeTravel;

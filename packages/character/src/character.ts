@@ -1,7 +1,7 @@
 import { Behaviours, READ_FROM } from "./behaviours.ts";
 import { choreograph } from "./choreography.ts";
 import { gazeAt, GazeMotor, type GazeWant } from "./gaze.ts";
-import { detailFor, type Detail } from "./lod.ts";
+import { detailFor, unitsPerPx, type Detail } from "./lod.ts";
 import {
   clamp,
   inOutSine,
@@ -263,6 +263,8 @@ export class Character {
     sag: new Spring(4, SPRINGS.face),
     blush: new Spring(1, SPRINGS.light),
     glow: new Spring(0, SPRINGS.light),
+    /** How much bigger the body is drawn, about its middle: the hold's lean-in, let go. */
+    grow: new Spring(0, SPRINGS.body),
   };
   readonly browL = browSprings(BROWS.idle);
   readonly browR = browSprings(BROWS.sorryR);
@@ -381,7 +383,8 @@ export class Character {
     this.habits.moodChanged(this.now);
     this.glowCap = null;
     this.patience = 1;
-    if (next !== "idle") this.#answerNods = { count: 0, last: -Infinity };
+    // An answer's nods count from its work until it's done.
+    if (next !== "idle" && next !== "working") this.#answerNods = { count: 0, last: -Infinity };
     if (this.reduced) {
       this.#fade = { from: this.pose(), start: this.now };
       for (const group of Object.keys(this.groups) as Group[]) this.groups[group] = next;
@@ -482,13 +485,17 @@ export class Character {
     if (this.mood === "asleep") this.setMood("idle");
   }
 
-  /** A block of the answer landed while it streams: a small nod, at most one in 1200 ms and three an answer. */
+  /**
+   * A block of the answer landed while it streams (working on it, or done): a small nod, at most
+   * one in 1200 ms and three an answer, a pixel's nod at 20 px.
+   */
   streamed(): void {
     const nods = this.#answerNods;
-    if (this.mood !== "idle" || nods.count >= 3 || this.now - nods.last < 1200) return;
+    if (this.mood !== "idle" && this.mood !== "working") return;
+    if (nods.count >= 3 || this.now - nods.last < 1200) return;
     nods.count += 1;
     nods.last = this.now;
-    this.react("nod", 0.5);
+    this.react("nod", this.detail.answerNod);
   }
 
   /**
@@ -520,7 +527,9 @@ export class Character {
     const full = hold.p >= 1;
     if (!this.reduced) {
       const layer = this.#holdLayer();
+      this.s.bodyX.value += layer.bodyX;
       this.s.bodyY.value += layer.bodyY;
+      this.s.grow.value += layer.grow;
       this.s.squash.value += layer.squash;
       this.s.lean.value += layer.lean;
       this.s.leanTop.value += layer.leanTop;
@@ -534,6 +543,10 @@ export class Character {
         brow[5]!.value += layer.browY;
       }
       this.s.glow.value = Math.max(this.s.glow.value, layer.glow);
+      // The marks the fill took back stay back: the yes is in, or they come back after the relief.
+      for (const mark of this.marks.attention)
+        mark.to.snap(mark.to.at(this.now) * (1 - layer.retract));
+      if (!full && this.mood === "waiting") this.marksOn("attention", this.now + 420);
     }
     hold.light.target = 0;
     hold.smooth.at(0);
@@ -705,9 +718,19 @@ export class Character {
     this.want("rest", { to, how: how ?? (far ? "jump" : "follow"), ms });
   }
 
+  /**
+   * Where the eyes go for something to look at: listening, a caret below Auni is read with the
+   * eyes well down (at least 0.6), so the look at the words is seen, not only their side to side.
+   */
+  reading(target: Vec): Vec {
+    return this.mood === "listening" && target[1] > 0
+      ? [target[0], Math.max(target[1], 0.6)]
+      : target;
+  }
+
   /** Where a mood's eyes rest: the thing it was asked to look at, or its own place. */
   restGaze(mood: Mood): Vec {
-    if (mood === "listening" && this.lookTarget) return this.lookTarget;
+    if (mood === "listening" && this.lookTarget) return this.reading(this.lookTarget);
     if (mood === "idle" && this.lookTarget) return this.lookTarget;
     if (mood === "working") return this.task === "do" ? POSES.working.gaze : READ_FROM;
     return this.poseOf(mood).gaze;
@@ -1033,22 +1056,28 @@ export class Character {
     // Its light rises inside it with the fill (the pose's `light`); its edge stays as waiting's.
     const glow = hold.holding ? 0.55 : 0;
     // A small Auni leans further, as its gestures go further: the crown moves two pixels and
-    // more at 24 px by full.
+    // more at 24 px by full. Under 32 px it also moves toward the pill and grows, its glow rising.
     const reach = Math.sqrt(this.detail.gesture);
+    const big = this.detail.hold;
+    const toward = big.reach * unitsPerPx(this.size) * ps;
     return {
-      bodyY: (below ? 7 : 5) * ps + hold.ready.value,
+      bodyX: toward * (cx / length),
+      bodyY: (below ? 7 : 5) * ps + hold.ready.value + toward * Math.max(0, cy / length),
+      grow: big.grow * ps,
       squash: 0.02 * ps,
       // It leans toward the pill with the fill, the base planted and the crown leading.
       lean: 1.5 * ps * side * reach,
       leanTop: 3.5 * ps * side * reach,
       faceX: 4 * ps * (cx / length),
       faceY: 4 * ps,
-      size: 0.12 * ps,
+      size: big.eyes * ps,
       browY: -6 * ps,
       browCy: -3 * ps,
       curl: -8 * ps,
       stiff: 1 + 0.6 * ps,
-      glow,
+      glow: glow + (hold.holding ? big.glow * ps : 0),
+      // The waiting marks draw back as the fill rises: by full, nothing is asked any more.
+      retract: ps,
       breath: hold.holding
         ? hold.fullAt !== null && this.now - hold.fullAt > 1500
           ? 0.5
@@ -1074,7 +1103,7 @@ export class Character {
     const layer = this.#holdLayer();
     const breath = this.habits.breath;
     return {
-      x: this.s.bodyX.value + this.o.bodyX,
+      x: this.s.bodyX.value + this.o.bodyX + layer.bodyX,
       y: this.s.bodyY.value + this.o.bodyY - breath.y * layer.breath + layer.bodyY,
       squash: this.s.squash.value + this.o.squash - breath.squash * layer.breath + layer.squash,
       lean: this.s.lean.value + this.o.lean + layer.lean,
@@ -1110,8 +1139,9 @@ export class Character {
     // Inertia from the body's change in speed, and each segment lagging its parent's swing.
     const inertia = -0.06 * dvy - 0.05 * dvx;
     let parentAccel = leanAccel;
+    const droop = this.groups.curl === "sorry" ? this.detail.sorryDroop : 0;
     this.curl.forEach((spring, index) => {
-      spring.target = pose.curl[index]! + swing * CURL_SHARE[index]!;
+      spring.target = pose.curl[index]! + swing * CURL_SHARE[index]! + (index === 1 ? droop : 0);
       spring.velocity += inertia;
       const before = spring.velocity;
       spring.step(STEP, clamp(-0.6 * parentAccel, -20000, 20000));
@@ -1133,7 +1163,8 @@ export class Character {
     for (const spring of Object.values(this.s)) spring.at(spring.target);
     for (const spring of [...this.browL, ...this.browR]) spring.at(spring.target);
     const pose = this.poseOf(this.mood);
-    this.curl.forEach((spring, index) => spring.at(pose.curl[index]!));
+    const droop = this.mood === "sorry" ? this.detail.sorryDroop : 0;
+    this.curl.forEach((spring, index) => spring.at(pose.curl[index]! + (index === 1 ? droop : 0)));
     const curves: [Tween, number][] = [
       [this.smile, pose.smile],
       [this.routeClose, pose.smile],
@@ -1229,10 +1260,11 @@ export class Character {
     );
     const total = chain[0]! + chain[1]! + chain[2]!;
     const fit = total === 0 ? 1 : soft(total, CURL_TOTAL[0], CURL_TOTAL[1]) / total;
+    const kept = 1 - layer.retract;
     const marks = (set: MarkSet) =>
       this.marks[set].map((mark) => ({
         from: mark.from.at(now),
-        to: mark.to.at(now),
+        to: mark.to.at(now) * (set === "attention" ? kept : 1),
         drift: mark.drift.at(now),
       }));
     const micro = [this.#micro[0].at(now), this.#micro[1].at(now)];
@@ -1243,6 +1275,7 @@ export class Character {
       leanTop: s.leanTop.value + o.lean + layer.leanTop,
       bodyX: body.x,
       bodyY: body.y,
+      grow: s.grow.value + layer.grow,
       air: Math.max(0, -o.bodyY),
       faceX: s.faceX.value + o.faceX + layer.faceX,
       faceY: s.faceY.value + o.faceY + layer.faceY,

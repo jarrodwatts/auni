@@ -1,5 +1,5 @@
 import type { Character } from "./character.ts";
-import { curve, inOutSine, inQuad, outCubic, outQuad } from "./math.ts";
+import { curve, inOutSine, inQuad, outCubic, outQuad, type Key } from "./math.ts";
 import type { Mood } from "./moods.ts";
 import { act, anticipation } from "./reactions.ts";
 
@@ -460,59 +460,78 @@ function doze(auni: Character): void {
   });
 }
 
-/** T17: waking, about 1100 ms: a stir, the lids flutter open, it pops up, and says hello. */
+/**
+ * T17: waking, about 1400 ms: a slow stir, the lids flutter open (the left a frame ahead of the
+ * right) looking low, it pops up with the curl a beat behind springing past rest, then looks up
+ * at the owner and holds there; a blink soon after, as eyes just open do.
+ */
 function wake(auni: Character, to: Mood): void {
   const at = (ms: number, run: () => void) => auni.cue(ms, run);
   const { s } = auni;
   const target = auni.poseOf(to);
-  auni.habits.slump.schedule(auni.now, 0, 300, inOutSine);
-  auni.kickCurl(-8);
+  auni.habits.slump.schedule(auni.now, 0, 420, inOutSine);
+  auni.kickCurl(-4);
   auni.play(
     act(
       "stir",
-      381,
+      481,
       (t, o) =>
         (o.squash =
           -0.02 *
           curve(
             [
               [0, 0],
-              [260, 1, inOutSine],
-              [380, 1],
+              [380, 1, inOutSine],
+              [480, 1],
             ],
             t,
           )),
     ),
   );
-  auni.drive(s.open, [
+  const lids: Key[] = [
     [0, NaN],
-    [260, 0],
-    [380, 0.4, outQuad],
-    [460, 0.2, inQuad],
-    [640, target.open, outCubic],
-  ]);
+    [420, 0],
+    [550, 0.4 * target.open, outQuad],
+    [640, 0.2 * target.open, inQuad],
+    [800, target.open, outCubic],
+  ];
+  auni.drive(s.open, lids);
+  // The right eye a frame behind the left: its lids where the left's were 20 ms ago.
+  const left = (t: number) => curve([[420, 0], ...lids.slice(2)], t);
+  auni.play(
+    act("lidsLag", 841, (t, o) => {
+      const now = left(t);
+      o.closeR = now > 0.02 ? 1 - left(t - 20) / now : 0;
+    }),
+  );
   auni.drive(s.sag, [
     [0, NaN],
-    [260, 8],
-    [640, target.sag, outCubic],
+    [420, 8],
+    [800, target.sag, outCubic],
   ]);
-  at(300, () => {
+  // The eyes open looking low, where a head that was asleep has them.
+  at(400, () => auni.want("rest", { to: [-0.1, 0.45], how: "jump" }));
+  at(460, () => {
     auni.groups.eyes = to;
     auni.toLight(to);
   });
-  at(380, () => {
+  at(560, () => {
     auni.toBody(to);
-    auni.toCurl(to);
     auni.drive(s.squash, [
       [0, NaN],
       [160, -0.03, outCubic],
     ]);
   });
-  at(520, () => {
+  // The curl a beat behind the body: it springs up from its sleepy hook, past rest, and back.
+  at(660, () => {
+    auni.toCurl(to);
+    auni.kickCurl(-6);
+  });
+  at(820, () => {
     const pointer = auni.pointerAt;
     auni.want(
       "rest",
-      pointer ? { to: pointer.gaze, how: "jump" } : { to: auni.restGaze(to), how: "jump" },
+      pointer ? { to: pointer.gaze, how: "jump" } : { to: [0, -0.05], how: "jump" },
     );
     auni.toBrow(to);
     auni.play(
@@ -534,6 +553,8 @@ function wake(auni: Character, to: Mood): void {
       ),
     );
   });
-  at(600, () => auni.react("perk", 0.4));
-  at(1100, () => auni.habits.start(to, auni.now));
+  at(950, () => auni.react("perk", 0.4));
+  // Eyes just open blink: within half a second of opening, part of the wake, not a habit.
+  at(1250, () => auni.habits.blink());
+  at(1400, () => auni.habits.start(to, auni.now));
 }

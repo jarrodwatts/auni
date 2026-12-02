@@ -27,7 +27,7 @@ function mounted(size = 96, character = new Character({ seed: 7 })) {
 describe("mountAuni", () => {
   it("draws once, then only sets attributes as it moves", () => {
     const { svg, clock } = mounted();
-    expect(svg.getAttribute("viewBox")).toBe("60 40 480 480");
+    expect(svg.getAttribute("viewBox")).toBe("100 100 400 400");
     expect(svg.querySelectorAll("path").length).toBeGreaterThan(5);
     const added: Node[] = [];
     const removed: Node[] = [];

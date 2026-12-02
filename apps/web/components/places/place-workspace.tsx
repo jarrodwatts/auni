@@ -15,9 +15,10 @@ import {
 } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
-import { ConversationLaunchStage } from "@/components/app/conversation-launch-stage";
+import { ConversationLaunchStage, HeroFlight } from "@/components/app/conversation-launch-stage";
 import { CloseMobileThreadMenuContext } from "@/components/app/mobile-thread-menu";
 import { useLiveThreadRows } from "@/components/app/use-threads";
+import { ThreadMarks } from "@/components/conversation/turn-mark";
 import { useFirstRun } from "@/components/first-run/use-first-run";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -58,8 +59,12 @@ export function PlaceWorkspace({ children }: { readonly children: ReactNode }) {
       <SearchProvider>
         <PlaceShell>
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-            {children}
-            <ConversationLaunchStage />
+            {/* Each chat's one Auni, the same from its launch stage into the chat itself. */}
+            <ThreadMarks>
+              {children}
+              <ConversationLaunchStage />
+              <HeroFlight />
+            </ThreadMarks>
           </div>
         </PlaceShell>
       </SearchProvider>

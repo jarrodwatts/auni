@@ -38,7 +38,7 @@ describe("<Auni>", () => {
 
   it("paints its mood settled on the server, as the static renderer draws it", () => {
     const html = renderToString(<Auni mood="waiting" size={64} />);
-    expect(html).toContain('viewBox="60 40 480 480"');
+    expect(html).toContain('viewBox="100 100 400 400"');
     expect(html).toContain('data-mood="waiting"');
     // The waiting mood's attention marks are drawn, exactly as a still waiting Auni's.
     const still = moodToSvg("waiting", { size: 64 });
@@ -59,14 +59,15 @@ describe("<Auni>", () => {
     expect(setMood).toHaveBeenCalledWith("glad", {});
   });
 
-  it("takes a new beat of the same mood as a new step, and a nod while idle", () => {
+  it("takes a new beat of the same mood as a new step, and a nod as each block lands", () => {
     const setMood = vi.spyOn(Character.prototype, "setMood");
     const streamed = vi.spyOn(Character.prototype, "streamed");
     act(() => root.render(<Auni mood="working" task="read" beat="a" />));
     act(() => root.render(<Auni mood="working" task="do" beat="b" />));
     expect(setMood).toHaveBeenLastCalledWith("working", { task: "do" });
-    act(() => root.render(<Auni mood="idle" beat="blocks:1" />));
-    act(() => root.render(<Auni mood="idle" beat="blocks:2" />));
+    act(() => root.render(<Auni mood="working" task="do" beat="answer" blocks={0} />));
+    act(() => root.render(<Auni mood="working" task="do" beat="answer" blocks={1} />));
+    act(() => root.render(<Auni mood="working" task="do" beat="answer" blocks={1} />));
     expect(streamed).toHaveBeenCalledTimes(1);
   });
 

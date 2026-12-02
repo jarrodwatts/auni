@@ -41,8 +41,8 @@ network on purpose, as a later `-H` wins.
   over it), the chat's own box with Spending in it (sent with the first message as `actMode`
   and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, a centred block
   of rows, stepping aside while a sheet the box opened is up).
-- A chat's timeline (`components/conversation/`): each answer is Auni at 20px in its margin (the
-  latest's alive, the director's, `turn-body.tsx`), and its words; while it runs, one line of
+- A chat's timeline (`components/conversation/`): each answer is its words, the latest with the
+  chat's one Auni in its margin (`turn-mark.tsx`); while it runs, one line of
   the step under way. Once it ends, its steps fold behind the marks of where it went and how
   many (`turn-line.tsx`), opening to what each found (`turn-work.tsx`, `step-row.tsx`,
   `work-log.tsx`; `turn-model.ts`); words and cards never fold. An answer that only read the

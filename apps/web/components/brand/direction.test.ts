@@ -35,13 +35,24 @@ describe("the director's rules", () => {
     expect(direct([turn("working")]).task).toBe("do");
   });
 
-  it("goes back to idle as the answer streams, nodding as each block lands", () => {
-    expect(direct([turn("answering")])).toEqual({ mood: "idle" });
-    expect(direct([turn("answering", { blocks: 2 })])).toEqual({ mood: "idle", beat: "blocks:2" });
+  it("keeps working as the answer streams, nodding as each block lands", () => {
+    expect(direct([turn("answering")])).toEqual({
+      mood: "working",
+      task: "do",
+      beat: "answer",
+      blocks: 0,
+    });
+    expect(direct([turn("answering", { blocks: 2 })]).blocks).toBe(2);
+    // Done, it is here.
+    expect(direct([]).mood).toBe("idle");
   });
 
-  it("waits on the owner while a card waits, looking toward it", () => {
-    expect(direct([{ kind: "card", at: dock }])).toEqual({ mood: "waiting", lookAt: dock });
+  it("waits on the owner while a card waits, looking toward it, beside it", () => {
+    expect(direct([{ kind: "card", at: dock }])).toEqual({
+      mood: "waiting",
+      lookAt: dock,
+      near: dock,
+    });
     expect(direct([{ kind: "card" }])).toEqual({ mood: "waiting" });
   });
 
@@ -67,17 +78,38 @@ describe("the director's rules", () => {
   });
 
   it("works while an allowed move is on its way, and is glad only once it really landed", () => {
-    expect(direct([{ kind: "move", moment: "sending" }])).toEqual({ mood: "working", task: "do" });
-    expect(direct([{ kind: "move", moment: "landed" }]).mood).toBe("glad");
+    expect(direct([{ kind: "move", moment: "sending", at: dock }])).toEqual({
+      mood: "working",
+      task: "do",
+      near: dock,
+    });
+    expect(direct([{ kind: "move", moment: "landed" }], { landed: true }).mood).toBe("glad");
     // Glad holds its moment after the sheet that said so has gone, over a turn starting.
-    expect(direct([turn("thinking")], true).mood).toBe("glad");
+    expect(direct([turn("thinking")], { landed: true }).mood).toBe("glad");
+    // Its moment over, it is here, beside the sheet until it folds.
+    expect(direct([{ kind: "move", moment: "landed", at: dock }])).toEqual({
+      mood: "idle",
+      near: dock,
+    });
+  });
+
+  it("lets its breath go when the owner lets go early, then waits on the card again", () => {
+    expect(direct([{ kind: "card", at: dock }], { relief: true })).toEqual({
+      mood: "idle",
+      near: dock,
+    });
+    expect(direct([{ kind: "card", at: dock }]).mood).toBe("waiting");
+    // Held again, it leans in at once.
+    expect(direct([{ kind: "card" }, { kind: "hold", hold }], { relief: true }).mood).toBe(
+      "waiting",
+    );
   });
 
   it("is sorry when a move wasn't sent or a turn failed", () => {
     expect(direct([{ kind: "move", moment: "failed" }]).mood).toBe("sorry");
     expect(direct([{ kind: "failed" }, { kind: "card" }]).mood).toBe("sorry");
     // A move that failed outranks a landing still in its moment.
-    expect(direct([{ kind: "move", moment: "failed" }], true).mood).toBe("sorry");
+    expect(direct([{ kind: "move", moment: "failed" }], { landed: true }).mood).toBe("sorry");
   });
 
   it("never chooses asleep for a place: an idle Auni dozes by itself", () => {

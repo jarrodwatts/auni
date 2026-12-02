@@ -79,11 +79,30 @@ export interface Detail {
   readonly hop: number;
   readonly squashKicks: number;
   readonly sway: number;
+  /** How much of a shake the whole body takes (× the face's swing): 1 to 2 px at 20 to 24 px. */
+  readonly shakeBody: number;
+  /** A streamed block's nod, its power: a pixel's nod at 20 px. */
+  readonly answerNod: number;
+  /** Degrees more sorry's curl droops at its middle joint, so the droop reads at 20 to 24 px. */
+  readonly sorryDroop: number;
+  /**
+   * The hold at this size, at full: how far Auni moves toward the pill (CSS px), how much it
+   * grows (×, about its middle), how much wider its eyes, and how much its glow rises past
+   * waiting's. A 20 px Auni has no room for the light from within to show, so it moves.
+   */
+  readonly hold: {
+    readonly reach: number;
+    readonly grow: number;
+    readonly eyes: number;
+    readonly glow: number;
+  };
 }
 
 const L0: Detail = {
   level: 0,
-  view: [60, 40, 480, 480],
+  // The box is the body's (x 105..493, y 104..495): a 96 px Auni is 96 px of Auni. The glow,
+  // the marks, a hop and the floor's shadow draw past it (overflow visible).
+  view: [100, 100, 400, 400],
   shading: true,
   blush: true,
   curlGradient: true,
@@ -115,10 +134,15 @@ const L0: Detail = {
   floor: true,
   gazeTravel: 1,
   microSaccades: true,
-  breathing: 1,
+  // 2 to 3 px of breath at 96: at the art's depth a breath moved the crown a pixel.
+  breathing: 1.8,
   hop: 1,
   squashKicks: 1,
   sway: 1,
+  shakeBody: 0.4,
+  answerNod: 0.5,
+  sorryDroop: 0,
+  hold: { reach: 0, grow: 0, eyes: 0.12, glow: 0 },
 };
 
 /** A hero: big enough that each step of the glow would show as a band. */
@@ -132,12 +156,12 @@ const L1: Detail = {
   halo: { rings: 7, spread: 0.11 },
   gazeTravel: 1.15,
   gesture: 1.6,
+  breathing: 1.4,
 };
 
 const L2: Detail = {
   ...L1,
   level: 2,
-  view: [100, 100, 400, 400],
   shading: false,
   chain: 0.8,
   hook: 6,
@@ -152,7 +176,8 @@ const L2: Detail = {
   browGap: 1.5,
   browFade: 0.75,
   browsApart: 1.5,
-  marks: [0, 1],
+  // One tick: two strokes at 20 px blur into a "v".
+  marks: [1],
   markStroke: 22,
   markIn: 24,
   pixelMarks: true,
@@ -165,9 +190,14 @@ const L2: Detail = {
   gazeTravel: 2.3,
   microSaccades: false,
   breathing: 0.6,
-  hop: 0.6,
-  squashKicks: 0.8,
+  // About 3 px of air at 20 px, with a squash you can see before and after.
+  hop: 1.5,
+  squashKicks: 1.2,
   sway: 0.8,
+  shakeBody: 2.5,
+  answerNod: 1,
+  sorryDroop: 4,
+  hold: { reach: 2.5, grow: 0.15, eyes: 0.15, glow: 0.45 },
 };
 
 const L3: Detail = {
@@ -199,9 +229,10 @@ const L3: Detail = {
   halo: null,
   gazeTravel: 2.6,
   breathing: 0,
-  hop: 0.4,
-  squashKicks: 0.6,
+  hop: 1.6,
+  squashKicks: 1,
   sway: 0,
+  sorryDroop: 3,
 };
 
 /** The detail for a box `size` CSS px across. */

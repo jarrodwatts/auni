@@ -60,12 +60,12 @@ function WayOn({
 
 /**
  * An answer that stopped ends on how it ended, one recovery line under its words: what happened
- * in quiet words and the one thing to do in ink, on the words' own edge. Auni at a loss is the
- * answer's own mark, at its top, where it stands beside every answer: never a second one here.
- * No red: the words and Auni's face say it.
+ * in quiet words and the one thing to do in ink, on the words' own edge. The chat's Auni comes
+ * down to this line, a little bigger, at a loss (TurnMark): sorry for the failure, never beside
+ * the words it got to. No red: the words and Auni's face say it.
  *
- *    (x)  ...the words it got to.
- *         Stopped mid-answer  Ask again
+ *         ...the words it got to.
+ *    (x)  Stopped mid-answer  Ask again
  */
 export function ThreadFailureNotice({
   failure,

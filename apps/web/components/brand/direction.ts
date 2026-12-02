@@ -28,17 +28,23 @@ export type Report =
   | { readonly kind: "card"; readonly at?: Element | null }
   /** The owner is holding Allow (or Try again) down. */
   | { readonly kind: "hold"; readonly hold: AuniHoldSource }
-  /** A move the owner allowed: on its way, really landed, or not sent. */
-  | { readonly kind: "move"; readonly moment: "sending" | "landed" | "failed" }
+  /** A move the owner allowed: on its way, really landed, or not sent; its sheet `at`. */
+  | {
+      readonly kind: "move";
+      readonly moment: "sending" | "landed" | "failed";
+      readonly at?: Element | null;
+    }
   /** The owner is typing in the box: where its caret is. */
   | { readonly kind: "typing"; readonly caret: () => AuniPoint | null };
 
-/** What the director asks of an `<Auni>`: spread onto it. */
+/** What the director asks of an `<Auni>`: spread it onto it (`near` is for the place's mark). */
 export interface Direction {
   readonly mood: AuniMood;
   readonly task?: AuniTask;
-  /** Something new in the same mood: a new step, a block of the answer landed. */
+  /** Something new in the same mood: a new step, the answer beginning. */
   readonly beat?: string;
+  /** How many blocks of the answer have landed: a small nod as each one does. */
+  readonly blocks?: number;
   readonly hold?: AuniHoldSource;
   readonly lookAt?: AuniLook;
   /**
@@ -46,14 +52,33 @@ export interface Direction {
    * answer's) starts there and plays the change, as the one it takes over from would have.
    */
   readonly from?: AuniMood;
+  /**
+   * What Auni is about now, when that is a card docked on the box: the chat's mark comes down
+   * beside it (never on it) while it waits, is held, sends and lands.
+   */
+  readonly near?: Element;
 }
 
 /**
- * How long glad lasts once a move has really landed: the hop, and the moment after it the
- * engine holds before it goes back to idle by itself (MOTION.md T12). The director keeps it that
- * long even when the sheet that said so folds away sooner, so the hop is never cut short.
+ * How long glad lasts once a move has really landed: the hop, and a beat after it, then idle
+ * (the receipt says the rest). The director keeps it that long even when the sheet that said so
+ * folds away sooner, so the hop is never cut short, and no longer, so joy never lingers.
  */
-export const GLAD_MS = 2_600;
+export const GLAD_MS = 1_200;
+
+/**
+ * Let go before full: Auni settles (idle, a relieved out-breath) for this long, then the card,
+ * still waiting, has it wait on the owner again.
+ */
+export const RELIEF_MS = 700;
+
+/** What a place has been through lately, beyond what its parts say now. */
+export interface Lately {
+  /** A move here really landed, within GLAD_MS. */
+  readonly landed?: boolean;
+  /** The owner let go of Allow early, within RELIEF_MS. */
+  readonly relief?: boolean;
+}
 
 /**
  * A place's mood, most pressing first:
@@ -61,26 +86,32 @@ export const GLAD_MS = 2_600;
  *   the owner holding Allow       waiting, leaning in, its light rising with the fill
  *   a move not sent               sorry
  *   a move really landed          glad, once (`landed`: within GLAD_MS of it)
+ *   let go before full            idle a moment (`relief`), then waiting again
  *   a move on its way             working (the yes is in)
  *   a turn that failed            sorry
  *   a turn thinking, working      thinking; working, reading or doing, a tick each new step
+ *   its answer streaming          working still, a small nod as each block lands
  *   the owner typing              listening, eyes on the caret
  *   a card waiting                waiting on you, looking toward it
- *   anything else                 idle, nodding as each block of an answer lands
+ *   anything else                 idle
  *
- * Released early, the hold lets go into the card still waiting (a relieved settle, then
- * waiting): the card waits, which outranks "released early". Asleep is never chosen here: an
- * idle Auni dozes by itself after two minutes with no owner, and wakes when they come back.
+ * A card's moods are `near` it: the chat's mark comes down beside the docked card. Asleep is
+ * never chosen here: an idle Auni dozes by itself after two minutes with no owner, and wakes
+ * when they come back.
  */
-export function direct(reports: readonly Report[], landed = false): Direction {
+export function direct(reports: readonly Report[], lately: Lately = {}): Direction {
   const find = <K extends Report["kind"]>(kind: K) =>
     reports.find((report): report is Extract<Report, { kind: K }> => report.kind === kind);
-  const hold = find("hold");
-  if (hold) return { mood: "waiting", hold: hold.hold };
+  const card = find("card");
   const move = find("move");
-  if (move?.moment === "failed") return { mood: "sorry" };
-  if (landed || move?.moment === "landed") return { mood: "glad" };
-  if (move?.moment === "sending") return { mood: "working", task: "do" };
+  const docked = card?.at ?? move?.at ?? null;
+  const near = docked ? { near: docked } : {};
+  const hold = find("hold");
+  if (hold) return { mood: "waiting", hold: hold.hold, ...near };
+  if (move?.moment === "failed") return { mood: "sorry", ...near };
+  if (lately.landed) return { mood: "glad", ...near };
+  if (lately.relief && card) return { mood: "idle", ...near };
+  if (move?.moment === "sending") return { mood: "working", task: "do", ...near };
   if (find("failed")) return { mood: "sorry" };
   const turn = find("turn");
   if (turn?.phase === "thinking") return { mood: "thinking" };
@@ -90,12 +121,13 @@ export function direct(reports: readonly Report[], landed = false): Direction {
       task: turn.task ?? "do",
       ...(turn.step ? { beat: turn.step } : {}),
     };
+  if (turn?.phase === "answering")
+    return { mood: "working", task: "do", beat: "answer", blocks: turn.blocks ?? 0 };
   const typing = find("typing");
   if (typing) return { mood: "listening", lookAt: typing.caret };
-  const card = find("card");
-  if (card) return card.at ? { mood: "waiting", lookAt: card.at } : { mood: "waiting" };
-  if (turn?.blocks) return { mood: "idle", beat: `blocks:${turn.blocks}` };
-  return { mood: "idle" };
+  if (card)
+    return card.at ? { mood: "waiting", lookAt: card.at, near: card.at } : { mood: "waiting" };
+  return { mood: "idle", ...near };
 }
 
 /**
@@ -107,6 +139,8 @@ export function sameDirection(a: Direction, b: Direction): boolean {
     a.mood === b.mood &&
     a.task === b.task &&
     a.beat === b.beat &&
+    a.blocks === b.blocks &&
+    a.near === b.near &&
     a.hold === b.hold &&
     a.lookAt === b.lookAt &&
     a.from === b.from

@@ -15,7 +15,14 @@ import { useThreads } from "@/components/app/use-threads";
 import { attentionOf } from "@/components/places/attention";
 
 import type { AuniMood } from "./auni";
-import { direct, GLAD_MS, sameDirection, type Direction, type Report } from "./direction";
+import {
+  direct,
+  GLAD_MS,
+  RELIEF_MS,
+  sameDirection,
+  type Direction,
+  type Report,
+} from "./direction";
 
 /** How long a place's last mood is handed to an Auni appearing in it (Direction.from). */
 const HANDOFF_MS = 1_000;
@@ -41,6 +48,9 @@ class Scope {
   /** When a move here last really landed: glad lasts GLAD_MS from it. */
   #landedAt: number | null = null;
   #timer: ReturnType<typeof setTimeout> | undefined;
+  /** When the owner last let go of Allow before full: a relieved moment, RELIEF_MS long. */
+  #reliefAt: number | null = null;
+  #reliefTimer: ReturnType<typeof setTimeout> | undefined;
   /** The mood shown until the last change, while an Auni appearing now should start there. */
   #from: { readonly mood: AuniMood; readonly until: number } | null = null;
   #handoff: ReturnType<typeof setTimeout> | undefined;
@@ -65,15 +75,24 @@ class Scope {
       clearTimeout(this.#timer);
       this.#timer = setTimeout(() => this.#update(), GLAD_MS);
     }
+    // A hold let go before the pill was full: nothing was sent, and Auni lets its breath go.
+    if (was?.kind === "hold" && report?.kind !== "hold" && was.hold.progress() < 1) {
+      this.#reliefAt = performance.now();
+      clearTimeout(this.#reliefTimer);
+      this.#reliefTimer = setTimeout(() => this.#update(), RELIEF_MS);
+    }
+    if (report?.kind === "hold") this.#reliefAt = null;
     this.#update();
   }
 
   #update(): void {
     // The page's own clock: a picture's stopped `Date` would keep glad for ever.
-    const landed = this.#landedAt !== null && performance.now() - this.#landedAt < GLAD_MS;
-    if (!landed) this.#landedAt = null;
     const now = performance.now();
-    const facts = direct([...this.#reports.values()], landed);
+    const landed = this.#landedAt !== null && now - this.#landedAt < GLAD_MS;
+    if (!landed) this.#landedAt = null;
+    const relief = this.#reliefAt !== null && now - this.#reliefAt < RELIEF_MS;
+    if (!relief) this.#reliefAt = null;
+    const facts = direct([...this.#reports.values()], { landed, relief });
     // Handed on only from a mood an Auni was showing: a place nobody watched has nothing to hand.
     if (facts.mood !== this.#direction.mood && this.#listeners.size > 0) {
       this.#from = { mood: this.#direction.mood, until: now + HANDOFF_MS };
@@ -132,6 +151,13 @@ export function AuniDirector({ children }: { readonly children: ReactNode }) {
 /** A place Auni shows the agent in: a chat (`thread:<id>`), a new take. */
 export function AuniScope({ id, children }: { readonly id: string; readonly children: ReactNode }) {
   return <ScopeContext value={id}>{children}</ScopeContext>;
+}
+
+/** The id of the place this is in (a chat's `thread:<id>`, a new take's `new`), or null. */
+export function useAuniScope(): string | null {
+  const director = use(DirectorContext);
+  const id = use(ScopeContext);
+  return director ? id : null;
 }
 
 /** The scope this is in, or null outside every scope (or with no director). */

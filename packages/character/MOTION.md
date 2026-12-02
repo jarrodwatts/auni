@@ -13,7 +13,7 @@ reacts to one.
 Contents: 0 conventions, 1 the rig, 2 springs, 3 moods, 4 the behaviour scheduler, 5 gaze,
 6 transitions, 7 one-shot reactions, 8 the hold, 9 small sizes, 10 palettes, 11 reduced
 motion, 12 the reference turn, 13 acceptance checks, 14 what changes from the prototype, 15 and
-16 rounds 1 and 2, 17 round 3 (and 11.1, time unseen), 18 round 4.
+16 rounds 1 and 2, 17 round 3 (and 11.1, time unseen), 18 round 4, 19 in the app.
 
 ---
 
@@ -74,7 +74,7 @@ sorry (the sad art).
 | `F` face centre | (297, 267) | `face.roll` pivot |
 | `R` curl root | (292, 118) | the curl chain's first joint |
 | `J2`, `J3` | (378, 171), (422, 207) | the curl's other joints, on its underside; `J3` is the notch |
-| viewBox | `60 40 480 480` (sizes ≥ 32 px); `100 100 400 400` (below 32 px) | overflow visible |
+| viewBox | `100 100 400 400` at every size (*in the app*: was `60 40 480 480` from 32 px up, so a 96 px Auni drew a 75 px body) | overflow visible: the glow, marks, a hop and the floor's shadow draw past the box |
 
 ### 1.2 Body
 
@@ -822,17 +822,27 @@ the face.*
   bounce; breathing deepens over
   three breaths to asleep's; glow and blush down.
 
-**T17 asleep → idle** (wake). About 1100 ms:
-- **Stir, 0–260 ms:** a deeper in-breath (stretch −0.02); the curl twitches (−8° kick).
-- **Eyes, 260–520 ms:** lids flutter open: to 0.4 in 120 ms, back to 0.2 in 80 ms, then fully
-  open in 180 ms (`outCubic`).
-- **Up, from 380 ms:** body pops up: squash from asleep's +0.045 to −0.03 over 160 ms (`outCubic`),
-  then released to `squash` toward idle's 0 (it wobbles); curl stiffness back to 1, so it springs from asleep's hook past rest and back.
-- **Hello, from 520 ms:** saccade to the pointer, or straight ahead; brow up 4 units for 400 ms,
-  then to idle; at 600 ms a perk at P 0.4.
+**T17 asleep → idle** (wake). About 1400 ms (*in the app*, was 1100: the judges found the stir to
+open, 0.4 s, too quick to read as waking, the curl's spring-up hidden in the body's, and no
+"looks at the owner" beat):
+- **Stir, 0–420 ms:** a slow deeper in-breath (stretch −0.02 by 380, held to 480); the curl
+  twitches (−4° kick).
+- **Eyes, 420–800 ms:** lids flutter open, the right a frame (20 ms) behind the left: to 0.4 by
+  550 (`outQuad`), back to 0.2 by 640 (`inQuad`), fully open by 800 (`outCubic`). They open
+  looking low, (−0.1, 0.45), where a head that was asleep has them.
+- **Up, from 560 ms:** body pops up: squash to −0.03 over 160 ms (`outCubic`), then released to
+  `squash` toward idle's 0 (it wobbles).
+- **Curl, from 660 ms,** a beat behind the body: curl stiffness back to 1 and a −6° kick, so it
+  springs from asleep's hook past rest, visibly, and back.
+- **Hello, from 820 ms:** a saccade up to the owner (0, −0.05), or the pointer, and it holds there;
+  brow up 4 units for 400 ms, then to idle; at 950 ms a perk at P 0.4.
+- **1250 ms:** a blink, as eyes just open do (0.45 s after they opened). **1400 ms:** the mood's
+  habits begin.
 
-**T18 the opening** (core starting). Asleep, still, for the first 800 ms; then T17; then thinking
-at intensity 0.5 until core is ready; then the default to idle.
+**T18 the opening** (core starting). Asleep, still, for the first 800 ms; then T17; then, 1500 ms
+into it, thinking at intensity 0.5 (T4, whose blink makes the wake's a double) until core is
+ready; then the default to idle. *In the app:* the opening thinks whenever it is shown (asking who
+the browser is, or core starting): both are core not having answered yet.
 
 **T19 idle → content.** Default, with a slow blink at t150.
 
@@ -963,7 +973,10 @@ the `hold` spring (about 60 ms behind). All of these add to the mood (normally w
 | squash | +0.02·pₛ | gathers itself |
 | lean | base 1.5°·pₛ, top 3.5°·pₛ toward the pill's side (0 when the pill's centre is within 0.2 × Auni's size of straight below), × √`gesture` (section 9, *round 4*) | *round 2:* the crown leads and the base stays planted; *round 4:* the crown moves 2 px at 24 px at full (was 1.4), and steps on at a quarter, a half and full |
 | `face.x`, `face.y` | 4·pₛ toward the pill, +4·pₛ | |
-| `eye.size` | +0.12·pₛ | wide |
+| `eye.size` | +0.12·pₛ (+0.15 under 32 px, *in the app*) | wide |
+| `body.x`, `body.y` (*in the app*) | toward the pill by `reach`·pₛ CSS px: 2.5 under 32 px, 0 above | a 20 px Auni comes to the pill |
+| grow (*in the app*) | 1 + 0.15·pₛ about the body's middle (299, 300), under 32 px | it rises to the moment |
+| marks (*in the app*) | attention marks drawn × (1 − pₛ): they draw back as the fill rises; on release they stay back, and come back 420 ms after a relief | the yes is in by full; nothing asks any more |
 | gaze | locked on the fill's leading edge: `x = pill.left + p·pill.width`, at the pill's middle | the eyes follow the cobalt as it fills |
 | brows | −6·pₛ, and `c.y` −3·pₛ more | raised, expectant |
 | curl | −8°·pₛ; stiffness × (1 + 0.6·pₛ) | tense |
@@ -1012,8 +1025,8 @@ Size is the rendered CSS px of the `<Auni>` box. A size change re-renders at onc
 | Glow (*round 3*): copies, spread | 10, 0.10 (from 128 px: 18) | 7, 0.11 | 4, 0.14 | none: the core's first stop mixes toward white by 0.4·glow |
 | The fold under the curl (*round 4*) | one shape and its shadow (10.1) | same | none | none |
 | Squint reach, brow slant, gesture (*round 3*; *round 4*: gesture ×1.5 and ×1.6 at L0 and L1, squint ×1.7 and ×1.8 at L2 and L3) | ×1, ×1, ×1.5 | ×1, ×1, ×1.6 | ×1.7, ×1.25, ×2 | ×1.8, ×1.6, ×2.5 |
-| viewBox | `60 40 480 480` | same | `100 100 400 400` | same |
-| Units per px at 96 / 48 / 24 / 16 | 5 | 10 | 16.7 | 25 |
+| viewBox | `100 100 400 400` (*in the app*) | same | same | same |
+| Units per px at 96 / 48 / 24 / 16 | 4.17 | 8.33 | 16.7 | 25 |
 | Body | core, shade, blush, crease | same | core, blush | core only, 2 stops (section 10) |
 | Curl | 3 segments, gradient, crease | same | gradient; chain ×0.8 | flat; mood angle and hop inertia only |
 | Curl tip's extra hook (*round 2*) | 0 | 0 | +6° at `J3` | +9° at `J3` |
@@ -1024,12 +1037,16 @@ Size is the rendered CSS px of the `<Auni>` box. A size change re-renders at onc
 | Shut line: low, sag kept, wide (*round 2*) | 0.28, 1, 1.2 | same | 0.36, 0.7, 1.25 | 0.44, 0.45, 1.35 |
 | Brow | tapered, tip 4 | tapered, tip 6 | even stroke 24, raised 10 | *round 4:* a straight square-ended line 3 px long and 1.3 px thick along its slant, raised 16; only in thinking, working, sorry |
 | Brow to eye, two brows apart, fade (*round 2*; *round 4*: fade 0.55 at L0, a whole pixel to the eye at L3 so thinking's line keeps a pixel of head above it) | 1 px, 1 px, 0.55 | same | 1.5 px, 1.5 px, 0.75 | 1 px, 2 px, 0.75 |
-| Marks | 3, stroke 9 | 3, stroke 12 | *round 4:* two parallel ticks of three whole pixels on the outward diagonal, on the pixel grid, a pixel apart and a pixel clear of Auni (1.6), deeper colour, 24 units in | same, 30 units in |
+| Marks | 3, stroke 9 | 3, stroke 12 | *in the app:* one tick (M2) of three whole pixels on the outward diagonal, on the pixel grid, a pixel clear of Auni (1.6), deeper colour, 24 units in (*round 4* drew two, which blur into a "v" at 20 px) | *round 4:* two parallel ticks, a pixel apart, 30 units in |
 | Floor shadow | yes | yes | no | no |
 | Gaze reach, eyes and face (*round 2*) | ×1 | ×1.15 | ×2.3 | ×2.6 |
 | Micro-saccades | yes | yes | no | no |
-| Breathing | ×1 | ×1 | ×0.6 | off |
-| Hop, squash kicks | ×1 | ×1 | ×0.6, ×0.8 | ×0.4, ×0.6 |
+| Breathing (*in the app*: L0 and L1 were ×1, a pixel at 96) | ×1.8 | ×1.4 | ×0.6 | off |
+| Hop, squash kicks (*in the app*: L2 and L3 were ×0.6, ×0.8 and ×0.4, ×0.6) | ×1 | ×1 | ×1.5, ×1.2 | ×1.6, ×1 |
+| Shake: the body's share of the face's swing (*in the app*) | 0.4 | 0.4 | 2.5 | 2.5 |
+| A streamed block's nod, power (*in the app*) | 0.5 | 0.5 | 1 | 1 |
+| Sorry's extra droop at the middle joint (*in the app*) | 0 | 0 | 4° | 3° |
+| The hold: reach, grow, eyes, glow (*in the app*, 8.1) | 0, 0, +0.12, 0 | same | 2.5 px, 0.15, +0.15, +0.45 | same |
 | Curl sway | yes | yes | ×0.8 | off |
 | `read` | 2 or 3 jumps a line, fixations, a pause, the sweep back with a nod | same | same (*round 2*) | same |
 
@@ -1460,3 +1477,43 @@ with the places where the judges disagreed or a fix would have broken this bible
 12. **Working's brow is the art's heavy stroke** (1.5): 18 thick, its thickest at the middle.
 13. **The recorder:** the hold clips draw the pill in view, with its words, under Auni; `checks.txt`
     adds the light into the notch, the hold's light at 96 and 24 px, and the glances.
+
+---
+
+## 19. In the app: what the app's council asked
+
+The app's judges (Claude, GPT, Gemini) saw the engine live in the app's screens and recordings,
+at the sizes it lives at there: 96 (the opening, page not found), 72 (a new take), 20 (a chat's
+turn mark), 16 and 24 (rows, the tab). Every change is marked *In the app* where it is made.
+
+1. **The box is the body** (1.1, 9). From 32 px up the view was `60 40 480 480`, so a 96 px Auni
+   drew a 75 px body and a "72 px" hero a 58 px one. Every size now frames the body
+   (`100 100 400 400`, as under 32 px already did); what moves past it (the glow, marks, a hop,
+   the floor's shadow) draws past the box.
+2. **Breathing you can see at 96** (9): ×1.8 at L0 and ×1.4 at L1, so a breath lifts the crown 2
+   to 3 px at 96, in slower than out as before.
+3. **The wake reads as waking** (T17, T18): 0.8 s from sleep to open (was 0.4), one eye a frame
+   ahead, the curl a beat behind the body with its own spring past rest, a look up at the owner
+   and a hold, a blink soon after the eyes open, then the opening's gentle thinking.
+4. **The hold shows at 20 px** (8.1, 9). Measured in the app, the lean moved the mark a pixel and
+   the light from within had no room. Under 32 px Auni now also moves 2.5 px toward the pill and
+   grows to ×1.15 about its middle, its eyes 15% wider, and its glow rises with the fill past
+   waiting's (L2's halo). At every size the waiting marks draw back as the fill rises: by full
+   nothing is asked; let go early, they come back after the relief. *Choice:* the light from
+   within (round 4) stays at every size; under 32 px the move and the glow carry it.
+5. **A hop you can see at 20 px** (7.2, 9): about 3 px of air (×1.5) with a squash you can see
+   before and after (×1.2); 16 px ×1.6.
+6. **Sorry's shake and droop at 20 to 24 px** (7.5, 9): the body takes 2.5× the face's swing under
+   32 px (1 to 2 px, was under 1); the middle joint droops 4° more (3° at 16), the most that
+   keeps the notch open (13.7's check: 5.3 units at 24 px).
+7. **Busy reads at 20 px** (3.2, 4): under 32 px a doing Auni reads in lines too (its small looks,
+   micro-saccades, don't draw there), so working always steps across; thinking's "hmm" tilts
+   toward where it looks (up and left) × the size's gesture, its first one 1.8 to 3.6 s in.
+8. **Nods as an answer streams, still working** (7.1): `streamed()` nods in working as in idle
+   (the app keeps working until the answer is done), at P 1 under 32 px, a pixel's nod at 20.
+9. **One tick at 20 to 31 px** (1.6, 9): two strokes blurred into a "v"; 16 px keeps round 4's
+   two parallel ticks.
+10. **Listening reads the words** (5): a caret below Auni is looked at with the eyes at least 0.6
+    down, so the first keystroke drops the eyes toward the box (T1's saccade, within 120 ms) and
+    the caret's travel moves them 2 to 3 px at 72 px; a caret's own height said too little (under
+    a pixel of drop).

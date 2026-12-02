@@ -41,11 +41,13 @@ export function NotFoundView({
   }, []);
   return (
     <Empty>
-      <StateAuni ref={auni} mood="idle" follows />
+      {/* The moment is Auni's own, looking about: 96px, the title and the way on under it. */}
+      <StateAuni ref={auni} mood="idle" size={96} follows />
       <h1 className={STATE_TITLE}>{title}</h1>
-      {/* In the app (no `to`), a phone's tab bar holds New take already. */}
-      <StateWayOn className={cn(!to && "max-md:hidden")}>
-        <Button asChild size="lg" className="w-full">
+      {/* In the app (no `to`), a phone's tab bar holds New take already. As wide as its words, so
+          Auni and the title lead. */}
+      <StateWayOn className={cn("items-center", !to && "max-md:hidden")}>
+        <Button asChild size="lg" className="min-w-40 px-8">
           <Link href={way.href}>{way.label}</Link>
         </Button>
       </StateWayOn>

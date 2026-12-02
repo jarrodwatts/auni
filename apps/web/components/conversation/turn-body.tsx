@@ -3,18 +3,18 @@
 // See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { MessageResponse } from "@/components/ai-elements/message";
-import { Auni } from "@/components/brand/auni";
 import { blocksOf, type Report } from "@/components/brand/direction";
-import { useAuni, useAuniReport } from "@/components/brand/director";
+import { useAuniReport } from "@/components/brand/director";
 import { useSustained } from "@/lib/use-sustained";
 import { cn } from "@/lib/utils";
 
 import type { TurnStep } from "./step-row";
 import { WorkToggle, type TrailMark } from "./turn-line";
 import { turnBlocks, turnFolds } from "./turn-model";
+import { TurnMark } from "./turn-mark";
 import { turnLineWords } from "./turn-time";
 import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
 
@@ -49,9 +49,9 @@ export interface TurnFacts {
   readonly stopped?: boolean;
   readonly failed?: boolean;
   /**
-   * The chat's latest answer: its Auni is the chat's own, live, the director's mood (thinking,
-   * working, waiting on a card, leaning into the hold, glad, sorry, listening). An earlier
-   * answer's Auni is a still picture of how it ended.
+   * The chat's latest answer: it wears the chat's one Auni, live, the director's mood (thinking,
+   * working, waiting on a card, leaning into the hold, glad, sorry). An earlier answer wears
+   * none: one face, and it means now.
    */
   readonly newest?: boolean;
 }
@@ -62,7 +62,8 @@ interface Segment {
 }
 
 /**
- * An answer, in Halo: Auni at 20px in the margin, its words beside it.
+ * An answer, in Halo: its words, and for the chat's latest, Auni at 20px in the margin beside
+ * them (TurnMark).
  *
  *   (o)  Chips are the surest part of the buildout, so Nvidia
  *        carries most of it...
@@ -87,8 +88,8 @@ export function TurnBody({
 }: {
   readonly text: string;
   /**
-   * Before its words, first in their column beside Auni: what the answer read, drawn (an answer
-   * about money opens with it).
+   * What the answer read, drawn (an answer about the owner's money): under its first block of
+   * words, so the answer opens on words, and Auni stands beside them, never beside money.
    */
   readonly lead?: ReactNode;
   readonly turn: TurnFacts;
@@ -123,6 +124,7 @@ export function TurnBody({
     `${text.length}:${activities.length}`,
   );
   const thinking = live && (segments.length === 0 || liveThought || paused);
+  const firstWords = segments.findIndex(({ words }) => words !== undefined);
   const lastWords = segments.findLastIndex(({ words }) => words !== undefined);
 
   // Under a second is no time an owner would read; it says only how the turn ended.
@@ -142,19 +144,15 @@ export function TurnBody({
         ? { kind: "failed" }
         : null;
   useAuniReport(report);
-  const direction = useAuni();
 
-  // Auni in the margin, at the answer's top. The latest answer's is the chat's own Auni, alive,
-  // saying what the agent is doing now. An earlier one's is still: at a loss for one that failed
-  // or ended short on a notice (whose line under the words then wears no mark of its own,
-  // ThreadFailureNotice), else at rest. A report with nothing to say (money in, a card alone)
-  // has none: its card speaks for itself.
+  // The chat's one Auni, in the latest answer's margin, standing by what it is about (TurnMark).
+  // A report with nothing to say (money in, a card alone) has none: its card speaks for itself.
+  const column = useRef<HTMLDivElement>(null);
   const marked = live || failed || ending || text.length > 0 || worked || stopped;
-  const mark = !marked ? null : newest ? (
-    <Auni size={20} {...direction} />
-  ) : (
-    <Auni size={20} still mood={failed || ending ? "sorry" : "idle"} />
-  );
+  const mark =
+    newest && marked ? (
+      <TurnMark column={column} failed={!live && Boolean(failed || ending)} />
+    ) : null;
 
   const marks = trailMarks(activities);
   // A turn that only thought went nowhere to show: its toggle is a bare glyph, so at rest it
@@ -185,12 +183,11 @@ export function TurnBody({
 
   return (
     <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3" data-slot="turn-body">
-      <div aria-hidden className="flex h-6 items-center">
+      <div aria-hidden className="relative h-6">
         {mark}
       </div>
-      <div className="relative flex min-w-0 flex-col gap-2">
+      <div ref={column} className="relative flex min-w-0 flex-col gap-2">
         {live ? <span className="sr-only">{said}</span> : null}
-        {lead ? <div className="pb-2">{lead}</div> : null}
         {segments.map((segment, index) => (
           <SegmentView
             key={index}
@@ -199,15 +196,25 @@ export function TurnBody({
             segment={segment}
             shut={folds}
             streaming={live && index === segments.length - 1}
+            // The first words lead, and Auni stands by them; what the answer read follows them.
+            first={index === firstWords}
+            lead={index === firstWords ? lead : undefined}
             under={index === lastWords && !hangs ? trail : undefined}
           />
         ))}
+        {firstWords === -1 && lead ? <div className="pb-2">{lead}</div> : null}
         {lastWords === -1 && !hangs ? trail : null}
-        {thinking ? <ThinkingRow /> : null}
-        {!live && (stopped || failed) && !ending ? (
-          <p className="text-ui text-ink-2">{said}</p>
+        {thinking ? (
+          <div data-mark-anchor="thinking">
+            <ThinkingRow />
+          </div>
         ) : null}
-        {ending}
+        {!live && (stopped || failed) && !ending ? (
+          <p className="text-ui text-ink-2" data-mark-anchor={failed ? "failure" : undefined}>
+            {said}
+          </p>
+        ) : null}
+        {ending ? <div data-mark-anchor="failure">{ending}</div> : null}
         {trailing}
         {/* With no marks to stand beside, the actions take no room: they hang under the answer,
             in the space before the next message. */}
@@ -243,6 +250,8 @@ function SegmentView({
   segment,
   shut,
   streaming,
+  first = false,
+  lead,
   under,
 }: {
   readonly segment: Segment;
@@ -250,6 +259,10 @@ function SegmentView({
   /** Its work shows behind the marks under the words: only its cards and words show here. */
   readonly shut: boolean;
   readonly streaming: boolean;
+  /** The answer's first words: Auni's mark stands by them. */
+  readonly first?: boolean;
+  /** Under the first block of these words, once it's whole (what the answer read, drawn). */
+  readonly lead?: ReactNode;
   /** Right under its words. */
   readonly under?: ReactNode;
 }) {
@@ -262,13 +275,15 @@ function SegmentView({
   // shows, never its place: when the turn ends its work folds away, and a card keyed by place
   // would be drawn afresh, losing what was open in it.
   const parts: (
-    | { kind: "work"; key: string; nodes: ReactNode[] }
+    | { kind: "work"; key: string; nodes: ReactNode[]; running: boolean }
     | { kind: "card"; key: string; node: ReactNode }
   )[] = [];
-  const work = (key: string, node: ReactNode) => {
+  const work = (key: string, node: ReactNode, running: boolean) => {
     const previous = parts.at(-1);
-    if (previous?.kind === "work") previous.nodes.push(node);
-    else parts.push({ kind: "work", key: `work:${key}`, nodes: [node] });
+    if (previous?.kind === "work") {
+      previous.nodes.push(node);
+      previous.running ||= running;
+    } else parts.push({ kind: "work", key: `work:${key}`, nodes: [node], running });
   };
   blocks.forEach((block, index) => {
     const newestBlock = newest && index === blocks.length - 1;
@@ -280,6 +295,8 @@ function SegmentView({
       work(
         block.steps[0]!.key,
         <StepRun key={block.steps[0]!.key} live={newestBlock} steps={steps} />,
+        // A step under way is what Auni is doing, until there are words.
+        newestBlock && steps.some(({ status }) => status === "now"),
       );
     for (const activity of block.steps)
       if (activity.cards)
@@ -290,7 +307,11 @@ function SegmentView({
     <>
       {parts.map((part) =>
         part.kind === "work" ? (
-          <div key={part.key} className="flex min-w-0 flex-col">
+          <div
+            key={part.key}
+            className="flex min-w-0 flex-col"
+            data-mark-anchor={part.running ? "step" : undefined}
+          >
             {part.nodes}
           </div>
         ) : (
@@ -300,11 +321,48 @@ function SegmentView({
         ),
       )}
       {segment.words !== undefined ? (
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <MessageResponse isAnimating={streaming}>{segment.words}</MessageResponse>
+        <div
+          className="flex min-w-0 flex-col gap-0.5"
+          data-mark-anchor={first ? "words" : undefined}
+        >
+          <Words words={segment.words} streaming={streaming} lead={lead} />
           {under}
         </div>
       ) : null}
+    </>
+  );
+}
+
+/**
+ * A run of words. With a `lead` (what the answer read, drawn), its first block stands first and
+ * the lead under it, at least 12px clear, once that block is whole; the rest follows the lead.
+ */
+function Words({
+  words,
+  streaming,
+  lead,
+}: {
+  readonly words: string;
+  readonly streaming: boolean;
+  readonly lead?: ReactNode;
+}) {
+  if (!lead) return <MessageResponse isAnimating={streaming}>{words}</MessageResponse>;
+  const split = /\n\s*\n/u.exec(words);
+  // Until its first block is whole the lead waits, so it never rides down a growing paragraph.
+  if (!split)
+    return (
+      <>
+        <MessageResponse isAnimating={streaming}>{words}</MessageResponse>
+        {streaming ? null : <div className="pt-3 pb-1">{lead}</div>}
+      </>
+    );
+  return (
+    <>
+      <MessageResponse isAnimating={false}>{words.slice(0, split.index)}</MessageResponse>
+      <div className="pt-3 pb-1">{lead}</div>
+      <MessageResponse isAnimating={streaming}>
+        {words.slice(split.index + split[0].length)}
+      </MessageResponse>
     </>
   );
 }

@@ -90,6 +90,16 @@ export function spendingLabel(spending: Pick<Spending, "actMode">): string {
 const STILL_ASKS = "Withdrawals, bridges and perps still ask first";
 
 /**
+ * What a hold on the sheet grants, said on its pill: Auto itself, or Auto's budget moved up or
+ * down ("Hold to raise budget"), never a bare "update" the owner has to work out.
+ */
+export function grants(auto: boolean, budget: string | null, now: string): string {
+  if (!auto) return "turn on Auto";
+  if (budget === null) return "set budget";
+  return Number(budget) < Number(now) ? "lower budget" : "raise budget";
+}
+
+/**
  * What a take may spend on its own: Ask first, or Auto within a dollar budget. Ask first applies
  * the moment it's picked (asking is never the risk). Auto lets money move unasked, so it applies
  * only by the hold every money move takes, and its sheet is drawn as a money sheet is: a caption,
@@ -100,12 +110,13 @@ const STILL_ASKS = "Withdrawals, bridges and perps still ask first";
  * tap away, on the (i) by the caption, where it is granted and nowhere else.
  *
  *          bolt Auto budget (i)                 bolt Auto budget (i)
- *   (-)          $500          (+)      (-)         $4,000         (+)
+ *   (-)          $500          (+)      (-)         $5,000         (+)
  *                                       ==============--------------   spent, in ink
- *                                                        $1,300 left
- *   [          Hold to turn on          ]  <- only while there is something to grant: Auto is
- *                                             new, or the figure moved
- *                                                Switch to Ask first   once Auto is on
+ *                                                 $2,300 left
+ *   [       Hold to turn on Auto        ]  [     Hold to raise budget      ]
+ *                                       <- only while there is something to grant: Auto is
+ *                                          new, or the figure moved
+ *                                               Switch to Ask first   once Auto is on
  *
  * In the reply box (`box` says where its sheet stands) the chip is the hand and its words, quiet,
  * or on Auto the bolt and "Auto" lifted out of the wash: the setting that isn't the default is
@@ -144,8 +155,9 @@ export function AutonomyPicker({
   const [typed, setTyped] = useState(typedBudget(FIRST_BUDGET));
   const chip = useRef<HTMLButtonElement>(null);
   const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
-  // Over a chat, the thread makes room for the sheet as it does for a docked money sheet.
-  useSheetRoom(chip, box === "over" ? sheet : null);
+  // What the box stands under makes room for the sheet: a chat's thread, as for a docked money
+  // sheet; a new take's question, on a phone.
+  useSheetRoom(chip, sheet, box);
 
   useEffect(() => {
     if (!shortcut || disabled) return undefined;
@@ -245,7 +257,7 @@ export function AutonomyPicker({
               figure moves, never as a faint grey pill. */}
           {unchanged ? null : (
             <HoldPill
-              verb={auto ? "update" : "turn on"}
+              verb={grants(auto, budget, budgetUsd)}
               doing={auto ? "Updating" : "Turning on"}
               disabled={!budget}
               onSend={turnOn}
@@ -341,12 +353,12 @@ function BudgetDial({
 
 /**
  * How much of Auto's budget is spent, as a gauge under the figure, read as every gauge in Halo
- * is: what's spent fills the track in ink from its start, what's left is the empty rest, and is
- * named under that end (what was spent already shows in the chat, as its moves). A new budget
- * typed moves the end, not what's spent.
+ * is: what's spent fills the track in ink from its start, what's left is the empty rest, named
+ * under it on the sheet's one axis (what was spent already shows in the chat, as its moves). A
+ * new budget typed moves the end, not what's spent, and what's left with it.
  *
  *   ==============--------------
- *                    $1,300 left
+ *            $2,300 left
  */
 function Spent({ used, budget }: { readonly used: number; readonly budget: number | null }) {
   const left = budget === null ? null : Math.max(0, budget - used);
@@ -360,7 +372,7 @@ function Spent({ used, budget }: { readonly used: number; readonly budget: numbe
         />
       </div>
       {left === null ? null : (
-        <p className="text-end text-caption tracking-normal text-ink-2 tabular-nums">
+        <p className="text-center text-caption tracking-normal text-ink-2 tabular-nums">
           {formatBudget(left)} left
           <span className="sr-only"> of {formatBudget(budget ?? 0)}</span>
         </p>

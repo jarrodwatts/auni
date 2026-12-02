@@ -59,26 +59,48 @@ export function BoxAnchor({ chip }: { readonly chip: RefObject<HTMLElement | nul
 }
 
 /**
- * While a chip's `sheet` stands over a chat, the room it takes over the thread's foot, said as a
- * docked money sheet says its own (`--money-dock`, ai-elements/conversation.css), but on the
- * thread's scroller rather than the pane, so the dock's word on the pane is never overwritten or
- * cleared: the thread's end rides up clear of the sheet, and what is under it fades out at its
- * top edge. A box shows no chip while a money card is docked on it, so the two never meet.
+ * While a chip's `sheet` is open, the room it takes off what the box stands under, so nothing
+ * there is cut by its edge:
+ *
+ *   a chat      the thread's foot, said as a docked money sheet says its own (`--money-dock`,
+ *               ai-elements/conversation.css), but on the thread's scroller rather than the pane,
+ *               so the dock's word on the pane is never overwritten or cleared: the thread's end
+ *               rides up clear of the sheet, and what is under it fades out at its top edge. A
+ *               box shows no chip while a money card is docked on it, so the two never meet.
+ *   a new take  its stage (`data-sheet-room`, TakeStage), as `--sheet-room`: on a phone, where the
+ *               sheet stands over the box, Auni and the question keep above it.
  */
-export function useSheetRoom(chip: RefObject<HTMLElement | null>, sheet: HTMLElement | null): void {
+export function useSheetRoom(
+  chip: RefObject<HTMLElement | null>,
+  sheet: HTMLElement | null,
+  box: BoxSheet,
+): void {
   useLayoutEffect(() => {
-    const box = chip.current?.closest<HTMLElement>(`[data-slot="${COMPOSER_BOX_SLOT}"]`);
-    const thread = box
-      ?.closest(":has(.auni-transcript)")
+    const frame = chip.current?.closest<HTMLElement>(`[data-slot="${COMPOSER_BOX_SLOT}"]`);
+    if (!sheet || !frame) return undefined;
+    const stage = frame.closest<HTMLElement>("[data-sheet-room]");
+    if (stage) {
+      const measure = () =>
+        stage.style.setProperty("--sheet-room", `${sheet.offsetHeight + OFF_BOX[box]}px`);
+      const watch = new ResizeObserver(measure);
+      watch.observe(sheet);
+      measure();
+      return () => {
+        watch.disconnect();
+        stage.style.removeProperty("--sheet-room");
+      };
+    }
+    const thread = frame
+      .closest(":has(.auni-transcript)")
       ?.querySelector<HTMLElement>(".auni-transcript");
-    if (!sheet || !box || !thread) return undefined;
+    if (!thread) return undefined;
     // From the thread's foot to the sheet's top edge: its height, and the gap it stands off the
     // box, less what already lies between the thread and the box. Measured by size, not place,
     // so a sheet not yet placed is measured right. A thread read to its end stays at its end, as
     // under a docked sheet (dock-stage.ts), so its last words ride up clear of the sheet.
     const measure = () => {
-      const between = box.getBoundingClientRect().top - thread.getBoundingClientRect().bottom;
-      const room = sheet.offsetHeight + OFF_BOX.over - between;
+      const between = frame.getBoundingClientRect().top - thread.getBoundingClientRect().bottom;
+      const room = sheet.offsetHeight + OFF_BOX[box] - between;
       const atEnd = thread.scrollHeight - thread.clientHeight - thread.scrollTop < 8;
       thread.style.setProperty("--money-dock", `${Math.max(0, Math.round(room))}px`);
       if (atEnd) thread.scrollTop = thread.scrollHeight;
@@ -90,7 +112,7 @@ export function useSheetRoom(chip: RefObject<HTMLElement | null>, sheet: HTMLEle
       watch.disconnect();
       thread.style.removeProperty("--money-dock");
     };
-  }, [chip, sheet]);
+  }, [box, chip, sheet]);
 }
 
 /**

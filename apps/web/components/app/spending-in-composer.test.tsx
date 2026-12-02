@@ -64,13 +64,13 @@ function said(element: HTMLElement): string {
 }
 
 /**
- * Holds "Hold to turn on" as a screen reader does, once the pill has been there long enough for a
- * press to count: the first activation fills it, the second within 4s sends.
+ * Holds "Hold to turn on Auto" as a screen reader does, once the pill has been there long enough
+ * for a press to count: the first activation fills it, the second within 4s sends.
  */
 async function holdToTurnOn(times = 2) {
   await act(async () => new Promise((done) => setTimeout(done, 600)));
   const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
-  expect(said(pill)).toBe("Hold to turn on");
+  expect(said(pill)).toBe("Hold to turn on Auto");
   for (let press = 0; press < times; press += 1) await act(async () => pill.click());
 }
 
@@ -146,8 +146,8 @@ describe("Spending in a chat's box", () => {
   });
 
   // On Auto already, the sheet shows the budget with nothing to grant; a new figure offers
-  // "Hold to update" at once, and the budget Auto has stays until that hold.
-  it("offers Hold to update once the figure moves, and keeps the budget until it is held", async () => {
+  // "Hold to raise budget" at once, and the budget Auto has stays until that hold.
+  it("offers Hold to raise budget once the figure moves, and keeps the budget until it is held", async () => {
     const changed = vi.fn();
     const host = await draw(
       <AutonomyPicker
@@ -170,7 +170,7 @@ describe("Spending in a chat's box", () => {
     );
     await act(async () => new Promise((done) => setTimeout(done, 600)));
     const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
-    expect(said(pill)).toBe("Hold to update");
+    expect(said(pill)).toBe("Hold to raise budget");
     expect(changed).not.toHaveBeenCalled();
     for (let press = 0; press < 2; press += 1) await act(async () => pill.click());
     expect(changed).toHaveBeenCalledWith({ actMode: "within_limits", budgetUsd: "5000" });
@@ -185,6 +185,39 @@ describe("Spending in a chat's box", () => {
     expect(document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!.value).toBe(
       "100",
     );
+  });
+});
+
+// On a phone a new take's sheet stands over the box at the thumb, where Auni and the question
+// are: the stage is told how much room it takes, so they keep above it, and given it back.
+describe("Spending in a new take's box", () => {
+  it("tells the take's stage the room its sheet takes while it is open", async () => {
+    const host = await draw(
+      <section data-sheet-room="">
+        <Composer
+          placeholder="I think…"
+          onSubmit={() => undefined}
+          controls={
+            <AutonomyPicker
+              box="under"
+              actMode="ask_first"
+              budgetUsd="0"
+              onChange={() => undefined}
+            />
+          }
+        />
+      </section>,
+    );
+    const stage = host.querySelector("section")!;
+    expect(stage.style.getPropertyValue("--sheet-room")).toBe("");
+    await openAuto(host);
+    // Its height (none, drawn here) and the 16px it stands off the box.
+    expect(stage.style.getPropertyValue("--sheet-room")).toBe("16px");
+    await act(async () =>
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+    );
+    expect(document.querySelector('[role=dialog][aria-label="Spending"]')).toBeNull();
+    expect(stage.style.getPropertyValue("--sheet-room")).toBe("");
   });
 });
 

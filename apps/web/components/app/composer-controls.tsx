@@ -93,7 +93,7 @@ function ChatSpending({
  *       Opus                        ✓
  *       Sonnet
  *       Effort  High
- *       .-----.----(o)----.-----.
+ *       ====== ====== ====== ------ ------
  */
 export function ChatModel({ threadId }: { readonly threadId: ThreadId }) {
   const thread = useThread(threadId);

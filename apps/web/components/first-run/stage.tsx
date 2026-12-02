@@ -89,8 +89,9 @@ export const HERO_AUNI = 72;
  * Where every take begins, first run's and each new take's (conversation-welcome.tsx): on a computer
  * the box's top edge 5rem above the middle of the page, Auni and the question just over it and
  * the starting points just under it, neither in its flow. On a phone the box is at the thumb,
- * where a chat's is, the points just over it, and Auni and the question just over them, one block
- * (the points' room measured, so a different count of them never overlaps). With
+ * where a chat's is, the points just over it, and Auni and the question in the middle of the room
+ * over them (the points' room measured, so a different count of them never overlaps, and a
+ * sheet's, which takes theirs while it's open). With
  * none under it (a start that was lost), the box and what's over it are the whole page, centred
  * on a computer as any step is (the launch that failed covered the page, so nothing is seen to
  * move). One axis: all of it centred, in a column of 40rem. A way in that is not a take (Bring
@@ -99,11 +100,13 @@ export const HERO_AUNI = 72;
  *
  *   computer                                       phone
  *                                 (Bring wallet)                      (Bring wallet)
- *                    (o)                                       (o)
- *              What’s your take?                         What’s your take?
- *   ( I think…                           (^) )   <- 50% - 5rem
- *       (B) BTC fell 1.7% today. Why?                (B) BTC fell 1.7% today. Why?
- *       (P) A December rate cut at 66%. Test it      (P) A December rate cut at 66%. Test it
+ *                    (o)
+ *              What’s your take?                                (o)
+ *   ( I think…                           (^) )   <- 50% - 5rem   What’s your take?
+ *       (B) BTC fell 1.7% today. Why?
+ *       (P) A December rate cut at 66%. Test it
+ *                                                    (B) BTC fell 1.7% today. Why?
+ *                                                    (P) A December rate cut at 66%. Test it
  *                                                  ( I think…                       (^) )
  */
 export function TakeStage({
@@ -136,6 +139,7 @@ export function TakeStage({
   return (
     <section
       className="relative h-full min-h-0 overflow-hidden bg-paper"
+      data-sheet-room=""
       inert={preview}
       aria-busy={preview || undefined}
     >
@@ -156,15 +160,17 @@ export function TakeStage({
         >
           <div
             className={cn(
-              // On a phone, Auni and the question stand just over the starting points (however
-              // tall they are: --points-room), one block with them, over the box at the thumb.
-              "flex flex-1 flex-col items-center pb-[calc(var(--points-room,0px)+2rem)]",
+              // On a phone, Auni and the question stand in the middle of the room over what the
+              // box keeps at the thumb: the starting points (--points-room), or a sheet the box
+              // opened, whichever is taller (--sheet-room, composer-popover.tsx), so a sheet
+              // never cuts across the question; they glide up when one needs the room.
+              "flex flex-1 flex-col items-center justify-center pb-[calc(max(var(--points-room,0px),var(--sheet-room,0px))+2rem)] transition-[padding] duration-300 ease-standard motion-reduce:transition-none",
               anchored ? "sm:absolute sm:inset-x-0 sm:bottom-full sm:pb-4" : "sm:flex-none sm:pb-4",
             )}
           >
             {/* One mascot a view: a dialog that brings its own (Bring your wallet) hides this. Its
                 place is where a take's Auni flies from into the chat's turn mark as it's sent. */}
-            <div data-hero-mascot="" className="mt-auto">
+            <div data-hero-mascot="">
               <Auni
                 follows={!preview}
                 {...(mascot ? { mood: mascot } : direction)}

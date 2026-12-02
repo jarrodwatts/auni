@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { budgetFrom, formatBudget, spendingLabel, stepBudget } from "./autonomy-picker";
+import { budgetFrom, formatBudget, grants, spendingLabel, stepBudget } from "./autonomy-picker";
 
 // Auto lets money move without asking, up to its budget: the budget turned on is exactly the one
 // the owner typed or picked, and anything that isn't a plain dollar amount turns nothing on.
@@ -23,6 +23,16 @@ describe("an Auto budget typed in the box", () => {
       expect(budgetFrom(typed), typed).toBeNull();
     expect(budgetFrom("1,000.50")).toBe("1000.5");
     expect(budgetFrom("$ 12,345")).toBe("12345");
+  });
+});
+
+// The hold's pill says what it grants: Auto itself, or which way its budget moves.
+describe("what the Spending sheet's hold grants", () => {
+  it("names Auto when it is new, and the budget's way once Auto is on", () => {
+    expect(grants(false, "500", "0")).toBe("turn on Auto");
+    expect(grants(true, "5000", "4000")).toBe("raise budget");
+    expect(grants(true, "2500", "4000")).toBe("lower budget");
+    expect(grants(true, null, "4000")).toBe("set budget");
   });
 });
 

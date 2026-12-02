@@ -611,7 +611,7 @@ const AUTO_RAISED: Opener = {
   shows: `(() => {
   const pill = document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]')?.cloneNode(true);
   pill?.querySelectorAll("[aria-hidden]").forEach((hidden) => hidden.remove());
-  return pill?.textContent === "Hold to update";
+  return pill?.textContent === "Hold to raise budget";
 })()`,
 };
 

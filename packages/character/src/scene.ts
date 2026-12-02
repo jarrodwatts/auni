@@ -587,7 +587,7 @@ function pixelTicks(
   const out: Vec = set === "attention" ? [-1, -1] : [1, -1];
   const cell = (value: number, origin: number) =>
     origin + (Math.floor((value - origin) / units) + 0.5) * units;
-  const clearOf = (point: Vec) => distanceTo(outline, point) >= 1.6 * units;
+  const clearOf = (point: Vec) => distanceTo(outline, point) >= 2 * units;
   const centres = detail.marks.map((index) => {
     const { inner, outer } = markShift(
       MARKS[set].lines[index]!,
@@ -599,9 +599,10 @@ function pixelTicks(
     );
     const mid = mixVec(inner, outer, 0.5);
     let centre: Vec = [cell(mid[0], grid[0]), cell(mid[1], grid[1])];
+    // A clear pixel and more between every pixel of it and Auni: out along itself until there is.
     for (
       let step = 0;
-      step < 4 && !clearOf([centre[0] - out[0] * units, centre[1] - out[1] * units]);
+      step < 4 && !tickPixels(centre, out, detail.tickWidth, units).every(clearOf);
       step++
     )
       centre = [centre[0] + out[0] * units, centre[1] + out[1] * units];
@@ -622,11 +623,12 @@ function pixelTicks(
     const mark = marks[detail.marks[n]!]!;
     // Seen only once two of its pixels are: a lone pixel of a tick is a speck of dust.
     const whole = smoothstep(0.3, 0.7, mark.to - mark.from);
-    const pixels = [-1, 0, 1].map((k) => {
-      const shown = clamp(3 * mark.to - (k + 1)) - clamp(3 * mark.from - (k + 1));
+    const pixels = tickPixels(centre, out, detail.tickWidth, units).map(([x, y], index) => {
+      const k = Math.floor(index / detail.tickWidth);
+      const shown = clamp(3 * mark.to - k) - clamp(3 * mark.from - k);
       return node("rect", {
-        x: num(centre[0] + out[0] * k * units - units / 2),
-        y: num(centre[1] + out[1] * k * units - units / 2),
+        x: num(x - units / 2),
+        y: num(y - units / 2),
         width: num(units),
         height: num(units),
         opacity: num(clamp(shown) * whole, 3),
@@ -634,6 +636,20 @@ function pixelTicks(
     });
     return node("g", {}, pixels);
   });
+}
+
+/**
+ * A tick's pixels' centres, inner end first, a step of the diagonal at a time: one pixel a step,
+ * or two side by side (the second toward the head), so a tick at 16 px is one unbroken stroke and
+ * never a row of pixels touching only at their corners, which reads as dots.
+ */
+function tickPixels(centre: Vec, out: Vec, width: number, units: number): Vec[] {
+  return [-1, 0, 1].flatMap((k) =>
+    Array.from({ length: width }, (_, side): Vec => [
+      centre[0] + (out[0] * k - out[0] * side) * units,
+      centre[1] + out[1] * k * units,
+    ]),
+  );
 }
 
 /** A linear gradient in the drawing's own units, from the first point to the second. */

@@ -53,6 +53,8 @@ export interface Detail {
    * grid: a slanted line of a pixel and a bit reads as a speck of dust at 1x (scene.ts).
    */
   readonly pixelMarks: boolean;
+  /** How many pixels wide each step of a tick is: two under 32 px, so it reads as one stroke. */
+  readonly tickWidth: number;
   /**
    * Each brow a crisp line one pixel thick and three long, square-ended, keeping its slant: a
    * round-capped stroke two pixels long is a blob at 16 px.
@@ -125,6 +127,7 @@ const L0: Detail = {
   markStroke: 9,
   markIn: 0,
   pixelMarks: false,
+  tickWidth: 1,
   pixelBrows: false,
   squintReach: 1,
   browSlant: 1,
@@ -176,11 +179,13 @@ const L2: Detail = {
   browGap: 1.5,
   browFade: 0.75,
   browsApart: 1.5,
-  // One tick: two strokes at 20 px blur into a "v".
-  marks: [1],
+  // Two ticks, each two pixels a step as at 16 px: one stroke of single pixels read as a stray
+  // dash off the head at 20 px, and two blurred into a "v".
+  marks: [0, 1],
   markStroke: 22,
   markIn: 24,
   pixelMarks: true,
+  tickWidth: 2,
   squintReach: 1.7,
   browSlant: 1.25,
   gesture: 2,
@@ -222,6 +227,7 @@ const L3: Detail = {
   marks: [0, 1],
   markStroke: 32,
   markIn: 30,
+  tickWidth: 2,
   pixelBrows: true,
   squintReach: 1.8,
   browSlant: 1.6,

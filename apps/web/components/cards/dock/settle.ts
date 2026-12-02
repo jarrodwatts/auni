@@ -17,14 +17,14 @@ import type { SheetModel } from "./sheet-model";
  *
  *   waiting ──hold──▶ sending ──▶ landed ─────────▶ (N) Bought Nvidia                $1,500
  *      │                 ├─────▶ later (landing) ─▶ (N) Buy Nvidia / Arriving        $1,500
- *      │                 ├─────▶ unsure ─────────▶ (N) Buy Nvidia / Not confirmed
+ *      │                 ├─────▶ unsure ─────────▶ (N) Buy Nvidia / Not confirmed  $1,500
  *      │                 │                             [Check again] Dismiss
  *      │                 └─────▶ failed ──Close──▶ (n) Didn't buy Nvidia      Market paused
  *      │                   unsure ──owner closes──▶ (n) Buy Nvidia                  Dismissed
  *      └──Decline──────────────────────────────────▶ (n) Didn't buy Nvidia           Declined
  *
  * Done is said by its verb alone. A move surely not made says so by the verb it was asked with,
- * its marks greyed ((n)), and why at its end, where money would be, so it can't pass for one that
+ * its marks faded ((n)), and why at its end, where money would be, so it can't pass for one that
  * went; one still going, or that nobody can confirm, leads with the move and says where it
  * stands. The column at a receipt's end holds money that moved, or, where none did, a word: a
  * move that moved none, or that nobody can say moved any, ends in no figure (what was asked is
@@ -282,7 +282,13 @@ export interface RowSpec {
   readonly status: string | null;
   /** The money it moved; null where it moved none, or nobody can say it moved any. */
   readonly amount: string | null;
-  /** Surely nothing moved: its marks are greyed, so that reads before its words do. */
+  /**
+   * What a move held for the owner asked to move, which nobody can say it did: at the end of
+   * where it stands, at 60% ink, so the owner sees how much it was and never takes it for money
+   * that moved. Null on every other row.
+   */
+  readonly size: string | null;
+  /** Surely nothing moved: its marks are faded, so that reads before its words do. */
   readonly faded: boolean;
   /** Quiet history, a step smaller and greyed: it ended, moving nothing it can say, and asks nothing now. */
   readonly muted: boolean;
@@ -299,6 +305,7 @@ export interface RowSpec {
 export function rowOf(model: SheetModel, standing: Standing, auto = false): RowSpec {
   const base = {
     amount: model.receipt.amount,
+    size: null,
     faded: false,
     muted: false,
     auto,
@@ -308,7 +315,7 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
   // Where nothing moved, or nobody can say what did, no amount is said.
   const unknown = { ...asked, amount: null };
   // Surely nothing moved (not sent, declined): its words say what didn't happen, why at its end,
-  // its marks greyed. A verb Auni doesn't know keeps the move's own words, and says how.
+  // its marks faded. A verb Auni doesn't know keeps the move's own words, and says how.
   const unmoved = (how: string, why: string | null = how) => {
     const didnt = notDone(model);
     return { ...unknown, title: didnt ?? model.asked, status: didnt ? why : how, faded: true };
@@ -322,7 +329,7 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
       return { ...asked, status: "Arriving" };
     case "unsure":
       return standing.held
-        ? { ...unknown, status: "Not confirmed", action: "check" }
+        ? { ...unknown, size: model.receipt.amount, status: "Not confirmed", action: "check" }
         : { ...unknown, status: "Checking" };
     case "failed": {
       // Part of it may have gone out: nobody can say it wasn't sent, so it isn't said.

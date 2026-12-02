@@ -3,6 +3,7 @@
 import {
   appListing,
   filledUsd,
+  servableImage,
   SOLANA_BRING_FIELD,
   type ActionCardWire,
   type ActionPlanCardWire,
@@ -91,7 +92,7 @@ function ActionReceipt({
   // Once it fills, it says what it really moved rather than what the card priced.
   const shown = card.kind === "action" && action ? withFilled(card, filledUsd(action.run)) : card;
   const priced = sheetOf(shown);
-  const model = named(card, priced);
+  const model = withArt(named(card, priced));
   const held = action?.status === "running" && action.phase === "needs_owner";
   // One the owner closed is over: what it can't confirm is said, with nothing more to do.
   const closed = standing?.kind === "closed";
@@ -335,7 +336,25 @@ function coinMoved(card: ActionCardWire): SheetModel["receipt"] | null {
   return { title: title.replace(` ${sent}`, ""), amount: sent };
 }
 
-/** A move's receipt: its marks, greyed once it ended without moving anything. */
+/**
+ * One move's marks, the coin it gave and the app it went to, or its one logo. A letter disc stands
+ * in for art Auni has none of, and beside a mark that has art it only crowds it (Monad's coin under
+ * Kintsu's "K" read as two avatars): the receipt wears the marks with art, and its words name the
+ * rest. Where none has art, it wears them all.
+ */
+function withArt(model: SheetModel): SheetModel {
+  const art = model.marks.filter(hasArt);
+  return art.length > 0 && art.length < model.marks.length ? { ...model, marks: art } : model;
+}
+
+/** Whether a mark draws as art (a logo, an app's mark, a glyph), not as a letter disc. */
+function hasArt(mark: SheetMark): boolean {
+  if (mark.kind === "initials") return false;
+  if (mark.kind === "image") return servableImage(mark.src) || hasArt(mark.fallback);
+  return true;
+}
+
+/** A move's receipt: its marks, faded once it ended without moving anything. */
 function ReceiptRow({
   model,
   spec,
@@ -361,6 +380,7 @@ function ReceiptRow({
       title={spec.title}
       status={spec.status}
       amount={spec.amount}
+      size={spec.size}
       muted={spec.muted}
       auto={spec.auto}
       fitted={fitted}
@@ -371,7 +391,9 @@ function ReceiptRow({
 /**
  * What a move is about, as its sheet showed it: one logo, or a plan's overlapping, each after
  * the first cut from the one before it by a ring of the stub's own wash, so two logos never run
- * into each other. Each is positioned, so a ring is drawn over the logo it overlaps.
+ * into each other. Each is positioned, so a ring is drawn over the logo it overlaps. One that
+ * moved nothing fades, in its own colours: greyed, Coinbase's mark was a grey ring and dot, a
+ * radio button, not Coinbase.
  */
 function ReceiptMarks({
   marks,
@@ -383,7 +405,7 @@ function ReceiptMarks({
   readonly size: number;
 }) {
   return (
-    <span aria-hidden className={cn("flex flex-none", muted && "opacity-55 grayscale")}>
+    <span aria-hidden data-marks="" className={cn("flex flex-none", muted && "opacity-45")}>
       {marks.map((mark, index) => (
         <span
           key={index}
@@ -445,6 +467,11 @@ interface QuietRowProps {
   readonly status?: ReactNode;
   /** The money it moved, and nothing else: no price, nothing asked that didn't move. */
   readonly amount?: ReactNode;
+  /**
+   * How much a move held for the owner asked to move, which nobody can say it did: at the end of
+   * where it stands, under its words, at 60% ink, never in the money's place.
+   */
+  readonly size?: string | null;
   /** Quiet history, a step smaller: it ended, and asks nothing now. */
   readonly muted?: boolean;
   /** Auto ran it within the take's budget. */
@@ -480,7 +507,7 @@ interface QuietRowProps {
  *   ╰─────────────────────────────────────────╯
  *   ╭─────────────────────────────────────────╮
  *   │      Sell "Fed cut rates in December"   │
- *   │ (P)  Not confirmed                      │
+ *   │ (P)  Not confirmed               $21.60 │
  *   │      [Check again]  Dismiss             │
  *   ╰─────────────────────────────────────────╯
  */
@@ -492,6 +519,7 @@ export function QuietRow({
   title,
   status = null,
   amount = null,
+  size = null,
   muted = false,
   auto = false,
   more,
@@ -521,6 +549,8 @@ export function QuietRow({
   // Where it stands sits in the money's place when there is no money and nothing to do: one line.
   const inline = status !== null && !amount && !act;
   const under = status !== null && !inline;
+  // What a held move asked, beside where it stands.
+  const sized = under ? size : null;
   // With nothing at its end, its words take the room the money would.
   const bare = !amount && !inline && !(act && !under);
   const words = cn(
@@ -610,9 +640,16 @@ export function QuietRow({
                   ? "col-start-3 row-start-1 self-center ps-1 text-end whitespace-nowrap"
                   : "col-start-2 row-start-2 text-pretty",
                 under && bare && "col-span-2",
+                sized !== null && "flex items-baseline justify-between gap-3",
               )}
             >
-              {status}
+              {sized !== null ? <span className="min-w-0">{status}</span> : status}
+              {sized !== null ? " " : null}
+              {sized !== null ? (
+                <span className="flex-none font-medium tabular-nums">
+                  <Amount value={sized} />
+                </span>
+              ) : null}
             </p>
           ) : null}
           {act && under ? (

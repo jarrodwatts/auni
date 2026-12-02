@@ -283,6 +283,7 @@ describe("the fold: what a card leaves in the thread", () => {
       title: "Bought Nvidia",
       status: null,
       amount: "$250",
+      size: null,
       faded: false,
       muted: false,
       auto: false,
@@ -292,12 +293,16 @@ describe("the fold: what a card leaves in the thread", () => {
 
   it("leaves one that lands later arriving, and one nobody can confirm to check again", () => {
     expect(rowOf(sheet, { kind: "later" })).toMatchObject({ status: "Arriving", amount: "$250" });
-    // Nobody can say yet that its money moved, so no figure stands where money that moved does.
+    // Nobody can say yet that its money moved, so no figure stands where money that moved does;
+    // how much it asked is said where it stands, quieter (receipts-2 council: "a little" of a bet
+    // sold, held, with no figure).
     expect(rowOf(sheet, { kind: "unsure", held: true })).toMatchObject({
       status: "Not confirmed",
       action: "check",
       amount: null,
+      size: "$250",
     });
+    expect(rowOf(sheet, { kind: "unsure", held: false })).toMatchObject({ size: null });
   });
 
   // Leading with the move, one not made would read at a glance as one that went; leading with

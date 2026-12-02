@@ -98,8 +98,8 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
         );
     });
 
-  it("draws each set's marks under 32 px as ticks of three whole pixels: one at 20 to 31, two apart at 16", () => {
-    for (const size of [24, 16]) {
+  it("draws each set's marks under 32 px as two parallel strokes, three steps of two pixels, a pixel apart", () => {
+    for (const size of [24, 20, 16]) {
       const units = unitsPerPx(size);
       const [vx, vy] = detailFor(size).view;
       for (const mood of ["waiting", "glad"] as const) {
@@ -117,9 +117,18 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
               ticks.push(pixels.map((rect) => [Number(rect.attrs.x), Number(rect.attrs.y)]));
           },
         );
-        expect(ticks).toHaveLength(detailFor(size).marks.length);
-        const steps = ticks.map((tick) => {
-          expect(tick).toHaveLength(3);
+        expect(ticks).toHaveLength(2);
+        // Each step is two pixels side by side, so a tick is one unbroken stroke.
+        const wide = detailFor(size).tickWidth;
+        expect(wide).toBe(2);
+        const steps = ticks.map((all) => {
+          expect(all).toHaveLength(3 * wide);
+          for (let k = 0; k < 3; k++) {
+            const [a, b] = [all[2 * k]!, all[2 * k + 1]!];
+            expect(Math.abs(b[0] - a[0]) / units).toBeCloseTo(1, 1);
+            expect(b[1]).toBeCloseTo(a[1], 1);
+          }
+          const tick = all.filter((_, index) => index % wide === 0);
           // On the grid: each pixel's corner on a pixel's corner.
           for (const [x, y] of tick) {
             const gx = (x + shift[0] - vx) / units;
@@ -136,7 +145,6 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
           expect(Math.abs(step[1])).toBeCloseTo(1, 1);
           return step;
         });
-        if (ticks.length === 1) continue;
         // Parallel, and a clear pixel between them.
         expect(steps[0]![0]).toBeCloseTo(steps[1]![0], 1);
         expect(steps[0]![1]).toBeCloseTo(steps[1]![1], 1);

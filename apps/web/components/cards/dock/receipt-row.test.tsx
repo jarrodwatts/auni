@@ -466,15 +466,18 @@ describe("a receipt for a move that failed", () => {
   // Then the $250 asked, greyed where money that moved stands, still read as money that moved
   // (council round 3): the owner's own words above it say what was asked. Then its logo, in full
   // colour, still read as a buy at a glance, and its second line made it the one receipt of two
-  // (council round 4): greyed, why at its end where money would be.
-  it("says in one line what didn't happen, greyed, why at its end, and ends in no figure", () => {
+  // (council round 4): greyed, why at its end where money would be. Then greyed, Coinbase's
+  // mark was a grey ring and dot, a radio button (receipts-2 council): faded in its own colours.
+  it("says in one line what didn't happen, faded, why at its end, and ends in no figure", () => {
     showFailed("rule");
     // What didn't happen leads, so it can't pass for a buy that went.
     expect(said()).toBe("Didn't buy Nvidia Not accepted");
     expect(amount()).toBeNull();
     const why = document.getElementById(row().getAttribute("aria-describedby")!)!;
     expect(why.className).toContain("row-start-1");
-    expect(host.querySelector("[data-receipt] .grayscale")).not.toBeNull();
+    const marks = host.querySelector("[data-receipt] [data-marks]")!;
+    expect(marks.className).toContain("opacity-45");
+    expect(marks.className).not.toContain("grayscale");
   });
 });
 
@@ -564,6 +567,10 @@ describe("a receipt for a coin moved as itself", () => {
     showAction(STAKE);
     expect(row().textContent).toBe("Staked with Kintsu");
     expect(amount()).toBe("60 MON");
+    // Kintsu has no art: the coin's mark alone, never Monad's under a "K" (receipts-2 council).
+    const marks = host.querySelector("[data-receipt] [data-marks]")!;
+    expect(marks.children).toHaveLength(1);
+    expect(marks.textContent).toBe("");
     // Its count, then the coin a step quieter (council round 4).
     expect(host.querySelector('[data-part="amount"] .text-ink-2')?.textContent).toBe("MON");
     act(() => row().click());
@@ -587,12 +594,17 @@ describe("a receipt for a bet", () => {
 
 // "Not confirmed", Dismiss and Check again shared one ~300px line on a phone, and the amount
 // stood over the two buttons on a desk (council round 3). Then the two stood at the stub's far
-// end on a row of their own, a second axis in a stub read down its left (council round 4).
+// end on a row of their own, a second axis in a stub read down its left (council round 4). Then
+// "a little" of a bet, held, showed no figure at all (receipts-2 council): what it asked ends
+// where it stands, quieter, never in the money's place.
 describe("a receipt for a move nobody can confirm", () => {
-  it("says where it stands under its words, its two ways under that at their edge, no figure", () => {
+  it("says where it stands and how much it asked under its words, its two ways under that", () => {
     showAction(SELL, { status: "running", phase: "needs_owner" });
-    expect(said()).toBe("Sell \u201cFed cut rates in December\u201d Not confirmed");
+    expect(said()).toBe("Sell \u201cFed cut rates in December\u201d Not confirmed $191.68");
     expect(amount()).toBeNull();
+    const why = document.getElementById(row().getAttribute("aria-describedby")!)!;
+    expect(why.className).toContain("row-start-2");
+    expect(why.className).toContain("text-ink-2");
     const check = host.querySelector("[data-check-status]")!;
     expect(check.textContent).toBe("Check again");
     // Its own row, at the words' edge: the main thing first, the other way after it.

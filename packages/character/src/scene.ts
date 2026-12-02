@@ -67,6 +67,14 @@ export interface SceneOptions {
   readonly id: string;
   /** Device pixels per CSS px, for a tiny Auni's pixel grid (2 unless told). */
   readonly dpr?: number;
+  /**
+   * Put a still face on whole device pixels at any size, for a renderer that draws pixels (the
+   * terminal's): an eye whole pixels fill an odd number of across sits on a pixel's middle and
+   * an even one on its edge, so those pixels are ink, never a smudge, and what is left over (a
+   * 2.7 px eye's 0.7) falls faintly either side. Under 20 px every renderer puts a still face
+   * on the grid (half a device pixel) anyway.
+   */
+  readonly snap?: boolean;
 }
 
 /** A small cache: what is drawn the same way again and again (an outline at rest, a still curl) is built once. */
@@ -933,7 +941,10 @@ function placed(pose: Pose, detail: Detail, units: number) {
 }
 
 /** The pose as an SVG tree, for `size` px in `palette`. */
-export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions): SvgNode {
+export function scene(
+  pose: Pose,
+  { size, palette, id, dpr = 2, snap = false }: SceneOptions,
+): SvgNode {
   const detail = detailFor(size);
   const units = unitsPerPx(size);
   const minLine = 1.25 * units;
@@ -952,7 +963,7 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
   // crisp; shut, it puts the lids' line through the middle of a row of device pixels, so a line
   // a pixel and a bit thick is one dark row and not two grey ones.
   let onGrid: Matrix = face;
-  if (detail.level === 3 && pose.still) {
+  if ((detail.level === 3 || snap) && pose.still) {
     const eye = pose.eyes[0]!;
     const shut = eye.close >= 0.9 && eye.smile < 0.1;
     const rest = EYES[0]!;
@@ -962,10 +973,20 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
     const [x, y] = apply(compose(body, face), [eyes[0]!.centre[0], eyes[0]!.centre[1] + lid]);
     const step = units / dpr / 2;
     const [vx, vy] = detail.view;
-    const row = shut
-      ? (Math.floor((y - vy) / (2 * step)) + 0.5) * 2 * step + vy - y
-      : Math.round((y - vy) / step) * step + vy - y;
-    onGrid = compose(translation(Math.round((x - vx) / step) * step + vx - x, row), face);
+    if (snap) {
+      // Whole pixels, by the eye's own size: an odd count's middle is a pixel's middle.
+      const pixel = units / dpr;
+      const middle = (across: number) => (Math.floor(across / pixel) % 2 === 1 ? 0.5 : 0);
+      const onto = (at: number, from: number, offset: number) =>
+        (Math.round((at - from) / pixel - offset) + offset) * pixel + from - at;
+      const [fx, fy] = [middle(2 * eyes[0]!.a), shut ? 0.5 : middle(2 * eyes[0]!.b)];
+      onGrid = compose(translation(onto(x, vx, fx), onto(y, vy, fy)), face);
+    } else {
+      const row = shut
+        ? (Math.floor((y - vy) / (2 * step)) + 0.5) * 2 * step + vy - y
+        : Math.round((y - vy) / step) * step + vy - y;
+      onGrid = compose(translation(Math.round((x - vx) / step) * step + vx - x, row), face);
+    }
   }
   const eyeNodes = EYES.map((rest, index) => {
     const { d, stroke } = eyePath(

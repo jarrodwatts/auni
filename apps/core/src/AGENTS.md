@@ -45,7 +45,7 @@ brief, an arrival) goes to the home channel (`channels/home.ts`), unless the tur
 
 The browser opens on the pairing link while no browser is paired, else the app; the link never
 reaches the output (`openOwner`). The app spends the code on load, so the browser lands signed in,
-on its first take until sent; a terminal sees Auni hop its start (`hello/`), and logs go to
+on its first take until sent; a terminal sees Auni wake beside its start (`hello/`), and logs go to
 `auni.log`. Core and the web app listen on 127.0.0.1 only; always on (`always-on.ts`), Tailscale
 reaches both through core's door. A second `auni` on one database opens the browser on the one
 running, which `running.ts` names and `auni stop` stops. What Auni keeps here is in the data folder

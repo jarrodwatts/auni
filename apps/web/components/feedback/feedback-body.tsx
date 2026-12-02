@@ -82,11 +82,11 @@ const KIND_PREFIX = /^(?:Bug|Idea|App request): /u;
  * preview: the app it's about as its logo and name, or its subject, with Auni's version at its
  * end (its build one hover away), then each other thing it says, quiet. In the report sheet
  * (`centred`), what it's about as a hero instead: its logo over its name (for a report about Auni,
- * Auni itself, free and at rest, never a tile), and beside the name an (i), one tap or hover from
- * what the issue holds and what it never does, since GitHub's form shows it all again before
- * anything is posted; any other thing it says sits under it, quiet. Anything that could point at
- * the owner's wallet (a screen reader hears that none of it goes, while nothing is ticked) is a
- * tick under it, off until the owner makes it.
+ * Auni itself, free and at rest, never a tile), and the name with an (i) after it, the two one
+ * tap or hover from what the issue holds and what it never does, since GitHub's form shows it
+ * all again before anything is posted; any other thing it says sits under it, quiet. Anything
+ * that could point at the owner's wallet (a screen reader hears that none of it goes, while
+ * nothing is ticked) is a tick under it, off until the owner makes it.
  *
  *   card:  +-------------------------------------+      sheet:       (logo)
  *          | (logo)  The app              0.3.0  |                The app (i)
@@ -139,23 +139,26 @@ export function FeedbackPosted({
           <div className="flex flex-col items-center gap-3 pt-2 text-center">
             {/* A report about Auni itself names no app: Auni, as itself, leads it. */}
             {marked || named ? <AppMark id={marked ? app.id : ""} size={48} /> : <Auni size={48} />}
-            {/* The name on the hero's axis, its (i) hanging just after it. */}
-            <div className="relative max-w-[calc(100%-4rem)]">
-              <h3 className="text-title text-balance text-ink">
-                <span className="sr-only">GitHub issue: </span>
-                {subject}
-                {unsaid}
-              </h3>
-              <Tip tip={<Holds parts={feedback.always} ticked={ticked.size > 0} />}>
-                <span
-                  tabIndex={0}
-                  className="absolute start-full top-1/2 ms-1 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-3 transition-colors duration-150 focus-ring hover:text-ink-2"
-                >
-                  <Info aria-hidden className="size-4" />
-                  <span className="sr-only">What it posts</span>
-                </span>
-              </Tip>
-            </div>
+            {/* The name and its (i) are one thing to tap or point at, a pill 44px tall round
+                both, the (i)'s width again before the name so the name stays on the hero's axis. */}
+            <Tip tip={<Holds parts={feedback.always} ticked={ticked.size > 0} />}>
+              <div
+                tabIndex={0}
+                className="group/holds -my-2 flex min-h-11 max-w-full items-center gap-1.5 rounded-full px-3 transition-colors duration-150 ease-standard focus-ring hover:bg-hover"
+              >
+                <span aria-hidden className="size-4 flex-none" />
+                <h3 className="min-w-0 text-title text-balance text-ink">
+                  <span className="sr-only">GitHub issue: </span>
+                  {subject}
+                  {unsaid}
+                </h3>
+                <Info
+                  aria-hidden
+                  className="size-4 flex-none text-ink-3 transition-colors duration-150 group-hover/holds:text-ink-2"
+                />
+                <span className="sr-only">What it posts</span>
+              </div>
+            </Tip>
           </div>
           {facts ? <div className="rounded-stage bg-wash px-4 py-3.5">{facts}</div> : null}
         </>

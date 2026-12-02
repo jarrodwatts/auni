@@ -2,7 +2,7 @@
 
 import { NETWORKS, type NetworkKey, type RpcChainWire, type RpcsWire } from "@auni/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound, Link2 } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 import { Refusal, RowButton, useJumpTarget } from "./settings-layout";
 
-/** Where a network reads through, said in its open field until a URL is typed. */
+/** Where a network reads through, said in its open field until a URL is typed, and aloud. */
 const SOURCE = { own: "your URL", alchemy: "Alchemy", public: "a public URL" } as const;
 
 /** An address a network is read and sent through. */
@@ -24,27 +24,29 @@ const URL_SHAPE = /^https?:\/\/[^\s/]+\.[^\s]+$/u;
 /** An Alchemy API key: 32 letters, figures, dashes and underscores. */
 const ALCHEMY_SHAPE = /^[\w-]{32}$/u;
 
-/** A network's name as its tile has room for: "Robinhood Chain" is "Robinhood". */
-const tileName = (name: string) => name.replace(/ Chain$/u, "");
+/** A network's name as its cell has room for: "Robinhood Chain" is "Robinhood". */
+const cellName = (name: string) => name.replace(/ Chain$/u, "");
 
 /**
- * The networks Auni reads and sends on, and the link each reads through: one Alchemy key for all
- * of them, or a link of the owner's own for any one. One wash group, under no heading (the coins
- * say networks): the networks as two columns of raised tiles, each a press (its coin, every
- * network on one white disc as the wallet's is, its name, and a link's mark where it reads
- * through the owner's own), then the Alchemy key, the same links set another way, as the group's
- * last row. Pressing a network picks it (ringed in Auni's colour, a selection) and opens its
- * private field under the tiles, which says what it reads through now (the link's host, Alchemy
- * or a public one), takes a link once and never shows it again. Which comes first and the file
- * they're saved in are one hover away, on the key. A link or a search that lands here lights the
- * group for a moment.
+ * Networks, opened from For developers (and where an old network link lands): the networks Auni
+ * reads and sends on, and the link each reads through: one Alchemy key for all of them, or a link
+ * of the owner's own for any one. One wash group: the networks as two columns of plain cells on
+ * the group's own wash (each its coin, every network on one white disc as the wallet's is, and its
+ * name), then the Alchemy key, the same links set another way, as the group's last row. Where each
+ * reads through is said in its own field and to a screen reader, never as a mark on every cell
+ * (worn by all or none, it says nothing). Pressing a network picks it (raised out of the wash, as
+ * a chosen segment is) and opens its private field under the cells, which says what it reads
+ * through now (the link's host, Alchemy or a public one), takes a link once and never shows it
+ * again. Which comes first and the file they're saved in are one hover away, on the key. A search
+ * that lands here lights the group until the owner does anything; an old network link opens the
+ * pane, which is all it named.
  *
- *   [ [(M) Monad       ]  [(B) Base       ] ]
- *   [ [(A) Arbitrum    ]  [(P) Polygon  ⛓ ] ]
- *   [ ...                 [(S) Solana     ] ]
- *   [ (key) Alchemy key                  > ]
+ *   [ (M) Monad          (B) Base       ]
+ *   [ (A) Arbitrum       (P) Polygon    ]
+ *   [ ...                (S) Solana     ]
+ *   [ (key) Alchemy key               > ]
  */
-export function Networks() {
+export function NetworksPane() {
   const rpcs = useRpcs(true);
   const [picked, setPicked] = useState<NetworkKey | null>(null);
   const { ref, lit } = useJumpTarget<HTMLElement>("setting-networks");
@@ -61,10 +63,10 @@ export function Networks() {
     >
       <Group inset lit={lit}>
         <div>
-          <ul className="grid grid-cols-2 gap-1.5 p-2">
+          <ul className="grid grid-cols-2 gap-1 p-2">
             {data.chains.map((each) => (
               <li key={each.key} className="min-w-0">
-                <Tile
+                <Cell
                   chain={each}
                   picked={each.key === picked}
                   onPick={() => setPicked(each.key === picked ? null : each.key)}
@@ -98,12 +100,12 @@ export function Networks() {
 }
 
 /**
- * One network as a tile, raised out of the group's wash as every press in it is: its coin, its
- * name, and where it reads through the owner's own link, a link's mark at its end (most read
- * through Alchemy or a public one, so only those that don't wear it). One set from the
- * environment is flat, shown and not pressed: only the environment changes it.
+ * One network as a cell on the group's wash: its coin and name, its mark 16px in from the group's
+ * edge as every row's is. A press, its fill only when pointed at or picked (raised, as a chosen
+ * segment is). One set from the environment is shown and not pressed: only the environment
+ * changes it.
  */
-function Tile({
+function Cell({
   chain,
   picked,
   onPick,
@@ -113,17 +115,16 @@ function Tile({
   readonly onPick: () => void;
 }) {
   const own = chain.customHost !== null || chain.source === "own";
-  const said = `${chain.name}${own ? ", your own link" : ""}`;
+  const said = `${chain.name}, ${own ? "your own link" : `through ${SOURCE[chain.source]}`}`;
   const body = (
     <>
       <NetworkMark network={NETWORKS[chain.key]} size={24} coin />
       <span className="min-w-0 flex-1 truncate text-body text-ink sm:text-ui">
-        {tileName(chain.name)}
+        {cellName(chain.name)}
       </span>
-      {own ? <Link2 aria-hidden className="size-4 flex-none text-ink-3" /> : null}
     </>
   );
-  const shape = "flex h-11 w-full min-w-0 items-center gap-2.5 rounded-field px-2.5 text-left";
+  const shape = "flex h-12 w-full min-w-0 items-center gap-3 rounded-field px-2 text-left";
   if (!chain.field)
     return (
       <Tip tip={`From ${chain.envVar}, in your environment`}>
@@ -141,8 +142,8 @@ function Tile({
       onClick={onPick}
       className={cn(
         shape,
-        "bg-well transition-colors duration-150 ease-standard focus-ring-inset hover:bg-well/60",
-        picked && "ring-2 ring-auni ring-inset",
+        "transition-[background-color,box-shadow] duration-150 ease-standard focus-ring-inset",
+        picked ? "bg-raised shadow-knob" : "hover:bg-hover",
       )}
     >
       {body}

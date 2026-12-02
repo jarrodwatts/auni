@@ -2,8 +2,8 @@ import {
   Bug,
   HeartPulse,
   KeyRound,
+  Network,
   Smartphone,
-  Sparkle,
   SquareTerminal,
   UserRound,
   WalletMinimal,
@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 
 import type { SettingsSection } from "@/lib/app-links";
+
+import { AiMark } from "./marks";
 
 /** One of Settings' panes, as its list shows it. */
 export interface SettingsPane {
@@ -23,12 +25,13 @@ export interface SettingsPane {
 
 export const SETTINGS_PANES: readonly SettingsPane[] = [
   { id: "you", label: "You", icon: UserRound },
-  { id: "ai", label: "AI", icon: Sparkle },
+  { id: "ai", label: "AI", icon: AiMark },
   { id: "wallet", label: "Wallet", icon: WalletMinimal },
   { id: "devices", label: "Devices", icon: Smartphone },
   { id: "health", label: "Health", icon: HeartPulse },
   { id: "keys", label: "Private key", icon: KeyRound, parent: "wallet" },
   { id: "developers", label: "For developers", icon: SquareTerminal, parent: "health" },
+  { id: "networks", label: "Networks", icon: Network, parent: "developers" },
   { id: "report", label: "Report a problem", icon: Bug, parent: "health" },
 ];
 
@@ -200,7 +203,7 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     words: ["help", "bug", "report", "issue", "github", "source", "security", "safe"],
   },
   {
-    section: "developers",
+    section: "networks",
     target: "setting-networks",
     title: "Networks",
     words: ["rpc", "alchemy", "api key", "node", "network", "custom rpc", "chain", "developers"],

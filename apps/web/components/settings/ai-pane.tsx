@@ -7,6 +7,7 @@ import { useOwner } from "@/components/auth/owner-provider";
 import { modelName } from "@/components/app/model-picker";
 import { BrainMark } from "@/components/brains/brain-mark";
 import { BrainRow } from "@/components/brains/brain-row";
+import { hasMark } from "@/components/integrations/integration-mark";
 import { Group, LANDING, ROW_MARKED, SettingsSection } from "@/components/page/page";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 import { ChoicePills } from "@/components/ui/choice-pills";
@@ -24,13 +25,18 @@ import { Disclosure, Refusal, Setting, SettingsGroup, useJumpTarget } from "./se
 
 /**
  * Your AI: the AI Auni thinks with on the owner's own login, a row each as any device's is, its
- * logo, its name and how it stands ("Signed in"), opening in place to whose login it is; and under
- * one AI, set in to its words as a part of it, the one thing the owner sets here: the model new
- * takes start on, its menu at its end. Then any other AI the owner can make ready from here as
+ * provider's logo where it has one (Claude Code's, Codex's), its name and how it stands ("Signed
+ * in"), opening in place to whose login it is; and under one AI, its words in line with the AI's
+ * as a part of it, the one thing the owner sets here: the model new takes start on, its menu at
+ * its end. An AI with no logo (the demo's) has no mark at all, never a stand-in glyph, and both
+ * rows start at the group's own edge. Then any other AI the owner can make ready from here as
  * first run does, and, with more than one, which Auni asks first.
  *
  *   [ (logo) Claude Code        Signed in > ]
  *   [        Model for new takes    Opus v ]   the model by the one name the composer says
+ *
+ *   [ Scripted AI                Signed in > ]   no logo: no mark
+ *   [ Model for new takes            Opus v ]
  */
 export function AiPane() {
   const me = useMe();
@@ -71,14 +77,14 @@ export function AiPane() {
                   key={row.id}
                   id={`setting-brain-${row.id}`}
                   row
-                  icon={<BrainMark id={row.id} size={24} />}
+                  icon={hasMark(row.id) ? <BrainMark id={row.id} size={24} /> : undefined}
                   title={row.name}
                   hint="Signed in"
                 >
                   <p className="text-caption text-pretty text-ink-2">{login(row)}</p>
                 </Disclosure>
               ))}
-              {only && picks ? <ModelRow brain={only.row} /> : null}
+              {only && picks ? <ModelRow brain={only.row} marked={hasMark(only.row.id)} /> : null}
             </Group>
           ) : null}
           {rest.length > 0 ? (
@@ -131,10 +137,18 @@ function login(row: { readonly signedInAs?: string | undefined; readonly login: 
 
 /**
  * The model new takes start on, where the AI offers more than one: a row that names what it
- * sets, its words set in to the AI's own above it (it is that AI's), its value at its end as
- * every row's is, the whole row opening the menu. A search for the model lands here.
+ * sets, its words in line with the AI's own above it (it is that AI's: past its logo, where it has
+ * one), its value at its end as every row's is, the whole row opening the menu. A search for the
+ * model lands here.
  */
-function ModelRow({ brain }: { readonly brain: Extract<BrainRowWire, { state: "ready" }> }) {
+function ModelRow({
+  brain,
+  marked,
+}: {
+  readonly brain: Extract<BrainRowWire, { state: "ready" }>;
+  /** The AI above has a logo: its words start past it, and so do these. */
+  readonly marked: boolean;
+}) {
   const { ref, lit } = useJumpTarget<HTMLDivElement>("setting-model");
   return (
     <div
@@ -142,9 +156,9 @@ function ModelRow({ brain }: { readonly brain: Extract<BrainRowWire, { state: "r
       id="setting-model"
       tabIndex={-1}
       data-landing={lit || undefined}
-      className={cn("scroll-my-24 outline-none", ROW_MARKED, LANDING)}
+      className={cn("scroll-my-24 outline-none", marked && ROW_MARKED, LANDING)}
     >
-      <Model brain={brain} />
+      <Model brain={brain} marked={marked} />
     </div>
   );
 }
@@ -153,7 +167,13 @@ function ModelRow({ brain }: { readonly brain: Extract<BrainRowWire, { state: "r
  * The model a new take starts on, from the ones the AI offers: the owner's default, which a
  * chat's own picker can change for that chat. Unset, the AI's own default.
  */
-function Model({ brain: row }: { readonly brain: Extract<BrainRowWire, { state: "ready" }> }) {
+function Model({
+  brain: row,
+  marked,
+}: {
+  readonly brain: Extract<BrainRowWire, { state: "ready" }>;
+  readonly marked: boolean;
+}) {
   const brain = row.id;
   const models = row.models;
   const me = useMe();
@@ -168,7 +188,10 @@ function Model({ brain: row }: { readonly brain: Extract<BrainRowWire, { state: 
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={update.isPending}
-        className="flex min-h-13 w-full items-center gap-3 py-3.5 ps-13 pe-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover disabled:opacity-40"
+        className={cn(
+          "flex min-h-13 w-full items-center gap-3 py-3.5 pe-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover disabled:opacity-40",
+          marked ? "ps-13" : "ps-4",
+        )}
       >
         <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
           Model for new takes

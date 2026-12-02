@@ -189,15 +189,15 @@ export function SettingsNav({
  * The panes as one wash group: You first (the owner's initial its mark, a row like the rest), then
  * AI, Wallet, Devices and Health, each led by its line glyph (the AI's own logo where it has one).
  * A row says how its part stands only where that asks something of the owner: the AI not set up
- * yet, or what Health has for them, shown rather than said: Auni waiting on them, by the
- * director's rule for Health, and how many things (its words are a screen reader's). The rest is
- * one tap away, in its pane.
+ * yet, or what Health has for them, shown rather than said: Auni waiting on them in Health's mark's
+ * place, by the director's rule for Health, and how many things at its end (its words are a screen
+ * reader's). The rest is one tap away, in its pane.
  *
- *   [ (S)  You                      > ]
- *   [ (*)  AI                       > ]
- *   [ [=]  Wallet                   > ]
- *   [ [.]  Devices                  > ]
- *   [ (+)  Health           (Auni) 1 > ]
+ *   [ (S)     You                    > ]
+ *   [ [o]     AI                     > ]
+ *   [ [=]     Wallet                 > ]
+ *   [ [.]     Devices                > ]
+ *   [ (Auni)  Health               1 > ]
  */
 function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void }) {
   const me = useMe();
@@ -215,28 +215,28 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
   // For developers and Report a problem open from Health, not from here.
   const [you, ...rest] = SETTINGS_PANES.filter(({ parent }) => !parent);
   const [thinker] = ready;
+  // Only while something waits on the owner: Auni waiting, and how many.
+  const waiting = mood === "waiting";
 
   const leads: Partial<Record<SettingsSection, ReactNode>> = {
     ai: thinker && hasMark(thinker.row.id) ? <AppMark id={thinker.row.id} size={24} /> : undefined,
+    health: waiting ? <Auni mood={mood} size={24} /> : undefined,
   };
   const ends: Partial<Record<SettingsSection, ReactNode>> = {
     ai: brains.data && ready.length === 0 ? "Not set up" : null,
-    // Only while something waits on the owner: Auni waiting, and how many.
-    health:
-      mood === "waiting" ? (
-        <span className="flex items-center gap-1.5 font-medium text-ink tabular-nums">
-          <Auni mood={mood} size={24} />
-          <span aria-hidden>{needs.length}</span>
-          <span className="sr-only">{needsSaid(needs)}</span>
-        </span>
-      ) : null,
+    health: waiting ? (
+      <span className="font-medium text-ink tabular-nums">
+        <span aria-hidden>{needs.length}</span>
+        <span className="sr-only">{needsSaid(needs)}</span>
+      </span>
+    ) : null,
   };
 
   return (
     <Group inset>
       <PaneRow
         onClick={() => onPick(you!.id)}
-        lead={<OwnerInitial name={me.name} size="sm" />}
+        lead={<OwnerInitial name={me.name} size="sm" quiet />}
         label={you!.label}
       />
       {rest.map((pane) => (

@@ -35,10 +35,9 @@ import { cn } from "@/lib/utils";
  * Settings' parts: a group (a small label over one wash stage of rows), a setting (one row: what
  * it is, its explanation one hover away, and its control), a row that goes somewhere (in Auni,
  * or outside it), and a folded section (a quiet heading that opens to what most owners never
- * need, such as the developer's detail). A search result lands on a
- * group, a setting or a folded section by its id: it scrolls into view and rings in Auni's
- * colour for a moment, and a fold it
- * lands on or in opens, and stays open until the owner closes it.
+ * need, such as the developer's detail). A search result lands on a group, a setting or a folded
+ * section by its id: it scrolls into view and Auni's light fills it softly until the owner does
+ * anything, and a fold it lands on or in opens, and stays open until the owner closes it.
  */
 
 /**

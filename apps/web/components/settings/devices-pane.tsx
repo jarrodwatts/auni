@@ -1,16 +1,7 @@
 "use client";
 
 import type { AppWire, RemoteAccessWire } from "@auni/shared";
-import {
-  ArrowRightFromLine,
-  ArrowUpRight,
-  Laptop,
-  LoaderCircle,
-  Monitor,
-  Plus,
-  Power,
-  Smartphone,
-} from "lucide-react";
+import { ArrowUpRight, Laptop, LoaderCircle, Monitor, Plus, Power, Smartphone } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -35,6 +26,7 @@ import {
 import { clockTime } from "@/lib/dates";
 
 import { KeepRunning } from "./always-on-pane";
+import { TwoScreens } from "./marks";
 import { browserName, lastSeen } from "./sessions";
 import {
   ChatMark,
@@ -62,7 +54,7 @@ const PORTS = [443, 8443, 9443] as const;
  *
  *   [ (lap) evo-t1                      Runs Auni    ]
  *   [ (o)   Run in the background             Off  > ]
- *   [ (->|) Move to another computer               > ]
+ *   [ (]=]) Move to another computer               > ]
  *
  *   [ (C)   Chrome on Linux          This browser    ]
  *   [ (tg)  Telegram                       Set up  > ]
@@ -118,7 +110,7 @@ function Devices({
           <Disclosure
             id="setting-handover"
             row
-            icon={<ArrowRightFromLine />}
+            icon={<TwoScreens />}
             title="Move to another computer"
           >
             <KeepRunning />

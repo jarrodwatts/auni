@@ -184,8 +184,8 @@ export function SettingsSection({
 
 /**
  * A group: Halo's wash stage, its rows under hairlines, clipped so a hovered first or last row
- * keeps its corners. `lit` lights it in Auni's colour for a moment, where a search or a link
- * landed. `inset`, each hairline starts where its row's words do, past its mark, and runs on to
+ * keeps its corners. `lit` fills it with Auni's light where a search or a link landed, until the
+ * owner does anything. `inset`, each hairline starts where its row's words do, past its mark, and runs on to
  * the group's edge, so the marks stand down one side of one surface (Settings): a row says where
  * its words start as `--rule-start` (`ROW_MARKED`), 16px where it has no mark.
  *
@@ -224,11 +224,11 @@ const INSET_RULES =
 export const ROW_MARKED = "[--rule-start:3.25rem]";
 
 /**
- * Where a search or a link lands: a soft glow of Auni's light inside the surface's edge, that
- * comes as it lands and fades within about a second, once (`auni-landing`, globals.css), so
- * nothing at rest is ringed or tinted.
+ * Where a search or a link lands: Auni's light filling the surface softly from inside its edge,
+ * a fill and never a ring, from when it lands until the owner does anything, then fading
+ * (`auni-landing`, globals.css), so they always see where they landed and nothing stays marked.
  */
-export const LANDING = "data-landing:animate-[auni-landing_1200ms_ease-out_forwards]";
+export const LANDING = "auni-landing";
 
 /**
  * A setting: what it is (a title, maybe something beside it, its tip one hover away, at most one

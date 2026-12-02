@@ -109,13 +109,14 @@ export function WalletPane() {
 }
 
 /**
- * One address as the owner checks one: where it works shown, not counted (the coin of the network
- * it's named by, its name, and for the EVM address the eight more it takes money on as a stack of
- * their coins tucked behind one another, every one named one tap or hover away and read aloud),
- * Copy at that line's end, then the whole address in groups of four, in two even lines. Both
- * addresses are drawn the same way.
+ * One address as the owner checks one: where it works shown, not listed (the coin of the network
+ * it's named by and its name, and for the EVM address a few of the other networks' coins tucked
+ * behind one another and how many more, "+5" in ink-2, every network named one tap or hover away
+ * and read aloud), Copy at that line's end as its mark and word (no capsule to weigh against the
+ * coins), then the whole address in groups of four, in two even lines. Both addresses are drawn
+ * the same way.
  *
- *   (M) Monad (B(A(E(P(I(U(R(B                    ( ⧉ Copy )
+ *   (M) Monad (B(A(P +5                               ⧉ Copy
  *   0x3dFf BD72 50bf F2cD 4F57
  *   8a31 5cfA 55e8 31c0 cFF3
  */
@@ -129,10 +130,9 @@ function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[
         <Tip tip={rest.length > 0 ? named : undefined}>
           <span
             tabIndex={rest.length > 0 ? 0 : undefined}
-            className="flex min-w-0 items-center gap-2 rounded-full focus-ring"
+            className="-mx-1.5 flex min-h-8 min-w-0 items-center gap-2 rounded-full px-1.5 focus-ring"
           >
             <NetworkMark network={first} size={24} coin />
-            {/* The name stays whole; past the room a phone has, the stack gives way. */}
             <span className="flex-none text-body font-medium text-ink sm:text-ui">
               {first.networkName}
               {rest.length > 0 ? <span className="sr-only">, and {networkNames(rest)}</span> : null}
@@ -142,10 +142,10 @@ function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[
         </Tip>
         <CopyButton
           value={address}
-          variant="secondary"
+          variant="ghost"
           size="xs"
           named={`your ${rest.length > 0 ? "EVM" : first.networkName} address`}
-          className="ms-auto -me-1 bg-raised"
+          className="ms-auto -me-2.5 text-ink-2 hover:text-ink sm:-me-2"
         />
       </div>
       <Address value={address} halves />
@@ -153,32 +153,43 @@ function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[
   );
 }
 
+/** How many of the other networks show as coins; the rest are counted after them. */
+const SHOWN = 3;
+
 /**
  * How far each coin in a stack sits from the one before it, as a share of its size: enough of
- * each shows that its mark reads, and eight still fit beside Copy on a phone.
+ * each shows that its mark reads.
  */
 const STEP = 0.72;
 
 /**
- * The other networks an address takes money on, as their coins tucked behind one another, the
- * first in front, each cut from the wash it sits on, as Money's Other row tucks its pair.
+ * The other networks an address takes money on, as a few of their coins tucked behind one another,
+ * the first in front, each cut from the wash it sits on (as Money's Other row tucks its pair), then
+ * how many more there are. Every one is named by the tip over the line it ends.
  */
 function NetworkStack({ networks }: { readonly networks: readonly DepositNetwork[] }) {
-  const size = 16;
+  const size = 18;
+  const shown = networks.slice(0, SHOWN);
+  const more = networks.length - shown.length;
   return (
-    <span aria-hidden className="flex min-w-0 items-center overflow-hidden p-0.5">
-      {networks.map((network, index) => (
-        <span
-          key={network.key}
-          className="relative flex rounded-full ring-2 ring-wash"
-          style={{
-            zIndex: networks.length - index,
-            marginLeft: index === 0 ? 0 : -Math.round(size * (1 - STEP)),
-          }}
-        >
-          <NetworkMark network={network} size={size} coin />
-        </span>
-      ))}
+    <span aria-hidden className="flex flex-none items-center gap-1.5">
+      <span className="flex items-center p-0.5">
+        {shown.map((network, index) => (
+          <span
+            key={network.key}
+            className="relative flex rounded-full ring-2 ring-wash"
+            style={{
+              zIndex: shown.length - index,
+              marginLeft: index === 0 ? 0 : -Math.round(size * (1 - STEP)),
+            }}
+          >
+            <NetworkMark network={network} size={size} coin />
+          </span>
+        ))}
+      </span>
+      {more > 0 ? (
+        <span className="text-body font-medium text-ink-2 tabular-nums sm:text-ui">+{more}</span>
+      ) : null}
     </span>
   );
 }

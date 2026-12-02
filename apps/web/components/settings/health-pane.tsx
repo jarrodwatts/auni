@@ -3,7 +3,6 @@
 import { AUNI_REPO_URL, type DoctorFindingWire } from "@auni/shared";
 import {
   Bug,
-  ChevronRight,
   CircleArrowUp,
   LoaderCircle,
   RefreshCw,
@@ -11,12 +10,12 @@ import {
   SquareTerminal,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { Auni } from "@/components/brand/auni";
-import { healthMood } from "@/components/brand/direction";
+import { GLAD_MS, healthMood } from "@/components/brand/direction";
 import { Group, LANDING, ROW_MARKED } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
@@ -26,7 +25,14 @@ import { cn } from "@/lib/utils";
 
 import { HeldMove } from "./held-move";
 import { chatLinks, firstClause, healthOf, partName, sentence } from "./health";
-import { OutLink, Setting, SettingLink, SettingsGroup, useJumpTarget } from "./settings-layout";
+import {
+  OutLink,
+  RowValue,
+  Setting,
+  SettingLink,
+  SettingsGroup,
+  useJumpTarget,
+} from "./settings-layout";
 
 /**
  * Health: Auni itself, at rest while everything works, or asking, with the one thing that needs
@@ -88,11 +94,14 @@ function Checks() {
   };
 
   // Auni shows how the checks stand, by the director's rule: thinking while they run, sorry if
-  // they couldn't, waiting on the owner while one needs them, glad (once) when all pass.
+  // they couldn't, waiting on the owner while one needs them, glad (the hop, once) when all pass,
+  // then content.
+  const settled = useHeld(diagnostics.data !== undefined && needs.length === 0, GLAD_MS);
   const mood = healthMood({
     read: diagnostics.data !== undefined,
     failed: diagnostics.isError,
     needs: needs.length,
+    settled,
   });
 
   // What needs the owner leads ("1 move to check"); a move held in one chat is named under it as
@@ -107,14 +116,16 @@ function Checks() {
       : "Checking";
 
   // A move held in one chat is a row, as Needs you draws one: Auni waiting on the owner in the
-  // marks' column (its pose says it needs them, so no words do), the chat's title, the whole row
-  // the way there. Held in several, each chat is named on a button under it.
+  // marks' column, the chat's title (whole, on a second line where a phone needs one), and in the
+  // chevron's place what the owner does there, "Review", so it reads as a check that needs them,
+  // never a stray link to a chat; the whole row the way there. Held in several, each chat is named
+  // on a button under it.
   if (inChat) {
     const tip = `${partName(one.check)}: ${sentence(one.says)}`;
     const [only] = one.chats.length === 1 ? chatLinks(one.chats) : [];
     const words = (
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-body font-medium text-ink sm:text-ui">
+        <span className="block text-body font-medium text-balance text-ink sm:text-ui">
           {chat ?? firstClause(one.says)}
         </span>
         <span className="sr-only">. {tip}</span>
@@ -145,7 +156,7 @@ function Checks() {
           >
             {mark}
             {words}
-            <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
+            <span className="flex-none text-body text-ink-2 sm:text-ui">{only.label}</span>
           </Link>
         ) : (
           // One child: the group's hairline divides rows, never a row from its own buttons.
@@ -258,10 +269,10 @@ function Fixes({
 }
 
 /**
- * Updates, as one row that checks when pressed (no chevron: it checks in place), the version
- * running one hover away (it's For developers', beside Auni's code: here it read as a check's
- * answer). A check that finds nothing newer says "Up to date"; one that finds a release names
- * it, with how to take it.
+ * Updates, as one row that checks when pressed (no chevron: it checks in place), with how it
+ * stands at its end as every row in its group has: the version running, until a check finds
+ * nothing newer ("Up to date"); one that finds a release names it, with how to take it. Its
+ * build and Node's version are one hover away.
  */
 function Version() {
   const about = useAbout(true);
@@ -284,20 +295,46 @@ function Version() {
       />
     );
   const current = check.isSuccess && data?.update.checked;
+  const stands = check.isPending
+    ? null
+    : current
+      ? "Up to date"
+      : data
+        ? named(data.version)
+        : null;
   return (
     <SettingLink
       id="setting-version"
       icon={<RefreshCw className={cn(check.isPending && "animate-spin")} />}
-      label={
-        check.isPending ? "Checking for updates" : current ? "Up to date" : "Check for updates"
-      }
+      label={check.isPending ? "Checking for updates" : "Check for updates"}
       tip={tip}
       disabled={check.isPending}
       onClick={() => check.mutate()}
-      // A check in place, not a way on: no chevron.
-      end={false}
+      // A check in place, not a way on: its value, and no chevron.
+      end={
+        <RowValue>
+          {stands === null ? null : (
+            <>
+              {current ? null : <span className="sr-only">Version </span>}
+              {stands}
+            </>
+          )}
+        </RowValue>
+      }
     />
   );
+}
+
+/** Whether `on` has held for `ms`: false again the moment it doesn't. */
+function useHeld(on: boolean, ms: number): boolean {
+  const [held, setHeld] = useState(false);
+  if (!on && held) setHeld(false);
+  useEffect(() => {
+    if (!on) return undefined;
+    const timer = setTimeout(() => setHeld(true), ms);
+    return () => clearTimeout(timer);
+  }, [on, ms]);
+  return on && held;
 }
 
 /**

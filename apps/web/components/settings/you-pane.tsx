@@ -392,9 +392,10 @@ function Look() {
           options={LOOKS.map(({ id, name }) => ({ value: id, name }))}
           value={look ?? "light"}
           onChange={pick}
-          // Compact, so the row is as tall as its neighbours (its hit area stays 44px).
+          // As tall as the switches under it (28px on a phone, 24 from sm), a track with a white
+          // knob as theirs is, so the group's controls end as one column (its hit area stays 44px).
           className={cn(SEGMENTS, "p-0.5")}
-          pillClassName="h-7 sm:h-7"
+          pillClassName="h-6 px-3 sm:h-5 sm:px-2.5 sm:text-caption"
         />
       </Setting>
       <Setting

@@ -149,11 +149,13 @@ describe("the app-wide places", () => {
     expect(needsYouMood(0)).toBe("asleep");
   });
 
-  it("shows Health's checks: thinking, sorry, waiting on the owner, or glad they all pass", () => {
+  it("shows Health's checks: thinking, sorry, waiting on the owner, or glad they all pass, then content", () => {
     expect(healthMood({ read: false, failed: false, needs: 0 })).toBe("thinking");
     expect(healthMood({ read: false, failed: true, needs: 0 })).toBe("sorry");
     expect(healthMood({ read: true, failed: false, needs: 1 })).toBe("waiting");
     expect(healthMood({ read: true, failed: false, needs: 0 })).toBe("glad");
+    expect(healthMood({ read: true, failed: false, needs: 0, settled: true })).toBe("content");
+    expect(healthMood({ read: true, failed: false, needs: 1, settled: true })).toBe("waiting");
   });
 });
 

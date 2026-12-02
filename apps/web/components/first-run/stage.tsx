@@ -3,10 +3,11 @@
 import { ChevronLeft, Info } from "lucide-react";
 import { useCallback, type ComponentProps, type ReactNode } from "react";
 
-import { Auni, type AuniMood } from "@/components/brand/auni";
+import { Auni, type AuniMood, type AuniSize } from "@/components/brand/auni";
+import type { Direction } from "@/components/brand/direction";
 import { useAuni } from "@/components/brand/director";
 import { Tip } from "@/components/page/page";
-import { STATE_COLUMN, STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
+import { STATE_AUNI, STATE_COLUMN, STATE_TITLE, StateWayOn } from "@/components/page/state-page";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -22,28 +23,27 @@ import { cn } from "@/lib/utils";
  * under the title, so only a step too tall for the room lifts them. A step that can be left has
  * a way back in the page's own top corner.
  *
+ * Auni is the director's for the place the step is in (its `AuniScope`, whose parts report what
+ * is true: the AI's sign-in, a secret going in, a try that failed), never a mood picked here. A
+ * step about the owner's AI shows the two joined (`beside`, the AI's own mark): what the owner
+ * lends Auni, shown rather than said.
+ *
  *   <
- *                  (o)
- *            Bring your wallet
- *   [ Private key              (Paste) ]
- *       (lock) Stays on this computer
- *   (          Use this wallet         )
+ *              (o) • • • [✦]              (o)
+ *               Scripted AI         Bring your wallet
+ *   (           Sign in           )   [ Private key      (Paste) ]
+ *                                      (lock) Stays on this computer
  */
 export function FirstRunStage({
-  mascot,
-  mark,
+  beside,
   title,
   back,
   dialog = false,
   action,
   children,
 }: {
-  readonly mascot: AuniMood;
-  /**
-   * Who the step is about when it isn't Auni (the owner's AI, as its own logo, `BrainMark`), in
-   * Auni's place: the mascot is Auni alone.
-   */
-  readonly mark?: ReactNode;
+  /** What Auni is joined to here: the owner's AI, as its own mark (`BrainMark`). */
+  readonly beside?: ReactNode;
   readonly title: ReactNode;
   /** The way back, when the step can be left (`BackButton`). */
   readonly back?: ReactNode;
@@ -53,6 +53,7 @@ export function FirstRunStage({
   readonly action?: ReactNode;
   readonly children?: ReactNode;
 }) {
+  const direction = useAuni();
   const heading = <h1 className={cn(STATE_TITLE, "outline-none")}>{title}</h1>;
   return (
     <section className="relative h-full min-h-0 overflow-hidden bg-paper">
@@ -62,13 +63,7 @@ export function FirstRunStage({
             step however much the way on holds; only a step too tall for the room lifts them. */}
         <div className="grid flex-1 grid-rows-[1fr_auto_2fr]">
           <div className={cn(STATE_COLUMN, "row-start-2 flex flex-col items-center")}>
-            {mark ? (
-              <span aria-hidden className="mb-4 flex">
-                {mark}
-              </span>
-            ) : (
-              <StateAuni mood={mascot} />
-            )}
+            <AuniWith size={STATE_AUNI} direction={direction} beside={beside} className="mb-4" />
             {dialog ? <DialogTitle asChild>{heading}</DialogTitle> : heading}
           </div>
           <div className="row-start-3 flex flex-col">
@@ -79,6 +74,43 @@ export function FirstRunStage({
       </div>
       {back}
     </section>
+  );
+}
+
+/**
+ * Auni, the director's, and what it's joined to (the owner's AI, as its own mark, the size Auni
+ * is), three quiet dots between them, as a link is drawn: a scene, not a sentence.
+ *
+ *   (o) • • • [✦]
+ */
+export function AuniWith({
+  size,
+  direction,
+  beside,
+  still = false,
+  className,
+}: {
+  readonly size: AuniSize;
+  readonly direction: Direction;
+  readonly beside?: ReactNode;
+  /** A picture of the moment, long past (an older answer's). */
+  readonly still?: boolean;
+  readonly className?: string;
+}) {
+  return (
+    <div className={cn("flex items-center", className)}>
+      <Auni size={size} still={still} {...direction} />
+      {beside ? (
+        <>
+          <span aria-hidden className="mx-3 flex items-center gap-1.5">
+            {[0, 1, 2].map((dot) => (
+              <span key={dot} className="size-1 rounded-full bg-ink-3" />
+            ))}
+          </span>
+          {beside}
+        </>
+      ) : null}
+    </div>
   );
 }
 

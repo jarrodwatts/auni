@@ -14,7 +14,6 @@ import { REDUCED_MOTION } from "@/lib/use-viewport";
 import { useSetup, useSetupStep } from "@/lib/data/setup";
 
 import styles from "./first-run.module.css";
-import { NotLooking } from "./not-looking";
 
 type Keys = Awaited<ReturnType<typeof revealWalletKeys>>;
 
@@ -52,9 +51,9 @@ function wasAsked(): boolean {
 /**
  * The spare key, offered in the chat once the wallet holds money and the owner is free (never
  * before, so first run asks nothing up front, and never while money is still landing or a card
- * waits on them; core's keyWorthSaving): Auni pulls it from under its cap, and turns its back
- * while the keys show. Showing them takes the owner's proof (core's auth/proof.ts), as Settings'
- * Wallet keys does. A browser that paired a while ago (likely, for an owner whose money came from
+ * waits on them; core's keyWorthSaving). A card of words and its buttons: the chat's one Auni is
+ * its turn mark, and Auni is never drawn on the keys. Showing them takes the owner's proof
+ * (core's auth/proof.ts), as Settings' Wallet keys does. A browser that paired a while ago (likely, for an owner whose money came from
  * an exchange) gets Auni asking whether it's them, and `auni pair`; back from it, the keys show
  * without another tap. Whether it's due, saved or put off is core's (`GET /setup`), so Later
  * holds in every chat and every tab. The keys live only in this card's state, and go once the
@@ -167,13 +166,6 @@ export function SpareKey() {
       aria-label="Your spare key"
       data-showing={showing || undefined}
     >
-      <NotLooking
-        away={showing}
-        pose="key"
-        size={112}
-        className={styles.keyAuni}
-        {...(stage.kind === "pair-again" ? { asks: "Is that you?" } : {})}
-      />
       <div className={styles.keyWords}>
         <h2 ref={title} tabIndex={-1} className={styles.keyTitle}>
           {showing

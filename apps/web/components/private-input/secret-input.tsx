@@ -3,6 +3,7 @@
 import { ArrowUpRight, Check, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { useId, useState, type ReactNode, type Ref } from "react";
 
+import { useAuniReporter } from "@/components/brand/director";
 import { Tip } from "@/components/page/page";
 import { CoreApiError } from "@/lib/core";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,8 @@ import { cn } from "@/lib/utils";
  * is typed, the eye that shows it, 44px to tap. Hidden, what's typed shows as a block for every
  * four characters, as a key shows in groups of four, never a row of dots. A field whose secret
  * is pasted, not typed, offers Paste in the eye's place until it holds one (`paste`). No
- * paragraph under it: where it goes is one tap away on `SecretNote`.
+ * paragraph under it: where it goes is one tap away on `SecretNote`. While focus is in it, Auni
+ * (in whatever place the field is in) turns its head away: it never watches a secret go in.
  *
  *   +-------------------------------------------+
  *   | (logo)  Paste your private key   (Paste)  |
@@ -66,22 +68,29 @@ export function SecretInput({
 }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
+  const report = useAuniReporter();
   const matches = checked || (format !== undefined && format.test(value.trim()));
   const masked = !visible && value.length > 0;
   // What's on the clipboard, read at the owner's tap; where the browser won't say, the field
-  // takes their own paste instead.
+  // takes their own paste instead. Either way focus ends in the field (Paste goes once it's
+  // filled), so leaving it is a blur like any other.
   const pasteIn = () => {
     const field = document.getElementById(id);
     navigator.clipboard
       .readText()
       .then((text) => {
         if (text.trim()) onChange(text.trim());
-        else field?.focus();
       })
-      .catch(() => field?.focus());
+      .catch(() => undefined)
+      .finally(() => field?.focus());
   };
   return (
     <label
+      // Its input, Paste or the eye: the secret is in hand until focus leaves all three.
+      onFocus={() => report({ kind: "secret" })}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) report(null);
+      }}
       className={cn(
         "flex min-w-0 text-left",
         inline ? "h-12 items-center gap-3 pl-4" : "flex-col gap-2",
@@ -225,10 +234,17 @@ export function GetKey({
 }
 
 /**
- * Where what is typed goes, once, under a secret's field: a lock and "Stays on this computer",
- * with core's own words for it one tap away.
+ * Where what is typed goes, once, under a secret's field: a lock and "Stays on this computer"
+ * (the machine Auni runs on, by name, when the owner reaches it from another), with core's own
+ * words for it one tap away.
  */
-export function SecretNote({ says }: { readonly says?: string }) {
+export function SecretNote({
+  says,
+  where = "this computer",
+}: {
+  readonly says?: string;
+  readonly where?: string;
+}) {
   return (
     <Tip tip={says ?? "Saved only on this computer. Your AI never sees it."}>
       <span
@@ -236,7 +252,7 @@ export function SecretNote({ says }: { readonly says?: string }) {
         className="mx-auto flex w-fit items-center gap-1.5 rounded-full text-caption text-ink-2 focus-ring"
       >
         <LockKeyhole aria-hidden className="size-3.5 flex-none" />
-        Stays on this computer
+        Stays on {where}
       </span>
     </Tip>
   );

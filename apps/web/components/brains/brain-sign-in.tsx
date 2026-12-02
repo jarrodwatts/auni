@@ -4,11 +4,11 @@ import type { SignInView } from "@auni/shared";
 import { Check, Copy, LockKeyhole } from "lucide-react";
 import { useState } from "react";
 
+import { useAuniReporter } from "@/components/brand/director";
 import { Tip } from "@/components/page/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { typeIntoSignIn } from "@/lib/data/brains";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
-import { cn } from "@/lib/utils";
 
 import { signInPage } from "./sign-in-page";
 
@@ -22,7 +22,7 @@ import { signInPage } from "./sign-in-page";
  * Settings draws it under the AI's row; first run, as its step's way on (at a phone's foot).
  * `onAct` hears the owner take the code or open the page.
  *
- *     [          AUNI-DEMO           Copy ]     the code, copied by a tap, for a page opened elsewhere
+ *     [           AUNI-DEMO ⧉            ]     the code, copied by a tap, for a page opened elsewhere
  *     (        Open sign-in page          )     the main action, which copies the code on its way
  */
 export function BrainSignIn({
@@ -94,14 +94,13 @@ function OpenSignInPage({ url, onOpen }: { readonly url: string; readonly onOpen
 }
 
 /**
- * Codex's device code, as a field that is itself the copy: the code in its middle, on the
- * page's one axis, and a tap anywhere on it copies it. At its end, every copy's small pill
- * (CopyButton's look: the copy's mark, then "Copy"), which becomes a tick and "Copied" once it
- * has (the page's pill copies it too, on its way). Large enough to
- * read across a room and type on another device: Geist Mono at `text-code`, the one size a code
- * is set in.
+ * Codex's device code, as a field that is itself the copy: the code and the copy's mark after
+ * it, centred together on the page's one axis, and a tap anywhere on it copies it. The mark
+ * becomes a tick once it has (the page's pill copies it too, on its way). Large enough to read
+ * across a room and type on another device: Geist Mono at `text-code`, the one size a code is
+ * set in.
  *
- *   [            AUNI-DEMO        ( ⧉ Copy ) ]
+ *   [           AUNI-DEMO ⧉           ]
  */
 function SignInCode({
   code,
@@ -117,19 +116,14 @@ function SignInCode({
       type="button"
       onClick={onCopy}
       aria-label={`Copy the code ${code}`}
-      className="relative flex h-14 w-full items-center justify-center rounded-field bg-well px-20 transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
+      className="flex h-14 w-full items-center justify-center gap-2.5 rounded-field bg-well px-4 transition-colors duration-150 ease-standard hover:bg-ink/8 focus-ring"
     >
       <code className="min-w-0 truncate font-mono text-code text-ink">{code}</code>
-      <span
-        aria-hidden
-        className={cn(
-          buttonVariants({ variant: "secondary", size: "xs" }),
-          "pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 bg-raised",
-        )}
-      >
-        {copied ? <Check /> : <Copy />}
-        {copied ? "Copied" : "Copy"}
-      </span>
+      {copied ? (
+        <Check aria-hidden className="size-4 flex-none text-ink" strokeWidth={2.5} />
+      ) : (
+        <Copy aria-hidden className="size-4 flex-none text-ink-3" />
+      )}
       <span aria-live="polite" className="sr-only">
         {copied ? "Copied" : ""}
       </span>
@@ -140,8 +134,9 @@ function SignInCode({
 /**
  * A CLI's own sign-in prompt (Claude Code's): the code its page gives back, pasted here. What is
  * pasted lives in this component alone, goes only to core's private field for this sign-in, and
- * on to the CLI's prompt; the CLI prints no echo of it, so it shows nowhere. What the CLI printed
- * is there to read, folded, for when it says something else.
+ * on to the CLI's prompt; the CLI prints no echo of it, so it shows nowhere, and Auni looks away
+ * while it goes in, as at every private field. What the CLI printed is there to read, folded, for
+ * when it says something else.
  */
 function PromptReply({
   view,
@@ -155,6 +150,7 @@ function PromptReply({
   const [line, setLine] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const report = useAuniReporter();
 
   const send = () => {
     if (!line.trim() || sending) return;
@@ -170,6 +166,10 @@ function PromptReply({
     <div className="flex flex-col gap-3">
       <form
         className="flex h-14 items-center gap-3 rounded-field bg-well ps-4 pe-1.5 focus-field sm:h-12"
+        onFocus={() => report({ kind: "secret" })}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) report(null);
+        }}
         onSubmit={(event) => {
           event.preventDefault();
           send();

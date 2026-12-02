@@ -50,6 +50,8 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
       return (
         <StandalonePage
           title={refusal.status === "unpaired" ? "Pair this browser" : "This link no longer works"}
+          // A spent link is a small letdown, not Auni's trouble: one sigh, then the way on.
+          sighs={refusal.status === "link-used"}
         >
           <CommandToCopy
             command="auni pair"
@@ -67,15 +69,12 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
         <StandalonePage title={THROUGH_TAILSCALE} />
       );
     case "database":
-      // Money first: the owner's stops wait at their apps, so they still protect what's open
-      // (that nothing new moves goes without saying: nothing here opens). `auni doctor` says
-      // what's wrong, and prints `--fix` when a safe repair mends it.
+      // Sorry Auni, the title and `auni doctor`, which says what's wrong and prints `--fix` when
+      // a safe repair mends it. Nothing about the owner's money: with the database out of reach
+      // the page can't know what they hold (a word about stops would be wrong for an owner with
+      // none), and that nothing new moves goes without saying where nothing opens.
       return (
-        <StandalonePage
-          mascot="sorry"
-          title="Can’t reach the database"
-          description="Your stop orders still hold."
-        >
+        <StandalonePage mascot="sorry" title="Can’t reach the database">
           <CommandToCopy command="auni doctor" hint={where} />
           <Waiting />
         </StandalonePage>
@@ -89,10 +88,17 @@ const THROUGH_TAILSCALE = "Auni is on your tailnet";
  * Always on, Auni opens only at its tailnet address (`at`, as core said it), to the owner's
  * Tailscale login, from another of their devices: never from the machine it runs on, which core
  * turns away even at that address. Drawn as every whole-page moment is: Auni with its eyes on the
- * way on, the title, then on a wider screen the code to scan with a phone (plain, as every code
- * Auni shows is), and the way on: Open Auni (through Tailscale, its mark leads), or on the
- * machine Auni runs on, where Open would be turned away, the link to copy for a laptop. A phone,
- * which can't scan itself, gets Open Auni.
+ * way on, the title, then the way on. On the machine Auni runs on, where Open would be turned
+ * away, a wider screen's way on is the code to scan with a phone, Tailscale's mark at its middle
+ * (the title says so), and copying the link for a laptop is the small pill under it. Anywhere
+ * else it is Open Auni, through Tailscale (its mark leads), with the code for a phone on a wider
+ * screen. A phone, which can't scan itself, gets Open Auni.
+ *
+ *   on Auni's computer               on a phone
+ *          (o_o)                          (o_o)
+ *    Scan to open Auni           Auni is on your tailnet
+ *    [ the code, Tailscale ]    ( Tailscale  Open Auni )
+ *       ( Copy link )
  */
 function Tailnet({ at }: { readonly at: string }) {
   // Reached at this computer's own address: this is the machine Auni runs on.
@@ -102,45 +108,61 @@ function Tailnet({ at }: { readonly at: string }) {
   return (
     <GateFrame>
       <GateAuni mood="idle" lookAt={wayOn} />
-      <GateTitle>{THROUGH_TAILSCALE}</GateTitle>
-      <QrCodeCanvas
-        value={at}
-        label={`QR code to open ${shown}`}
-        size={160}
-        className="mt-6 hidden sm:inline-flex"
-      />
-      <GateWayOn ref={setWayOn}>
+      <GateTitle>
+        {onAuniMachine ? (
+          <>
+            <span className="sm:hidden">{THROUGH_TAILSCALE}</span>
+            <span className="hidden sm:inline">Scan to open Auni</span>
+          </>
+        ) : (
+          THROUGH_TAILSCALE
+        )}
+      </GateTitle>
+      <GateWayOn ref={setWayOn} className="items-center gap-4">
+        <QrCodeCanvas
+          value={at}
+          label={`QR code to open ${shown}`}
+          size={160}
+          // In the code's own ink, with a clear ring round it, so it reads as Tailscale's and not
+          // as part of the code, in both looks.
+          mark={<TailscaleMark className="m-1 size-6 text-plate-ink" />}
+          className="hidden sm:inline-flex"
+        />
         {onAuniMachine ? (
           <>
             <CopyButton
               value={at}
               label="Copy link"
               named={`the link ${shown}`}
-              className="hidden w-full sm:inline-flex"
+              size="md"
+              className="hidden sm:inline-flex sm:h-11"
             />
-            <OpenThroughTailscale at={at} shown={shown} className="sm:hidden" />
+            <OpenThroughTailscale href={at} label={`Open Auni at ${shown}`} className="sm:hidden" />
           </>
         ) : (
-          <OpenThroughTailscale at={at} shown={shown} />
+          <OpenThroughTailscale href={at} label={`Open Auni at ${shown}`} />
         )}
       </GateWayOn>
     </GateFrame>
   );
 }
 
-/** Open Auni, through Tailscale: the tailnet address as the page's ink pill, its mark leading. */
+/**
+ * Open Auni, through Tailscale: an address on the owner's tailnet (`href`) as the page's ink
+ * pill, the column's width, Tailscale's mark leading. `label` is what a screen reader hears.
+ */
 function OpenThroughTailscale({
-  at,
-  shown,
+  href,
+  label,
   className,
 }: {
-  readonly at: string;
-  readonly shown: string;
+  readonly href: string;
+  readonly label: string;
   readonly className?: string;
 }) {
   return (
     <Button asChild size="lg" className={cn("w-full", className)}>
-      <a href={at} aria-label={`Open Auni at ${shown}`}>
+      <a href={href} aria-label={label}>
         <TailscaleMark className="size-4.5 sm:size-4" />
         Open Auni
       </a>
@@ -149,7 +171,8 @@ function OpenThroughTailscale({
 }
 
 /**
- * What this computer's Auni shows once it was handed over: where it runs now, and the way there
+ * What this computer's Auni shows once it was handed over: where it runs now, and the way there,
+ * the new machine's tailnet name, so Open Auni goes through Tailscale as the tailnet gate's does
  * (the title names the machine, so the button needn't). Auni is idle, as it is there: nothing
  * here was removed, and `auni uninstall` takes the local copy away.
  */
@@ -162,16 +185,7 @@ export function HandedOverNotice({
 }) {
   return (
     <StandalonePage title={`Auni moved to ${machine}`}>
-      {to ? (
-        <Button
-          size="lg"
-          aria-label={`Open Auni on ${machine}`}
-          onClick={() => window.location.assign(to)}
-          className="w-full"
-        >
-          Open Auni
-        </Button>
-      ) : null}
+      {to ? <OpenThroughTailscale href={to} label={`Open Auni on ${machine}`} /> : null}
     </StandalonePage>
   );
 }

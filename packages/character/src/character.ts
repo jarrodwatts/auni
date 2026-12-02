@@ -4,6 +4,7 @@ import { gazeAt, GazeMotor, type GazeWant } from "./gaze.ts";
 import { detailFor, unitsPerPx, type Detail } from "./lod.ts";
 import {
   clamp,
+  distance,
   inOutSine,
   inQuad,
   outBack,
@@ -447,9 +448,13 @@ export class Character {
    */
   lookAt(point: { readonly x: number; readonly y: number } | null): void {
     const previous = this.lookTarget;
+    const drawn = this.reduced ? this.#stillPose() : null;
     this.lookTarget = point ? gazeAt(point.x, point.y) : null;
     if (this.lookTarget && previous && this.mood === "listening")
       this.habits.caretMoved(previous, this.lookTarget);
+    // Held still, a look somewhere new crossfades in, as a mood does; a scroll's nudge just moves.
+    if (drawn && !this.#fade && distance(drawn.gaze, this.#stillPose().gaze) >= 0.25)
+      this.#fade = { from: drawn, start: this.now };
   }
 
   /** The pointer moved (CSS px from Auni's centre), or left (null). */
@@ -719,19 +724,22 @@ export class Character {
   }
 
   /**
-   * Where the eyes go for something to look at: listening, a caret below Auni is read with the
-   * eyes well down (at least 0.6), so the look at the words is seen, not only their side to side.
+   * Where the eyes go for something to look at, below Auni, so the look is seen and not only its
+   * side to side: near Auni, a look's strength alone (gazeAt) moves the eyes under a pixel at
+   * 64 px. Listening's caret is read with the eyes well down (at least 0.6); a thing idle was
+   * asked to look at (a gate's command) as far down as listening looks at the box it sits over.
    */
   reading(target: Vec): Vec {
-    return this.mood === "listening" && target[1] > 0
-      ? [target[0], Math.max(target[1], 0.6)]
-      : target;
+    if (target[1] <= 0) return target;
+    if (this.mood === "listening") return [target[0], Math.max(target[1], 0.6)];
+    if (this.mood === "idle") return [target[0], Math.max(target[1], POSES.listening.gaze[1])];
+    return target;
   }
 
   /** Where a mood's eyes rest: the thing it was asked to look at, or its own place. */
   restGaze(mood: Mood): Vec {
     if (mood === "listening" && this.lookTarget) return this.reading(this.lookTarget);
-    if (mood === "idle" && this.lookTarget) return this.lookTarget;
+    if (mood === "idle" && this.lookTarget) return this.reading(this.lookTarget);
     if (mood === "working") return this.task === "do" ? POSES.working.gaze : READ_FROM;
     return this.poseOf(mood).gaze;
   }
@@ -1294,8 +1302,13 @@ export class Character {
     };
   }
 
+  /**
+   * Reduced motion holds the mood's pose still. Idle's look at a thing it was asked to look at (a
+   * gate's way on) is part of that pose; the caret, which moves with every key, is never followed.
+   */
   #stillPose(): Pose {
-    const pose = settledPose(this.mood, this.intensity, this.size);
+    const look = this.mood === "idle" && this.lookTarget ? this.restGaze("idle") : undefined;
+    const pose = settledPose(this.mood, this.intensity, this.size, look);
     const hold = this.#hold;
     return hold.holding ? { ...pose, glow: Math.max(pose.glow, 0.55), light: hold.p } : pose;
   }

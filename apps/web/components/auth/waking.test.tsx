@@ -22,6 +22,7 @@ afterEach(() => {
 });
 
 const status = () => host.querySelector('[role="status"]')?.getAttribute("aria-label");
+const mood = () => host.querySelector("svg.auni")?.getAttribute("data-mood");
 
 describe("waiting for Auni", () => {
   it("shows the boot shell while the page asks who this browser is", () => {
@@ -32,6 +33,10 @@ describe("waiting for Auni", () => {
     // reader.
     expect(host.querySelector("p")).toBeNull();
     expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Auni");
+    // Asleep, then awake and with the owner, and it stays there.
+    expect(mood()).toBe("asleep");
+    act(() => void vi.advanceTimersByTime(5_000));
+    expect(mood()).toBe("idle");
   });
 
   it("says Auni is starting under the opening's Auni, and where to look once it runs long", () => {
@@ -41,6 +46,8 @@ describe("waiting for Auni", () => {
     expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Auni");
     expect(host.querySelector("h1")?.textContent).toBe("Starting Auni");
     act(() => void vi.advanceTimersByTime(12_000));
+    // Awake, it thinks while Auni starts.
+    expect(mood()).toBe("thinking");
     // Nothing more under it while it starts as a start should.
     expect(host.querySelector("p")).toBeNull();
     expect(host.textContent).not.toContain("auni doctor");

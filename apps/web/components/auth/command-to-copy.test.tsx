@@ -50,6 +50,13 @@ describe("a command to take to the terminal", () => {
     expect(line()).toBe("Then open the link here");
   });
 
+  it("says how to copy it by hand when the browser refuses the clipboard", async () => {
+    vi.stubGlobal("navigator", {});
+    act(() => root.render(<CommandToCopy command="auni doctor" />));
+    await act(async () => copy().click());
+    expect(line()).toBe("Copying was blocked. Select it to copy it.");
+  });
+
   it("says nothing before it's copied on Auni's own computer, then the next step", async () => {
     vi.stubGlobal("navigator", { clipboard: { writeText: () => Promise.resolve() } });
     act(() => root.render(<CommandToCopy command="auni pair" then="Then open the link here" />));

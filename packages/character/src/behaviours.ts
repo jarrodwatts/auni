@@ -2,6 +2,7 @@ import type { Character } from "./character.ts";
 import {
   clamp,
   curve,
+  distance,
   inOutSine,
   inQuad,
   outCubic,
@@ -38,7 +39,6 @@ interface Script {
 }
 
 const seconds = (auni: Character, [min, max]: Range) => auni.rng.range(min, max) * 1000;
-const distance = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /**
  * Auni's habits (the motion bible, section 4): blinks, breaths, glances, the curl's sway,

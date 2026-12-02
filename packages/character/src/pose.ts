@@ -85,9 +85,11 @@ export function keepsBrow(mood: Mood, size: number): boolean {
 
 /**
  * A mood held still: its pose at `intensity`, eyes at rest, marks drawn. What the static renderer
- * and reduced motion show, and what a server renders before the page wakes.
+ * and reduced motion show, and what a server renders before the page wakes. `look` is where the
+ * eyes rest instead of the mood's own place (idle's on a thing it was asked to look at), the face
+ * and brows following them as they do live.
  */
-export function settledPose(mood: Mood, intensity = 1, size = 96): Pose {
+export function settledPose(mood: Mood, intensity = 1, size = 96, look?: Vec): Pose {
   const pose = moodPose(mood, intensity);
   const marks = (set: MarkSet) =>
     pose.marks === set
@@ -104,7 +106,8 @@ export function settledPose(mood: Mood, intensity = 1, size = 96): Pose {
     sag: pose.sag,
   });
   // The face and the body follow the gaze as they do when it settles live (gaze, 5).
-  const [gx, gy] = pose.gaze;
+  const gaze = look ?? pose.gaze;
+  const [gx, gy] = gaze;
   const lean = pose.lean + pose.leanGaze * gx;
   const lift = 2.5 * gy;
   const raised = (brow: Brow): Brow => browMoved(brow, 0, lift);
@@ -119,7 +122,7 @@ export function settledPose(mood: Mood, intensity = 1, size = 96): Pose {
     faceX: pose.face[0] + GAZE.head[0] * gx,
     faceY: pose.face[1] + GAZE.head[1] * gy,
     roll: pose.face[2],
-    gaze: pose.gaze,
+    gaze,
     eyes: [
       eye(pose.eyeL, pose.size[0], pose.width[0]),
       eye(pose.eyeR, pose.size[1], pose.width[1]),

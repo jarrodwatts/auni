@@ -51,18 +51,39 @@ export function CopyButton({
         aria-label={copied ? "Copied" : named ? `Copy ${named}` : label}
         className={className}
       >
-        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-        {/* Both words share one cell, so the pill never changes width. */}
-        <span className="grid">
-          <span className={cn("[grid-area:1/1]", copied && "invisible")}>{label}</span>
-          <span className={cn("[grid-area:1/1]", !copied && "invisible")}>Copied</span>
-        </span>
+        <CopyFace copied={copied} label={label} />
       </Button>
       {clipboard.blocked ? (
         <p role="alert" className="text-caption text-ink-2">
-          Copying was blocked. Select it to copy it.
+          {COPY_BLOCKED}
         </p>
       ) : null}
+    </>
+  );
+}
+
+/** What a page says when the browser refused the clipboard, with the way round it. */
+export const COPY_BLOCKED = "Copying was blocked. Select it to copy it.";
+
+/**
+ * What a copy pill shows, for one a page lays out itself (a command's row): the copy's mark and
+ * its words, or a tick and "Copied" in the same width.
+ */
+export function CopyFace({
+  copied,
+  label = "Copy",
+}: {
+  readonly copied: boolean;
+  readonly label?: string;
+}) {
+  return (
+    <>
+      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      {/* Both words share one cell, so the pill never changes width. */}
+      <span className="grid">
+        <span className={cn("[grid-area:1/1]", copied && "invisible")}>{label}</span>
+        <span className={cn("[grid-area:1/1]", !copied && "invisible")}>Copied</span>
+      </span>
     </>
   );
 }

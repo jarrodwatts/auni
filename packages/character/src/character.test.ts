@@ -571,6 +571,29 @@ describe("reduced motion (the bible, 11)", () => {
     expect(auni.layers()).toHaveLength(1);
   });
 
+  it("holds idle's look at a thing below it still, crossfaded in, and never follows the caret", () => {
+    // A gate's command, 128 px under a 64 px Auni: looked at well down, as live.
+    const size = 64;
+    const live = settled("idle", { size });
+    live.lookAt({ x: 0, y: 128 });
+    play(live, 1500);
+    const still = new Character({ seed: 7, size, reducedMotion: true });
+    still.lookAt({ x: 0, y: 128 });
+    expect(still.layers()).toHaveLength(2);
+    play(still, 250);
+    const [held] = still.layers();
+    expect(held!.pose.gaze[1]).toBeCloseTo(0.8, 3);
+    // Where the live one's eyes rest, give or take a micro-saccade.
+    expect(Math.abs(held!.pose.gaze[1] - live.pose().gaze[1])).toBeLessThan(0.1);
+    // A scroll's nudge moves it without a fade.
+    still.lookAt({ x: 4, y: 120 });
+    expect(still.layers()).toHaveLength(1);
+    // Listening's caret moves with every key: held still, the eyes keep the box's look.
+    const listening = new Character({ seed: 7, mood: "listening", size, reducedMotion: true });
+    listening.lookAt({ x: -200, y: 40 });
+    expect(listening.pose().gaze).toEqual(settledPose("listening", 1, size).gaze);
+  });
+
   it("answers the hold with light alone", () => {
     const auni = new Character({ seed: 7, mood: "waiting", reducedMotion: true });
     const rest = auni.pose();

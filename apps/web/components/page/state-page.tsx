@@ -12,15 +12,14 @@ import { cn } from "@/lib/utils";
 /**
  * A whole page that is one moment rather than a list (a gate, a first-run step, a page that
  * isn't there), drawn one way wherever it shows: Auni (56px here, a gate's 64), 16px over a
- * 20/600 title, what the moment shows under it (a code, a field, a QR), and its one way on 24px
- * under that, a 52px pill the width of one column of 20rem, centred, at every width. The parts
- * are here so each page that lays itself out (a gate's rise, a step's still head) still draws
- * them alike.
+ * 20/600 title, then 24px under it its one way on, the width of one column of 20rem, centred, at
+ * every width: a 52px pill, or what the moment shows with its action (a command's row and its
+ * Copy, a QR). The parts are here so each page that lays itself out (a gate's rise, a step's
+ * still head) still draws them alike.
  *
- *              (o)            56px, 16px under it
- *        Pair this browser    20/600
- *   [    $ auni pair      ]   what it shows, 24px under the words
- *   (     ⧉  Copy         )   lg pill, 20rem
+ *              (o)              56px, 16px under it
+ *        Pair this browser      20/600
+ *   [ $ auni pair  ( ⧉ Copy ) ] the way on, 24px under the words, 20rem
  */
 
 /** Auni's size on a whole-page moment. */
@@ -65,8 +64,8 @@ export function StateAuni({
 }
 
 /**
- * The way on under a moment's words: one thing to do, 24px under them, as a `Button size="lg"`
- * (a Copy, an Open) as wide as the column, after what it acts on (a gate's command).
+ * The way on under a moment's words: one thing to do, 24px under them, as wide as the column: a
+ * `Button size="lg"` (an Open), or a gate's command in its row with Copy at its end.
  */
 export function StateWayOn({
   children,

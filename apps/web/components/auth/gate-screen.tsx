@@ -3,19 +3,34 @@
 // THIRD_PARTY_NOTICES.md. The pages themselves are Auni's own (Halo).
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 
-import { type AuniLook, type AuniMood, type AuniSize } from "@/components/brand/auni";
+import {
+  type AuniHandle,
+  type AuniLook,
+  type AuniMood,
+  type AuniSize,
+} from "@/components/brand/auni";
 import { Opening } from "@/components/brand/opening";
 import { STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
-import { CopyButton } from "@/components/ui/copy-button";
+import { Button } from "@/components/ui/button";
+import { COPY_BLOCKED, CopyFace } from "@/components/ui/copy-button";
 import { durations, easings, reducedMotion, springTo } from "@/lib/motion";
+import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
 /**
  * Every page before the app is one moment on the paper, its group (Auni, a title, the way on)
- * centred as one. When what's in it changes (the boot shell's words arriving under Auni, or a
- * gate taking over from the boot shell), the group's middle stays put and its top moves by half
+ * centred as one. When what's in it changes (a line arriving under a title, or a gate taking
+ * over from the boot shell), the group's middle stays put and its top moves by half
  * the change: it rises (or sinks) there on the `settle` spring from where it stood, and a gate's
  * Auni comes from where the boot shell's stood, at its size, so Auni glides rather than jumps. A
  * page taller than the window scrolls from its top.
@@ -122,18 +137,31 @@ const GATE_AUNI: AuniSize = 64;
 /**
  * Auni at the head of a gate, in the state of the moment: idle wherever Auni itself is fine and
  * the owner has a step to take, sorry only when something is wrong at Auni's end. Its eyes are on
- * the way on (`lookAt`), the one thing to do; a mood with a look of its own (sorry's, down) keeps
- * that.
+ * the way on (`lookAt`), the one thing to do, well down at it, and held there under reduced
+ * motion too; a mood with a look of its own (sorry's, down) keeps that. Where the page meets the
+ * owner with a small letdown (a spent link), it `sighs` once as it arrives, and says no more.
  */
 export function GateAuni({
   mood,
   lookAt,
+  sighs = false,
 }: {
   readonly mood: AuniMood;
   readonly lookAt?: AuniLook | null;
+  readonly sighs?: boolean;
 }) {
-  return <StateAuni mood={mood} size={GATE_AUNI} follows lookAt={lookAt} />;
+  const auni = useRef<AuniHandle>(null);
+  // A beat after it shows, once its eyes are on the way on, so the sigh is seen from its start.
+  useEffect(() => {
+    if (!sighs) return undefined;
+    const sigh = setTimeout(() => auni.current?.react("sigh", 0.8), SIGH_AFTER_MS);
+    return () => clearTimeout(sigh);
+  }, [sighs]);
+  return <StateAuni ref={auni} mood={mood} size={GATE_AUNI} follows lookAt={lookAt} />;
 }
+
+/** How long after a gate shows its Auni sighs, when it does. */
+const SIGH_AFTER_MS = 500;
 
 /** A gate's title: every whole-page moment's, balanced over two lines when it needs them. */
 export function GateTitle({
@@ -154,18 +182,21 @@ export function GateTitle({
 export function StandalonePage({
   title,
   mascot = "idle",
+  sighs,
   description,
   children,
 }: {
   readonly title: ReactNode;
   readonly mascot?: AuniMood;
+  /** Auni sighs once as the page arrives (a spent link). */
+  readonly sighs?: boolean;
   readonly description?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const [wayOn, setWayOn] = useState<HTMLDivElement | null>(null);
   return (
     <GateFrame>
-      <GateAuni mood={mascot} lookAt={wayOn} />
+      <GateAuni mood={mascot} lookAt={wayOn} sighs={sighs} />
       <GateTitle>{title}</GateTitle>
       {description ? (
         // Its words as far from the title's as the way on is from them: one block, evenly spaced.
@@ -180,41 +211,50 @@ export function StandalonePage({
 export function GateWayOn({
   children,
   ref,
+  className,
 }: {
   readonly children: ReactNode;
   readonly ref?: Ref<HTMLDivElement>;
+  readonly className?: string;
 }) {
-  return <StateWayOn ref={ref}>{children}</StateWayOn>;
+  return (
+    <StateWayOn ref={ref} className={className}>
+      {children}
+    </StateWayOn>
+  );
 }
 
 /**
  * The first blink of a page while it asks who this browser is, or waits for Auni to answer:
- * Auni in the middle of the paper, waking for the owner, then thinking gently until Auni
- * answers, one Auni through both waits, so the one becomes the other. Asking who this is takes a
- * blink, so it has no words; a start takes longer, so it says so (`title`), as every gate's
- * title does, fading in under Auni as the group rises to keep it centred. What either waits for
- * is `label`, read aloud. Nothing shows for the first 150ms, so a quick open draws nothing.
+ * Auni in the middle of the paper, waking for the owner and looking at them, one Auni through
+ * both waits, so the one becomes the other. Asking who this is takes a blink, so it has no words;
+ * a start (`starting`) takes longer, so Auni thinks and the page says so, as every gate's title
+ * does. The title's line is kept from the first blink, so Auni stands in one place through both
+ * waits and the words fade in under it. What either waits for is `label`, read aloud. Nothing
+ * shows for the first 150ms, so a quick open draws nothing.
  *
- *         (o_o)          96, the opening
- *     Starting Auni      starting only
+ *         (o_o)          96, the opening; thinking while Auni starts
+ *     Starting Auni      starting only; its line kept either way
  */
 export function BootShell({
   label,
-  title,
+  starting = false,
 }: {
   /** What a screen reader hears for the whole page. */
   readonly label: string;
-  readonly title?: string;
+  readonly starting?: boolean;
 }) {
   return (
     <GateFrame role="status" aria-label={label}>
       <div className="flex flex-col items-center auni-appear-late">
-        <Opening />
-        {title ? (
-          <GateTitle className="mt-4 [animation:auni-fade-in_240ms_ease-out_both]">
-            {title}
-          </GateTitle>
-        ) : null}
+        <Opening starting={starting} />
+        <div className="mt-4 min-h-lh text-title">
+          {starting ? (
+            <GateTitle className="[animation:auni-fade-in_240ms_ease-out_both]">
+              Starting Auni
+            </GateTitle>
+          ) : null}
+        </div>
       </div>
     </GateFrame>
   );
@@ -241,16 +281,15 @@ export function whereToRun(machine: string | null): string | undefined {
 }
 
 /**
- * A command the owner runs in the terminal where Auni runs, as a gate's way on, drawn the way
- * Auni shows anything to take elsewhere (Add money's address, a sign-in code): the thing itself,
- * then the page's ink Copy. The command sits in a wash row as a terminal shows it, after its
- * `$`, in Geist Mono, selectable by hand. Under the Copy, one quiet line that never moves the
- * page as it comes or changes: `hint` (where to run it), and once copied `then`, the next step.
- * Auni never runs a command for the owner: a fresh pairing link is theirs to make.
+ * A command the owner runs in the terminal where Auni runs, as a gate's way on: one wash row, the
+ * command as a terminal shows it (after its `$`, in Geist Mono, selectable by hand) and the
+ * page's ink Copy at its end. Under the row, one quiet line that never moves the page as it
+ * comes or changes: `hint` (where to run it), once copied `then` (the next step), or, if the
+ * browser refused the clipboard, the way round it. Auni never runs a command for the owner: a
+ * fresh pairing link is theirs to make.
  *
- *   [        $ auni pair         ]     the command, as the terminal shows it
- *   (         ⧉  Copy            )     the page's one ink pill
- *          Then open the link here     where to run it; once copied, what's next
+ *   [ $ auni pair      ( ⧉ Copy ) ]   the command, and Copy, 44px
+ *        Then open the link here      where to run it; once copied, what's next
  */
 export function CommandToCopy({
   command,
@@ -261,33 +300,43 @@ export function CommandToCopy({
   readonly hint?: string;
   readonly then?: string;
 }) {
+  const clipboard = useClipboardCopy();
+  const copied = clipboard.copiedValue === command;
   // Copied once is enough: the next step stays once it came.
   const [done, setDone] = useState(false);
+  if (copied && !done) setDone(true);
   return (
-    <>
-      <p className="flex h-14 items-center justify-center gap-2.5 rounded-field bg-well px-5 font-mono text-code">
-        <span aria-hidden className="text-ink-3 select-none">
-          $
-        </span>
-        <code className="min-w-0 truncate text-ink select-all">{command}</code>
-      </p>
-      <div className="relative mt-2 flex flex-col items-stretch gap-2">
-        <CopyButton value={command} named={command} onCopied={() => setDone(true)} />
-        {hint || then ? (
-          <p
-            role="status"
-            className="absolute top-full left-1/2 mt-3 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 text-ui text-pretty text-ink-2"
-          >
-            {done && then ? (
-              <span key="then" className="[animation:auni-fade-in_240ms_ease-out_both]">
-                {then}
-              </span>
-            ) : (
-              hint
-            )}
-          </p>
-        ) : null}
+    <div className="relative">
+      <div className="flex h-14 items-center gap-3 rounded-field bg-well ps-5 pe-1.5">
+        <p className="flex min-w-0 flex-1 gap-2.5 text-left font-mono text-body">
+          <span aria-hidden className="text-ink-3 select-none">
+            $
+          </span>
+          <code className="min-w-0 truncate text-ink select-all">{command}</code>
+        </p>
+        <Button
+          type="button"
+          onClick={() => clipboard.copy(command)}
+          aria-label={copied ? "Copied" : `Copy ${command}`}
+          className="sm:h-11"
+        >
+          <CopyFace copied={copied} />
+        </Button>
       </div>
-    </>
+      <p
+        role="status"
+        className="absolute top-full left-1/2 mt-3 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 text-ui text-pretty text-ink-2"
+      >
+        {clipboard.blocked ? (
+          COPY_BLOCKED
+        ) : done && then ? (
+          <span key="then" className="[animation:auni-fade-in_240ms_ease-out_both]">
+            {then}
+          </span>
+        ) : (
+          hint
+        )}
+      </p>
+    </div>
   );
 }

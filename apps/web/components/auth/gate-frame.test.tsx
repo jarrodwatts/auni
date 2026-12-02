@@ -15,18 +15,18 @@ vi.mock("@/lib/motion", async (actual) => ({
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// happy-dom lays nothing out: a group is as tall as Auni, a title and a line of words in it.
-const TALL: Record<string, number> = { svg: 96, H1: 28, P: 26 };
+// happy-dom lays nothing out: a group is as tall as Auni, a title and a line of words in it, and
+// a line kept for a title (`min-h-lh`) is a title's line whether or not the title is in it yet.
+const TALL: Record<string, number> = { svg: 96, H1: 28, P: 26, DIV: 28 };
 let root: Root;
 let host: HTMLDivElement;
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
     this: HTMLElement,
   ) {
-    return [...this.querySelectorAll("svg.auni, h1, p")].reduce(
-      (sum, el) => sum + (TALL[el.tagName] ?? 0),
-      0,
-    );
+    return [...this.querySelectorAll("svg.auni, h1, p, .min-h-lh")]
+      .filter((el) => !el.parentElement?.closest(".min-h-lh"))
+      .reduce((sum, el) => sum + (TALL[el.tagName] ?? 0), 0);
   });
   host = document.createElement("div");
   document.body.append(host);
@@ -59,11 +59,24 @@ describe("a page before the app", () => {
     expect(springTo).toHaveBeenCalledWith(group(), { y: (tall() - alone) / 2 }, { y: 0 });
   });
 
+  it("keeps Auni where the opening drew it as a start's title fades in under it", () => {
+    act(() => root.render(<BootShell label="Opening Auni" />));
+    act(() => root.render(<BootShell label="Starting Auni" starting />));
+    expect(host.querySelector("h1")?.textContent).toBe("Starting Auni");
+    expect(springTo).not.toHaveBeenCalled();
+  });
+
   it("rises from where the boot shell stood when a gate takes over", () => {
     act(() => root.render(<BootShell label="Opening Auni" />));
     const alone = tall();
 
-    act(() => root.render(<StandalonePage title="Pair this browser">way on</StandalonePage>));
+    act(() =>
+      root.render(
+        <StandalonePage title="Pair this browser">
+          <p>way on</p>
+        </StandalonePage>,
+      ),
+    );
     expect(springTo).toHaveBeenCalledWith(group(), { y: (tall() - alone) / 2 }, { y: 0 });
   });
 
@@ -76,7 +89,7 @@ describe("a page before the app", () => {
       const size = Number(this.getAttribute("width") ?? 0);
       return new DOMRect(640 - size / 2, size === 96 ? 382 : 302, size, size);
     });
-    act(() => root.render(<BootShell label="Starting Auni" title="Starting Auni" />));
+    act(() => root.render(<BootShell label="Starting Auni" starting />));
     const alone = tall();
     act(() => root.render(<StandalonePage title="Pair this browser">way on</StandalonePage>));
     const down = (tall() - alone) / 2;

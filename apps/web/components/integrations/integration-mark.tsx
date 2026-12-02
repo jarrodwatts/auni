@@ -1,4 +1,5 @@
 import { APP_LISTINGS } from "@auni/shared";
+import { Blocks, Wallet } from "lucide-react";
 import Image from "next/image";
 
 import { Auni } from "@/components/brand/auni";
@@ -35,7 +36,7 @@ const TRADE_GLYPH = {
 /** The tile and the ink of a glyph for a part of Auni itself, as its app's logo: neutral too. */
 const TOOL_GLYPH = { ...TRADE_GLYPH, size: 1 } as const satisfies Omit<Mark, "src">;
 
-/** Auni's own marks, for cards no app's mark fits; Auni itself is drawn, below. */
+/** Auni's own marks, for cards no app's mark fits; anything else of Auni's is its wallet, below. */
 const AUNI_MARKS = {
   // A neutral candlestick glyph, not a venue logo: nothing here may imply a brand endorsement
   // until a licensed mark is supplied.
@@ -99,7 +100,10 @@ const TILE_EDGE = "0 0 0 1px light-dark(transparent, var(--color-mark-line))";
  * A logo on its own tile, filling the slot it's drawn in: an app's, or one of Auni's own. `bare`,
  * the logo alone at the slot's size, with no tinted tile or ring, where it sits beside glyphs or
  * in a field as a glyph does: a logo that is a whole tile itself keeps its own round corners, and
- * a glyph of Auni's takes the ink of the words around it.
+ * a glyph of Auni's takes the ink of the words around it. Auni's mascot is never one: a card is a
+ * money sheet, where Auni never appears, so a card of Auni's own ("auni": cash moving within the
+ * owner's wallet) wears the wallet, and a mark this build no longer has (a card kept in a
+ * conversation whose app was removed) a neutral tile (NeutralMark).
  */
 export function IntegrationMark({
   integration,
@@ -110,10 +114,8 @@ export function IntegrationMark({
   readonly size: number;
   readonly bare?: boolean;
 }) {
-  // A card kept in a conversation can name a mark this build no longer has (its app removed):
-  // it wears Auni's, as Auni's own do.
   const mark: Mark | undefined = MARKS[integration];
-  if (!mark) return <AuniTile size={size} />;
+  if (!mark) return <NeutralMark size={size} bare={bare} wallet={integration === "auni"} />;
   const share = bare ? "100%" : `${mark.size * 100}%`;
   return (
     <span
@@ -153,8 +155,48 @@ export function IntegrationMark({
   );
 }
 
-/** Auni's own tile: the mascot on the wash, at the tile's corner, still (a logo, not a moment). */
-function AuniTile({ size }: { readonly size: number }) {
+/**
+ * What stands where a logo would for something with none: a glyph in ink on the wash tile, the
+ * shape of every logo's tile, so the name beside it does the naming. Never initials, and never
+ * Auni's mascot. An app (`Blocks`), or the owner's own wallet (`wallet`).
+ */
+export function NeutralMark({
+  size,
+  bare = false,
+  wallet = false,
+}: {
+  readonly size: number;
+  readonly bare?: boolean;
+  readonly wallet?: boolean;
+}) {
+  const Icon = wallet ? Wallet : Blocks;
+  return (
+    <span
+      aria-hidden
+      data-slot="integration-mark"
+      className={
+        bare
+          ? "flex shrink-0 items-center justify-center text-current"
+          : "flex shrink-0 items-center justify-center bg-wash text-ink"
+      }
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.3),
+        boxShadow: bare ? undefined : TILE_EDGE,
+      }}
+    >
+      <Icon style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />
+    </span>
+  );
+}
+
+/**
+ * Auni's own icon, as its app icon is drawn (the idle pose on Halo's tile), for what is about
+ * Auni itself (a report on Auni): the mascot on the wash, still (a picture, not a moment). Never
+ * on a card, a money sheet or an amount.
+ */
+export function AuniIcon({ size }: { readonly size: number }) {
   return (
     <span
       aria-hidden

@@ -164,6 +164,7 @@ export function DecisionAnswers({
   busy,
   onAsk,
   says,
+  open = 2,
 }: {
   readonly decision: Decision;
   readonly turning: Turning;
@@ -173,6 +174,8 @@ export function DecisionAnswers({
   readonly onAsk: (prompt: string) => void;
   /** Read aloud as it opens: the question and its line, which the screen shows elsewhere. */
   readonly says: string;
+  /** How many open positions keep it on, when the sheet shows them; unknown reads as several. */
+  readonly open?: number;
 }) {
   const answers = useRef<HTMLDivElement>(null);
   useEffect(() => answers.current?.focus(), []);
@@ -194,9 +197,11 @@ export function DecisionAnswers({
         </Button>
       ) : decision.fix ? (
         // A chat that plans the close, whose move is a card of its own to hold: never a close at
-        // once. Named for what it is for, since the open position over it is why.
+        // once. Named for what it closes, the position over it ("Close to turn off" read as
+        // closing the sheet; 2026-12-02, Halo council round 4), with Keep on under it saying
+        // what the close is for.
         <Button size="lg" className="w-full" disabled={busy} onClick={() => onAsk(decision.fix!)}>
-          Close to turn off
+          {open === 1 ? "Close position" : "Close positions"}
         </Button>
       ) : (
         <Button size="lg" className="w-full" disabled={pending} onClick={turning.confirm}>
@@ -220,7 +225,7 @@ export function DecisionAnswers({
  * What turning an app off asks, as a part of a stage, as Settings draws it: its one line, then
  * the answers.
  *
- *   | Stays in <app>                          |
+ *   | Stays put                               |
  *   | [          Turn off          ]          |
  *   |              Keep on                    |
  */

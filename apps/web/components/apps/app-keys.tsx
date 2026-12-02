@@ -1,7 +1,7 @@
 "use client";
 
 import { appListing, type AppSettingWire, type AppWire } from "@auni/shared";
-import { Check, KeyRound, LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { useState, type ReactNode, type Ref } from "react";
 
 import { Auni } from "@/components/brand/auni";
@@ -95,9 +95,10 @@ export function AppKeysNeeded({
 /**
  * The keys an app holding the owner's money still needs before it can trade, as its sheet's main
  * action at its foot, under the money: one ink pill, which opens their fields in its place. The
- * money there comes first, and the owner may not want to give them.
+ * money there comes first, and the owner may not want to give them. Its words say it, as every
+ * other main pill's do, with no key drawn in it.
  *
- *   [                🔑 Add keys                 ]
+ *   [                  Add keys                  ]
  */
 export function AddKeys({
   app,
@@ -131,7 +132,6 @@ export function AddKeys({
           onClick={() => setOpen(true)}
           data-testid="app-add-keys"
         >
-          <KeyRound aria-hidden />
           {count > 1 ? "Add keys" : "Add key"}
         </Button>
       )}
@@ -140,17 +140,36 @@ export function AddKeys({
 }
 
 /**
- * The moment an app's last key went in, as it now stands: connected only when it's on, since a
- * key saved never turns on an app the owner turned off (whose sheet's action is "Turn on").
+ * The moment an app came on while its sheet is open, as it now stands: its last key went in
+ * (`keys`), or the owner turned it on (`switch`). Auni is glad, once (AUNI-MOMENTS: an app turning
+ * on, 32px; `<Auni mood="glad">` hops and goes back to idle by itself), over its one line. Keys
+ * saved for an app that is off say only that: a key never turns on an app the owner turned off
+ * (whose sheet's action is "Turn on"), so nothing came on and Auni isn't there.
+ *
+ *              (auni)
+ *        <app> is connected
  */
-export function KeysSaved({ app }: { readonly app: AppWire }) {
+export function CameOn({
+  app,
+  by = "keys",
+}: {
+  readonly app: AppWire;
+  readonly by?: "keys" | "switch";
+}) {
   const many =
     app.settings.filter(({ kind, required }) => kind === "secret" && required).length > 1;
+  const said = !app.on
+    ? many
+      ? "Keys saved"
+      : "Key saved"
+    : by === "keys"
+      ? `${app.name} is connected`
+      : `${app.name} is on`;
   return (
-    <div className="flex flex-col items-center gap-2 text-center" data-testid="app-keys-saved">
-      {app.on ? <Auni size={48} mood="glad" /> : null}
-      <p className="text-heading text-ink">
-        {app.on ? `${app.name} is connected` : many ? "Keys saved" : "Key saved"}
+    <div className="flex flex-col items-center gap-2 text-center" data-testid="app-came-on">
+      {app.on ? <Auni size={32} mood="glad" /> : null}
+      <p role="status" className="text-heading text-ink">
+        {said}
       </p>
     </div>
   );

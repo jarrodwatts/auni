@@ -1,23 +1,22 @@
 import { listed, type AppJob, type AppWire } from "@auni/shared";
-import { ArrowRight, BellRing, Check, DollarSign } from "lucide-react";
+import { ArrowRight, BellRing, Check } from "lucide-react";
 import { Fragment } from "react";
 
 import { LogoImage, NoMark } from "@/components/brand/marks";
-import { Group, Tip } from "@/components/page/page";
+import { Tip } from "@/components/page/page";
 
 import { Section } from "./sheet-section";
 
 /**
  * One step of a job's scene, drawn as the real thing it is, with its whole sentence one hover
  * away (`says`): the owner's words, quoted as said; a card as a tiny card with its hold; a token
- * or a network as its own logo and name; what a token is worth, as a dollar sign (never a figure:
- * one on a still scene would be made up, and go stale); a done tick; or a ping.
+ * or a network as its own logo and name, or a token's price as its pair ("MON/USD": never a
+ * figure, which on a still scene would be made up, and go stale); a done tick; or a ping.
  */
 type Step = { readonly says: string } & (
   | { readonly kind: "words"; readonly words: string }
   | { readonly kind: "card" }
   | { readonly kind: "coin"; readonly src: string; readonly name: string }
-  | { readonly kind: "dollars" }
   | { readonly kind: "done" }
   | { readonly kind: "ping" }
 );
@@ -91,10 +90,10 @@ export const JOBS: Record<
   prices: {
     short: "Prices",
     does: "prices tokens",
-    // A token, then what it's worth: USDC's own $1.00 said nothing (2026-12-02, Halo council).
+    // A token's price as its pair, one step: USDC's own $1.00 said nothing, and MON -> $ wore the
+    // swap's arrow, so it read as a second swap (2026-12-02, Halo council rounds 3 and 4).
     scene: (name) => [
-      { kind: "coin", src: MON, name: "MON", says: "A token sits in your wallet" },
-      { kind: "dollars", says: `${name} says what it's worth` },
+      { kind: "coin", src: MON, name: "MON/USD", says: `${name} says what a token is worth` },
     ],
   },
   watches: {
@@ -110,12 +109,13 @@ export const JOBS: Record<
 /**
  * What an app does for Auni itself, in one stage, a row for each job: its name at the start and
  * its scene at the end, the steps with an arrow between (2026-12-02, Halo council: a centred
- * heading over a centred scene, twice, stood tall and read as a settings page). The other apps
- * that do the same job are in Apps, behind the scenes, not here. One that another app is doing
- * the job of says who, in place of a scene that isn't playing.
+ * heading over a centred scene, twice, stood tall and read as a settings page). Each row's name
+ * parts it from the next, so no hairline does (round 4). The other apps that do the same job are
+ * in Apps, behind the scenes, not here. One that another app is doing the job of says who, in
+ * place of a scene that isn't playing.
  *
  *   | Swaps          (usdc) USDC  ->  (mon) MON |
- *   | Prices                   (mon) MON  ->  $ |
+ *   | Prices                     (mon) MON/USD |
  */
 export function AppJobs({
   app,
@@ -158,9 +158,9 @@ export function AppJobs({
     );
   }
   return (
-    <Group>
+    <div className="min-w-0 overflow-hidden rounded-stage wash-surface py-2">
       {app.jobs.map((job, index) => (
-        <section key={job} aria-label={JOBS[job].short} className="flex flex-col gap-1 px-4 py-3">
+        <section key={job} aria-label={JOBS[job].short} className="flex flex-col gap-1 px-4 py-2">
           <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <h3 className="text-body font-medium text-ink sm:text-ui">{JOBS[job].short}</h3>
             <ol className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
@@ -191,7 +191,7 @@ export function AppJobs({
           {job === "thinks" && rule ? <p className="text-caption text-ink-2">{rule}</p> : null}
         </section>
       ))}
-    </Group>
+    </div>
   );
 }
 
@@ -223,15 +223,6 @@ function StepPicture({ step }: { readonly step: Step }) {
         <span aria-hidden className="flex items-center gap-2">
           <LogoImage src={step.src} size={24} fallback={<NoMark size={24} />} />
           <span className="text-body font-medium text-ink sm:text-ui">{step.name}</span>
-        </span>
-      );
-    case "dollars":
-      return (
-        <span
-          aria-hidden
-          className="grid size-6 place-items-center rounded-full bg-raised text-ink shadow-knob"
-        >
-          <DollarSign className="size-3.5" strokeWidth={2.25} />
         </span>
       );
     case "done":

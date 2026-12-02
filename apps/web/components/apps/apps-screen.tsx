@@ -38,7 +38,7 @@ function byWhatMatters(a: AppWire, b: AppWire): number {
  *   +---------------------+ +---------------------+
  *   | [logo]              | | [logo]              |
  *   | A venue             | | Another             |
- *   | $4,000              | | $408.58             |
+ *   | $4,000.00           | | $408.58             |
  *   +---------------------+ | 🔑 Needs keys       |
  *                           +---------------------+
  *   ---------------------------------------------
@@ -159,9 +159,10 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
           {app.does ? <span className="sr-only">. {app.does}</span> : null}
         </span>
         {/* What they hold there, then what it waits on, each a line of its own, so neither is
-            ever cut short beside the other on a phone's narrow tile. */}
+            ever cut short beside the other on a phone's narrow tile. A worth held, written whole
+            as every list writes one ("$4,000.00", as the sidebar beside it does). */}
         {money ? (
-          <ListMoney value={money} pad={false} className={cn("text-ui", !app.on && "text-ink-2")} />
+          <ListMoney value={money} className={cn("text-ui", !app.on && "text-ink-2")} />
         ) : null}
         <AppBadge app={app} />
       </span>

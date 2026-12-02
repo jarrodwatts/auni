@@ -67,7 +67,8 @@ export function byJob(apps: readonly AppWire[]): readonly {
  *   Behind the scenes                        ⌄
  *   +----------------------------------------+      open
  *   | Swaps                                  |
- *   | (o) A router 🔑         (o) Another    |
+ *   | (o) A router            (o) Another    |
+ *   |     🔑 Needs a key                     |
  *   +----------------------------------------+
  */
 export function BehindTheScenes({
@@ -147,7 +148,8 @@ export function BehindTheScenes({
 
 /**
  * One service Auni uses: its logo and its name; the other jobs it does and what it is one hover
- * away; what it needs, if anything, as a badge.
+ * away; what it needs, if anything, on a line of its own under its name, as a tile says it, so
+ * neither is cut short beside the other ("Jupit... Needs a ..."; 2026-12-02).
  */
 function Plumbing({
   app,
@@ -177,7 +179,7 @@ function Plumbing({
         <span className={cn("flex flex-none", !app.inUse && "opacity-55 grayscale")}>
           <AppMark id={app.id} name={app.name} size={24} />
         </span>
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 flex-col">
           <span className="truncate text-body text-ink sm:text-ui">
             {app.name}
             {tip ? <span className="sr-only">. {tip}</span> : null}

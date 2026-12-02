@@ -205,11 +205,12 @@ describe("turningOff", () => {
 
   // The sheet's big number is the money there, so what off means never says it again
   // (2026-12-02, Halo: "$4,000 twice"); and what off does to it sat behind an (i), so the owner
-  // couldn't tell what "Turn it off" did to their $4,000 (2026-12-02, Halo council).
+  // couldn't tell what "Turn it off" did to their $4,000 (2026-12-02, Halo council); and it
+  // named the app its sheet's title names just above it (round 4).
   it("first asks when money sits there, saying what off does to it, without its amount", () => {
     expect(turningOff(app({ account: account("212") }), "Venue")).toEqual({
       kind: "question",
-      outcome: "Stays in Venue",
+      outcome: "Stays put",
     });
   });
 

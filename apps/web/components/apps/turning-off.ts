@@ -24,6 +24,7 @@ export function turningOff(app: AppWire, name: string): TurningOff {
   if (!usd || Number(usd) < 0.01) return { kind: "free" };
   // The sheet's big number is the money there, so the line never says it again, and its answer
   // says "Turn off", so it never asks: the line is what off does to that money, set under the
-  // amount as its caption, "$4,000 / Stays in <app>" (2026-12-02, Halo council).
-  return { kind: "question", outcome: `Stays in ${name}` };
+  // amount as its caption, "$4,000 / Stays put". The sheet's title names the app, so the line
+  // doesn't again ("Stays in <app>" under the app's own name; 2026-12-02, Halo council round 4).
+  return { kind: "question", outcome: "Stays put" };
 }

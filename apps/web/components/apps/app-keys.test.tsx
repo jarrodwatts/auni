@@ -2,7 +2,7 @@ import type { AppWire } from "@auni/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 
-import { KeysSaved, Linked } from "./app-keys";
+import { CameOn, Linked } from "./app-keys";
 
 // Polymarket's keys said where to get them, "your builder profile on polymarket.com", with no way
 // there (2026-11-25).
@@ -47,10 +47,34 @@ it("says an app is connected once its key is in only when it's on", () => {
     account: null,
     stays: null,
   };
-  const off = renderToStaticMarkup(<KeysSaved app={elfa} />);
+  const off = renderToStaticMarkup(<CameOn app={elfa} />);
   expect(off).not.toContain("is connected");
   expect(off).toContain("Key saved");
-  expect(renderToStaticMarkup(<KeysSaved app={{ ...elfa, on: true }} />)).toContain(
+  expect(renderToStaticMarkup(<CameOn app={{ ...elfa, on: true }} />)).toContain(
     "Elfa is connected",
   );
+});
+
+// An off app turned on from its sheet came on with nothing said, while one whose key went in was
+// glad (2026-12-02, AUNI-MOMENTS: an app turning on).
+it("says an app turned on from its sheet is on", () => {
+  const aave: AppWire = {
+    id: "aave",
+    name: "Aave",
+    does: null,
+    canSwitch: true,
+    on: true,
+    jobs: [],
+    inUse: true,
+    standing: null,
+    needs: [],
+    pairing: null,
+    troubles: [],
+    settings: [],
+    account: null,
+    stays: null,
+  };
+  const drawn = renderToStaticMarkup(<CameOn app={aave} by="switch" />);
+  expect(drawn).toContain("Aave is on");
+  expect(drawn).not.toContain("is connected");
 });

@@ -1,59 +1,59 @@
 "use client";
 
 import { AUNI_REPO_URL } from "@auni/shared";
-import {
-  Archive,
-  Code,
-  FolderOpen,
-  ListChecks,
-  LoaderCircle,
-  Sparkles,
-} from "lucide-react";
+import { Archive, Code, FolderOpen, ListChecks, LoaderCircle, Network } from "lucide-react";
 
+import { useAppDialogs } from "@/components/app/app-dialogs";
 import { Badge } from "@/components/ui/badge";
 import { CopyLine } from "@/components/ui/copy-line";
-import { useAbout, useDiagnostics, useLogs } from "@/lib/data/system";
+import { useAbout, useDiagnostics, useLogs, useRpcs } from "@/lib/data/system";
 import { clockTime } from "@/lib/dates";
 
 import { partName } from "./health";
-import { Networks } from "./networks";
-import { Disclosure, OutLink, Refusal, RowButton, SettingsGroup } from "./settings-layout";
+import { AiMark } from "./marks";
+import {
+  Disclosure,
+  OutLink,
+  Refusal,
+  RowButton,
+  SettingLink,
+  SettingsGroup,
+} from "./settings-layout";
 
 /**
- * For developers, opened from Health: the networks Auni reads and sends on and the link each
- * reads through, then what a developer reaches for, a row each, folded, and Auni's code. Most
+ * For developers, opened from Health: what a developer reaches for, a row each, in one group under
+ * no heading (their names say what they are). The networks Auni reads and sends on, how many at
+ * the row's end, open a pane of their own (`NetworksPane`), where the link each reads through is
+ * set; then every check as the terminal says it (how many is the list's to count, not the row's),
+ * the commands that have the owner's AI look into a problem or back Auni up, where Auni keeps its
+ * files with its recent logs, each folded, and its code, with the version running at its end. Most
  * owners never come here.
+ *
+ *   [ (net)  Networks                    10 > ]
+ *   [ (=)    Checks                         > ]
+ *   [ [o]    Ask your AI what's wrong       > ]
+ *   [ ...                                     ]
+ *   [ </>    Auni's code             0.3.0  ^ ]
  */
 export function DevelopersPane() {
-  return (
-    <>
-      <Networks />
-      <Tools />
-    </>
-  );
-}
-
-/**
- * What a developer reaches for, a row each, folded: every check as the terminal says it (how
- * many is the list's to count, not the row's), the commands that have the owner's AI look into a
- * problem or back Auni up, where Auni keeps its files with its recent logs, and its code.
- */
-function Tools() {
+  const { openSettings } = useAppDialogs();
   const diagnostics = useDiagnostics(true);
   const about = useAbout(true);
+  const rpcs = useRpcs(true);
   const findings = diagnostics.data?.findings ?? [];
-  const checkedAt = diagnostics.data
-    ? clockTime(diagnostics.data.ranAt)
-    : null;
+  const checkedAt = diagnostics.data ? clockTime(diagnostics.data.ranAt) : null;
+  const version = about.data?.version.replace(/^v/u, "");
   return (
-    <SettingsGroup title="Tools">
+    <SettingsGroup label="For developers">
+      <SettingLink
+        icon={<Network strokeWidth={1.75} />}
+        label="Networks"
+        tip="The link each network reads through: your own, Alchemy's, or a public one"
+        value={rpcs.data ? rpcs.data.chains.length : null}
+        onClick={() => openSettings("networks")}
+      />
       {findings.length > 0 ? (
-        <Disclosure
-          id="setting-every-check"
-          row
-          icon={<ListChecks />}
-          title="Checks"
-        >
+        <Disclosure id="setting-every-check" row icon={<ListChecks />} title="Checks">
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="text-caption text-ink-2">
               {checkedAt ? `Checked at ${checkedAt}` : null}
@@ -83,7 +83,7 @@ function Tools() {
           </ul>
         </Disclosure>
       ) : null}
-      <Disclosure id="setting-triage" row icon={<Sparkles />} title="Ask your AI what's wrong">
+      <Disclosure id="setting-triage" row icon={<AiMark />} title="Ask your AI what's wrong">
         <CopyLine value="auni triage" command />
       </Disclosure>
       <Disclosure id="setting-backup" row icon={<Archive />} title="Back up and restore">
@@ -103,7 +103,25 @@ function Tools() {
           <Logs />
         </div>
       </Disclosure>
-      <OutLink icon={<Code />} label="Auni's code" href={AUNI_REPO_URL} />
+      {/* The version running, beside the code it is a version of, its build one hover away. */}
+      <OutLink
+        icon={<Code />}
+        label="Auni's code"
+        value={
+          version ? (
+            <>
+              <span className="sr-only">Version </span>
+              {version}
+            </>
+          ) : undefined
+        }
+        tip={
+          about.data
+            ? `Auni ${version}, on Node ${about.data.nodeVersion}, ${about.data.platform} ${about.data.arch}`
+            : undefined
+        }
+        href={AUNI_REPO_URL}
+      />
     </SettingsGroup>
   );
 }

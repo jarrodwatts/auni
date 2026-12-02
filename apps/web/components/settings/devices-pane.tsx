@@ -12,7 +12,6 @@ import { ChoicePills } from "@/components/ui/choice-pills";
 import { CopyLine } from "@/components/ui/copy-line";
 import { QrCodeCanvas } from "@/components/ui/qr-code";
 import { Switch } from "@/components/ui/switch";
-import { CoreApiError } from "@/lib/core";
 import { useApps } from "@/lib/data/apps";
 import {
   useDisableTailscale,
@@ -27,12 +26,15 @@ import {
 import { clockTime } from "@/lib/dates";
 
 import { KeepRunning } from "./always-on-pane";
+import { TwoScreens } from "./marks";
 import { browserName, lastSeen } from "./sessions";
 import {
   ChatMark,
   Disclosure,
   Refusal,
+  refusal,
   RowButton,
+  RowValue,
   Setting,
   SettingLink,
   SettingsGroup,
@@ -42,26 +44,21 @@ const TAILSCALE_DOWNLOAD = "https://tailscale.com/download";
 const TAILSCALE_DNS = "https://login.tailscale.com/admin/dns";
 const PORTS = [443, 8443, 9443] as const;
 
-/** Core's own words when it turns something down, else ours. */
-const said = (error: unknown, otherwise: string) =>
-  error instanceof CoreApiError && error.detail ? error.detail : otherwise;
-
 /**
- * Your devices. First the computer Auni runs on, named over its group by its laptop and name, and
- * what Auni does there, its rows: run in the background, or move to a computer that stays on.
- * Then the browsers the owner reaches Auni from (the one they're on first, "This browser"), and
- * the one way to add another device. Then each chat app, a way to talk to Auni rather than a
- * device, in a group of its own. Each row is a name and how it stands, its detail on a tap; every
- * mark is the thing's own logo where it has one.
+ * Your devices. First the computer Auni runs on, a device row like the browsers' (its name, and
+ * its part, "Runs Auni"), with what Auni does there under it: run in the background, or move to
+ * a computer that stays on. Then every way the owner reaches Auni: the browsers (the one they're
+ * on first, "This browser"), each chat app, and last the one way to add another device. Each row
+ * is a name and how it stands, its detail on a tap, every value ending on one line whether or not
+ * a chevron follows it; every mark is the thing's own logo where it has one.
  *
- *   (lap) evo-t1
- *   [ (o)   Run in the background          Off > ]
- *   [ (=>)  Move to another computer           > ]
+ *   [ (lap) evo-t1                      Runs Auni    ]
+ *   [ (o)   Run in the background             Off  > ]
+ *   [ (]=]) Move to another computer               > ]
  *
- *   [ (C)   Chrome on Linux          This browser ]
- *   [ (+)   Add a device                         ]
- *
- *   [ (tg)  Telegram                      Set up > ]
+ *   [ (C)   Chrome on Linux          This browser    ]
+ *   [ (tg)  Telegram                       Set up  > ]
+ *   [ (+)   Add a device                           > ]
  */
 export function DevicesPane() {
   const remote = useRemoteAccess(true);
@@ -95,25 +92,25 @@ function Devices({
   const local = data.mode === "local";
   return (
     <>
-      <SettingsGroup
-        id="setting-machine"
-        label={`${data.machine}, where Auni runs`}
-        // The computer itself names the group, a step above a label: its rows are what Auni
-        // does there.
-        title={
-          <span className="flex items-center gap-2 text-body sm:text-ui">
-            <Laptop aria-hidden className="size-[18px]" strokeWidth={1.75} />
-            {data.machine}
-          </span>
-        }
-        tip={`Auni runs on ${data.machine}`}
-      >
+      <SettingsGroup id="setting-machine" label={`${data.machine}, where Auni runs`}>
+        <Setting
+          inline
+          lead={
+            <span className="grid size-6 place-items-center text-ink-2">
+              <Laptop aria-hidden className="size-5" strokeWidth={1.75} />
+            </span>
+          }
+          label={data.machine}
+          tip={`Auni runs on ${data.machine}`}
+        >
+          <RowValue>Runs Auni</RowValue>
+        </Setting>
         <Running data={data} />
         {local ? (
           <Disclosure
             id="setting-handover"
             row
-            icon={<MoveComputer />}
+            icon={<TwoScreens />}
             title="Move to another computer"
           >
             <KeepRunning />
@@ -121,32 +118,7 @@ function Devices({
         ) : null}
       </SettingsGroup>
       <Reach data={data} recheck={recheck} checking={checking} />
-      <Chats />
     </>
-  );
-}
-
-/**
- * Moving Auni to another computer, drawn as that: one laptop, an arrow, and the next laptop. In
- * the line glyphs' own stroke, which the row sets.
- */
-function MoveComputer() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="2" y="2.5" width="10" height="7" rx="1.5" />
-      <path d="M1 12.5h12" />
-      <rect x="12" y="14" width="10" height="6" rx="1.5" />
-      <path d="M11 22.5h12" />
-      <path d="M14.5 5.5h3a2 2 0 0 1 2 2v3" />
-      <path d="m17.5 8.5 2 2 2-2" />
-    </svg>
   );
 }
 
@@ -199,7 +171,7 @@ function Phone({
         setRestart({ says: "Restart Auni in your terminal", command: restartAuni });
     } catch (caught) {
       if (mustPairAgain(caught)) setPairAgain(true);
-      else setError(said(caught, "That didn't reach Auni, so nothing changed. Try again."));
+      else setError(refusal(caught, "That didn't reach Auni, so nothing changed. Try again."));
     }
   };
   const turnOff = async () => {
@@ -214,7 +186,7 @@ function Phone({
       });
     } catch (caught) {
       if (mustPairAgain(caught)) setPairAgain(true);
-      else setError(said(caught, "That didn't reach Auni, so nothing changed. Try again."));
+      else setError(refusal(caught, "That didn't reach Auni, so nothing changed. Try again."));
     }
   };
 
@@ -325,9 +297,9 @@ function Phone({
 }
 
 /**
- * Each chat app Auni can talk in, as one row, its logo and name, saying how it stands ("Set up"
- * until it is); it opens the app's own sheet, where its key goes in, it's paired with the owner's
- * own chat, and switched.
+ * Each chat app Auni can talk in, another way to reach it, as one row of Reach's, its logo and
+ * name, saying how it stands ("Set up" until it is); it opens the app's own sheet, where its key
+ * goes in, it's paired with the owner's own chat, and switched.
  */
 function Chats() {
   const apps = useApps();
@@ -335,9 +307,8 @@ function Chats() {
   const all = apps.data?.apps ?? [];
   const chats = all.filter((app) => app.pairing !== null);
   const sheet = chats.find((app) => app.id === open);
-  if (chats.length === 0) return null;
   return (
-    <SettingsGroup label="Chat apps">
+    <>
       {chats.map((app) => (
         <SettingLink
           key={app.id}
@@ -360,7 +331,7 @@ function Chats() {
           onOpenChange={(next) => (next ? undefined : setOpen(null))}
         />
       ) : null}
-    </SettingsGroup>
+    </>
   );
 }
 
@@ -394,7 +365,7 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
       else await install.mutateAsync();
     } catch (caught) {
       if (mustPairAgain(caught)) setPairAgain(true);
-      else setError(said(caught, "That didn't reach Auni, so nothing changed. Try again."));
+      else setError(refusal(caught, "That didn't reach Auni, so nothing changed. Try again."));
     }
   };
 
@@ -454,7 +425,7 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
               onCheckedChange={() => void toggle()}
             />
           ) : (
-            <span className="text-body text-ink-2 sm:text-ui">Not here</span>
+            <RowValue>Not here</RowValue>
           )}
         </Setting>
       )}
@@ -506,9 +477,9 @@ function BrowserMark({ name }: { readonly name: string }) {
 
 /**
  * Where the owner reaches Auni from: on this computer, each browser signed in (this one first,
- * "This browser"; any other with when it was last used and its sign-out), and the one way to add
- * another device, a phone's through Tailscale or a browser's by a link that works
- * once. Always on through Tailscale, nothing signs in: there's only the phone's way in.
+ * "This browser"; any other with when it was last used and its sign-out), each chat app, and
+ * last the one way to add another device, a phone's through Tailscale or a browser's by a link
+ * that works once. Always on through Tailscale, nothing signs in: there's only the phone's way in.
  */
 function Reach({
   data,
@@ -548,7 +519,7 @@ function Reach({
             hint={session.current ? undefined : lastSeen(session.lastSeenAt ?? session.createdAt)}
           >
             {session.current ? (
-              <span className="text-body text-ink-2 sm:text-ui">This browser</span>
+              <RowValue>This browser</RowValue>
             ) : (
               <Button
                 variant="ghost"
@@ -562,23 +533,6 @@ function Reach({
           </Setting>
         );
       })}
-      <Disclosure
-        id="setting-phone"
-        row
-        chevron={false}
-        icon={<Plus strokeWidth={1.75} />}
-        title={local ? "Add a device" : "Open on your phone"}
-        holds={["setting-another-browser"]}
-      >
-        <div className="flex flex-col gap-4">
-          <Phone data={data} recheck={recheck} checking={checking} />
-          {local ? (
-            <div id="setting-another-browser" className="border-t border-hairline pt-4">
-              <SignInLink guard={guard} />
-            </div>
-          ) : null}
-        </div>
-      </Disclosure>
       {others > 0 ? (
         <Setting
           inline
@@ -596,6 +550,23 @@ function Reach({
           </Button>
         </Setting>
       ) : null}
+      <Chats />
+      <Disclosure
+        id="setting-phone"
+        row
+        icon={<Plus strokeWidth={1.75} />}
+        title={local ? "Add a device" : "Open on your phone"}
+        holds={["setting-another-browser"]}
+      >
+        <div className="flex flex-col gap-4">
+          <Phone data={data} recheck={recheck} checking={checking} />
+          {local ? (
+            <div id="setting-another-browser" className="border-t border-hairline pt-4">
+              <SignInLink guard={guard} />
+            </div>
+          ) : null}
+        </div>
+      </Disclosure>
       {pairAgain ? (
         <div className="px-4 py-3.5">
           <PairAgain then="Then try again." />

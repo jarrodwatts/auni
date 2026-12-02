@@ -2,8 +2,8 @@ import {
   Bug,
   HeartPulse,
   KeyRound,
+  Network,
   Smartphone,
-  Sparkles,
   SquareTerminal,
   UserRound,
   WalletMinimal,
@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 
 import type { SettingsSection } from "@/lib/app-links";
+
+import { AiMark } from "./marks";
 
 /** One of Settings' panes, as its list shows it. */
 export interface SettingsPane {
@@ -23,12 +25,13 @@ export interface SettingsPane {
 
 export const SETTINGS_PANES: readonly SettingsPane[] = [
   { id: "you", label: "You", icon: UserRound },
-  { id: "ai", label: "AI", icon: Sparkles },
+  { id: "ai", label: "AI", icon: AiMark },
   { id: "wallet", label: "Wallet", icon: WalletMinimal },
   { id: "devices", label: "Devices", icon: Smartphone },
   { id: "health", label: "Health", icon: HeartPulse },
   { id: "keys", label: "Private key", icon: KeyRound, parent: "wallet" },
   { id: "developers", label: "For developers", icon: SquareTerminal, parent: "health" },
+  { id: "networks", label: "Networks", icon: Network, parent: "developers" },
   { id: "report", label: "Report a problem", icon: Bug, parent: "health" },
 ];
 
@@ -76,12 +79,6 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   },
   {
     section: "you",
-    target: "setting-watched",
-    title: "Other wallets",
-    words: ["watch", "watch-only", "wallet", "metamask", "rabby", "ens", "holdings", "elsewhere"],
-  },
-  {
-    section: "you",
     target: "setting-look",
     title: "Look",
     words: ["theme", "dark", "light", "look", "appearance", "mode", "colour", "color"],
@@ -125,8 +122,14 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   },
   {
     section: "wallet",
+    target: "setting-watched",
+    title: "Other wallets",
+    words: ["watch", "watch-only", "wallet", "metamask", "rabby", "ens", "holdings", "elsewhere"],
+  },
+  {
+    section: "wallet",
     target: "setting-keys",
-    title: "Show your keys",
+    title: "Show private keys",
     words: ["keys", "private key", "backup", "export", "seed", "reveal", "solana key", "import"],
   },
   {
@@ -200,7 +203,7 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     words: ["help", "bug", "report", "issue", "github", "source", "security", "safe"],
   },
   {
-    section: "developers",
+    section: "networks",
     target: "setting-networks",
     title: "Networks",
     words: ["rpc", "alchemy", "api key", "node", "network", "custom rpc", "chain", "developers"],
@@ -221,8 +224,16 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     section: "developers",
     target: "setting-files",
     title: "Logs and files",
-    words: ["logs", "debug", "errors", "data folder", "settings file", "env", "path", "where"]
-      .concat(["developers"]),
+    words: [
+      "logs",
+      "debug",
+      "errors",
+      "data folder",
+      "settings file",
+      "env",
+      "path",
+      "where",
+    ].concat(["developers"]),
   },
   {
     section: "developers",

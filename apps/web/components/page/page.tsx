@@ -208,18 +208,27 @@ export function SettingsSection({
 
 /**
  * A group: Halo's wash stage, its rows under hairlines, clipped so a hovered first or last row
- * keeps its corners. `lit` tints it in Auni's colour for a moment, where a search or a link landed.
+ * keeps its corners. `lit` fills it with Auni's light where a search or a link landed, until the
+ * owner does anything. `inset`, each hairline starts where its row's words do, past its mark, and runs on to
+ * the group's edge, so the marks stand down one side of one surface (Settings): a row says where
+ * its words start as `--rule-start` (`ROW_MARKED`), 16px where it has no mark.
+ *
+ *   [ (o)  Wallet          > ]
+ *          ------------------     a hairline from the words on
+ *   [ (o)  Devices         > ]
  */
 export function Group({
   lit = false,
+  inset = false,
   className,
   ...props
-}: React.ComponentProps<"div"> & { readonly lit?: boolean }) {
+}: React.ComponentProps<"div"> & { readonly lit?: boolean; readonly inset?: boolean }) {
   return (
     <div
       data-landing={lit || undefined}
       className={cn(
-        "relative min-w-0 overflow-hidden rounded-stage wash-surface *:not-first:border-t *:not-first:border-hairline",
+        "relative min-w-0 overflow-hidden rounded-stage wash-surface",
+        inset ? INSET_RULES : "*:not-first:border-t *:not-first:border-hairline",
         LANDING,
         className,
       )}
@@ -229,11 +238,21 @@ export function Group({
 }
 
 /**
- * Where a search or a link lands: Auni's focus ring inside the surface's edge, held for a moment
- * and then faded, once (`auni-landing`); with reduced motion, the ring stays while it's lit
- * (globals.css). Never a tint: no surface in Auni is coloured.
+ * The hairline over each row but the first, drawn as a one-pixel band of its own background (so
+ * no border adds to the row, and its hover's fill keeps it), from `--rule-start` to the edge.
  */
-export const LANDING = "data-landing:motion-safe:animate-[auni-landing_2800ms_ease-out_forwards]";
+const INSET_RULES =
+  "*:not-first:bg-[linear-gradient(var(--hairline),var(--hairline))] *:not-first:bg-no-repeat *:not-first:bg-right-top *:not-first:bg-[length:calc(100%_-_var(--rule-start,1rem))_1px]";
+
+/** Where a row's words start when a 24px mark leads them: 16px in, the mark, and 12px. */
+export const ROW_MARKED = "[--rule-start:3.25rem]";
+
+/**
+ * Where a search or a link lands: Auni's light filling the surface softly from inside its edge,
+ * a fill and never a ring, from when it lands until the owner does anything, then fading
+ * (`auni-landing`, globals.css), so they always see where they landed and nothing stays marked.
+ */
+export const LANDING = "auni-landing";
 
 /**
  * A setting: what it is (a title, maybe something beside it, its tip one hover away, at most one
@@ -268,7 +287,12 @@ export function SettingRow({
     <div
       data-landing={lit || undefined}
       tabIndex={props.id ? -1 : undefined}
-      className={cn("@container/row scroll-my-24 px-4 py-3.5 outline-none", LANDING, className)}
+      className={cn(
+        "@container/row scroll-my-24 px-4 py-3.5 outline-none",
+        lead && ROW_MARKED,
+        LANDING,
+        className,
+      )}
       {...props}
     >
       <div className="flex min-w-0 flex-col gap-3 @lg/row:grid @lg/row:grid-cols-[minmax(0,1fr)_auto] @lg/row:items-center @lg/row:gap-8">
@@ -328,7 +352,7 @@ export function PressRow({
     <button
       type="button"
       className={cn(
-        "flex w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40",
+        "flex min-h-13 w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40",
         className,
       )}
       {...props}

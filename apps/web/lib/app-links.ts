@@ -8,7 +8,8 @@ const DIALOG_OPEN_VALUE = "open";
 
 /**
  * Settings' panes, in the order its list shows them; the private key opens from Wallet, For
- * developers and Report a problem (about Auni itself) from Health.
+ * developers and Report a problem (about Auni itself) from Health, and Networks from For
+ * developers.
  */
 export const SETTINGS_SECTIONS = [
   "you",
@@ -18,6 +19,7 @@ export const SETTINGS_SECTIONS = [
   "health",
   "keys",
   "developers",
+  "networks",
   "report",
 ] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -37,7 +39,8 @@ const FOLDED_SECTIONS = {
   channels: { section: "devices", target: "setting-telegram" },
   remote: { section: "devices", target: "setting-phone" },
   machine: { section: "devices", target: "setting-running" },
-  network: { section: "developers", target: "setting-networks" },
+  // Networks is a pane of its own now: the pane is what the link named, so nothing in it is lit.
+  network: { section: "networks", target: null },
   diagnostics: { section: "health", target: null },
   help: { section: "health", target: "setting-help" },
   about: { section: "health", target: "setting-version" },

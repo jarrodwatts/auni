@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
  * Copy, drawn one way wherever Auni copies something: a pill with the copy's mark first and
  * its words naming what it copies where two could be confused ("Copy address", "Copy private
  * key"), turning to a tick and "Copied" in the same width. As a sheet's main action it is the
- * ink pill (`lg`, the sheet's width); beside something in a row, a small wash one. A compact
- * pill on a page of its own (a gate's) is its words alone (`mark={false}`). A refused clipboard
- * says so under it, with the way round it.
+ * ink pill (`lg`, the sheet's width); beside something in a row, a small wash one, or by a
+ * heading its mark and word alone (`ghost`). A compact pill on a page of its own (a gate's) is
+ * its words alone (`mark={false}`). A refused clipboard says so under it, with the way round it.
  *
  *   ( ⧉  Copy address )   ->   ( ✓  Copied )
  */
@@ -32,7 +32,8 @@ export function CopyButton({
   readonly label?: string;
   /** What a screen reader hears it copies, when the words alone don't say: "your Base address". */
   readonly named?: string;
-  readonly variant?: "primary" | "secondary";
+  /** `ghost`: its mark and word alone until pointed at, beside a heading (an address's). */
+  readonly variant?: "primary" | "secondary" | "ghost";
   readonly size?: ComponentProps<typeof Button>["size"];
   /** Leads with the copy's mark; a compact pill on a page of its own is its words alone. */
   readonly mark?: boolean;

@@ -10,12 +10,13 @@ import {
   SquareTerminal,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { Auni } from "@/components/brand/auni";
-import { Group, LANDING } from "@/components/page/page";
+import { GLAD_MS, healthMood } from "@/components/brand/direction";
+import { Group, LANDING, ROW_MARKED } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
 import { CoreApiError } from "@/lib/core";
@@ -24,7 +25,14 @@ import { cn } from "@/lib/utils";
 
 import { HeldMove } from "./held-move";
 import { chatLinks, firstClause, healthOf, partName, sentence } from "./health";
-import { OutLink, Setting, SettingLink, SettingsGroup, useJumpTarget } from "./settings-layout";
+import {
+  OutLink,
+  RowValue,
+  Setting,
+  SettingLink,
+  SettingsGroup,
+  useJumpTarget,
+} from "./settings-layout";
 
 /**
  * Health: Auni itself, at rest while everything works, or asking, with the one thing that needs
@@ -85,6 +93,17 @@ function Checks() {
     }
   };
 
+  // Auni shows how the checks stand, by the director's rule: thinking while they run, sorry if
+  // they couldn't, waiting on the owner while one needs them, glad (the hop, once) when all pass,
+  // then content.
+  const settled = useHeld(diagnostics.data !== undefined && needs.length === 0, GLAD_MS);
+  const mood = healthMood({
+    read: diagnostics.data !== undefined,
+    failed: diagnostics.isError,
+    needs: needs.length,
+    settled,
+  });
+
   // What needs the owner leads ("1 move to check"); a move held in one chat is named under it as
   // the owner knows it, that chat's own title, and Review takes them there.
   const chat = one?.chats.length === 1 ? one.chats[0]!.title : null;
@@ -96,30 +115,64 @@ function Checks() {
       ? "Couldn't run the checks"
       : "Checking";
 
-  if (inChat)
+  // A move held in one chat is a row, as Needs you draws one: Auni waiting on the owner in the
+  // marks' column, the chat's title (whole, on a second line where a phone needs one), and in the
+  // chevron's place what the owner does there, "Review", so it reads as a check that needs them,
+  // never a stray link to a chat; the whole row the way there. Held in several, each chat is named
+  // on a button under it.
+  if (inChat) {
+    const tip = `${partName(one.check)}: ${sentence(one.says)}`;
+    const [only] = one.chats.length === 1 ? chatLinks(one.chats) : [];
+    const words = (
+      <span className="min-w-0 flex-1">
+        <span className="block text-body font-medium text-balance text-ink sm:text-ui">
+          {chat ?? firstClause(one.says)}
+        </span>
+        <span className="sr-only">. {tip}</span>
+      </span>
+    );
+    const mark = (
+      <span className="grid size-6 flex-none place-items-center">
+        <Auni mood={mood} size={24} />
+      </span>
+    );
     return (
       <Group
         ref={ref as React.Ref<HTMLDivElement>}
         id="setting-checks"
         tabIndex={-1}
         aria-label="Checks"
+        inset
         lit={lit}
         className="outline-none"
       >
-        <Setting
-          inline={one.chats.length <= 1}
-          stacked={one.chats.length > 1}
-          lead={<Auni mood="waiting" size={24} />}
-          label={chat ?? firstClause(one.says)}
-          hint={chat ? firstClause(one.says) : undefined}
-          tip={`${partName(one.check)}: ${sentence(one.says)}`}
-        >
-          <div className="flex flex-wrap gap-2">
-            <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} />
+        {only ? (
+          <Link
+            href={only.href}
+            className={cn(
+              "flex min-h-13 items-center gap-3 px-4 py-3.5 transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
+              ROW_MARKED,
+            )}
+          >
+            {mark}
+            {words}
+            <span className="flex-none text-body text-ink-2 sm:text-ui">{only.label}</span>
+          </Link>
+        ) : (
+          // One child: the group's hairline divides rows, never a row from its own buttons.
+          <div className={cn("flex flex-col gap-3 px-4 py-3.5", ROW_MARKED)}>
+            <div className="flex items-center gap-3">
+              {mark}
+              {words}
+            </div>
+            <div className="flex flex-wrap gap-2 ps-9">
+              <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} />
+            </div>
           </div>
-        </Setting>
+        )}
       </Group>
     );
+  }
 
   return (
     <>
@@ -134,18 +187,7 @@ function Checks() {
           LANDING,
         )}
       >
-        <Auni
-          mood={
-            !diagnostics.data
-              ? diagnostics.isError
-                ? "sorry"
-                : "thinking"
-              : needs.length > 0
-                ? "waiting"
-                : "idle"
-          }
-          size={56}
-        />
+        <Auni mood={mood} size={48} />
         {/* Auni stands on its box's floor, so the gap to the title is all margin. */}
         <h2 className="mt-4 max-w-full text-title text-balance text-ink" aria-live="polite">
           {title}
@@ -164,7 +206,7 @@ function Checks() {
         ) : null}
       </section>
       {needs.length > 0 && !one ? (
-        <Group>
+        <Group inset>
           {needs.map((finding, index) =>
             finding.heldMove ? (
               <HeldMove key={finding.heldMove.id} move={finding.heldMove} />
@@ -227,9 +269,10 @@ function Fixes({
 }
 
 /**
- * Updates, as one row that checks when pressed: it promises a check and nothing else, so it
- * shows no version at rest. A check that finds nothing newer says "Up to date" with the version
- * running at its end, as any row's value; one that finds a release names it, with how to take it.
+ * Updates, as one row that checks when pressed (no chevron: it checks in place), with how it
+ * stands at its end as every row in its group has: the version running, until a check finds
+ * nothing newer ("Up to date"); one that finds a release names it, with how to take it. Its
+ * build and Node's version are one hover away.
  */
 function Version() {
   const about = useAbout(true);
@@ -252,29 +295,46 @@ function Version() {
       />
     );
   const current = check.isSuccess && data?.update.checked;
+  const stands = check.isPending
+    ? null
+    : current
+      ? "Up to date"
+      : data
+        ? named(data.version)
+        : null;
   return (
     <SettingLink
       id="setting-version"
       icon={<RefreshCw className={cn(check.isPending && "animate-spin")} />}
-      label={
-        check.isPending ? "Checking for updates" : current ? "Up to date" : "Check for updates"
-      }
+      label={check.isPending ? "Checking for updates" : "Check for updates"}
       tip={tip}
       disabled={check.isPending}
       onClick={() => check.mutate()}
-      // A check in place, not a way on: no chevron.
+      // A check in place, not a way on: its value, and no chevron.
       end={
-        current && data ? (
-          <span className="flex-none text-body text-ink-2 tabular-nums sm:text-ui">
-            <span className="sr-only">Version </span>
-            {named(data.version)}
-          </span>
-        ) : (
-          false
-        )
+        <RowValue>
+          {stands === null ? null : (
+            <>
+              {current ? null : <span className="sr-only">Version </span>}
+              {stands}
+            </>
+          )}
+        </RowValue>
       }
     />
   );
+}
+
+/** Whether `on` has held for `ms`: false again the moment it doesn't. */
+function useHeld(on: boolean, ms: number): boolean {
+  const [held, setHeld] = useState(false);
+  if (!on && held) setHeld(false);
+  useEffect(() => {
+    if (!on) return undefined;
+    const timer = setTimeout(() => setHeld(true), ms);
+    return () => clearTimeout(timer);
+  }, [on, ms]);
+  return on && held;
 }
 
 /**

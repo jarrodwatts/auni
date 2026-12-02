@@ -7,7 +7,8 @@ import { useOwner } from "@/components/auth/owner-provider";
 import { modelName } from "@/components/app/model-picker";
 import { BrainMark } from "@/components/brains/brain-mark";
 import { BrainRow } from "@/components/brains/brain-row";
-import { Group, LANDING, SettingsSection, Tip } from "@/components/page/page";
+import { hasMark } from "@/components/integrations/integration-mark";
+import { Group, LANDING, ROW_MARKED, SettingsSection } from "@/components/page/page";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import {
@@ -20,19 +21,22 @@ import { CoreApiError } from "@/lib/core";
 import { useBrains, useSetPreferredBrain } from "@/lib/data/brains";
 import { cn } from "@/lib/utils";
 
-import { Refusal, Setting, SettingsGroup, SETTINGS_BUTTON, useJumpTarget } from "./settings-layout";
+import { Disclosure, Refusal, Setting, SettingsGroup, useJumpTarget } from "./settings-layout";
 
 /**
- * Your AI: the AI Auni thinks with on the owner's own login. One ready is the pane's hero, its
- * logo over its name, with the one thing the owner sets here under them: the model new takes
- * start on, as a pill that opens a menu (so the AI and its model read as one thing, top to
- * bottom); its login is one hover away on its name. Several ready are a row each. Then any other
- * AI the owner can make ready from here as first run does, and, with more than one, which Auni
- * asks first.
+ * Your AI: the AI Auni thinks with on the owner's own login, a row each as any device's is, its
+ * provider's logo where it has one (Claude Code's, Codex's), its name and how it stands ("Signed
+ * in"), opening in place to whose login it is; and under one AI, its words in line with the AI's
+ * as a part of it, the one thing the owner sets here: the model new takes start on, its menu at
+ * its end. An AI with no logo (the demo's) has no mark at all, never a stand-in glyph, and both
+ * rows start at the group's own edge. Then any other AI the owner can make ready from here as
+ * first run does, and, with more than one, which Auni asks first.
  *
- *            (logo)
- *         Claude Code
- *           ( Opus v )       the model by the one name the composer and a chat's details say
+ *   [ (logo) Claude Code        Signed in > ]
+ *   [        Model for new takes    Opus v ]   the model by the one name the composer says
+ *
+ *   [ Scripted AI                Signed in > ]   no logo: no mark
+ *   [ Model for new takes            Opus v ]
  */
 export function AiPane() {
   const me = useMe();
@@ -66,19 +70,21 @@ export function AiPane() {
           aria-label="Your AI"
           className="gap-3 outline-none"
         >
-          {only ? (
-            <BrainHero row={only.row} picks={picks} />
-          ) : ready.length > 0 ? (
-            <Group>
+          {ready.length > 0 ? (
+            <Group inset>
               {ready.map(({ row }) => (
-                <Setting
+                <Disclosure
                   key={row.id}
-                  inline
-                  lead={<BrainMark id={row.id} size={24} />}
-                  label={row.name}
-                  tip={login(row, false)}
-                />
+                  id={`setting-brain-${row.id}`}
+                  row
+                  icon={hasMark(row.id) ? <BrainMark id={row.id} size={24} /> : undefined}
+                  title={row.name}
+                  hint="Signed in"
+                >
+                  <p className="text-caption text-pretty text-ink-2">{login(row)}</p>
+                </Disclosure>
               ))}
+              {only && picks ? <ModelRow brain={only.row} marked={hasMark(only.row.id)} /> : null}
             </Group>
           ) : null}
           {rest.length > 0 ? (
@@ -124,17 +130,24 @@ export function AiPane() {
   );
 }
 
+/** Whose login an AI thinks on. */
+function login(row: { readonly signedInAs?: string | undefined; readonly login: string }) {
+  return `On ${row.signedInAs ?? row.login}. Auni never reads or keeps your login.`;
+}
+
 /**
- * The one AI Auni thinks with, as the pane's hero: its mark, its name (its login one hover
- * away), and the model new takes start on, where it offers more than one. A search for the model
- * lands here.
+ * The model new takes start on, where the AI offers more than one: a row that names what it
+ * sets, its words in line with the AI's own above it (it is that AI's: past its logo, where it has
+ * one), its value at its end as every row's is, the whole row opening the menu. A search for the
+ * model lands here.
  */
-function BrainHero({
-  row,
-  picks,
+function ModelRow({
+  brain,
+  marked,
 }: {
-  readonly row: Extract<BrainRowWire, { state: "ready" }>;
-  readonly picks: boolean;
+  readonly brain: Extract<BrainRowWire, { state: "ready" }>;
+  /** The AI above has a logo: its words start past it, and so do these. */
+  readonly marked: boolean;
 }) {
   const { ref, lit } = useJumpTarget<HTMLDivElement>("setting-model");
   return (
@@ -143,36 +156,24 @@ function BrainHero({
       id="setting-model"
       tabIndex={-1}
       data-landing={lit || undefined}
-      className={cn(
-        "flex scroll-my-24 flex-col items-center gap-3 rounded-stage pt-2 pb-1 text-center outline-none",
-        LANDING,
-      )}
+      className={cn("scroll-my-24 outline-none", marked && ROW_MARKED, LANDING)}
     >
-      <BrainMark id={row.id} size={48} />
-      <Tip tip={login(row, picks)}>
-        <h3 className="max-w-full text-title text-balance text-ink">
-          {row.name}
-          <span className="sr-only">. {login(row, picks)}</span>
-        </h3>
-      </Tip>
-      {picks ? <Model brain={row} /> : null}
+      <Model brain={brain} marked={marked} />
     </div>
   );
-}
-
-/** Whose login an AI thinks on, and, where it offers models, what the pill under it sets. */
-function login(
-  row: { readonly signedInAs?: string | undefined; readonly login: string },
-  picks: boolean,
-) {
-  return `On ${row.signedInAs ?? row.login}. Auni never reads or keeps your login.${picks ? " New takes start on the model you pick here; a chat's own picker changes it there." : ""}`;
 }
 
 /**
  * The model a new take starts on, from the ones the AI offers: the owner's default, which a
  * chat's own picker can change for that chat. Unset, the AI's own default.
  */
-function Model({ brain: row }: { readonly brain: Extract<BrainRowWire, { state: "ready" }> }) {
+function Model({
+  brain: row,
+  marked,
+}: {
+  readonly brain: Extract<BrainRowWire, { state: "ready" }>;
+  readonly marked: boolean;
+}) {
   const brain = row.id;
   const models = row.models;
   const me = useMe();
@@ -187,11 +188,19 @@ function Model({ brain: row }: { readonly brain: Extract<BrainRowWire, { state: 
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={update.isPending}
-        aria-label={`Model for new takes: ${modelName(row, current)}`}
-        className={SETTINGS_BUTTON}
+        className={cn(
+          "flex min-h-13 w-full items-center gap-3 py-3.5 pe-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover disabled:opacity-40",
+          marked ? "ps-13" : "ps-4",
+        )}
       >
-        {modelName(row, current)}
-        <ChevronDown aria-hidden className="text-ink-2" />
+        <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
+          Model for new takes
+          <span className="sr-only">. A chat&apos;s own picker changes it for that chat</span>
+        </span>
+        <span className="flex flex-none items-center gap-2 text-body text-ink-2 sm:text-ui">
+          {modelName(row, current)}
+          <ChevronDown aria-hidden className="size-4 text-ink-3" />
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {models.map((model) => (

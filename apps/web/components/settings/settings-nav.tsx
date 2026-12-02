@@ -4,12 +4,13 @@ import { ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
+import { Auni } from "@/components/brand/auni";
+import { healthMood } from "@/components/brand/direction";
 import { OwnerInitial } from "@/components/brand/owner-initial";
 import { hasMark } from "@/components/integrations/integration-mark";
-import { Group } from "@/components/page/page";
+import { Group, ROW_MARKED } from "@/components/page/page";
 import { useMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
-import { UNNAMED_OWNER } from "@/lib/account-display";
 import type { SettingsSection } from "@/lib/app-links";
 import { useBrains } from "@/lib/data/brains";
 import { useDiagnostics } from "@/lib/data/system";
@@ -185,17 +186,18 @@ export function SettingsNav({
 }
 
 /**
- * The panes as one wash group: the owner first (their initial and name, a row like the rest), then
+ * The panes as one wash group: You first (the owner's initial its mark, a row like the rest), then
  * AI, Wallet, Devices and Health, each led by its line glyph (the AI's own logo where it has one).
  * A row says how its part stands only where that asks something of the owner: the AI not set up
- * yet, or what Health has for them to check, in Health's own words ("1 move to check"). The rest
- * is one tap away, in its pane.
+ * yet, or what Health has for them, shown rather than said: Auni waiting on them in Health's mark's
+ * place, by the director's rule for Health, and how many things at its end (its words are a screen
+ * reader's). The rest is one tap away, in its pane.
  *
- *   [ (S)  Sam                      > ]
- *   [ (*)  AI                       > ]
- *   [ [=]  Wallet                   > ]
- *   [ [.]  Devices                  > ]
- *   [ (+)  Health   1 move to check > ]
+ *   [ (S)     You                    > ]
+ *   [ [o]     AI                     > ]
+ *   [ [=]     Wallet                 > ]
+ *   [ [.]     Devices                > ]
+ *   [ (Auni)  Health               1 > ]
  */
 function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void }) {
   const me = useMe();
@@ -205,25 +207,37 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
     ({ row, task }) => !task && (row.state === "ready" || row.state === "resting"),
   );
   const { needs } = healthOf(diagnostics.data?.findings ?? []);
+  const mood = healthMood({
+    read: diagnostics.data !== undefined,
+    failed: diagnostics.isError,
+    needs: needs.length,
+  });
   // For developers and Report a problem open from Health, not from here.
   const [you, ...rest] = SETTINGS_PANES.filter(({ parent }) => !parent);
   const [thinker] = ready;
+  // Only while something waits on the owner: Auni waiting, and how many.
+  const waiting = mood === "waiting";
 
   const leads: Partial<Record<SettingsSection, ReactNode>> = {
     ai: thinker && hasMark(thinker.row.id) ? <AppMark id={thinker.row.id} size={24} /> : undefined,
+    health: waiting ? <Auni mood={mood} size={24} /> : undefined,
   };
   const ends: Partial<Record<SettingsSection, ReactNode>> = {
     ai: brains.data && ready.length === 0 ? "Not set up" : null,
-    health: needsSaid(needs),
+    health: waiting ? (
+      <span className="font-medium text-ink tabular-nums">
+        <span aria-hidden>{needs.length}</span>
+        <span className="sr-only">{needsSaid(needs)}</span>
+      </span>
+    ) : null,
   };
 
   return (
-    <Group>
+    <Group inset>
       <PaneRow
         onClick={() => onPick(you!.id)}
-        lead={<OwnerInitial name={me.name} size="md" />}
-        label={me.name ?? UNNAMED_OWNER}
-        described={you!.label}
+        lead={<OwnerInitial name={me.name} size="sm" quiet />}
+        label={you!.label}
       />
       {rest.map((pane) => (
         <PaneRow
@@ -245,14 +259,11 @@ function Panes({ onPick }: { readonly onPick: (pane: SettingsSection) => void })
 function PaneRow({
   lead,
   label,
-  described,
   end,
   onClick,
 }: {
   readonly lead: ReactNode;
   readonly label: string;
-  /** What a screen reader hears it is, where the words shown don't say. */
-  readonly described?: string;
   readonly end?: ReactNode;
   readonly onClick: () => void;
 }) {
@@ -260,13 +271,13 @@ function PaneRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover"
+      className={cn(
+        "flex h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
+        ROW_MARKED,
+      )}
     >
-      <span className="grid w-8 flex-none place-items-center">{lead}</span>
-      <span className="min-w-0 flex-1 truncate text-body font-medium sm:text-ui">
-        {described ? <span className="sr-only">{described}: </span> : null}
-        {label}
-      </span>
+      <span className="grid w-6 flex-none place-items-center">{lead}</span>
+      <span className="min-w-0 flex-1 truncate text-body font-medium sm:text-ui">{label}</span>
       {end ? <span className="flex-none text-body text-ink-2 sm:text-ui">{end}</span> : null}
       <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
     </button>

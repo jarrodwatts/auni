@@ -108,8 +108,9 @@ export function WalletKeysPane() {
 }
 
 /**
- * Puts `children` in the end of the sheet bar this pane is under (`data-slot="sheet-bar-end"`,
- * free on a step, which has Back and no Close), as Halo's board puts the key's countdown there.
+ * Puts `children` in the end of the sheet bar this pane is under (`data-slot="sheet-bar-end"`),
+ * opposite Back, as Halo's board puts the key's countdown there: in Close's place while it shows
+ * (`data-bar-own`; Escape and the page behind still close the sheet).
  */
 function InBarEnd({ children }: { readonly children: ReactNode }) {
   const [slot, setSlot] = useState<Element | null>(null);
@@ -121,7 +122,14 @@ function InBarEnd({ children }: { readonly children: ReactNode }) {
   return (
     <>
       <span hidden ref={find} />
-      {slot ? createPortal(children, slot) : null}
+      {slot
+        ? createPortal(
+            <span data-bar-own="" className="contents">
+              {children}
+            </span>,
+            slot,
+          )
+        : null}
     </>
   );
 }

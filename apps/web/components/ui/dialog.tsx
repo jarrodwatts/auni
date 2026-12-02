@@ -133,35 +133,36 @@ function SheetClose({ className, ...props }: React.ComponentProps<typeof Button>
  * A sheet's bar, the one every sheet with a title in it wears (Settings and its panes, Add money,
  * Withdraw, the wallet's keys, Report a problem): its title centred, 16/600, and one round wash
  * disc at one inset, 32px (36 on a phone). The first sheet of a flow has Close at the bar's end;
- * a step inside one (a settings pane, Withdraw's review, the keys from Wallet) has Back at its
- * start instead, never both: Escape and a tap outside still close it. `description` is said to a
- * screen reader only: the sheet shows, it doesn't explain. `aside` hangs just after the title
- * without moving it off the middle (the keys' countdown).
+ * a step inside one (Withdraw's review) has Back at its start instead: Escape and a tap outside
+ * still close it. A place in a sheet of many (a Settings pane) keeps Close at its end beside Back
+ * (`backAndClose`), so its bar balances and one tap still leaves. `description` is said to a
+ * screen reader only: the sheet shows, it doesn't explain.
  *
- *   |  (<)          You                      |    a step
+ *   |  (<)          Review                   |    a step
+ *   |  (<)          You                 (x)  |    a place in Settings
  *   |               Settings            (x)  |    the first sheet
  */
 function SheetBar({
   title,
   description,
-  aside,
   onBack,
   backLabel = "Back",
   onClose,
   closeLabel = "Close",
+  backAndClose = false,
   className,
 }: {
   /** None where the sheet's hero carries its own (`DialogTitle`), as money for a card does. */
   readonly title?: React.ReactNode;
   readonly description?: React.ReactNode;
-  /** What sits just after the title. */
-  readonly aside?: React.ReactNode;
   /** A step back, as the bar's one control, at its start. */
   readonly onBack?: () => void;
   readonly backLabel?: string;
   /** What closing does beyond closing the dialog (its own state). */
   readonly onClose?: () => void;
   readonly closeLabel?: string;
+  /** Close at the end even with Back at the start. */
+  readonly backAndClose?: boolean;
   readonly className?: string;
 }) {
   return (
@@ -189,22 +190,20 @@ function SheetBar({
         <span />
       ) : (
         <span className="flex min-w-0 justify-center">
-          <span className="relative min-w-0">
-            <DialogTitle className="truncate text-center text-heading text-ink">
-              {title}
-            </DialogTitle>
-            {aside ? (
-              <span className="absolute start-full top-1/2 ms-2 -translate-y-1/2">{aside}</span>
-            ) : null}
-          </span>
+          <DialogTitle className="truncate text-center text-heading text-ink">{title}</DialogTitle>
         </span>
       )}
-      {/* A step's end is free (it has Back, not Close): a pane may put one thing of its own
-          there, opposite Back (`data-slot`, as the keys' countdown does). */}
-      <span data-slot="sheet-bar-end" className="flex justify-end">
-        {onBack ? null : (
+      {/* The end: Close, none on a step (Back, no Close) unless `backAndClose`. A pane may put
+          one thing of its own here (`data-slot`, as the keys' countdown does), which stands in
+          Close's place while it is there: one thing opposite Back, and Escape and the page
+          behind still close the sheet. */}
+      <span
+        data-slot="sheet-bar-end"
+        className="flex justify-end [&:has([data-bar-own])>[data-sheet-close]]:hidden"
+      >
+        {onBack && !backAndClose ? null : (
           <DialogPrimitive.Close asChild>
-            <SheetClose aria-label={closeLabel} onClick={onClose} />
+            <SheetClose data-sheet-close="" aria-label={closeLabel} onClick={onClose} />
           </DialogPrimitive.Close>
         )}
       </span>

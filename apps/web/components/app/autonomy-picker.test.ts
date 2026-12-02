@@ -30,8 +30,8 @@ describe("an Auto budget typed in the box", () => {
 describe("what the Spending sheet's hold grants", () => {
   it("names Auto when it is new, and the budget's way once Auto is on", () => {
     expect(grants(false, "500", "0")).toBe("turn on Auto");
-    expect(grants(true, "5000", "4000")).toBe("raise budget");
-    expect(grants(true, "2500", "4000")).toBe("lower budget");
+    expect(grants(true, "5000", "4000")).toBe("raise from $4,000");
+    expect(grants(true, "2500", "4000")).toBe("lower from $4,000");
     expect(grants(true, null, "4000")).toBe("set budget");
   });
 });

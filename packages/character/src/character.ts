@@ -15,7 +15,15 @@ import {
   type Vec,
 } from "./math.ts";
 import { marksAt, moodPose, POSES, type Mood, type MoodPose } from "./moods.ts";
-import { LETDOWN, settledPose, keepsBrow, sorryDroop, type BrowPose, type Pose } from "./pose.ts";
+import {
+  holdsLook,
+  keepsBrow,
+  LETDOWN,
+  settledPose,
+  sorryDroop,
+  type BrowPose,
+  type Pose,
+} from "./pose.ts";
 import { Noise, Random } from "./random.ts";
 import { commit, glowPulse, reaction, relief, type Reaction } from "./reactions.ts";
 import {
@@ -690,7 +698,8 @@ export class Character {
     s.faceX.target = eyes.face[0] + GAZE.head[0] * this.headGaze[0];
     s.faceY.target = eyes.face[1] + GAZE.head[1] * this.headGaze[1];
     s.roll.target = eyes.face[2];
-    // A look held on a thing (idle's lookAt) carries the eyes further in the face (rig.ts, GAZE).
+    // A look held on a thing (idle's or waiting's lookAt) carries the eyes further in the face
+    // (rig.ts, GAZE).
     const held = this.#holdingLook() ? this.headGaze : ([0, 0] as Vec);
     s.eyeLx.target = eyes.eyeL[0] + GAZE.held[0] * held[0];
     s.eyeLy.target = eyes.eyeL[1] + GAZE.held[1] * held[1];
@@ -770,11 +779,14 @@ export class Character {
     return least !== undefined ? [target[0], Math.max(target[1], least)] : target;
   }
 
-  /** Idle's eyes held on a thing it was asked to look at, and nothing else has them. */
+  /**
+   * Eyes held on a thing it was asked to look at (idle's gate, waiting's card: holdsLook), and
+   * nothing else has them.
+   */
   #holdingLook(): boolean {
     return (
-      this.mood === "idle" &&
-      this.groups.eyes === "idle" &&
+      holdsLook(this.mood) &&
+      this.groups.eyes === this.mood &&
       this.lookTarget !== null &&
       this.#applied.source === "lookAt"
     );

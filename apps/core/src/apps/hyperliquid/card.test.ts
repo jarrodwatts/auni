@@ -158,7 +158,7 @@ describe("a Hyperliquid close's face", () => {
     stops: { stopLoss: true, takeProfit: true },
   };
 
-  it("says what it closes, what that has made, and the lowest price it sells at", () => {
+  it("says what it closes, what that has made, and the worst price it sells at", () => {
     const content = fillFace(closeFace(close), usdc("603260000"));
     expect(content).toMatchObject({
       title: "Close your 3x BTC long",
@@ -169,7 +169,7 @@ describe("a Hyperliquid close's face", () => {
       figures: [
         { label: "Size", value: "0.01627 BTC", role: "pays" },
         { label: "Gain", value: "+$41.20", tone: "gain" },
-        { label: "Lowest price", value: "$97,416" },
+        { label: "Worst price", value: "$97,416" },
         { label: "Stop-loss, take-profit", value: "Cancel on close" },
       ],
       finePrint: null,
@@ -189,11 +189,11 @@ describe("a Hyperliquid close's face", () => {
       figures: [
         { label: "Size", value: "0.01627 BTC", role: "pays" },
         { label: "Loss", value: "-$4.63", tone: "loss" },
-        // Bought back, the most it pays.
-        { label: "Highest price", value: "$97,416" },
+        // Bought back, the most it pays: its worst price too.
+        { label: "Worst price", value: "$97,416" },
       ],
       finePrint: null,
-      receipt: { title: "Closed 50% of BTC short" },
+      receipt: { title: "Closed part of BTC short" },
     });
     // The position's stops stay while an order still waits to open more of it.
     expect(closeFace({ ...close, orderWaits: true }).finePrint).toBe(
@@ -202,7 +202,7 @@ describe("a Hyperliquid close's face", () => {
     // One that has made nothing either way says neither.
     expect(closeFace({ ...close, pnlUsd: 0.001 }).figures.map(({ label }) => label)).toEqual([
       "Size",
-      "Lowest price",
+      "Worst price",
       "Stop-loss, take-profit",
     ]);
     // Closed whole, it names the stops it takes off with it, and none it doesn't have.

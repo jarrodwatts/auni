@@ -105,7 +105,7 @@ export const EYES: readonly [EyeRest, EyeRest] = [
  * inside the face again: a glance moves the whole face, while a held look puts the eyes at the
  * face's edge under a brow that stays, which is what reads as looking at something in a still.
  */
-export const GAZE = { eyes: [16, 10], head: [9.6, 6], far: 6, held: [8, 12] } as const;
+export const GAZE = { eyes: [16, 10], head: [9.6, 6], far: 6, held: [10, 16] } as const;
 
 /** Each eye's top leans left, as the art's. */
 export const EYE_TILT = -9;

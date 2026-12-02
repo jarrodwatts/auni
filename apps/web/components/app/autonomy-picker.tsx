@@ -3,7 +3,7 @@
 import type { ThreadActMode } from "@auni/shared";
 import { ChevronDown, Hand, Info, Minus, Plus, Zap } from "lucide-react";
 import { Popover } from "radix-ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { ComposerControl } from "@/components/app/composer-control";
 import {
@@ -94,12 +94,14 @@ const STILL_ASKS = "Withdrawals, bridges and perps still ask first";
 
 /**
  * What a hold on the sheet grants, said on its pill: Auto itself, or Auto's budget moved up or
- * down ("Hold to raise budget"), never a bare "update" the owner has to work out.
+ * down from the one it has, which the chip under the sheet still says ("Hold to raise from
+ * $4,000" over a figure of $5,000), so the draft and what is set never read as two budgets
+ * (2026-12-03 council); never a bare "update" the owner has to work out.
  */
 export function grants(auto: boolean, budget: string | null, now: string): string {
   if (!auto) return "turn on Auto";
   if (budget === null) return "set budget";
-  return Number(budget) < Number(now) ? "lower budget" : "raise budget";
+  return `${Number(budget) < Number(now) ? "lower" : "raise"} from ${formatBudget(now)}`;
 }
 
 /**
@@ -204,20 +206,22 @@ interface SpendingProps {
 }
 
 /**
- * Spending's sheet, drawn as a money sheet is: one figure and the hold under it. One sheet in two
- * states. From Ask first it is the offer of Auto: its name, what Auto never does alone one tap
- * away on the (i) beside it, a budget stepped by − and + or typed over, and the hold. Once Auto is
- * on there are two ways to run, so it leads with them, Ask first | Auto, as Halo's segmented
- * track, Auto the raised one: Ask first is a tap and applies at once. Under it the budget, how
- * much of it is spent, and what's left, named under the bar's empty end; a new figure brings the
- * hold that grants it ("Hold to raise budget"), the budget Auto has staying until then. Each
- * opening starts from what is set: it is drawn afresh.
+ * Spending's sheet, drawn as a money sheet is: one figure and the hold under it, one sheet in a
+ * new take and in a chat alike (2026-12-03 council: a new take's was headed "Auto budget (i)", a
+ * chat's by the track). It leads with the two ways a take runs, Ask first | Auto, as Halo's
+ * segmented track, the raised segment the way it runs now, and what Auto never does alone one
+ * tap away on the (i) after it. Ask first is a tap and applies at once; Auto is granted only by
+ * the hold under the budget, so its segment, from Ask first, takes the owner to that hold. Under
+ * the track the budget, stepped by − and + or typed over, how much of it is spent, and what's
+ * left, named under the bar's empty end; a new figure brings the hold that grants it ("Hold to
+ * raise from $4,000"), the budget Auto has staying until then. Each opening starts from what is
+ * set: it is drawn afresh.
  *
- *          Auto budget (i)              ( Ask first |[  Auto  ]| )
+ *     ( [Ask first]|  Auto   ) (i)       (  Ask first |[  Auto  ]) (i)
  *     (-)       $500       (+)         (-)        $5,000        (+)
  *                                      ==============------------   spent, in ink
  *                                                        $2,300 left
- *   [     Hold to turn on Auto     ]   [     Hold to raise budget    ]  <- once the figure moves
+ *   [     Hold to turn on Auto     ]   [  Hold to raise from $4,000  ]  <- once the figure moves
  */
 function SpendingChoices({
   actMode,
@@ -256,7 +260,7 @@ function SpendingChoices({
 
   return (
     <>
-      {auto ? <RunsOn onAskFirst={chooseAskFirst} /> : <AutoCaption />}
+      <RunsOn auto={auto} onAskFirst={chooseAskFirst} />
       {/* Nothing here submits: Auto is granted only by the hold. */}
       <form className="flex flex-col pt-3" onSubmit={(event) => event.preventDefault()}>
         <BudgetDial typed={typed} onType={setTyped} />
@@ -277,66 +281,75 @@ function SpendingChoices({
   );
 }
 
-/** The offer's name on the sheet's axis, what Auto never does alone hung off its end. */
-function AutoCaption() {
-  return (
-    <p className="flex h-6 items-center justify-center text-heading text-ink">
-      <span className="relative">
-        Auto budget
-        <span className="absolute start-full top-1/2 ms-1 -translate-y-1/2">
-          <Tip tip={STILL_ASKS}>
-            <button
-              type="button"
-              aria-label="What still asks first"
-              className="auni-touch-target grid size-6 place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-standard hover:text-ink focus-ring [&_svg]:size-4"
-            >
-              <Info aria-hidden />
-            </button>
-          </Tip>
-        </span>
-      </span>
-    </p>
-  );
-}
-
 /**
- * How a take on Auto runs, as Halo's segmented track (the board's own): Ask first | Auto, the
- * raised white segment the one it is on. Ask first is the way back, never the strong act: a tap
- * (or ← from Auto) applies it and closes the sheet. 40px tall, 44 to a finger.
+ * How a take runs, as Halo's segmented track (the board's own): Ask first | Auto, the raised
+ * white segment the one it is on, and what Auto never does alone on the (i) after it. Ask first
+ * is the way back, never the strong act: a tap (or ← from Auto) applies it and closes the sheet.
+ * From Ask first, Auto's segment takes the owner to the hold under the budget, which is what
+ * grants it. 40px tall, 44 to a finger.
  */
-function RunsOn({ onAskFirst }: { readonly onAskFirst: () => void }) {
+function RunsOn({ auto, onAskFirst }: { readonly auto: boolean; readonly onAskFirst: () => void }) {
   const segment =
     "auni-touch-target grid place-items-center rounded-full text-body font-medium transition-colors duration-150 ease-standard focus-ring-inset sm:text-ui";
+  const on = "bg-raised text-ink shadow-knob";
+  const off = "text-ink-2 hover:text-ink";
+  const holds = useId();
   return (
-    <div
-      role="radiogroup"
-      aria-label="How this take runs"
-      onKeyDown={(event) => {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowUp" && event.key !== "Home") return;
-        event.preventDefault();
-        onAskFirst();
-      }}
-      className="grid h-10 grid-cols-2 rounded-full bg-wash p-[3px]"
-    >
-      <button
-        type="button"
-        role="radio"
-        aria-checked={false}
-        tabIndex={-1}
-        data-mode="ask_first"
-        onClick={onAskFirst}
-        className={cn(segment, "text-ink-2 hover:text-ink")}
+    <div className="flex items-center gap-1.5">
+      <div
+        role="radiogroup"
+        aria-label="How this take runs"
+        onKeyDown={(event) => {
+          if (!auto) return;
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowUp" && event.key !== "Home") return;
+          event.preventDefault();
+          onAskFirst();
+        }}
+        className="grid h-10 flex-1 grid-cols-2 rounded-full bg-wash p-[3px]"
       >
-        Ask first
-      </button>
-      <button
-        type="button"
-        role="radio"
-        aria-checked
-        className={cn(segment, "bg-raised text-ink shadow-knob")}
-      >
-        Auto
-      </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={!auto}
+          tabIndex={auto ? -1 : 0}
+          data-mode="ask_first"
+          onClick={auto ? onAskFirst : undefined}
+          className={cn(segment, auto ? off : on)}
+        >
+          Ask first
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={auto}
+          tabIndex={auto ? 0 : -1}
+          aria-describedby={auto ? undefined : holds}
+          onClick={
+            auto
+              ? undefined
+              : (event) =>
+                  event.currentTarget
+                    .closest("[data-spending-sheet]")
+                    ?.querySelector<HTMLElement>("[data-pill]")
+                    ?.focus()
+          }
+          className={cn(segment, auto ? on : off)}
+        >
+          Auto
+        </button>
+      </div>
+      <span id={holds} className="sr-only">
+        Hold the button under the budget to turn it on.
+      </span>
+      <Tip tip={STILL_ASKS}>
+        <button
+          type="button"
+          aria-label="What still asks first"
+          className="auni-touch-target grid size-6 flex-none place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-standard hover:text-ink focus-ring [&_svg]:size-4"
+        >
+          <Info aria-hidden />
+        </button>
+      </Tip>
     </div>
   );
 }

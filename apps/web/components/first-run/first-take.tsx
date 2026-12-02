@@ -2,6 +2,7 @@
 
 import { ASK_FIRST } from "@/components/app/autonomy-picker";
 import { Composer } from "@/components/app/composer";
+import { SEND_FAILURES } from "@/components/app/thread-failure";
 import { StartingPoints } from "@/components/app/starting-points";
 import { useStartConversation, type StartLost } from "@/components/app/use-start-conversation";
 import { AuniScope, useAuniReport } from "@/components/brand/director";
@@ -44,8 +45,8 @@ const FIRST_TAKE_PLACEHOLDER = "I think…";
  * not a take, so it stands out of it, in the page's corner, and the take stays as it is.
  *
  * A start that fails keeps the page and the box: its words come back to it (the start gives them
- * back), so the box the owner just used is the one thing there is to do, its Send sending them
- * again and the words theirs to change first. What happened takes the question's place, said as
+ * back), so the box the owner just used is the one thing there is to do, its Send, in words,
+ * "Send again", sending them again and the words theirs to change first. What happened takes the question's place, said as
  * a whole-page moment says it: Auni sorry (the director's, told the start failed), the title only
  * what is known (core refused it, or its answers were lost and it may have started all the same).
  * The points and the corner step aside until the next send. (A screen reader hears why, in core's
@@ -53,8 +54,8 @@ const FIRST_TAKE_PLACEHOLDER = "I think…";
  *
  *                                (Bring wallet)
  *                     (o)                                    (o)
- *              What’s your take?                Couldn’t confirm it was sent
- *   ( I think…                           (^) )   ( BTC holds 90k                  (^) )
+ *              What’s your take?                       Maybe not sent
+ *   ( I think…                           (^) )   ( BTC holds 90k        ( Send again ) )
  *          (B) BTC fell 1.7% today. Why?
  *          (P) A December rate cut at 66%. Test it
  */
@@ -89,6 +90,7 @@ function Take() {
               onSubmit={(message) => start(message, undefined, { spending: ASK_FIRST })}
               placeholder={FIRST_TAKE_PLACEHOLDER}
               sendLabel={error ? "Send again" : "Start this take"}
+              sendWords={Boolean(error)}
             />
           </div>
         }
@@ -105,7 +107,11 @@ function Take() {
   );
 }
 
-/** What is known of a start that failed: core refused it, or its answers were lost. */
+/**
+ * What is known of a start that failed: core refused it, or its answers were lost, said in the
+ * words a chat's message that may not have reached Auni says it (SEND_FAILURES), with the same
+ * Send again (2026-12-03 council).
+ */
 function lostTitle(lost: StartLost): string {
-  return lost.unconfirmed ? "Couldn’t confirm it was sent" : "Couldn’t start this take";
+  return lost.unconfirmed ? SEND_FAILURES.unconfirmed.message : "Couldn’t start this take";
 }

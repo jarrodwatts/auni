@@ -60,7 +60,7 @@ const never = () => () => undefined;
  * already shows the owner's initial and name, and the bar says You, so no group needs a heading.
  * The owner's other wallets are Wallet's.
  *
- *   [ Name                 Sam  > ]      [ Daily brief             8:00 am  > ]
+ *   [ Name                 Sam  > ]      [ Daily brief                8 am  > ]
  *   [ What Auni knows           > ]      [ Look              ( Light | Dark ) ]
  *   [ X handle             Add  > ]      [ Show thinking               (on) ]
  *                                        [ Sound                       (on) ]
@@ -136,14 +136,14 @@ const BRIEF_SAID: Readonly<Record<BriefChoice, string>> = {
 /**
  * What Auni tells the owner without being asked, as rows of the group it leads: the daily brief,
  * one row saying how it stands
- * ("8:00 am" daily, "Weekdays, 8:00 am", or "Off"), opening in place to how often and the time on their clock;
+ * ("8 am" daily, "Weekdays, 8 am", or "Off"), opening in place to how often and the time on their clock;
  * and, once a chat app is paired, where Auni writes besides here. TimeZoneSync keeps their time
  * zone this browser's, so the time is already local and its zone goes unsaid; only where they
  * differ (the zone saved elsewhere, not yet this browser's) is it named beside the time.
  *
- *   [ Daily brief                            8:00 am  v ]
+ *   [ Daily brief                               8 am  v ]
  *   [ ( Every day |  Weekdays  |     Off      )          ]
- *   [ Time                                  [ 8:00 am ] ]
+ *   [ Time                                     [ 8 am ] ]
  */
 function Brief() {
   const me = useMe();
@@ -196,7 +196,7 @@ function Brief() {
                 Time
                 <span className="sr-only">, in your time zone ({zone})</span>
               </span>
-              {/* Its time as every time is written (wallClock: "8:00 am"), never the browser's
+              {/* Its time as every time is written (wallClock: "8 am"), never the browser's
                   own clock face, which reads "08:00" on a 24-hour one. Every half hour. */}
               <select
                 value={at}

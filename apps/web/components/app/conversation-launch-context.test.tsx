@@ -63,4 +63,19 @@ describe("the launch stage's hand-over", () => {
     expect(phases.slice(0, 5)).not.toContain("settled");
     expect(phases).toContain("settled");
   });
+
+  // A chat whose page came after its turn had moved on (its answer, or how it failed) faded in
+  // under the stage's question and "Thinking", two copies at once (2026-12-03 council).
+  it("goes at once when the chat beneath already shows more than it does", () => {
+    const launch = () => seen.launch!;
+    let started: ReturnType<ReturnType<typeof launch>["begin"]> = null;
+    act(() => {
+      started = launch().begin("How are my bets?", "m1", undefined, 300, null);
+    });
+    act(() => launch().continueToThread(started!.id, thread));
+    act(() => launch().settle("t1" as ThreadId));
+    expect(launch().launch?.phase).toBe("navigating");
+    act(() => launch().settle("t1" as ThreadId, true));
+    expect(launch().launch).toBeNull();
+  });
 });

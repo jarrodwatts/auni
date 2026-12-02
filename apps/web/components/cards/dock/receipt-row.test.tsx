@@ -585,21 +585,19 @@ describe("a receipt for a position closed", () => {
   });
 });
 
-// "Staked 40 MON with Kintsu $15.38" put an unlabelled worth where what moved stands, though
-// the owner asked for 40 MON (council round 3).
+// "Staked 40 MON with Kintsu $15.38" put an unlabelled worth where what moved stands (council
+// round 3); then "40 MON" stood where every other receipt, and Money, says dollars (2026-12-03
+// council): its dollars end it, and the coin it moved is under its words.
 describe("a receipt for a coin moved as itself", () => {
-  it("ends in the coin it moved, its words no longer saying it, its worth one tap away", () => {
+  it("ends in its dollars, its words no longer saying the coin, the coin under them", () => {
     showAction(STAKE);
     expect(row().textContent).toBe("Staked with Kintsu");
-    expect(amount()).toBe("60 MON");
+    expect(amount()).toBe("$24.30");
+    expect(host.querySelector("[data-receipt] p")?.textContent).toBe("60 MON");
     // Kintsu has no art: the coin's mark alone, never Monad's under a "K" (receipts-2 council).
     const marks = host.querySelector("[data-receipt] [data-marks]")!;
     expect(marks.children).toHaveLength(1);
     expect(marks.textContent).toBe("");
-    // Its count, then the coin a step quieter (council round 4).
-    expect(host.querySelector('[data-part="amount"] .text-ink-2')?.textContent).toBe("MON");
-    act(() => row().click());
-    expect(receipt()).toContain("Worth $24.30 at the time");
   });
 
   it("keeps dollars where it moved dollars", () => {

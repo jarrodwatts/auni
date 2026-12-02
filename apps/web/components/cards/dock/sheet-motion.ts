@@ -336,8 +336,10 @@ export class SheetMotion implements DockedSheet {
   /**
    * The done mark: the spinner stops where it is, its arc runs on round until the ring closes,
    * and the stroke carries on into the tick (or the cross). The word changes on the frame the ring
-   * closes. A tick also lets Auni's light go out: the bar fades back to ink as the ring closes, so
-   * cobalt is only ever the hold and the move under way. Returns how long the mark takes.
+   * closes (`MARK_WORD_MS`). A tick also lets Auni's light go out: the bar fades back to ink as
+   * the tick draws, from that frame, so the move under way ("Buying") is cobalt to its last frame
+   * and only "Bought" is ink (2026-12-03 council: the bar went ink a beat before its word
+   * changed). Returns how long the mark takes.
    */
   drawMark(kind: "check" | "cross", word: StatusWord): number {
     const ring = this.unit.querySelector<SVGPathElement>('[data-stroke="ring"]');
@@ -352,7 +354,7 @@ export class SheetMotion implements DockedSheet {
     const was = this.words().find((each) => each.style.visibility === "visible");
     const next = this.words().find((each) => each.dataset.word === word);
     this.setWord(word);
-    if (kind === "check") void fade(this.settled, 1, this.reduced ? 0 : RING_MS);
+    if (kind === "check") void fade(this.settled, 1, this.reduced ? 0 : TICK_MS, RING_MS);
     if (this.reduced || typeof ring?.animate !== "function") return 0;
     animate(ring, [{ strokeDashoffset: 75 }, { strokeDashoffset: 0 }], {
       duration: RING_MS,

@@ -33,18 +33,20 @@ const ABOUT =
  * money's, Withdraw's), so the three read as one family. Under the title, the warning, with how
  * long it shows (and a copy stays) one tap away; then the key alone on its stage, as one string,
  * in two lines of eight groups (four lines of four where a phone is too narrow for that). The
- * minute it shows runs down in the bar's end, opposite Back, as Halo's board draws it, so the
- * title stays centred and Copy runs the sheet's width as every sheet's one action does. Which
+ * minute it shows runs down in the bar's end, beside Close and opposite Back, as Halo's board
+ * draws it, so the title stays centred and Copy runs the sheet's width as every sheet's one
+ * action does, with Hide as quiet words under it, the way to cover it now. Which
  * wallet it is goes without saying: it's the wallet's own step, and the wallet lists what it
  * holds; with two keys, the pills name each:
  *
- *    (<)               Private key                 (42s)
+ *    (<)               Private keys           (42s) (x)
  *        Anyone with this can take your money. (i)
  *    +----------------------------------------------+
  *    |  8ae2 9511 764d eab2 3e7c 0f01 3e5c eac5     |     hidden, each character a block in
  *    |  b7d8 b937 df20 f1ef 8990 83d7 5d4a 8a08     |     its place: ▪▪▪▪ ▪▪▪▪ ▪▪▪▪ ...
  *    +----------------------------------------------+
  *    [                    Copy                     ]     Show, while it's hidden
+ *                         Hide
  *
  * Core shows a key only to a request that proves the owner is there, so someone at a browser
  * paired long ago, say an unlocked laptop, can't read it off this button alone: Show asks for it
@@ -99,7 +101,8 @@ export function WalletKeysPane() {
             left={reveal.left}
             label={`Hide the ${reveal.key.label} key`}
             onHide={reveal.hide}
-            className="size-9 sm:size-8"
+            // Before Close, which keeps the bar's end.
+            className="order-first size-9 sm:size-8"
           />
         </InBarEnd>
       ) : null}
@@ -108,9 +111,9 @@ export function WalletKeysPane() {
 }
 
 /**
- * Puts `children` in the end of the sheet bar this pane is under (`data-slot="sheet-bar-end"`),
- * opposite Back, as Halo's board puts the key's countdown there: in Close's place while it shows
- * (`data-bar-own`; Escape and the page behind still close the sheet).
+ * Puts `children` at the end of the sheet bar this pane is under (`data-slot="sheet-bar-end"`),
+ * opposite Back, as Halo's board puts the key's countdown there, before Close, which stays: every
+ * step's bar has Back and Close (2026-12-03 council).
  */
 function InBarEnd({ children }: { readonly children: ReactNode }) {
   const [slot, setSlot] = useState<Element | null>(null);
@@ -122,14 +125,7 @@ function InBarEnd({ children }: { readonly children: ReactNode }) {
   return (
     <>
       <span hidden ref={find} />
-      {slot
-        ? createPortal(
-            <span data-bar-own="" className="contents">
-              {children}
-            </span>,
-            slot,
-          )
-        : null}
+      {slot ? createPortal(<span className="contents">{children}</span>, slot) : null}
     </>
   );
 }
@@ -254,22 +250,29 @@ function KeyAction({
   return (
     <div className="flex w-full flex-col items-center gap-3">
       {shown ? (
-        <Button
-          size="lg"
-          variant={variant}
-          className="w-full"
-          aria-label={
-            copied ? "Copied. It leaves your clipboard in a minute." : `Copy the ${key.label} key`
-          }
-          onClick={() => {
-            clipboard.copy(key.value);
-            clearClipboardLater();
-          }}
-        >
-          {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-          {/* The title, or the picked pill, already names what's copied. */}
-          {copied ? "Copied" : "Copy"}
-        </Button>
+        <>
+          <Button
+            size="lg"
+            variant={variant}
+            className="w-full"
+            aria-label={
+              copied ? "Copied. It leaves your clipboard in a minute." : `Copy the ${key.label} key`
+            }
+            onClick={() => {
+              clipboard.copy(key.value);
+              clearClipboardLater();
+            }}
+          >
+            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+            {/* The title, or the picked pill, already names what's copied. */}
+            {copied ? "Copied" : "Copy"}
+          </Button>
+          {/* The way to cover it now, said, beside a countdown that does it too (2026-12-03
+              council): quiet words under the one action, as a confirm's other way is. */}
+          <Button variant="ghost" className="-mt-2 text-ink-2 hover:text-ink" onClick={reveal.hide}>
+            Hide
+          </Button>
+        </>
       ) : (
         <Button
           size="lg"

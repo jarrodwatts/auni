@@ -89,7 +89,7 @@ describe("a move the owner closed while it was held", () => {
     const name = spans.find((span) => span.textContent === "Bought Nvidia")!;
     expect(words.parentElement).toBe(name.parentElement);
     const amount = spans.find(
-      (span) => span.className.includes("whitespace-nowrap") && span.textContent === "$1,800.00",
+      (span) => span.className.includes("whitespace-nowrap") && span.textContent === "$1,800",
     )!;
     expect(amount).toBeDefined();
     expect(amount.closest("button")).not.toBeNull();
@@ -125,7 +125,9 @@ describe("Recent's figures", () => {
       },
     });
 
-  it("are money moved, whole to the cent, and a close's result follows its day", () => {
+  // "$30.00" in Recent was "$30" on the same move's receipt in its chat (2026-12-03 council): a
+  // sum moved is written one way, its cents only when it has some.
+  it("are money moved, as its receipt says it, and a close's result follows its day", () => {
     document.body.innerHTML = recent([
       move({
         id: "buy",
@@ -136,7 +138,7 @@ describe("Recent's figures", () => {
       close("529.40"),
     ]);
     const [buy, closed] = [...document.querySelectorAll("button")];
-    expect(buy!.querySelector('[data-slot="money"]')?.textContent).toBe("$30.00");
+    expect(buy!.querySelector('[data-slot="money"]')?.textContent).toBe("$30");
     expect(closed!.querySelector('[data-slot="money"]')?.textContent).toBe("$529.40");
     expect(closed!.textContent).toContain("Nov 20, +$29.53");
   });

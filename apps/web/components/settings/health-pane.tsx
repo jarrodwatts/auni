@@ -1,14 +1,7 @@
 "use client";
 
 import { AUNI_REPO_URL, type DoctorFindingWire } from "@auni/shared";
-import {
-  Bug,
-  CircleArrowUp,
-  LoaderCircle,
-  RefreshCw,
-  ShieldCheck,
-  SquareTerminal,
-} from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -17,7 +10,9 @@ import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { Auni } from "@/components/brand/auni";
 import { GLAD_MS, healthMood } from "@/components/brand/direction";
 import { Group, LANDING, ROW_MARKED } from "@/components/page/page";
-import { Button } from "@/components/ui/button";
+import { hasMarks, PlaceMarks } from "@/components/places/place-marks";
+import { usePlaces } from "@/components/places/use-places";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
 import { CoreApiError } from "@/lib/core";
 import { useAbout, useCheckUpdate, useDiagnostics, useRunRepair } from "@/lib/data/system";
@@ -51,6 +46,7 @@ export function HealthPane() {
 
 function Checks() {
   const diagnostics = useDiagnostics(true);
+  const { chats } = usePlaces();
   const repair = useRunRepair();
   const [fixing, setFixing] = useState<string | null>(null);
   const [result, setResult] = useState<{ ok: boolean; says: string; command?: string } | null>(
@@ -115,11 +111,13 @@ function Checks() {
       ? "Couldn't run the checks"
       : "Checking";
 
-  // A move held in one chat is a row, as Needs you draws one: Auni waiting on the owner in the
-  // marks' column, the chat's title (whole, on a second line where a phone needs one), and in the
-  // chevron's place what the owner does there, "Review", so it reads as a check that needs them,
-  // never a stray link to a chat; the whole row the way there. Held in several, each chat is named
-  // on a button under it.
+  // A move held in one chat is a row, as Needs you draws it: its card's logos in the marks'
+  // column (Auni, waiting, is the summary's face, Settings' Health row and the Needs you tab, and
+  // leads here only for a chat whose card has none: 2026-12-03 council), the chat's title (whole,
+  // on a second line where a phone needs one), and at its end what the owner does there,
+  // "Review", the white pill a row's action is (Paste, Send again), so it reads as a check that
+  // needs them, never a stray link to a chat; the whole row the way there. Held in several, each
+  // chat is named on a button under it.
   if (inChat) {
     const tip = `${partName(one.check)}: ${sentence(one.says)}`;
     const [only] = one.chats.length === 1 ? chatLinks(one.chats) : [];
@@ -131,9 +129,14 @@ function Checks() {
         <span className="sr-only">. {tip}</span>
       </span>
     );
+    const place = chats.find(({ thread }) => thread.id === one.chats[0]?.id);
     const mark = (
       <span className="grid size-6 flex-none place-items-center">
-        <Auni mood={mood} size={24} />
+        {place && one.chats.length === 1 && hasMarks(place) ? (
+          <PlaceMarks place={place} size={24} />
+        ) : (
+          <Auni mood={mood} size={24} />
+        )}
       </span>
     );
     return (
@@ -156,7 +159,14 @@ function Checks() {
           >
             {mark}
             {words}
-            <span className="flex-none text-body text-ink-2 sm:text-ui">{only.label}</span>
+            <span
+              className={cn(
+                buttonVariants({ variant: "secondary", size: "xs" }),
+                "flex-none bg-well sm:text-ui",
+              )}
+            >
+              {only.label}
+            </span>
           </Link>
         ) : (
           // One child: the group's hairline divides rows, never a row from its own buttons.
@@ -287,7 +297,6 @@ function Version() {
     return (
       <Setting
         id="setting-version"
-        lead={<CircleArrowUp aria-hidden className="size-5 text-ink-2" strokeWidth={1.75} />}
         label={`${named(data.update.latest)} is out`}
         tip={tip}
         hint={data.update.note ?? undefined}
@@ -305,7 +314,6 @@ function Version() {
   return (
     <SettingLink
       id="setting-version"
-      icon={<RefreshCw className={cn(check.isPending && "animate-spin")} />}
       label={check.isPending ? "Checking for updates" : "Check for updates"}
       tip={tip}
       disabled={check.isPending}
@@ -348,18 +356,12 @@ function Help() {
     <SettingsGroup id="setting-help" label="Help">
       <Version />
       <SettingLink
-        icon={<Bug strokeWidth={1.75} />}
         label="Report a problem"
         tip="Drafts an issue on GitHub with Auni's version, for you to post"
         onClick={() => openSettings("report")}
       />
-      <OutLink
-        icon={<ShieldCheck />}
-        label="Security"
-        href={`${AUNI_REPO_URL}/blob/main/SECURITY.md`}
-      />
+      <OutLink label="Security" href={`${AUNI_REPO_URL}/blob/main/SECURITY.md`} />
       <SettingLink
-        icon={<SquareTerminal strokeWidth={1.75} />}
         label="For developers"
         tip="Networks, every check, logs, Auni's code and the terminal's commands"
         onClick={() => openSettings("developers")}

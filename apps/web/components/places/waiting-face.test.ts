@@ -11,7 +11,7 @@ import {
 } from "@/components/cards/dock/fixtures.test-data";
 import { sheetOf } from "@/components/cards/dock/sheet-model";
 
-import { toTheDollar, waitingFace, waitingTitle } from "./waiting-face";
+import { waitingFace, waitingTitle } from "./waiting-face";
 
 const SAYS = "Sell up to 310 shares, at least $191.68 back if all 310 sell";
 
@@ -28,6 +28,7 @@ describe("a waiting card as its chat's row says it", () => {
       says: SAYS,
       money: true,
       secret: false,
+      key: null,
     });
     expect(face.marks).toEqual([
       expect.objectContaining({ kind: "image", src: "/logos/bets.svg" }),
@@ -67,6 +68,7 @@ describe("a waiting card as its chat's row says it", () => {
       says: "Buy $250",
       money: false,
       secret: false,
+      key: null,
     });
   });
 });
@@ -94,16 +96,5 @@ describe("waitingTitle", () => {
     expect(waitingTitle({ title: "Use $5 of credits?", waiting: { says: "", card: SECRET } })).toBe(
       "Use $5 of credits?",
     );
-  });
-});
-
-describe("an estimate in a list", () => {
-  it("is to the dollar from $10 up, to the cent under it, and words stay words", () => {
-    expect(toTheDollar("$191.68")).toBe("$192");
-    expect(toTheDollar("$573.34")).toBe("$573");
-    expect(toTheDollar("$24.73")).toBe("$25");
-    expect(toTheDollar("$2,700.50")).toBe("$2,701");
-    expect(toTheDollar("$4.40")).toBe("$4.40");
-    expect(toTheDollar("Elfa key")).toBe("Elfa key");
   });
 });

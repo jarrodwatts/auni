@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 import { Hint } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
-import { toTheDollar, waitingFace } from "./waiting-face";
+import { waitingFace } from "./waiting-face";
 
 /**
  * How big each of a pair is in the square one mark takes: the first at its top left, the second
@@ -176,12 +176,12 @@ export function hasMarks({ thread, take, open }: ChatPlace): boolean {
 
 /**
  * What a chat waits on the owner for, as one figure in the list's column: the waiting card's big
- * number as its sheet says it, in whole dollars as a list says money (`toTheDollar`: "$24",
- * "$2,700"; the cents are the sheet's), an estimate's "about" as a tilde ("~$573"), or the one
- * thing it names (a routine); a question with no card, "Asks you". So every figure is one form
- * and the dollars end on one edge (2026-12-02 shell council). A key it asks for ends in nothing:
- * its logo wears the key (PlaceMarks). Core's whole sentence is its tooltip, and what a screen
- * reader hears.
+ * number as its sheet says it, set as every list sets money (`ListMoney`: "$24.30", "~$191.68",
+ * "$2,700", as the sidebar, Money and Apps do; 2026-12-03 council: whole dollars here were a
+ * second rule), an estimate's "about" as a tilde, or the one thing it names (a routine), in grey
+ * words; a key it asks for, the key's short name ("API key"), beside the key its logo wears
+ * (PlaceMarks), so the badge never carries the meaning alone; a question with no card, "Asks
+ * you". Core's whole sentence is its tooltip, and what a screen reader hears.
  */
 export function WaitingFigure({
   thread,
@@ -192,23 +192,14 @@ export function WaitingFigure({
 }) {
   if (!thread.waiting) return <span className={cn("text-ink-2", className)}>Asks you</span>;
   const face = waitingFace(thread.waiting);
-  if (face.secret)
-    return (
-      <span data-waiting-figure="" className="sr-only">
-        {face.says}
-      </span>
-    );
   return (
     <Hint label={face.says}>
       <span data-waiting-figure="" className={cn("flex min-w-0 items-center", className)}>
         <span aria-hidden data-figure="" className="flex min-w-0 items-baseline">
           {face.money ? (
-            <ListMoney
-              value={`${face.qualifier ? "~" : ""}${toTheDollar(face.figure)}`}
-              pad={false}
-            />
+            <ListMoney value={`${face.qualifier ? "~" : ""}${face.figure}`} pad={false} />
           ) : (
-            <span className="truncate font-normal text-ink-2">{face.figure}</span>
+            <span className="truncate font-normal text-ink-2">{face.key ?? face.figure}</span>
           )}
         </span>
         <span className="sr-only">{face.says}</span>

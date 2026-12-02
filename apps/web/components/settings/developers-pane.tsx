@@ -1,7 +1,7 @@
 "use client";
 
 import { AUNI_REPO_URL } from "@auni/shared";
-import { Archive, Code, FolderOpen, ListChecks, LoaderCircle, Network } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,6 @@ import { useAbout, useDiagnostics, useLogs, useRpcs } from "@/lib/data/system";
 import { clockTime } from "@/lib/dates";
 
 import { partName } from "./health";
-import { AiMark } from "./marks";
 import {
   Disclosure,
   OutLink,
@@ -46,14 +45,13 @@ export function DevelopersPane() {
   return (
     <SettingsGroup label="For developers">
       <SettingLink
-        icon={<Network strokeWidth={1.75} />}
         label="Networks"
         tip="The link each network reads through: your own, Alchemy's, or a public one"
         value={rpcs.data ? rpcs.data.chains.length : null}
         onClick={() => openSettings("networks")}
       />
       {findings.length > 0 ? (
-        <Disclosure id="setting-every-check" row icon={<ListChecks />} title="Checks">
+        <Disclosure id="setting-every-check" row title="Checks">
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="text-caption text-ink-2">
               {checkedAt ? `Checked at ${checkedAt}` : null}
@@ -83,16 +81,16 @@ export function DevelopersPane() {
           </ul>
         </Disclosure>
       ) : null}
-      <Disclosure id="setting-triage" row icon={<AiMark />} title="Ask your AI what's wrong">
+      <Disclosure id="setting-triage" row title="Ask your AI what's wrong">
         <CopyLine value="auni triage" command />
       </Disclosure>
-      <Disclosure id="setting-backup" row icon={<Archive />} title="Back up and restore">
+      <Disclosure id="setting-backup" row title="Back up and restore">
         <div className="flex flex-col gap-2">
           <CopyLine value="auni export" command />
           <CopyLine value="auni import <backup-file>" command />
         </div>
       </Disclosure>
-      <Disclosure id="setting-files" row icon={<FolderOpen />} title="Logs and files">
+      <Disclosure id="setting-files" row title="Logs and files">
         <div className="flex flex-col gap-4">
           {about.data ? (
             <div className="flex flex-col gap-2">
@@ -105,7 +103,6 @@ export function DevelopersPane() {
       </Disclosure>
       {/* The version running, beside the code it is a version of, its build one hover away. */}
       <OutLink
-        icon={<Code />}
         label="Auni's code"
         value={
           version ? (

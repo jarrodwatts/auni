@@ -202,8 +202,13 @@ export function Setting({
 }
 
 /**
- * A row that does one thing when pressed (open a dialog, go to another pane): its mark, its
- * words, and a chevron. A search lands on it by its `id`.
+ * A row that does one thing when pressed (open a dialog, go to another pane): its words and a
+ * chevron, led by a mark only where it names a thing with a face of its own (an app's or a
+ * browser's logo, an AI's), or where it adds one to a list of such things (+). A row that names a
+ * setting or a place in Settings has no line icon, in every pane alike, as You's and AI's rows
+ * have none (2026-12-03 council: Wallet's, Devices' and Health's rows led with glyphs). The phone's
+ * Settings list is the menu, not a row of a pane, and keeps its glyphs (settings-nav.tsx). A
+ * search lands on it by its `id`.
  */
 export function SettingLink({
   id,
@@ -217,8 +222,8 @@ export function SettingLink({
   onClick,
 }: {
   readonly id?: string;
-  /** Its mark: an icon (drawn 20px, ink-2) or a logo. */
-  readonly icon: ReactNode;
+  /** Its mark, where it has one: a logo, or the + of a row that adds to a list of them. */
+  readonly icon?: ReactNode;
   readonly label: string;
   readonly hint?: string;
   readonly tip?: string;
@@ -236,7 +241,7 @@ export function SettingLink({
       id={id}
       tabIndex={id ? -1 : undefined}
       data-landing={lit || undefined}
-      className={cn("scroll-my-24 outline-none", ROW_MARKED, LANDING)}
+      className={cn("scroll-my-24 outline-none", icon && ROW_MARKED, LANDING)}
     >
       <PressRow
         title={label}
@@ -246,9 +251,11 @@ export function SettingLink({
         onClick={onClick}
         end={end ?? (value !== undefined ? <RowValue opens>{value}</RowValue> : undefined)}
         lead={
-          <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
-            {icon}
-          </span>
+          icon ? (
+            <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
+              {icon}
+            </span>
+          ) : undefined
         }
       />
     </div>
@@ -256,8 +263,8 @@ export function SettingLink({
 }
 
 /**
- * A row that opens a page outside Auni in a new tab: its mark, its words, maybe a value (the
- * version of the code it opens), and the out-arrow.
+ * A row that opens a page outside Auni in a new tab: its words, maybe a value (the version of the
+ * code it opens), and the out-arrow; a mark only as a SettingLink has one.
  */
 export function OutLink({
   icon,
@@ -266,7 +273,7 @@ export function OutLink({
   tip,
   href,
 }: {
-  readonly icon: ReactNode;
+  readonly icon?: ReactNode;
   readonly label: string;
   readonly value?: ReactNode;
   readonly tip?: string;
@@ -279,12 +286,14 @@ export function OutLink({
       rel="noreferrer"
       className={cn(
         "flex min-h-13 items-center gap-3 px-4 py-3 text-body font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-hover sm:text-ui",
-        ROW_MARKED,
+        icon && ROW_MARKED,
       )}
     >
-      <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
-        {icon}
-      </span>
+      {icon ? (
+        <span className="grid size-6 flex-none place-items-center text-ink-2 [&>svg]:size-5 [&>svg]:stroke-[1.75]">
+          {icon}
+        </span>
+      ) : null}
       <span className="min-w-0 flex-1 truncate">
         {label}
         {tip ? <span className="sr-only">. {tip}</span> : null}

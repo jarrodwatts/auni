@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 import { AppBadge, NeedMark } from "./app-badge";
 import { AppSheet } from "./app-sheet";
-import { appStanding } from "./app-standing";
+import { appStanding, keysNeeded } from "./app-standing";
 import { BehindTheScenes, isYours } from "./runs-on";
 
 const READ_FAILURE = { message: "Couldn't load your apps.", action: "reload" } as const;
@@ -166,7 +166,7 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
         {/* A worth held, written whole as every list writes one ("$4,000.00", as the sidebar
             beside it does). */}
         <ListMoney value={money} className={cn("text-ui", !app.on && "text-ink-2")} />
-        {badge ? <span className="sr-only">. {badge.says}</span> : null}
+        {badge ? <span className="sr-only">. {heard(app, badge.says)}</span> : null}
       </>
     );
   return (
@@ -188,6 +188,17 @@ function AppTile({ app, onOpen }: { readonly app: AppWire; readonly onOpen: () =
       </span>
     </button>
   );
+}
+
+/**
+ * What a tile with money says aloud of what it waits for: keys it still needs by their names
+ * ("Needs Builder API key, Builder secret and Builder passphrase"), since its key badge is drawn
+ * and not read; anything else in its one word.
+ */
+function heard(app: AppWire, says: string): string {
+  const keys = keysNeeded(app);
+  if (keys.length === 0) return says;
+  return `Needs ${new Intl.ListFormat("en", { type: "conjunction" }).format(keys.map((key) => key.label))}`;
 }
 
 function Loading() {

@@ -177,8 +177,9 @@ export function closeFace(close: CloseWords): CardFace {
           ? { label: "Gain", value: `+${usdLabel(made)}`, tone: "gain" }
           : { label: "Loss", value: `-${usdLabel(-made)}`, tone: "loss" },
       // It closes at the market, or not at all once the price is past this: a long's close
-      // sells, so this is the lowest it takes, and a short's buys back, so the highest it pays.
-      { label: side === "long" ? "Lowest price" : "Highest price", value: close.worst },
+      // sells, so this is the lowest it takes, and a short's buys back, so the highest it pays;
+      // either way the worst price it takes, as the reference board names it.
+      { label: "Worst price", value: close.worst },
       all && !close.orderWaits && stops.length > 0
         ? stops.length === 2
           ? { label: "Stop-loss, take-profit", value: "Cancel on close" }
@@ -190,7 +191,9 @@ export function closeFace(close: CloseWords): CardFace {
         ? "Any stop-loss or take-profit on it stays, for the order still waiting to open more."
         : null,
     receipt: {
-      title: `Closed ${all ? "" : `${percent}% of `}${coin} ${side}`,
+      // Named as Money's Recent names the close, so the chat and Money call it one thing
+      // (2026-12-03 council); how much of it is the size in its detail.
+      title: `Closed ${all ? "" : "part of "}${coin} ${side}`,
       detail: `${close.size} ${coin} at the market on ${about.name}`,
       amount: "back",
     },

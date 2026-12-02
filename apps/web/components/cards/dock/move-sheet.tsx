@@ -301,14 +301,15 @@ export function MoveSheet(props: MoveSheetProps) {
     };
     later(Math.max(0, markStartsAt(releasedAt.current, now()) - now()), () => {
       const said = latest.current.standing;
-      // Glad only for money that really landed; on its way later, or unsure, is no hop.
-      setMoment(
-        kind === "landed" ? "landed" : said.kind === "failed" && !said.maybe ? "failed" : null,
-      );
+      // Glad only for money that really landed, and on the frame its word says so ("Bought", as
+      // the ring closes): until then the move is still on its way. On its way later, or unsure,
+      // is no hop.
+      if (kind !== "landed") setMoment(said.kind === "failed" && !said.maybe ? "failed" : null);
       if (kind === "landed" || kind === "later") {
         if (gestured.current)
           chime(sheet.reduced ? 0 : RING_MS + TICK_MS, releasedAt.current, now());
         const drawn = sheet.drawMark("check", kind === "later" ? "later" : "done");
+        if (kind === "landed") later(sheet.reduced ? 0 : RING_MS, () => setMoment("landed"));
         later(drawn, () => {
           latest.current.say(kind === "later" ? "Sent" : latest.current.model.done);
           if (gestured.current) buzz([8, 70, 8]);
@@ -787,9 +788,11 @@ export function MoveSheet(props: MoveSheetProps) {
  * width, 44px tall (`ROW_PX`), 8px clear of the card under it, with no float of its own, so only
  * the front sheet floats and the row reads as a move of its own still to decide, never a tab of
  * the one in front. It reads down one line: its marks and what it does on the left, its money on
- * the right, all in ink; the whole row is the button that brings it forward to review.
+ * the right, in ink, and before the money, in grey, that it waits too, so it never reads as the
+ * front card's history or as an earlier proposal (2026-12-03 council); the whole row is the
+ * button that brings it forward to review.
  *
- *   ( (N) Buy Nvidia                                       $250 )
+ *   ( (N) Buy Nvidia                          Also waiting  $250 )
  *   .----------------------------------------------------------.
  *   |                 Buy Coinbase and Nvidia v                  |
  */
@@ -821,6 +824,7 @@ export function WaitingLine({
     >
       <Marks marks={model.marks} size={20} on="wash" />
       <span className="min-w-0 flex-1 truncate">{model.caption}</span>
+      <span className="flex-none font-normal text-ink-2">Also waiting</span>
       {hero.money ? (
         <span className="flex-none tabular-nums">
           {hero.qualifier ? <span className="text-ink-2">~</span> : null}

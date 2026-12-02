@@ -54,10 +54,10 @@ it("shows a waiting card's logo and its one figure, the sentence only for its to
       /<span aria-hidden="true" data-figure=""[^>]*>(.*?)<\/span><span class="sr-only">/gu,
     ),
   ].map(([, figure]) => figure?.replace(/<[^>]+>/gu, ""));
-  // Every figure in whole dollars, so the column is one form and the dollars end on one edge
-  // (2026-12-02 shell council): an estimate keeps the sheet's tilde, and an exact sum's cents
-  // are the sheet's.
-  expect(shown).toEqual(["~$192", "$24"]);
+  // Every figure as every list sets money, cents and all (2026-12-03 council: whole dollars here
+  // were a second rule): an estimate keeps the sheet's tilde.
+  // A key it asks for names it, short, in the same column.
+  expect(shown).toEqual(["~$191.68", "$24.30", "API key"]);
   // The sentence is read aloud, never drawn.
   expect(html).toContain(`<span class="sr-only">${SALE}</span>`);
   expect(html.split(SALE)).toHaveLength(2);
@@ -69,15 +69,16 @@ it("says a question with no card waits on the owner", () => {
   expect(page()).toContain("Asks you");
 });
 
-// The key was a second line under its question, the one two-line row, then a pill that looked
-// like a button of its own, then a state ("Elfa key needed"), then "Add key" in the money's
-// column, which pushed a phone's question onto two lines (2026-12-02 shell council): now its
-// app's logo wears a key, the whole row the way to its field, and its end holds no words.
-it("marks a chat that needs a key on its app's logo, with no words at the row's end", () => {
+// The key was a second line under its question, then a pill that looked like a button of its
+// own, then "Add key" in the money's column, which pushed a phone's question onto two lines
+// (2026-12-02 shell council), then the key badge alone, which carried the meaning at list size
+// (2026-12-03 council): now its app's logo wears a key and its end names it, short.
+it("marks a chat that needs a key on its app's logo, and names the key at the row's end", () => {
   const html = page();
   const row = html.split("<li>").find((item) => item.includes(KEY)) ?? "";
   expect(row).toContain("lucide-key-round");
   expect(row).not.toMatch(/Add key|needed/u);
   expect(row).not.toContain("<button");
-  expect(row).toContain(`<span data-waiting-figure="" class="sr-only">${KEY}</span>`);
+  expect(row).toMatch(/data-figure=""[^>]*><span[^>]*>(API key|Keys)<\/span>/u);
+  expect(row).toContain(`<span class="sr-only">${KEY}</span>`);
 });

@@ -14,7 +14,6 @@ import {
   GateAuni,
   GateFrame,
   GateTitle,
-  GateWayOn,
   StandalonePage,
   useWayOnLook,
   Waiting,
@@ -83,25 +82,26 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
   }
 }
 
-/** Where Auni is, in plain words: the title says Auni once, so the way on just says Open. */
+/** Where Auni is, in plain words, the title at every width and on every device. */
 const THROUGH_TAILSCALE = "Auni is on Tailscale";
 
 /**
  * Always on, Auni opens only at its tailnet address (`at`, as core said it), to the owner's
  * Tailscale login, from another of their devices: never from the machine it runs on, which core
  * turns away even at that address. Drawn as every whole-page moment is: Auni with its eyes on the
- * way on, the title, then the way on. On the machine Auni runs on, where Open would be turned
- * away, a wider screen's way on is the code to scan with a phone, Tailscale's mark at its middle
- * (the title says what the phone needs), and copying the link for a laptop is the small pill
- * under it, as far under the code as the code is under the title. Anywhere else it is Open,
- * through Tailscale (its mark leads), with the code for a phone on a wider screen. A phone,
- * which can't scan itself, gets Open.
+ * way on, the title, one at every width (2026-12-03 council: a computer's said "Scan with a
+ * phone on Tailscale"), then the way on, which alone changes. On the machine Auni runs on, where
+ * Open would be turned away, a wider screen's way on is the code to scan with a phone,
+ * Tailscale's mark at its middle, and copying the link for a laptop is the small pill under it,
+ * as far under the code as the code is under the title. Anywhere else it is Open Auni, through
+ * Tailscale (its mark leads), as a moved Auni's is, with the code for a phone on a wider screen.
+ * A phone, which can't scan itself, gets Open Auni.
  *
  *   on Auni's computer                    on a phone
  *          (o_o)                               (o_o)
- *  Scan with a phone on Tailscale       Auni is on Tailscale
- *    [ the code, Tailscale ]            ( Tailscale  Open )
- *        ( Copy link )
+ *   Auni is on Tailscale                Auni is on Tailscale
+ *    [ the code, Tailscale ]
+ *        ( Copy link )                   ( Tailscale  Open Auni )
  */
 function Tailnet({ at }: { readonly at: string }) {
   // Reached at this computer's own address: this is the machine Auni runs on.
@@ -109,32 +109,32 @@ function Tailnet({ at }: { readonly at: string }) {
   const shown = at.replace(/^https:\/\//u, "").replace(/\/$/u, "");
   const [wayOn, setWayOn] = useState<HTMLDivElement | null>(null);
   const look = useWayOnLook(wayOn);
+  const open = (
+    <OpenThroughTailscale
+      href={at}
+      label={`Open Auni at ${shown}`}
+      className={onAuniMachine ? "sm:hidden" : undefined}
+    >
+      Open Auni
+    </OpenThroughTailscale>
+  );
   return (
-    <GateFrame>
-      <GateAuni mood="idle" lookAt={look} />
-      <GateTitle>
-        {onAuniMachine ? (
-          <>
-            <span className="sm:hidden">{THROUGH_TAILSCALE}</span>
-            <span className="hidden sm:inline">Scan with a phone on Tailscale</span>
-          </>
-        ) : (
-          THROUGH_TAILSCALE
-        )}
-      </GateTitle>
-      {/* The pill under the code as far under it as the code is under the title. */}
-      <GateWayOn ref={setWayOn} className="items-center gap-7">
-        <QrCodeCanvas
-          value={at}
-          label={`QR code to open ${shown}`}
-          size={160}
-          // In the code's own ink, with a clear ring round it, so it reads as Tailscale's and not
-          // as part of the code, in both looks.
-          mark={<TailscaleMark className="m-1 size-6 text-plate-ink" />}
-          className="hidden sm:inline-flex"
-        />
-        {onAuniMachine ? (
-          <>
+    <GateFrame
+      wayOnRef={setWayOn}
+      // The pill under the code as far under it as the code is under the title.
+      wayOnClassName="items-center gap-7"
+      wayOn={
+        <>
+          <QrCodeCanvas
+            value={at}
+            label={`QR code to open ${shown}`}
+            size={160}
+            // In the code's own ink, with a clear ring round it, so it reads as Tailscale's and
+            // not as part of the code, in both looks.
+            mark={<TailscaleMark className="m-1 size-6 text-plate-ink" />}
+            className="hidden sm:inline-flex"
+          />
+          {onAuniMachine ? (
             <CopyButton
               value={at}
               label="Copy link"
@@ -143,16 +143,13 @@ function Tailnet({ at }: { readonly at: string }) {
               mark={false}
               className="hidden sm:inline-flex sm:h-11"
             />
-            <OpenThroughTailscale href={at} label={`Open Auni at ${shown}`} className="sm:hidden">
-              Open
-            </OpenThroughTailscale>
-          </>
-        ) : (
-          <OpenThroughTailscale href={at} label={`Open Auni at ${shown}`}>
-            Open
-          </OpenThroughTailscale>
-        )}
-      </GateWayOn>
+          ) : null}
+          {open}
+        </>
+      }
+    >
+      <GateAuni mood="idle" lookAt={look} />
+      <GateTitle>{THROUGH_TAILSCALE}</GateTitle>
     </GateFrame>
   );
 }

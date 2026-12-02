@@ -54,7 +54,7 @@ const PANES: Record<SettingsSection, () => React.JSX.Element | null> = {
  *   |  [ (S) You                > ]|      |  [ Name             Sam  > ] |
  *   |  [ AI                     > ]|  ->  |  [ What Auni knows       > ] |
  *   |  [ Wallet                 > ]|      |                              |
- *   |  [ Devices                > ]|      |  [ Daily brief  8:00 am  > ] |
+ *   |  [ Devices                > ]|      |  [ Daily brief     8 am  > ] |
  *   |  [ (Auni) Health        1 > ]|      |                              |
  *   +------------------------------+      +------------------------------+
  */
@@ -175,7 +175,6 @@ export function SettingsDialog({
               : {
                   onBack: back,
                   backLabel: parent ? `Back to ${paneOf(parent).label}` : "All settings",
-                  backAndClose: true,
                 })}
             className="pb-1"
           />

@@ -29,7 +29,7 @@ export const SETTINGS_PANES: readonly SettingsPane[] = [
   { id: "wallet", label: "Wallet", icon: WalletMinimal },
   { id: "devices", label: "Devices", icon: Smartphone },
   { id: "health", label: "Health", icon: HeartPulse },
-  { id: "keys", label: "Private key", icon: KeyRound, parent: "wallet" },
+  { id: "keys", label: "Private keys", icon: KeyRound, parent: "wallet" },
   { id: "developers", label: "For developers", icon: SquareTerminal, parent: "health" },
   { id: "networks", label: "Networks", icon: Network, parent: "developers" },
   { id: "report", label: "Report a problem", icon: Bug, parent: "health" },
@@ -129,7 +129,7 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "wallet",
     target: "setting-keys",
-    title: "Show private keys",
+    title: "Private keys",
     words: ["keys", "private key", "backup", "export", "seed", "reveal", "solana key", "import"],
   },
   {

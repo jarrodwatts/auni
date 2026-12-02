@@ -39,7 +39,8 @@ afterEach(() => {
   vi.mocked(springTo).mockClear();
 });
 
-const group = () => host.querySelector("main > div") as HTMLElement;
+// The group moved as one: the words and the way on (StateStage's), inside the page's stage.
+const group = () => host.querySelector("main > div > div") as HTMLElement;
 const tall = () => group().offsetHeight;
 
 describe("a page before the app", () => {

@@ -241,11 +241,17 @@ function createSession(threadId: ThreadId, isNew: boolean) {
         return follow(event.turnId, event.chunks);
       case "turn-end": {
         ended.add(event.turnId);
-        finish(event.turnId);
+        const answers = finish(event.turnId);
         joinedLate.delete(event.turnId);
         endFollower(event.turnId);
         const { send, turn } = state;
         update({
+          // An answer that streamed nothing at all goes as its turn ends, not once history is
+          // read: drawn meanwhile it was an empty turn that moved the chat and took its Auni
+          // (a move's quiet turn, as its sheet said "Bought"). History brings it back if kept.
+          messages: state.messages.filter(
+            (message) => !(answers.includes(message.id) && blank(message)),
+          ),
           turn: turn?.id === event.turnId ? null : turn,
           send:
             event.failed && send?.messageId === event.turnId ? { ...send, failure: "turn" } : send,
@@ -437,6 +443,13 @@ function createSession(threadId: ThreadId, isNew: boolean) {
     idle: () => !busy() && !state.send?.failure,
     release,
   };
+}
+
+/** An answer with nothing in it yet: no words, thought, step or card. */
+function blank(message: AuniUiMessage): boolean {
+  return message.parts.every(
+    (part) => part.type === "step-start" || (part.type === "text" && part.text.length === 0),
+  );
 }
 
 /**

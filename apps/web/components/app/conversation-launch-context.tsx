@@ -63,7 +63,11 @@ interface ConversationLaunchContextValue {
   readonly cancel: (launchId: string) => void;
   /** The place is known: its thread, which the stage's header now names. */
   readonly continueToThread: (launchId: string, thread: Thread) => void;
-  readonly settle: (threadId: ThreadId) => void;
+  /**
+   * The chat beneath can take over. `moved`: it already shows more than the stage does (its
+   * answer, or how its turn failed), so the stage goes at once rather than fading over it.
+   */
+  readonly settle: (threadId: ThreadId, moved?: boolean) => void;
 }
 
 const ConversationLaunchContext = createContext<ConversationLaunchContextValue | null>(null);
@@ -138,9 +142,21 @@ export function ConversationLaunchProvider({ children }: { readonly children: Re
   );
 
   const settle = useCallback(
-    (threadId: ThreadId) => {
+    (threadId: ThreadId, moved = false) => {
       const current = launchRef.current;
-      if (!current || current.thread?.id !== threadId || current.phase === "settled") return;
+      if (!current || current.thread?.id !== threadId) return;
+      // The chat beneath has moved on from what the stage draws (a turn that ended before the
+      // chat's page came, say): a fade would show the stage's question and its "Thinking" over
+      // the chat's own answer (2026-12-03 council). The chat takes over in one render.
+      if (moved) {
+        if (settleTimerRef.current !== null) {
+          window.clearTimeout(settleTimerRef.current);
+          settleTimerRef.current = null;
+        }
+        replaceLaunch(null);
+        return;
+      }
+      if (current.phase === "settled") return;
       // Already on its way to settling: asked again (each word the chat streams asks), it keeps
       // the time it has, so a chat whose words come quicker than the hold still settles.
       if (settleTimerRef.current !== null) return;

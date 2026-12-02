@@ -56,21 +56,20 @@ const waysOn = (host: HTMLElement) =>
 
 // Back through the browser's history leaves Auni for an owner who came from a link elsewhere or
 // an old bookmark: with nothing of Auni's behind them, the way on is where Auni starts, named for
-// where it goes (2026-12-02 council, round 3), as leaving a chat goes: the chats on a phone, a new
-// take on a computer, whose sidebar lists the chats beside it.
+// where it goes (2026-12-02 council, round 3), a new take, one way at every width (2026-12-03
+// council: a phone's said Go to Chats, a computer's New take).
 it("leads to where Auni starts when nothing of Auni's is behind it", async () => {
   pagesBehind(false);
   const host = await draw(<NotFoundView />);
   expect(host.querySelector("button")).toBeNull();
   expect(waysOn(host)).toEqual([
-    { label: "Go to Chats", href: "/app/chats", phone: true, computer: false },
-    { label: "New take", href: "/app/new", phone: false, computer: true },
+    { label: "New take", href: "/app/new", phone: true, computer: true },
   ]);
 });
 
 it("leads to where Auni starts in a browser that can't tell", async () => {
   const host = await draw(<NotFoundView />);
-  expect(waysOn(host).map(({ label }) => label)).toEqual(["Go to Chats", "New take"]);
+  expect(waysOn(host).map(({ label }) => label)).toEqual(["New take"]);
 });
 
 it("leads where it is told to, at every width", async () => {

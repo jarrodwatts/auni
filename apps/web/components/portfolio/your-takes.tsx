@@ -151,7 +151,7 @@ function unsaid(holding: Take["holdings"][number]): string | undefined {
 
 /**
  * One of a take's several holdings, in the split's order: its logo, its name with its segment's
- * shade beside it, its worth, and how much of it there is one hover or tap away (or a keyboard's
+ * shade under it, its worth, and how much of it there is one hover or tap away (or a keyboard's
  * focus).
  */
 function Holding({
@@ -168,10 +168,10 @@ function Holding({
       name={
         <>
           {holding.name}
-          <Shade index={index} />
           {detail ? <span className="sr-only">, {detail}</span> : null}
         </>
       }
+      sub={<Shade index={index} />}
       value={formatUsdcBalance(BigInt(holding.value.baseUnits))}
     />
   );
@@ -196,7 +196,7 @@ export function SkeletonRows({ count }: { readonly count: number }) {
             <Skeleton className="size-8 rounded-full" />
           </span>
           <Skeleton className="h-3.5 w-2/5" />
-          <Skeleton className="ms-auto h-3.5 w-16" />
+          <Skeleton className="ms-auto me-6 h-3.5 w-16" />
         </div>
       ))}
     </>

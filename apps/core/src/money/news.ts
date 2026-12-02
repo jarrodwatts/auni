@@ -458,24 +458,28 @@ export function happenedWords(
   const side = sideOf(before === 0 ? after : before);
   const closing = before !== 0 && Math.abs(after) < Math.abs(before) && after * before >= 0;
   const flips = before * after < 0;
+  // Who did it, where it wasn't Auni's own stop: a stop of Auni's closing a position is named as
+  // Money's Recent names that close ("Closed ETH short"), which stop it was said in `why`, so
+  // the chat and Money call one move one thing (2026-12-03 council).
   const actor = {
     liquidation: venue,
     "auto-deleveraging": venue,
     trade: "A trade outside Auni",
     limit: "Your limit order",
-    // Which stop it was, as its order says; a stop-loss moved past the entry closes at a gain.
-    exit: exit === "take-profit" ? "Take-profit" : exit === "stop-loss" ? "Stop-loss" : "Your stop",
+    exit: null,
   }[happened.cause];
+  const did = (verb: string) =>
+    actor ? `${actor} ${verb}` : `${verb.charAt(0).toUpperCase()}${verb.slice(1)}`;
   // The position named as every receipt names it, by its coin and side ("ETH short"), so a
   // thread's receipts read as one ledger, each on one line of a phone.
   const named = `${name} ${side}`;
   const title = flips
-    ? `${actor} closed ${named} and opened a ${sideOf(after)}`
+    ? `${did("closed")} ${named} and opened a ${sideOf(after)}`
     : closing
-      ? `${actor} closed ${after === 0 ? "" : "part of "}${named}`
+      ? `${did("closed")} ${after === 0 ? "" : "part of "}${named}`
       : before === 0
-        ? `${actor} opened ${named}`
-        : `${actor} added to ${named}`;
+        ? `${did("opened")} ${named}`
+        : `${did("added to")} ${named}`;
   const price = Number(happened.priceUsd);
   const size = (value: number) => `${formatAmount(Math.abs(value))} ${ticker}`;
   const position = (value: number) =>

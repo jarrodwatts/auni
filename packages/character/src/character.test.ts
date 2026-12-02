@@ -7,6 +7,7 @@ import type { Reaction } from "./reactions.ts";
 import { PALETTES } from "./palette.ts";
 import { detailFor, unitsPerPx } from "./lod.ts";
 import type { Vec } from "./math.ts";
+import { GAZE } from "./rig.ts";
 import { landmarks, scene, type SvgNode } from "./scene.ts";
 import { poseToSvg } from "./svg.ts";
 
@@ -587,7 +588,7 @@ describe("reduced motion (the bible, 11)", () => {
     expect(Math.abs(held!.pose.gaze[1] - live.pose().gaze[1])).toBeLessThan(0.1);
     // Held, the eyes sit further in the face than the look alone puts them, live and still.
     const glance = settledPose("idle", 1, size, {});
-    expect(held!.pose.eyes[0].dy - glance.eyes[0].dy).toBeCloseTo(0.9 * 12, 3);
+    expect(held!.pose.eyes[0].dy - glance.eyes[0].dy).toBeCloseTo(0.9 * GAZE.held[1], 3);
     expect(Math.abs(live.pose().eyes[0].dy - held!.pose.eyes[0].dy)).toBeLessThan(0.5);
     // A scroll's nudge moves it without a fade.
     still.lookAt({ x: 4, y: 120 });

@@ -63,16 +63,15 @@ describe("the gate's pages", () => {
     const html = renderToStaticMarkup(<OwnerNotice refusal={{ status: "tailscale-only", at }} />);
     // On the machine Auni runs on (as drawn on the server), which the door turns away, a wide
     // screen's way on is the code, Tailscale's mark in it, and the link to copy under it; a
-    // phone's, the link to open.
-    expect(text(html)).toContain("Scan with a phone on Tailscale");
-    expect(text(html)).toContain("Auni is on Tailscale");
+    // phone's, the link to open. One title at every width; only the way on changes, and it says
+    // Open Auni, as a moved Auni's does (2026-12-03 council).
+    expect(text(html)).not.toContain("Scan with a phone");
+    expect(text(html).match(/Auni is on Tailscale/gu)).toHaveLength(1);
     expect(html).toContain(`aria-label="Copy the link evo-t1.tailnet-example.ts.net"`);
     expect(text(html)).toContain("Copy link");
     expect(html).toContain(`href="${at}"`);
     expect(html).toContain(`aria-label="Open Auni at evo-t1.tailnet-example.ts.net"`);
-    // The title says Auni once, so the way on just says Open.
-    expect(text(html)).toContain(" Open ");
-    expect(text(html)).not.toContain("Open Auni");
+    expect(text(html)).toContain("Open Auni");
     expect(html).toContain(`aria-label="QR code to open evo-t1.tailnet-example.ts.net"`);
     expect(text(html)).not.toContain("auni pair");
   });

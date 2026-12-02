@@ -46,7 +46,7 @@ describe("stampAt", () => {
   });
 
   it("writes a time as the rest of the app does", () => {
-    expect(stampAt(new Date(2026, 10, 6, 9, 0).getTime(), "time")).toBe("9:00 am");
+    expect(stampAt(new Date(2026, 10, 6, 9, 0).getTime(), "time")).toBe("9 am");
     expect(stampAt(new Date(2026, 10, 6, 0, 5).getTime(), "time")).toBe("12:05 am");
   });
 });

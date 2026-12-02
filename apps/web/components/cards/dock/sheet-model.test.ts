@@ -75,16 +75,15 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   });
 
   // "Sell Yes" didn't show it sold half (council r1): a bet sold says its shares, as core's own
-  // line does. Which bet it is leads: its market, short and still a question, is the title, and the
-  // shares are the line under the money, as every sheet reads title, figure, line (council r4).
-  // The shares alone left the only sheet with no verb on it, its title a bare question that
-  // could read as Auni asking (move-sheet-2 r2): the line says what it does, as a list's row does.
-  it("says what comes back from a sale as about, and a bet sold as its market over its sale", () => {
+  // line does, under the money, as every sheet reads title, figure, line (council r4). Its market
+  // alone as the title left the verb in the grey line, the one sheet whose title didn't say what
+  // it does (2026-12-03 council): the verb leads, the market set apart, as its receipt says it.
+  it("says what comes back from a sale as about, and a bet sold by its verb and market", () => {
     const sheet = sheetOf(SELL);
     expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
-    expect(sheet.caption).toBe("Fed cut rates in December?");
+    expect(sheet.caption).toBe("Sell \u201cFed cut rates in December\u201d");
     expect(sheet.captionMarks).toHaveLength(1);
-    expect(sheet.sub).toBe("Sell 310 Yes shares");
+    expect(sheet.sub).toBe("310 Yes shares");
     expect(sheet.verb).toBe("sell");
     // The whole question is one tap away, first.
     expect(sheet.details[0]).toEqual({
@@ -92,8 +91,8 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
       value: "Will the Fed cut rates in December?",
       prose: true,
     });
-    // Its receipt row, which has the room, still names it whole while it settles.
-    expect(sheet.asked).toBe("Sell Fed cut…, Yes");
+    // Its receipt row says it the same while it settles.
+    expect(sheet.asked).toBe("Sell \u201cFed cut rates in December\u201d");
   });
 
   // A bet's sale read "about $191.68" and "310 shares", and its details said neither that it sells
@@ -136,7 +135,7 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     // worth beside it.
     expect(sheet.details.map((row) => `${row.label}: ${row.value}`)).toEqual([
       "Size: 0.01627 BTC",
-      "Lowest price: $95,720",
+      "Worst price: $95,720",
       "Stop-loss, take-profit: Cancel on close",
     ]);
     expect(sheet.context).toBeNull();

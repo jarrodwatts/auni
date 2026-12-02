@@ -55,9 +55,12 @@ import {
  *   (C) Didn't buy Coinbase                        (nothing moved: no figure)
  *       Market paused                              (why, under what didn't happen)
  *   (E) Set ETH take-profit at $3,050              (a price: no money moved)
- *   (B) Closed 50% of BTC long           $529.40   (a close's money; a gain or loss has a sign)
- *   (K) Staked with Kintsu                40 MON   (a coin moved, as the owner asked it)
+ *   (B) Closed part of BTC long          $529.40   (the money a close brought back)
+ *   (K) Staked with Kintsu                $16.19
+ *       40 MON                                     (a coin moved, under its words)
  *
+ * Its name and its figure are Money's Recent's for the same move: the column is only ever money
+ * moved, with no ".00" on a whole sum, and what a close locked in is under its words.
  * Its details are one tap away: what its figure is ("Came back to your exchange cash"), what it
  * filled, or why it didn't go and what can help.
  */
@@ -120,7 +123,10 @@ function ActionReceipt({
   if (!standing || dock.held) return null;
   // Waiting with a dock around: the dock has it.
   if (standing.kind === "waiting" && dock.inDock) return null;
-  const spec = rowOf(model, standing, auto(card));
+  const moved = rowOf(model, standing, auto(card));
+  // A coin moved as itself says it under its words, its dollars in the column as every receipt's.
+  const coin = standing.kind === "landed" && card.kind === "action" ? coinMoved(card) : null;
+  const spec = coin ? { ...moved, status: coin.sent } : moved;
   const step = failed.steps.get(card.actionReference);
   // Written up for Auni's maintainers, which the owner posts themselves: only a failure that may
   // be Auni's fault or an app's.
@@ -133,11 +139,6 @@ function ActionReceipt({
       : closed
         ? action?.error
         : null;
-  // A coin it moved stands in its column; what that was worth then is here.
-  const worth =
-    standing.kind === "landed" && card.kind === "action" && coinMoved(card) && priced.hero.money
-      ? `Worth ${priced.hero.value} at the time`
-      : null;
   // What its figure is, said first among its details, so a column of them reads again plainly.
   const means =
     standing.kind === "landed" && card.kind === "action" && spec.amount !== null
@@ -209,12 +210,11 @@ function ActionReceipt({
               ) : null}
             </div>
           </div>
-        ) : means || detail || worth || wishes.length > 0 ? (
+        ) : means || detail || wishes.length > 0 ? (
           <div className="flex flex-col gap-2">
-            {means || worth || detail ? (
+            {means || detail ? (
               <div className="flex flex-col text-ui text-pretty text-ink-2">
                 {means ? <p className="text-ink">{means}</p> : null}
-                {worth ? <p className="tabular-nums">{worth}</p> : null}
                 {detail ? <p>{detail}</p> : null}
               </div>
             ) : null}
@@ -296,10 +296,9 @@ const WAITS: Report = { kind: "card" };
  * money that came back, and to where when its card says ("Came back to your exchange cash"), so
  * a column of figures reads again plainly ($1,000 in, $529.40 back). Null for money carried
  * between the owner's own places, whose words say from where already ("Brought back from" an
- * exchange), and for a coin moved as itself, whose worth is said instead.
+ * exchange).
  */
 function figureMeans(card: ActionCardWire): string | null {
-  if (coinMoved(card)) return null;
   if (card.flow === "in") return "Paid in";
   if (card.flow !== "back") return null;
   const lands = landsIn(card);
@@ -318,7 +317,8 @@ function auto(card: ActionCardWire | AskCardWire): boolean {
  * words ("Opened 3x BTC long"). Cash carried between the owner's own places (a venue's cash
  * brought home, a withdrawal) ends in the amount the owner allowed to move, as its sheet did,
  * though its card's receipt names none because a fee takes a little on the way; what landed is
- * in its details. A coin moved as itself ends in that coin (coinMoved).
+ * in its details. A coin moved as itself is named without it, its dollars at its end as every
+ * receipt's are, and the coin under its words (coinMoved).
  */
 function named(
   card: ActionCardWire | ActionPlanCardWire | AskCardWire,
@@ -336,7 +336,7 @@ function named(
   if (card.kind !== "action") return model;
   const { pick, title } = card.card;
   const coin = coinMoved(card);
-  if (coin) return { ...model, receipt: coin };
+  if (coin) return { ...model, receipt: { ...model.receipt, title: coin.title } };
   if (!pick)
     return card.flow === "move" && model.hero.money && model.receipt.amount === null
       ? { ...model, receipt: { ...model.receipt, amount: model.hero.value } }
@@ -353,18 +353,19 @@ function named(
 }
 
 /**
- * What a move moved when that was a coin, not dollars, and its receipt names it: a stake of 40
- * MON ends in "40 MON", as the owner asked it, and its words no longer say it ("Staked with
- * Kintsu"); what that was worth is one tap away. Null for a move of dollars or a dollar coin,
- * whose column is dollars, and for one whose receipt doesn't name what it sent.
+ * A move that moved a coin, not dollars, whose receipt names it ("Staked 40 MON with Kintsu"):
+ * its title without the coin ("Staked with Kintsu") and the coin it sent ("40 MON"), which its
+ * row says under its words, its dollars in the column as every receipt's and Money's are
+ * (2026-12-03 council: "40 MON" stood where every other receipt says dollars). Null for a move of
+ * dollars or a dollar coin, and for one whose receipt doesn't name what it sent.
  */
-function coinMoved(card: ActionCardWire): SheetModel["receipt"] | null {
+function coinMoved(card: ActionCardWire): { readonly title: string; readonly sent: string } | null {
   const sent = card.card.figures.find((figure) => figure.role === "pays")?.value;
   const coin = sent && /^[\d.,]+ ([A-Za-z][\w.]*)$/u.exec(sent)?.[1];
   const { title, amount } = card.card.receipt;
   if (!sent || !coin || /^usd/iu.test(coin) || amount !== "spent" || !title.includes(` ${sent}`))
     return null;
-  return { title: title.replace(` ${sent}`, ""), amount: sent };
+  return { title: title.replace(` ${sent}`, ""), sent };
 }
 
 /**
@@ -683,7 +684,7 @@ export function QuietRow({
  * cents half size and lighter ("$529" then ".40"), as it moved, never padded. A coin moved as
  * itself is its count, its name a step quieter beside it ("40" then "MON").
  */
-export function Amount({ value }: { readonly value: string }) {
+function Amount({ value }: { readonly value: string }) {
   const coin = /^([\d.,]+) (\S+)$/u.exec(value);
   if (coin)
     return (

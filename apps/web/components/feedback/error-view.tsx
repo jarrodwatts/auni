@@ -2,9 +2,8 @@
 
 import { AUNI_REPO_URL } from "@auni/shared";
 
-import { STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
+import { STATE_TITLE, StateAuni, StateStage } from "@/components/page/state-page";
 import { Button } from "@/components/ui/button";
-import { Empty } from "@/components/ui/empty";
 
 /**
  * A screen that threw, drawn as every whole-page moment is (state-page.tsx): Auni, sorry, over
@@ -35,22 +34,31 @@ export function ErrorView({
   report.searchParams.set("title", where);
   report.searchParams.set("body", `What I was doing:\n\n\nError digest: ${digest ?? "none"}`);
   return (
-    <Empty>
-      <StateAuni mood="sorry" />
-      <h1 className={STATE_TITLE}>Something went wrong</h1>
-      <p className="mt-1.5 max-w-sm text-body text-pretty text-ink-2 sm:text-ui">
-        A move you allowed may still be finishing.
-      </p>
-      <StateWayOn className="gap-1">
-        <Button size="lg" onClick={retry.onClick}>
-          {retry.label}
-        </Button>
-        <Button asChild size="lg" variant="ghost" className="text-ink-2 hover:text-ink">
-          <a href={report.href} target="_blank" rel="noreferrer">
-            Report it
-          </a>
-        </Button>
-      </StateWayOn>
-    </Empty>
+    <div className="flex min-w-0 flex-1 flex-col px-4 pt-16 pb-4 sm:p-12">
+      <StateStage
+        head={
+          <>
+            <StateAuni mood="sorry" />
+            <h1 className={STATE_TITLE}>Something went wrong</h1>
+            <p className="mt-1.5 max-w-sm text-body text-pretty text-ink-2 sm:text-ui">
+              A move you allowed may still be finishing.
+            </p>
+          </>
+        }
+        wayOnClassName="gap-1"
+        wayOn={
+          <>
+            <Button size="lg" onClick={retry.onClick}>
+              {retry.label}
+            </Button>
+            <Button asChild size="lg" variant="ghost" className="text-ink-2 hover:text-ink">
+              <a href={report.href} target="_blank" rel="noreferrer">
+                Report it
+              </a>
+            </Button>
+          </>
+        }
+      />
+    </div>
   );
 }

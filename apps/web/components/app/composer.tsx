@@ -173,6 +173,11 @@ interface ComposerProps {
   readonly placeholder: string;
   /** What Send says it does: "Send", or "Start this take". */
   readonly sendLabel?: string;
+  /**
+   * Send says `sendLabel` in words, a pill, not the arrow: where sending these words again is the
+   * moment's one action ("Send again", as a chat's words that may not have reached Auni say it).
+   */
+  readonly sendWords?: boolean;
   /** Keeps the box grounded and typeable while holding submit until messages finish loading. */
   readonly sendDisabled?: boolean;
   readonly onStop?: () => void;
@@ -221,6 +226,7 @@ function ComposerBox({
   placeholder,
   sendDisabled = false,
   sendLabel = "Send",
+  sendWords = false,
 }: Omit<ComposerProps, "below" | "dock" | "resetKey">) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -344,8 +350,9 @@ function ComposerBox({
       // Sent while a turn runs, words wait for its end: core answers them next.
       label={busy ? "Queue message" : sendLabel}
       disabled={disabled || !canSend || !hasWords}
+      words={sendWords && !busy}
     >
-      {busy ? <ListPlus aria-hidden className="size-4" /> : <SendArrow />}
+      {busy ? <ListPlus aria-hidden className="size-4" /> : sendWords ? sendLabel : <SendArrow />}
     </PrimaryDisc>
   );
 
@@ -374,7 +381,8 @@ function ComposerBox({
             {controls}
           </div>
         ) : null}
-        <span className="flex h-10 flex-none items-center">{send}</span>
+        {/* At the row's end, on a phone's second row too (composer.css). */}
+        <span className="ms-auto flex h-10 flex-none items-center">{send}</span>
       </div>
     </form>
   );
@@ -382,35 +390,44 @@ function ComposerBox({
 
 /**
  * Send: Halo's ink disc while there's something to send, a quiet one in the box's own grey before
- * (as the board draws it); it grows a touch under the pointer.
+ * (as the board draws it); it grows a touch under the pointer. With `words`, the same ink as a
+ * pill of its words.
  */
 function PrimaryDisc({
   label,
   disabled = false,
   busy = false,
+  words = false,
   children,
 }: {
   readonly label: string;
   readonly disabled?: boolean;
   readonly busy?: boolean;
+  readonly words?: boolean;
   readonly children: ReactNode;
 }) {
+  const button = (
+    <button
+      type="submit"
+      aria-label={words ? undefined : label}
+      aria-busy={busy || undefined}
+      disabled={disabled || busy}
+      onPointerDown={keepFocus}
+      className={cn(
+        "auni-touch-target relative flex h-10 flex-none items-center justify-center rounded-full bg-ink text-paper transition-[scale,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:scale-105 enabled:hover:bg-ink/88 disabled:bg-ink/7 disabled:text-ink-3 motion-reduce:enabled:hover:scale-100 sm:h-9",
+        words ? "px-4 text-body font-medium sm:text-ui" : "w-10 sm:w-9",
+      )}
+    >
+      {children}
+    </button>
+  );
+  // Its words say it; a disc says it in its tooltip.
+  if (words) return button;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         {/* A disabled button hears no pointer, so its tooltip hangs on a wrapper. */}
-        <span className="inline-flex flex-none">
-          <button
-            type="submit"
-            aria-label={label}
-            aria-busy={busy || undefined}
-            disabled={disabled || busy}
-            onPointerDown={keepFocus}
-            className="auni-touch-target relative flex size-10 items-center justify-center rounded-full bg-ink text-paper transition-[scale,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:scale-105 enabled:hover:bg-ink/88 disabled:bg-ink/7 disabled:text-ink-3 motion-reduce:enabled:hover:scale-100 sm:size-9"
-          >
-            {children}
-          </button>
-        </span>
+        <span className="inline-flex flex-none">{button}</span>
       </TooltipTrigger>
       <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>

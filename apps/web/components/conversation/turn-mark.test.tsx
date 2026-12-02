@@ -120,7 +120,7 @@ describe("a chat's one Auni", () => {
     expect([...faces()].map(answerOf).sort()).toEqual(["a", "b"]);
   });
 
-  it("leads its answer on every chat: by its first words, failed or not, else what it does", () => {
+  it("leads its answer by its first words, else what it does; failed, on the line that says so", () => {
     const column = (html: string) => {
       const element = document.createElement("div");
       element.innerHTML = html;
@@ -130,6 +130,7 @@ describe("a chat's one Auni", () => {
       '<p data-mark-anchor="words">Words</p><div data-mark-anchor="failure">Cut off</div>',
     );
     expect(markAnchor(failed)?.textContent).toBe("Words");
+    expect(markAnchor(failed, true)?.textContent).toBe("Cut off");
     expect(markAnchor(column('<div data-mark-anchor="failure">Cut off</div>'))?.textContent).toBe(
       "Cut off",
     );

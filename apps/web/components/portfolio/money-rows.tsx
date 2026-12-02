@@ -1,6 +1,7 @@
 "use client";
 
 import type { ThreadId } from "@auni/shared";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AssetLogo } from "@/components/brand/marks";
@@ -10,22 +11,27 @@ import { ListMoney } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 
 /**
- * Money's one list, as Halo draws it: rows straight on the paper, no stage, no rules and no
- * chevrons, each a mark column, a name and a figure, every figure on the list's one edge. A take
- * of one thing is a way to its chat, the whole row. A row of several things opens in place, into
- * a wash card (the card is what says it's open): it keeps its marks and its place in the list, a
+ * Money's one list, as Halo draws it: rows straight on the paper, no stage and no rules, each a
+ * mark column, a name and a figure, every figure on the list's one edge, and after it a quiet
+ * chevron that says what a press does (2026-12-03 council: rows that looked alike went to a chat
+ * or opened in place): right, a way somewhere; down, opens here. A take of one thing is a way to
+ * its chat, the whole row. A row of several things opens in place, into a wash card (the card is
+ * what says it's open, its chevron turned up): it keeps its marks and its place in the list, a
  * take's second line comes in (the way to its chat under its name, what it made under its worth),
  * and what it holds hangs under its name, its split one bar of segments over the lines in their
- * order, each line wearing its segment's shade beside its name:
+ * order, each line wearing its segment's shade under its name:
  *
- *   (nv/t)  AI buildout                 $2,932.30      shut
+ *   (nv/t)  AI buildout               $2,932.30 v      shut
+ *   (B)     BTC 3x long                 $573.34 >      a take of one thing: its chat
  *
  *  +--------------------------------------------------+
- *  | (nv/t)  AI buildout                $2,932.30     |      open
+ *  | (nv/t)  AI buildout              $2,932.30 ^     |      open
  *  |         Open chat    +$232.30 since you bought   |
  *  |         ███████████████████████  ████████        |
- *  |         (nv) Nvidia ━                $1,984.62   |
- *  |         (t)  Tesla ━                   $947.68   |
+ *  |         (nv) Nvidia                  $1,984.62   |
+ *  |              ━                                   |
+ *  |         (t)  Tesla                     $947.68   |
+ *  |              ━                                   |
  *  +--------------------------------------------------+
  *
  * Every mark stands 12px in from the row's edge, so a 32px logo is concentric with the open
@@ -41,26 +47,35 @@ export const MARK = "flex w-[42px] flex-none items-center justify-start";
 /** A row's height and its sides, the same open or shut: 12px in on both edges. */
 const ROW = "flex min-h-13 w-full min-w-0 items-center gap-3 rounded-stage px-3 py-2 text-left";
 
-/** Where what an opened row holds stands: under the name (12px + the mark column + 12px). */
-const INSIDE = "ps-[66px] pe-3";
+/**
+ * Where what an opened row holds stands: under the name (12px + the mark column + 12px), its
+ * figures on the row's figure's edge, clear of the row's chevron (12px + 24px).
+ */
+const INSIDE = "ps-[66px] pe-9";
+
+/** What a row's press does, after its figure: quiet, a glyph's ink, 16px, 24px of the row. */
+export const CUE = "-ms-1 size-4 flex-none text-ink-3";
 
 /** A row's name: whole, on two lines if it must, never cut short. */
 const NAME = "line-clamp-2 text-ui font-medium text-pretty text-ink";
 
 /**
  * A row's end: its figure in 500, the strongest figure on its line, its cents set as every list's
- * are (`ListMoney`, the Chats list's too).
+ * are (`ListMoney`, the Chats list's too): a worth held whole ("$4,000.00"), a sum moved with the
+ * cents it has (`moved`: "$30", as its receipt says it).
  */
 export function RowEnd({
   value,
+  moved = false,
 }: {
   /** A sum ("$2,932.30"), or a figure drawn its own way (a move's signed amount). */
   readonly value?: string | ReactNode;
+  readonly moved?: boolean;
 }) {
   if (value === undefined || value === null) return null;
   return (
     <span className="flex-none text-right text-ui font-medium whitespace-nowrap text-ink tabular-nums">
-      {typeof value === "string" ? <ListMoney value={value} /> : value}
+      {typeof value === "string" ? <ListMoney value={value} pad={!moved} /> : value}
     </span>
   );
 }
@@ -98,7 +113,15 @@ export function MoneyRow({
         {sub ? <span className="truncate text-caption text-ink-2">{sub}</span> : null}
       </span>
       <RowEnd value={value} />
-      {to ? <span className="sr-only">. {to.says}</span> : null}
+      {to ? (
+        <>
+          <ChevronRight aria-hidden className={CUE} />
+          <span className="sr-only">. {to.says}</span>
+        </>
+      ) : (
+        // A row that presses nothing keeps the cue's room, so its figure keeps the list's edge.
+        <span aria-hidden className={CUE} />
+      )}
     </>
   );
   return to ? (
@@ -164,6 +187,14 @@ export function FoldingRow({
               <span id={`${id}-value`} className="flex-none">
                 <RowEnd value={value} />
               </span>
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  CUE,
+                  "transition-transform duration-200 ease-standard motion-reduce:transition-none",
+                  open && "rotate-180",
+                )}
+              />
             </span>
             {second ? (
               <span
@@ -177,7 +208,8 @@ export function FoldingRow({
                 )}
               >
                 <span
-                  className="flex min-h-0 items-baseline justify-between gap-3 overflow-hidden pt-0.5"
+                  // Its figure on the row's figure's edge, clear of the chevron.
+                  className="flex min-h-0 items-baseline justify-between gap-3 overflow-hidden pe-6 pt-0.5"
                   inert={!open}
                 >
                   <span className="pointer-events-auto">{second.start}</span>
@@ -266,7 +298,7 @@ export function Line({
  * How what an opened row holds splits, as one bar under its second line, from the names' edge to
  * the figures': a rounded segment each, 4px apart, in the order its lines go under it (the largest
  * first), the first in ink and each after it lighter (`SPLIT_SHADES`), and each line wears its
- * segment's shade beside its name (`Shade`), so which part is which is drawn, not inferred from
+ * segment's shade under its name (`Shade`), so which part is which is drawn, not inferred from
  * order. Apart and each rounded, the segments read as parts, never a meter's fill and its empty
  * track; a bar of its own under each line read as unfilled progress (councils, 2026-12-02).
  */
@@ -292,15 +324,13 @@ const SPLIT_SHADES = ["bg-ink", "bg-ink-3", "bg-ink/25", "bg-ink/15"] as const;
 const splitShade = (index: number) => SPLIT_SHADES[Math.min(index, SPLIT_SHADES.length - 1)];
 
 /**
- * A line's piece of its row's split, beside its name: the segment's own shape and shade, short (a
- * swatch of the bar, not a status dot before a name).
+ * A line's piece of its row's split, under its name, on its edge: the segment's own shape and
+ * shade, short (a swatch of the bar, not a status dot before a name). Beside the name, on its
+ * line, it read as a dash between the name and its figure (2026-12-03 council).
  */
 export function Shade({ index }: { readonly index: number }) {
   return (
-    <span
-      aria-hidden
-      className={cn("ms-2 inline-block h-1.5 w-4 rounded-full align-middle", splitShade(index))}
-    />
+    <span aria-hidden className={cn("mt-1 mb-0.5 block h-1 w-4 rounded-full", splitShade(index))} />
   );
 }
 

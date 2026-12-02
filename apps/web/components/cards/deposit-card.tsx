@@ -38,25 +38,25 @@ import { EventMark } from "./event-mark";
  * picks by name in their exchange; a coin Auni doesn't watch is lost to it), the code on a white
  * tile, the address whole in two even lines (AddressBlock), and Copy address, the ink pill, its
  * width. One wash card, the receipt it folds to once the money lands, so what is centred is
- * centred on its own surface, not loose in the answer's column. On a computer the code leads, for
- * the phone that scans it; on a phone, the address and Copy come first, as the owner sends from
- * that phone, and the code, smaller, after them. On several networks, a row for each address.
+ * centred on its own surface, not loose in the answer's column. One order at every width, Add
+ * money's: the code, then the address and Copy under it (2026-12-03 council: a phone's put the
+ * code last, Add money's sheet first); a phone's code is smaller. On several networks, a row for
+ * each address.
  * Once core lands it, the same stub is its receipt ("Arrived  $750"), and Auni's reply under it
  * says what's next. A day on, its wait is over (core tells later money in their main chat): it
  * still holds their addresses, folded, and watches for nothing. Nothing on it says it waits: Auni
  * does, beside its answer (the director: waiting on the owner while it watches, glad once as the
  * money lands), and a screen reader hears it.
  *
- *   ╭──────────────────────────────╮      ╭──────────────────────────╮
- *   │         ($(B) Base           │      │        ($(B) Base        │
- *   │         ┌────────┐           │      │ 0x3dFf BD72 50bf F2cD 4F57│
- *   │         │  code  │           │      │ 8a31 5cfA 55e8 31c0 cFF3 │
- *   │         └────────┘           │      │ (   ⧉  Copy address    ) │
- *   │  0x3dFf BD72 50bf F2cD 4F57  │      │        ┌──────┐          │
- *   │  8a31 5cfA 55e8 31c0 cFF3    │      │        │ code │          │
- *   │  (    ⧉  Copy address     )  │      │        └──────┘          │
- *   ╰──────────────────────────────╯      ╰──────────────────────────╯
- *              a computer                            a phone
+ *   ╭──────────────────────────────╮
+ *   │         ($(B) Base           │
+ *   │         ┌────────┐           │
+ *   │         │  code  │           │
+ *   │         └────────┘           │
+ *   │  0x 3dFf BD72 50bf F2cD 4F57 │
+ *   │     8a31 5cfA 55e8 31c0 cFF3 │
+ *   │  (    ⧉  Copy address     )  │
+ *   ╰──────────────────────────────╯
  */
 export function DepositCard({ card }: { readonly card: DepositCardWire }) {
   const { depositNetworks, watchDeposits } = useMoney();
@@ -153,8 +153,7 @@ export function DepositCard({ card }: { readonly card: DepositCardWire }) {
             <span className="sr-only">{title}. Waiting for it to land.</span>
           </div>
           <QrCodeCanvas
-            // On a phone the owner sends from, the address comes first, the code after it.
-            className="bg-plate p-2.5 max-sm:order-last"
+            className="bg-plate p-2.5"
             label={`QR code for your ${networkNames(one.networks)} address`}
             size={phone ? PHONE_CODE : CODE}
             value={one.address}

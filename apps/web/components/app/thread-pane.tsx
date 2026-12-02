@@ -141,9 +141,11 @@ function Conversing({
 
   // The launch stage hands the chat over once its words are here, or once its turn has failed:
   // the failure is told here (the stage has nowhere to say it), and Auni is sorry on its line.
+  // A chat that already shows more than the stage (its answer, or how it failed: its page came
+  // after its turn moved on) takes over at once, never under the stage's fading copy.
   useEffect(() => {
     if (initialLaunch && (failure || messages.some(({ id }) => id === initialLaunch.messageId))) {
-      settleLaunch(threadId);
+      settleLaunch(threadId, failure !== null || messages.at(-1)?.id !== initialLaunch.messageId);
     }
   }, [failure, initialLaunch, messages, settleLaunch, threadId]);
 

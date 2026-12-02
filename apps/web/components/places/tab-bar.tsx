@@ -9,6 +9,7 @@ import { useEffect, useRef } from "react";
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useThreads } from "@/components/app/use-threads";
 import { useStartNew } from "@/components/app/use-start-conversation";
+import { dialogOverlayClass } from "@/components/ui/dialog";
 import { APPS_HREF, CHATS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import { reducedMotion, springs, springTo } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,6 @@ import { moneyProgress } from "./attention";
 import { NeedsYouAuni } from "./needs-you-auni";
 import { PlaceLink } from "./open-place";
 import { PortfolioMark } from "./place-marks";
-import { VEIL_CLASS_NAME } from "./search-palette";
 import { usePlaceRoute, usePlaces } from "./use-places";
 
 /**
@@ -88,7 +88,7 @@ export function TabBar({
           className="fixed inset-x-0 bottom-0 h-[calc(12px+env(safe-area-inset-bottom))] bg-paper"
         />
         {/* More's veil is every sheet's; the bar stays in sight over it. */}
-        <DialogPrimitive.Overlay className={cn(VEIL_CLASS_NAME, "pointer-events-auto z-0")} />
+        <DialogPrimitive.Overlay className={cn(dialogOverlayClass, "pointer-events-auto z-0")} />
         {/* The sheet's corners are 32px: on the 62px bar that is a whole pill, and as More
             grows it upward, the same surface's corners. */}
         <nav

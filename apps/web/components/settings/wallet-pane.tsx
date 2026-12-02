@@ -1,6 +1,6 @@
 "use client";
 
-import { Import, KeyRound, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
@@ -55,22 +55,20 @@ export function WalletPane() {
         label="Your keys and other wallets"
         note={
           addKey.isSuccess || added
-            ? "New address ready. Back it up from Show private keys."
+            ? "New address ready. Back it up from Private keys."
             : addKey.isError
               ? "Couldn't create that address. Try again."
               : undefined
         }
       >
         <SettingLink
-          icon={<KeyRound strokeWidth={1.75} />}
-          label="Show private keys"
+          label="Private keys"
           tip={`${keeper?.does ?? `Kept on ${me.reach.machine}`}. Auni checks it's you before it shows them.`}
           disabled={!has}
           onClick={() => openSettings("keys")}
         />
         {walletLacks ? (
           <SettingLink
-            icon={<Plus strokeWidth={1.75} />}
             label={
               walletLacks === "solana"
                 ? "Add a Solana address"
@@ -83,7 +81,6 @@ export function WalletPane() {
         ) : null}
         {bringSolana ? (
           <SettingLink
-            icon={<Import strokeWidth={1.75} />}
             label="Bring your Solana key"
             tip="Pasted into a private field your AI never sees"
             onClick={() => setOpen("bring")}
@@ -111,12 +108,12 @@ export function WalletPane() {
 /**
  * One address as the owner checks one: where it works shown, not listed (the coin of the network
  * it's named by and its name, and for the EVM address a few of the other networks' coins tucked
- * behind one another and how many more, "+5" in ink-2, every network named one tap or hover away
+ * behind one another and how many more, "+5 v" in ink-2, every network named one tap or hover away
  * and read aloud), Copy at that line's end as its mark and word (no capsule to weigh against the
  * coins), then the whole address in groups of four, in two even lines. Both addresses are drawn
  * the same way.
  *
- *   (M) Monad (B(A(P +5                               ⧉ Copy
+ *   (M) Monad (B(A(P +5 v                             ⧉ Copy
  *   0x3dFf BD72 50bf F2cD 4F57
  *   8a31 5cfA 55e8 31c0 cFF3
  */
@@ -188,7 +185,11 @@ function NetworkStack({ networks }: { readonly networks: readonly DepositNetwork
         ))}
       </span>
       {more > 0 ? (
-        <span className="text-body font-medium text-ink-2 tabular-nums sm:text-ui">+{more}</span>
+        <span className="flex items-center gap-0.5 text-body font-medium text-ink-2 tabular-nums sm:text-ui">
+          +{more}
+          {/* It opens: every network by name (2026-12-03 council: "+5" alone read as a count). */}
+          <ChevronDown aria-hidden className="size-3.5 text-ink-3" />
+        </span>
       ) : null}
     </span>
   );

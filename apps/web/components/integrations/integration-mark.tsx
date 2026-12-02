@@ -99,7 +99,7 @@ const TILE_EDGE = "0 0 0 1px light-dark(transparent, var(--color-mark-line))";
 /**
  * A logo on its own tile, filling the slot it's drawn in: an app's, or one of Auni's own. `bare`,
  * the logo alone at the slot's size, with no tinted tile or ring, where it sits beside glyphs or
- * in a field as a glyph does: a logo that is a whole tile itself keeps its own round corners, and
+ * in a field as a glyph does: a logo that is a whole tile itself keeps its tile, and
  * a glyph of Auni's takes the ink of the words around it. Auni's mascot is never one: a card is a
  * money sheet, where Auni never appears, so a card of Auni's own ("auni": cash moving within the
  * owner's wallet) wears the wallet, and a mark this build no longer has (a card kept in a
@@ -127,7 +127,12 @@ export function IntegrationMark({
           ? {
               width: size,
               height: size,
-              borderRadius: mark.fit === "cover" ? Math.round(size * 0.3) : undefined,
+              // A logo that fills its tile is its tile: bare, it keeps the tile's colour and
+              // corners, so it is one shape wherever it stands (2026-12-03 council: Elfa's was a
+              // round disc on its key card and a rounded square in Apps).
+              ...(mark.fit === "cover"
+                ? { borderRadius: Math.round(size * 0.3), background: mark.background }
+                : {}),
             }
           : {
               width: size,

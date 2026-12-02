@@ -1,6 +1,6 @@
 "use client";
 
-import { Binoculars, LoaderCircle, Plus, X } from "lucide-react";
+import { LoaderCircle, Plus, X } from "lucide-react";
 import { useState } from "react";
 
 import { useOwner } from "@/components/auth/owner-provider";
@@ -17,9 +17,8 @@ import { cn } from "@/lib/utils";
 import { ADD, Disclosure, Refusal, refusal, RowButton, SETTINGS_INPUT } from "./settings-layout";
 
 /**
- * The owner's wallets elsewhere, as Wallet's row: binoculars (Auni watches them; an eye under Show
- * private keys read as the same reveal), how many Auni watches at its end ("Add" until one is),
- * opening in place to each and the field another goes in.
+ * The owner's wallets elsewhere, as Wallet's row: how many Auni watches at its end ("Add" until
+ * one is), opening in place to each and the field another goes in.
  */
 export function OtherWallets() {
   const me = useMe();
@@ -28,7 +27,6 @@ export function OtherWallets() {
     <Disclosure
       id="setting-watched"
       row
-      icon={<Binoculars />}
       title="Other wallets"
       hint={wallets > 0 ? String(wallets) : ADD}
     >

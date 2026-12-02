@@ -139,26 +139,14 @@ export function FeedbackPosted({
           <div className="flex flex-col items-center gap-3 pt-2 text-center">
             {/* A report about Auni itself names no app: Auni, as itself, leads it. */}
             {marked || named ? <AppMark id={marked ? app.id : ""} size={48} /> : <Auni size={48} />}
-            {/* The name and its (i) are one thing to tap or point at, a pill 44px tall round
-                both, the (i)'s width again before the name so the name stays on the hero's axis. */}
-            <Tip tip={<Holds parts={feedback.always} ticked={ticked.size > 0} />}>
-              <div
-                tabIndex={0}
-                className="group/holds -my-2 flex min-h-11 max-w-full items-center gap-1.5 rounded-full px-3 transition-colors duration-150 ease-standard focus-ring hover:bg-hover"
-              >
-                <span aria-hidden className="size-4 flex-none" />
-                <h3 className="min-w-0 text-title text-balance text-ink">
-                  <span className="sr-only">GitHub issue: </span>
-                  {subject}
-                  {unsaid}
-                </h3>
-                <Info
-                  aria-hidden
-                  className="size-4 flex-none text-ink-3 transition-colors duration-150 group-hover/holds:text-ink-2"
-                />
-                <span className="sr-only">What it posts</span>
-              </div>
-            </Tip>
+            {/* What it posts is said where the owner picks how to send it, beside Copy report
+                (FeedbackActions), never as an (i) on the name that read as a second control
+                (2026-12-03 council). */}
+            <h3 className="max-w-full text-title text-balance text-ink">
+              <span className="sr-only">GitHub issue: </span>
+              {subject}
+              {unsaid}
+            </h3>
           </div>
           {facts ? <div className="rounded-stage bg-wash px-4 py-3.5">{facts}</div> : null}
         </>
@@ -353,7 +341,19 @@ export function FeedbackActions({
   return stacked ? (
     <div className="flex flex-col items-center gap-3">
       {open}
-      {copy}
+      {/* What the report holds, one tap away beside the copy of it. */}
+      <span className="flex items-center gap-0.5">
+        {copy}
+        <Tip tip={<Holds parts={draft.feedback.always} ticked={draft.ticked.size > 0} />}>
+          <span
+            tabIndex={0}
+            className="auni-touch-target relative grid size-6 flex-none cursor-default place-items-center rounded-full text-ink-3 transition-colors hover:text-ink-2 focus-ring"
+          >
+            <Info aria-hidden className="size-4" />
+            <span className="sr-only">What it posts</span>
+          </span>
+        </Tip>
+      </span>
     </div>
   ) : (
     <>

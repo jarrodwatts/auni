@@ -378,17 +378,19 @@ describe("saying what a venue did", () => {
       title: "Your limit order opened Nvidia long",
       why: "A limit order Auni placed earlier filled.",
     });
+    // Auni's own stop closing it is named as Money names the close; which stop is its why.
     expect(said({ ...STRK, cause: "exit" }, "STRK", 3, "take-profit")).toMatchObject({
-      title: "Take-profit closed STRK long",
+      title: "Closed STRK long",
       why: "Hit your take-profit price on Hyperliquid.",
     });
     // A stop-loss moved past the entry closes at a gain, and is still the stop-loss.
     expect(said({ ...STRK, cause: "exit" }, "STRK", 0.01, "stop-loss")).toMatchObject({
-      title: "Stop-loss closed STRK long",
+      title: "Closed STRK long",
       why: "Hit your stop price on Hyperliquid.",
     });
     expect(said({ ...STRK, cause: "exit" }, "STRK", -1)).toMatchObject({
-      title: "Your stop closed STRK long",
+      title: "Closed STRK long",
+      why: "Hit a stop price Auni set on Hyperliquid.",
     });
   });
 

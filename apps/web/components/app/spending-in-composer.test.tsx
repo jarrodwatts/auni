@@ -74,14 +74,20 @@ async function holdToTurnOn(times = 2) {
   for (let press = 0; press < times; press += 1) await act(async () => pill.click());
 }
 
-/** Opens Spending from Ask first, which shows Auto's budget straight away: there is nothing else. */
+/**
+ * Opens Spending from Ask first: the track it leads with on Ask first, as on Auto (2026-12-03
+ * council), and Auto's budget under it straight away.
+ */
 async function openAuto(host: HTMLElement) {
   await act(async () =>
     host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
   );
-  expect(
-    document.querySelector('[role=dialog][aria-label="Spending"] [role=radiogroup]'),
-  ).toBeNull();
+  const ways = [
+    ...document.querySelectorAll(
+      '[role=dialog][aria-label="Spending"] [role=radiogroup] [role=radio]',
+    ),
+  ];
+  expect(ways.map((way) => way.getAttribute("aria-checked"))).toEqual(["true", "false"]);
 }
 
 // Spending's menu is a portal, but React hands its events up the tree it sits in: in a chat that
@@ -138,16 +144,14 @@ describe("Spending in a chat's box", () => {
       />,
     );
     await openAuto(host);
-    const words = [...document.querySelectorAll("p")].find((p) =>
-      /Auto budget/u.test(p.textContent ?? ""),
-    )!;
+    const words = document.querySelector<HTMLElement>('[role="radiogroup"]')!;
     await act(async () => words.click());
     expect(document.activeElement).not.toBe(host.querySelector("textarea"));
   });
 
   // On Auto already, the sheet shows the budget with nothing to grant; a new figure offers
-  // "Hold to raise budget" at once, and the budget Auto has stays until that hold.
-  it("offers Hold to raise budget once the figure moves, and keeps the budget until it is held", async () => {
+  // "Hold to raise from $4,000" at once, and the budget Auto has stays until that hold.
+  it("offers Hold to raise from the budget once the figure moves, and keeps the budget until it is held", async () => {
     const changed = vi.fn();
     const host = await draw(
       <AutonomyPicker
@@ -170,7 +174,7 @@ describe("Spending in a chat's box", () => {
     );
     await act(async () => new Promise((done) => setTimeout(done, 600)));
     const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
-    expect(said(pill)).toBe("Hold to raise budget");
+    expect(said(pill)).toBe("Hold to raise from $4,000");
     expect(changed).not.toHaveBeenCalled();
     for (let press = 0; press < 2; press += 1) await act(async () => pill.click());
     expect(changed).toHaveBeenCalledWith({ actMode: "within_limits", budgetUsd: "5000" });
@@ -203,11 +207,11 @@ describe("Spending in a chat's box", () => {
       );
     await press("Raise the budget");
     await act(async () => new Promise((done) => setTimeout(done, 600)));
-    expect(said(sheet().querySelector("[data-pill]")!)).toBe("Hold to raise budget");
+    expect(said(sheet().querySelector("[data-pill]")!)).toBe("Hold to raise from $4,000");
     expect(sheet().textContent).not.toMatch(/[+−]\$/u);
     // A step down from $5,000 is $2,500, under the $4,000 it has.
     await press("Lower the budget");
-    expect(said(sheet().querySelector("[data-pill]")!)).toBe("Hold to lower budget");
+    expect(said(sheet().querySelector("[data-pill]")!)).toBe("Hold to lower from $4,000");
   });
 
   it("offers the budget Auto had when it is turned back on", async () => {

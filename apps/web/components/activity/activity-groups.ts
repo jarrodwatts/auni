@@ -6,7 +6,10 @@ const MINUS = "−";
 
 type Amount = NonNullable<ActivityItemWire["amount"]>;
 
-/** "+$50" in, "−$5.26" out, "$16.50" for a buy, which is neither. */
+/**
+ * "+$50" in, "−$5.26" out, "$16.50" for a buy, which is neither: a sum moved as every receipt
+ * writes one, its cents only when it has some ("$30", "$529.40").
+ */
 export function amountText(amount: Amount): string {
   const sign = amount.direction === "in" ? "+" : amount.direction === "out" ? MINUS : "";
   return `${sign}${formatUsd(amount.usd)}`;

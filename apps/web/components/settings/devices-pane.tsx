@@ -1,7 +1,7 @@
 "use client";
 
 import type { AppWire, RemoteAccessWire } from "@auni/shared";
-import { ArrowUpRight, Laptop, LoaderCircle, Monitor, Plus, Power, Smartphone } from "lucide-react";
+import { ArrowUpRight, LoaderCircle, Monitor, Plus, Smartphone } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -26,7 +26,6 @@ import {
 import { clockTime } from "@/lib/dates";
 
 import { KeepRunning } from "./always-on-pane";
-import { TwoScreens } from "./marks";
 import { browserName, lastSeen } from "./sessions";
 import {
   ChatMark,
@@ -93,26 +92,12 @@ function Devices({
   return (
     <>
       <SettingsGroup id="setting-machine" label={`${data.machine}, where Auni runs`}>
-        <Setting
-          inline
-          lead={
-            <span className="grid size-6 place-items-center text-ink-2">
-              <Laptop aria-hidden className="size-5" strokeWidth={1.75} />
-            </span>
-          }
-          label={data.machine}
-          tip={`Auni runs on ${data.machine}`}
-        >
+        <Setting inline label={data.machine} tip={`Auni runs on ${data.machine}`}>
           <RowValue>Runs Auni</RowValue>
         </Setting>
         <Running data={data} />
         {local ? (
-          <Disclosure
-            id="setting-handover"
-            row
-            icon={<TwoScreens />}
-            title="Move to another computer"
-          >
+          <Disclosure id="setting-handover" row title="Move to another computer">
             <KeepRunning />
           </Disclosure>
         ) : null}
@@ -385,7 +370,6 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
   ) : error ? (
     <Refusal>{error}</Refusal>
   ) : null;
-  const icon = <Power strokeWidth={1.75} />;
   const tip = service.staysOn.stays
     ? "Starts by itself when this computer restarts"
     : service.staysOn.says;
@@ -397,7 +381,6 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
         <Disclosure
           id="setting-running"
           row
-          icon={icon}
           title={RUNNING}
           hint={service.installed ? "On" : "Off"}
         >
@@ -407,16 +390,7 @@ function Running({ data }: { readonly data: RemoteAccessWire }) {
           </div>
         </Disclosure>
       ) : (
-        <Setting
-          id="setting-running"
-          inline
-          lead={
-            <span className="grid size-6 place-items-center text-ink-2 [&>svg]:size-5">{icon}</span>
-          }
-          label={RUNNING}
-          tip={tip}
-          under={failed ?? undefined}
-        >
+        <Setting id="setting-running" inline label={RUNNING} tip={tip} under={failed ?? undefined}>
           {service.supported ? (
             <Switch
               aria-label={RUNNING}

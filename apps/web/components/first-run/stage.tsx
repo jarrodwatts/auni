@@ -180,7 +180,7 @@ export const HERO_AUNI = 72;
  * room measured, so a different count of them never overlaps; a sheet the box opens takes their
  * place, and Auni moves only for one taller than the room under the question). A start that was
  * lost (`lost`) keeps the box, its words back in it and its Send the way to send them again, and
- * says what happened in the question's place, as a whole-page moment does (Auni at 56, a 20/600
+ * says what happened in the question's place, as a whole-page moment does (Auni at 64, a 20/600
  * title), with no points under it: the box and what's over it are the whole page, centred on a
  * computer as any step is and the box at a phone's thumb (the launch that failed covered the
  * page, so nothing is seen to
@@ -201,8 +201,8 @@ export const HERO_AUNI = 72;
  *
  *   lost, on a computer
  *                    (o)
- *         Couldn’t confirm it was sent
- *   ( BTC holds 90k                      (^) )
+ *               Maybe not sent
+ *   ( BTC holds 90k              ( Send again ) )
  */
 export function TakeStage({
   mascot,
@@ -222,7 +222,7 @@ export function TakeStage({
   readonly question: string;
   /**
    * What became of the take just sent, when its start was lost, said in the question's place:
-   * Auni (sorry, the director's) at 56 over it at 20/600, the box under it holding the words.
+   * Auni (sorry, the director's) at 64 over it at 20/600, the box under it holding the words.
    */
   readonly lost?: string;
   readonly box: ReactNode;

@@ -1,7 +1,7 @@
 "use client";
 
 import { appListing, type AppWire } from "@auni/shared";
-import { Ellipsis, Flag, LoaderCircle, MessageCircle, Power } from "lucide-react";
+import { Ellipsis, Flag, LoaderCircle, MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
@@ -55,12 +55,11 @@ import { Section } from "./sheet-section";
  * and what the owner has there; then, left, one stage for each thing there is: what keeps going
  * wrong for it, what is held there (a row a line), what it does for Auni itself as a scene; at its
  * foot, where the thumb is, the one thing to do next (the keys it still needs to trade, turning
- * on one that's off, or money's two ways, Withdraw and Add money, as Money draws them). What to
- * ask Auni about it, turning it off, and reporting a problem with it wait in its menu, in the
- * corner across from its close, the same on every app, so the sheet is about its one action
- * (2026-12-02, Halo council, apps-2 round 2: a question under the pills read as a caption and
- * pulled from them); one with none of those has no menu. What it does is read aloud, never
- * written under its name.
+ * on one that's off, or money's two ways, Withdraw and Add money, as Money draws them), and under
+ * it, as quiet words, Turn off: a confirm's other way, where a card's Decline and a delete's
+ * Cancel stand (2026-12-03 council: Turn off hid in a menu that only some apps had). What to ask
+ * Auni about it and reporting a problem with it wait in its menu, in the corner across from its
+ * close, on every app's sheet alike. What it does is read aloud, never written under its name.
  *
  *   (⋯)                                  (×)
  *                   [logo]
@@ -69,6 +68,7 @@ import { Section } from "./sheet-section";
  *   | (o) Cash                         $950.15 |
  *   | (o) BTC 3x long                  $573.34 |
  *   [    Withdraw    ] [   Add money    ]
+ *                  Turn off
  *
  * While its keys go in, they are the sheet: where to get them (under its name, or by the fields
  * when its money stands there), the fields at its foot, and its close the one way back. The
@@ -76,15 +76,17 @@ import { Section } from "./sheet-section";
  * happened, clear of the money.
  *
  * While turning it off asks something (or says why not yet), the sheet is only that moment, in
- * one shape either way: the logo, its title the question or what must happen first, the one
- * thing it is about (the money and where off leaves it, or the open position in the way), and
- * the one thing to do. Its close is the way back, as on every app sheet; its menu steps aside.
+ * a confirm's one shape (as a delete's): the logo, its title the question or what must happen
+ * first, the one thing it is about (the money and where off leaves it, or the open position in
+ * the way), the one thing to do as the pill and Keep on as quiet words under it; no close and no
+ * menu, so there is one way back.
  *
  *                  [logo]                                  [logo]
  *              Turn off <app>?                       Close position first
  *                $4,000.00                  | (o) BTC 3x long          $573.34 |
  *              Stays in <app>
- *   [            Turn off             ]     [   Ask Auni to close position   ]
+ *   [            Turn off             ]     [        Ask Auni to close        ]
+ *                  Keep on                                Keep on
  */
 export function AppSheet({
   app,
@@ -187,16 +189,17 @@ export function AppSheet({
   // The ways money moves, at the foot. Not while something is asked, nor while something is in
   // the way (its keys, it's off).
   const moves = money && !money.blocked && (money.in || money.out) ? money : null;
-  // Off waits in the menu, but not while the app can't work until its key is in: the key is the
-  // one thing to do then, as Settings has it.
+  // Off is the quiet words at the foot, but not while the app can't work until its key is in:
+  // the key is the one thing to do then, as Settings has it.
   const turnOff = place === "menu" && !decision && !onlyKeys ? () => turning.flip(false) : null;
   const askAbout = question && !keying && !decision ? question : null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         sheetOnPhone
-        // One close rule for every app sheet, asking or not: its round close at the top end.
-        showCloseButton
+        // Its round close at the top end, but while it asks about off: a confirm's way back is
+        // the quiet Keep on under its answer, as a delete's Cancel is.
+        showCloseButton={!decision}
         data-testid="app-sheet"
         data-app={app.id}
         {...(app.does ? {} : { "aria-describedby": undefined })}
@@ -207,18 +210,17 @@ export function AppSheet({
         }}
         className="gap-0 overscroll-contain"
       >
-        {/* Asking Auni about it, and reporting a problem, are offered where there is one; a
-            sheet with nothing in its menu (one Auni runs on, working) has only its close. */}
-        {turnOff || askAbout || (app.troubles.length > 0 && !decision) ? (
+        {/* Asking Auni about it, where there is something to ask, and reporting a problem: on
+            every app's sheet but while it asks about off. */}
+        {decision ? null : (
           <SheetMenu
             name={name}
             ask={
               askAbout ? { title: askAbout.title, busy, onAsk: () => ask(askAbout.prompt) } : null
             }
-            onTurnOff={turnOff}
             onReport={() => openReport({ app: app.id })}
           />
-        ) : null}
+        )}
         {/* On a phone its foot keeps the air its head has (the head's 8px over the sheet's own),
             so a field at its foot isn't pinched against the round corners. */}
         <div className="flex min-w-0 flex-col gap-5 max-sm:pb-2 sm:gap-6">
@@ -303,8 +305,6 @@ export function AppSheet({
                   ? `Turn ${name} off? ${decision.outcome}`
                   : decision.why
               }
-              open={blocker ? stillOpen.length : undefined}
-              back={false}
             />
           ) : (
             <>
@@ -328,6 +328,17 @@ export function AppSheet({
                   <MoneyWays money={moves} busy={busy} name={name} onAsk={ask} />
                 ) : null}
               </AutoHeight>
+              {turnOff ? (
+                <Button
+                  variant="ghost"
+                  className="-mt-4 self-center text-ink-2 hover:text-ink sm:-mt-5"
+                  disabled={turning.pending}
+                  onClick={turnOff}
+                  data-testid="app-turn-off"
+                >
+                  Turn off
+                </Button>
+              ) : null}
               {/* One Auni's own work runs on says what that work is, as scenes. */}
               {app.canSwitch ? null : <AppJobs app={app} apps={apps} whichBrain={whichBrain} />}
               <AppSettings app={app} settingsFile={settingsFile} />
@@ -367,13 +378,11 @@ function HeroMark({ app, glad }: { readonly app: AppWire; readonly glad: boolean
 /**
  * The sheet's menu, a quiet disc in the corner across from its close: what the owner rarely
  * needs here, so it never takes a line of the sheet. The one thing to ask Auni about the app (a
- * tap starts a new chat with it as its first message), turning the app off, and reporting a
- * problem with it.
+ * tap starts a new chat with it as its first message) and reporting a problem with it.
  */
 function SheetMenu({
   name,
   ask,
-  onTurnOff,
   onReport,
 }: {
   readonly name: string;
@@ -382,7 +391,6 @@ function SheetMenu({
     readonly busy: boolean;
     readonly onAsk: () => void;
   } | null;
-  readonly onTurnOff: (() => void) | null;
   readonly onReport: () => void;
 }) {
   return (
@@ -402,12 +410,6 @@ function SheetMenu({
           <DropdownMenuItem onSelect={ask.onAsk} disabled={ask.busy} data-testid="app-ask">
             <MessageCircle aria-hidden />
             {ask.title}
-          </DropdownMenuItem>
-        ) : null}
-        {onTurnOff ? (
-          <DropdownMenuItem onSelect={onTurnOff} data-testid="app-menu-off">
-            <Power aria-hidden />
-            Turn off
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem onSelect={onReport} data-testid="app-report">

@@ -69,18 +69,10 @@
      a destructive pill with paper words on it, are AA in both looks. */
   --danger: light-dark(#d0251b, #ff6b61);
 
-  /* What a shadow is cast in, and what dims the page under a dialog or a sheet; under a question
-     that must be answered first (a confirm), deeper, and softened out of focus, so the sheet is
-     all that stands out. */
+  /* What a shadow is cast in, and what dims the page under anything that floats over it: one
+     soft ink veil, the same under a dialog, a sheet, search and the phone's More. */
   --shade: light-dark(#0e1014, #000000);
   --scrim: light-dark(rgb(14 16 20 / 18%), rgb(0 0 0 / 56%));
-  /* What the shell's own sheets (search, More) lay over the page instead: the paper, frosted
-     (with an 8px blur behind it), so the page steps back without greying, and the sheet's one
-     float shadow is what lifts it. */
-  --frost: light-dark(rgb(255 255 255 / 70%), rgb(14 16 20 / 72%));
-  /* Under a record opened from the row it repeats (a move's receipt over Recent), deeper, so its
-     words and figure don't read twice. */
-  --scrim-deep: light-dark(rgb(14 16 20 / 30%), rgb(0 0 0 / 66%));
 
   /* What a logo or a QR code is printed on, and what is printed: the same in every look, as a
      logo is. A line around a mark, so a white logo doesn't melt into a white page or a dark one
@@ -157,8 +149,6 @@
   --color-danger: var(--danger);
   --color-shade: var(--shade);
   --color-scrim: var(--scrim);
-  --color-frost: var(--frost);
-  --color-scrim-deep: var(--scrim-deep);
   --color-plate: var(--plate);
   --color-plate-ink: var(--plate-ink);
   --color-code-plate: var(--code-plate);

@@ -21,7 +21,7 @@ import { useSearchActions } from "./search-pages";
 import { SettingMark } from "./search-setting-marks";
 import { useRecentPlaces } from "./stored-state";
 import { type ChatPlace, usePlaces } from "./use-places";
-import { placeTitle, waitingTitle } from "./waiting-face";
+import { placeTitle, waitingFace, waitingTitle } from "./waiting-face";
 
 /**
  * One result, as a palette row: a mark, its title (a second line rather than an ellipsis when it
@@ -135,16 +135,16 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
       const { thread } = place;
       return {
         key: thread.id,
-        // A chat that holds nothing and asks nothing wears the Chats tab's glyph: among apps,
-        // settings and actions every row says what it is.
-        mark: hasMarks(place) ? (
-          <PlaceMarks place={place} size={20} />
-        ) : (
-          <MessageCircle aria-hidden strokeWidth={1.75} />
-        ),
+        // Its marks as every list draws them; a chat that holds nothing and asks nothing wears
+        // none, as in the sidebar and Chats, its title still on the titles' edge (2026-12-03
+        // council: a speech glyph on those rows alone).
+        mark: hasMarks(place) ? <PlaceMarks place={place} size={20} /> : null,
         // By the name every list gives it: Needs you's for a waiting one, a take's short one.
         title: highlight(placeTitle(place), needle),
-        end: needle && thread.archived ? "Archived" : undefined,
+        // A key it asks for says which, as Needs you does, so the badge isn't the only word.
+        end:
+          (thread.waiting ? waitingFace(thread.waiting).key : null) ??
+          (needle && thread.archived ? "Archived" : undefined),
         href: chatHref(thread.id),
         thread: thread.id,
       };

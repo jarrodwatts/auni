@@ -370,6 +370,19 @@ const PHONE_AT: Record<string, string> = { "gate-moved": "studio.tailnet-example
 const PHONE_HOST = "evo-t1.tailnet-example.ts.net";
 const PHONE_HOSTS = [PHONE_HOST, ...Object.values(PHONE_AT)];
 
+/**
+ * `url` from another of the owner's devices at every width, at `host`: a gate whose way on is a
+ * command to run where Auni runs, which says where ("Run on evo-t1") whenever that isn't here, so
+ * a computer's picture says it as a phone's does.
+ */
+const fromAnother =
+  (url: string, host = PHONE_HOST) =>
+  (): string => {
+    const there = new URL(url);
+    there.hostname = host;
+    return there.href;
+  };
+
 /** `url` at each width: on a phone, at `host` (this machine, by its tailnet name). */
 const fromPhone =
   (url: string, host = PHONE_HOST) =>
@@ -558,7 +571,7 @@ const BRING_WALLET: Opener = {
 
 /**
  * The owner in the page's box (a new take's or a chat's), as a tap puts them there: its chips (Ask
- * first, the AI) come in beside Send only then (composer.css `data-reveal`), or always on Auto.
+ * first, the AI) wait for words (composer.css `data-reveal`), or show always on Auto.
  */
 const FOCUS_BOX = `document.querySelector('[data-slot="composer"] textarea')?.focus();
   await new Promise((done) => setTimeout(done, 150));`;
@@ -568,8 +581,8 @@ const FOCUS_BOX = `document.querySelector('[data-slot="composer"] textarea')?.fo
  * end (the picture's own scroll can't reach the chat once a sheet is open).
  */
 const AI_PICKER: Opener = {
-  // A new take's AI chip waits for words (composer.css), so with the box still empty it opens by
-  // its shortcut, Ctrl+Shift+M, as an owner can before typing; a chat's chip shows on focus.
+  // The AI chip waits for words (composer.css), so with the box still empty it opens by its
+  // shortcut, Ctrl+Shift+M, as an owner can before typing; on Auto its chip shows.
   does: `(async () => {
   const thread = document.querySelector(".auni-transcript");
   if (thread) thread.scrollTop = thread.scrollHeight;
@@ -647,7 +660,7 @@ const AUTO_RAISED: Opener = {
   shows: `(() => {
   const pill = document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]')?.cloneNode(true);
   pill?.querySelectorAll("[aria-hidden]").forEach((hidden) => hidden.remove());
-  return pill?.textContent === "Hold to raise budget";
+  return pill?.textContent?.startsWith("Hold to raise from") ?? false;
 })()`,
 };
 
@@ -884,8 +897,8 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     await withBrowser(
       look,
       async (stranger) => {
-        await take(stranger, out, "pairing-unpaired", fromPhone(`${origin}/app`), "top");
-        await take(stranger, out, "pairing-link-used", fromPhone(href), "top");
+        await take(stranger, out, "pairing-unpaired", fromAnother(`${origin}/app`), "top");
+        await take(stranger, out, "pairing-link-used", fromAnother(href), "top");
       },
       PHONE_HOSTS,
     );
@@ -899,7 +912,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
             waiting,
             out,
             name,
-            fromPhone(`${origin}/app`, PHONE_AT[name]),
+            name === "gate-database"
+              ? fromAnother(`${origin}/app`)
+              : fromPhone(`${origin}/app`, PHONE_AT[name]),
             "top",
             name === "gate-opening" || name === "gate-starting" ? OPENED : undefined,
           );
@@ -942,18 +957,11 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const yours = apps.filter((app) => app.canSwitch);
     const holds = (app: (typeof yours)[number]) => Number(app.account?.usd ?? 0) > 0;
     const sheet = (id: string) => `${origin}/app/apps?app=${id}`;
-    // Turning an app off is in its sheet's menu, which opens on a press (Radix), then its item.
+    // Turning an app off is the quiet words at its sheet's foot.
     const SWITCH: Opener = {
-      does: `(async () => {
-        const menu = document.querySelector('[data-testid="app-menu"]');
-        if (!menu) return false;
-        menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
-        for (let tries = 0; tries < 50; tries += 1) {
-          const off = document.querySelector('[data-testid="app-menu-off"]');
-          if (off) return (off.click(), true);
-          await new Promise((next) => setTimeout(next, 50));
-        }
-        return false;
+      does: `(() => {
+        const off = document.querySelector('[data-testid="app-turn-off"]');
+        return off ? (off.click(), true) : false;
       })()`,
       shows: `document.querySelector('[data-testid="app-switch-question"], [data-testid="app-switch-refused"]')`,
     };
@@ -1090,7 +1098,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const onTop = (words: string) =>
       `[...document.querySelectorAll('[role="dialog"]')].at(-1)?.textContent.includes(${JSON.stringify(words)})`;
     const wallet = `${origin}/app?settings=wallet`;
-    const KEYS = `(async () => { ${PRESS("Show private keys")}; await ${PAUSE(800)}; return true; })()`;
+    const KEYS = `(async () => { ${PRESS("Private keys")}; await ${PAUSE(800)}; return true; })()`;
     const SHOWN = `(async () => { await ${KEYS}; ${PRESS("Show")}; await ${PAUSE(1_500)}; return true; })()`;
     const shots: readonly [string, string, Opener | undefined][] = [
       ["add-money", `${origin}/app?fund=open`, undefined],

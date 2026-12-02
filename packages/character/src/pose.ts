@@ -83,21 +83,32 @@ export function keepsBrow(mood: Mood, size: number): boolean {
 
 /**
  * A small letdown Auni keeps (a spent link): the end of a sigh's out-breath, a little of it held.
- * Its lids a touch lower, the curl's tip settled, the body a touch heavier; never sorry.
+ * Its lids lower, the curl's tip settled, the body heavier; never sorry. Enough to read at 64 px
+ * in a still beside a gate's idle (bible 22: at 0.16 of the lids it read as idle).
  */
-export const LETDOWN = { close: 0.16, curl: [0, 1, 6], squash: 0.014 } as const;
+export const LETDOWN = { close: 0.26, curl: [0, 1.5, 9], squash: 0.02 } as const;
 
 /** How much further sorry's curl droops at joint `index` (root 0, tip 2) at `size` (lod.ts). */
 export function sorryDroop(size: number, index: number): number {
   return index === 0 ? 0 : detailFor(size).sorryDroop[index - 1]!;
 }
 
+/**
+ * The moods whose look at a thing they were asked to look at is held, the eyes carried further
+ * in the face (GAZE.held): idle's at a gate's way on (bible 20), and waiting's at its card, so at
+ * 20 px beside a chat's answer it reads as looking down at the card, not resting (bible 22).
+ */
+export function holdsLook(mood: Mood): boolean {
+  return mood === "idle" || mood === "waiting";
+}
+
 /** What a still Auni holds besides its mood. */
 export interface Held {
   /**
    * Where the eyes rest instead of the mood's own place: a thing it was asked to look at (idle's
-   * gate, waiting's card), the face and brows following as they do live. Idle's look is held, the
-   * eyes further in the face (GAZE.held); every other mood's is as it is live (bible 20).
+   * gate, waiting's card), the face and brows following as they do live. Idle's and waiting's
+   * looks are held, the eyes further in the face (GAZE.held, holdsLook); every other mood's is
+   * as it is live (bible 20, 22).
    */
   readonly look?: Vec;
   /** How much of a letdown it keeps, 0..1 (LETDOWN). */
@@ -121,7 +132,7 @@ export function settledPose(
       ? MARKS[set].lines.map(() => ({ from: 0, to: marksAt(intensity), drift: 0 }))
       : hiddenMarks(set);
   const held: Vec =
-    look && mood === "idle" ? [GAZE.held[0] * look[0], GAZE.held[1] * look[1]] : [0, 0];
+    look && holdsLook(mood) ? [GAZE.held[0] * look[0], GAZE.held[1] * look[1]] : [0, 0];
   const bend = (index: 0 | 1 | 2) =>
     pose.curl[index] +
     LETDOWN.curl[index] * letdown +

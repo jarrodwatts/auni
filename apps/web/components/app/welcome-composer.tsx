@@ -15,9 +15,9 @@ import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 export const NEW_TAKE_PLACEHOLDER = "I think…";
 
 /**
- * A new take's box, the same one-line box a chat has and first run's: the words and Send at rest;
- * once the owner is in it, what the take may spend on its own beside Send, and with their first
- * word the AI that will answer them too (`data-reveal`, composer.css), Auto always once chosen.
+ * A new take's box, the same box a chat has and first run's: the words and Send at rest; with the
+ * owner's first word, what the take may spend on its own and the AI that will answer them beside
+ * Send (`data-reveal`, composer.css), Auto always once chosen.
  * Both go with the first message, which starts the take's chat. Their sheets hang from the box's
  * end, under it where there's room (a computer's middle) and over it at a phone's foot.
  */
@@ -70,7 +70,7 @@ export function WelcomeComposer() {
                 }
               />
             </span>
-            <span data-reveal="words" className="items-center">
+            <span data-reveal="" className="items-center">
               <ModelPicker
                 shortcut
                 box="under"

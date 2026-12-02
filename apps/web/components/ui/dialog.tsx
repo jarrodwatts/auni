@@ -131,15 +131,16 @@ function SheetClose({ className, ...props }: React.ComponentProps<typeof Button>
 
 /**
  * A sheet's bar, the one every sheet with a title in it wears (Settings and its panes, Add money,
- * Withdraw, the wallet's keys, Report a problem): its title centred, 16/600, and one round wash
- * disc at one inset, 32px (36 on a phone). The first sheet of a flow has Close at the bar's end;
- * a step inside one (Withdraw's review) has Back at its start instead: Escape and a tap outside
- * still close it. A place in a sheet of many (a Settings pane) keeps Close at its end beside Back
- * (`backAndClose`), so its bar balances and one tap still leaves. `description` is said to a
- * screen reader only: the sheet shows, it doesn't explain.
+ * Withdraw, the wallet's keys, Report a problem): its title centred, 16/600, and round wash discs
+ * at one inset, 32px (36 on a phone). Close is always at the bar's end; a step inside a flow
+ * (Withdraw's review, a Settings pane, the wallet's keys) has Back at its start as well, one rule
+ * for every step (2026-12-03 council: a review had Back alone, the keys Back and a countdown in
+ * Close's place). A pane may put one thing of its own beside Close (`data-slot="sheet-bar-end"`,
+ * as the keys' countdown does). `description` is said to a screen reader only: the sheet shows,
+ * it doesn't explain.
  *
- *   |  (<)          Review                   |    a step
- *   |  (<)          You                 (x)  |    a place in Settings
+ *   |  (<)          Review              (x)  |    a step
+ *   |  (<)       Private keys      (42s)(x) |    a step with its own thing
  *   |               Settings            (x)  |    the first sheet
  */
 function SheetBar({
@@ -149,27 +150,26 @@ function SheetBar({
   backLabel = "Back",
   onClose,
   closeLabel = "Close",
-  backAndClose = false,
   className,
 }: {
   /** None where the sheet's hero carries its own (`DialogTitle`), as money for a card does. */
   readonly title?: React.ReactNode;
   readonly description?: React.ReactNode;
-  /** A step back, as the bar's one control, at its start. */
+  /** A step back, at the bar's start. */
   readonly onBack?: () => void;
   readonly backLabel?: string;
   /** What closing does beyond closing the dialog (its own state). */
   readonly onClose?: () => void;
   readonly closeLabel?: string;
-  /** Close at the end even with Back at the start. */
-  readonly backAndClose?: boolean;
   readonly className?: string;
 }) {
   return (
     <div
       data-slot="sheet-bar"
       className={cn(
-        "grid flex-none grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 px-3 pt-3 sm:grid-cols-[2rem_minmax(0,1fr)_2rem] sm:px-4 sm:pt-4",
+        // Its two ends share what the title leaves, so the title stays on the sheet's middle
+        // whatever stands at either end.
+        "grid flex-none grid-cols-[minmax(2.25rem,1fr)_minmax(0,auto)_minmax(2.25rem,1fr)] items-center gap-2 px-3 pt-3 sm:grid-cols-[minmax(2rem,1fr)_minmax(0,auto)_minmax(2rem,1fr)] sm:px-4 sm:pt-4",
         className,
       )}
     >
@@ -193,19 +193,10 @@ function SheetBar({
           <DialogTitle className="truncate text-center text-heading text-ink">{title}</DialogTitle>
         </span>
       )}
-      {/* The end: Close, none on a step (Back, no Close) unless `backAndClose`. A pane may put
-          one thing of its own here (`data-slot`, as the keys' countdown does), which stands in
-          Close's place while it is there: one thing opposite Back, and Escape and the page
-          behind still close the sheet. */}
-      <span
-        data-slot="sheet-bar-end"
-        className="flex justify-end [&:has([data-bar-own])>[data-sheet-close]]:hidden"
-      >
-        {onBack && !backAndClose ? null : (
-          <DialogPrimitive.Close asChild>
-            <SheetClose data-sheet-close="" aria-label={closeLabel} onClick={onClose} />
-          </DialogPrimitive.Close>
-        )}
+      <span data-slot="sheet-bar-end" className="flex items-center justify-end gap-2">
+        <DialogPrimitive.Close asChild>
+          <SheetClose data-sheet-close="" aria-label={closeLabel} onClick={onClose} />
+        </DialogPrimitive.Close>
       </span>
       {description ? (
         <DialogDescription className="sr-only">{description}</DialogDescription>

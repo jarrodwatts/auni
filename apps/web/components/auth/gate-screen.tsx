@@ -14,14 +14,9 @@ import {
   type RefObject,
 } from "react";
 
-import {
-  type AuniHandle,
-  type AuniLook,
-  type AuniMood,
-  type AuniSize,
-} from "@/components/brand/auni";
+import { type AuniHandle, type AuniLook, type AuniMood } from "@/components/brand/auni";
 import { Opening } from "@/components/brand/opening";
-import { STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
+import { STATE_AUNI, STATE_TITLE, StateAuni, StateStage } from "@/components/page/state-page";
 import { Button } from "@/components/ui/button";
 import { COPY_BLOCKED, CopyFace } from "@/components/ui/copy-button";
 import { durations, easings, reducedMotion, springTo } from "@/lib/motion";
@@ -29,18 +24,27 @@ import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
 /**
- * Every page before the app is one moment on the paper, its group (Auni, a title, the way on)
- * centred as one. When what's in it changes (a line arriving under a title, or a gate taking
- * over from the boot shell), the group's middle stays put and its top moves by half
- * the change: it rises (or sinks) there on the `settle` spring from where it stood, and a gate's
- * Auni comes from where the boot shell's stood, at its size, so Auni glides rather than jumps. A
- * page taller than the window scrolls from its top.
+ * Every page before the app is one moment on the paper, drawn as every whole-page moment is
+ * (`StateStage`): Auni and the title (`children`), then the way on (`wayOn`), one group at the
+ * page's optical middle on a computer, the way on at the foot of a phone. When what's in it
+ * changes (a line arriving under a title, or a gate taking over from the boot shell), the
+ * group's middle stays put and its top moves by half the change: it rises (or sinks) there on
+ * the `settle` spring from where it stood, and a gate's Auni comes from where the boot shell's
+ * stood, at its size, so Auni glides rather than jumps. A page taller than the window scrolls
+ * from its top.
  */
 export function GateFrame({
   children,
+  wayOn,
+  wayOnRef,
+  wayOnClassName,
   ...main
 }: {
   readonly children: ReactNode;
+  readonly wayOn?: ReactNode;
+  /** For Auni to look at. */
+  readonly wayOnRef?: Ref<HTMLDivElement>;
+  readonly wayOnClassName?: string;
   readonly role?: "status";
   readonly "aria-label"?: string;
 }) {
@@ -50,11 +54,15 @@ export function GateFrame({
     <main
       id="main-content"
       {...main}
-      className="flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10 text-center text-ink sm:px-6"
+      className="flex min-h-dvh flex-col bg-paper px-4 pt-16 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink sm:px-6 sm:py-10"
     >
-      <div ref={group} className="flex w-full flex-col items-center">
-        {children}
-      </div>
+      <StateStage
+        group={group}
+        head={children}
+        wayOn={wayOn}
+        wayOnRef={wayOnRef}
+        wayOnClassName={wayOnClassName}
+      />
     </main>
   );
 }
@@ -99,8 +107,12 @@ function useRiseFromLast(group: RefObject<HTMLDivElement | null>): void {
         },
         { x: 0, y: 0, scale: 1 },
       );
-      // The page's own words arrive as Auni settles in over them.
-      for (const part of el.children)
+      // The page's own words arrive as Auni settles in over them: each part of the group, and
+      // each beside Auni in the part it stands in.
+      const parts = [...el.children].flatMap((part) =>
+        part.contains(auni) ? [...part.children] : [part],
+      );
+      for (const part of parts)
         if (part !== auni)
           part.animate([{ opacity: 0 }, { opacity: 1 }], {
             duration: durations.standard,
@@ -130,12 +142,6 @@ function useRiseFromLast(group: RefObject<HTMLDivElement | null>): void {
 }
 
 /**
- * Auni's size on a gate: a step up from a first-run step's (state-page.tsx), a step down from
- * the opening's 96, which is Auni's own moment.
- */
-const GATE_AUNI: AuniSize = 64;
-
-/**
  * Auni at the head of a gate, in the state of the moment: idle wherever Auni itself is fine and
  * the owner has a step to take, sorry only when something is wrong at Auni's end. Its eyes are
  * held on the way on (`lookAt`, its Copy or its Open), squarely, and so under reduced motion too;
@@ -159,7 +165,7 @@ export function GateAuni({
     const sigh = setTimeout(() => auni.current?.letdown(0.8), SIGH_AFTER_MS);
     return () => clearTimeout(sigh);
   }, [letdown]);
-  return <StateAuni ref={auni} mood={mood} size={GATE_AUNI} follows lookAt={lookAt} />;
+  return <StateAuni ref={auni} mood={mood} size={STATE_AUNI} follows lookAt={lookAt} />;
 }
 
 /** How long after a gate shows its Auni sighs, when it does. */
@@ -215,32 +221,13 @@ export function StandalonePage({
   const [wayOn, setWayOn] = useState<HTMLDivElement | null>(null);
   const look = useWayOnLook(wayOn);
   return (
-    <GateFrame>
+    <GateFrame wayOn={children} wayOnRef={setWayOn}>
       <GateAuni mood={mascot} lookAt={look} letdown={letdown} />
       <GateTitle>{title}</GateTitle>
       {description ? (
-        // Its words as far from the title's as the way on is from them: one block, evenly spaced.
         <p className="mt-3 max-w-sm text-ui text-pretty text-ink-2">{description}</p>
       ) : null}
-      {children ? <GateWayOn ref={setWayOn}>{children}</GateWayOn> : null}
     </GateFrame>
-  );
-}
-
-/** The way on under a gate's words: every whole-page moment's (state-page.tsx). */
-export function GateWayOn({
-  children,
-  ref,
-  className,
-}: {
-  readonly children: ReactNode;
-  readonly ref?: Ref<HTMLDivElement>;
-  readonly className?: string;
-}) {
-  return (
-    <StateWayOn ref={ref} className={className}>
-      {children}
-    </StateWayOn>
   );
 }
 
@@ -303,8 +290,9 @@ export function whereToRun(machine: string | null): string | undefined {
 /**
  * A command the owner runs in the terminal where Auni runs, as a gate's way on: one wash row, the
  * command as a terminal shows it (after its `$`, in Geist Mono, selectable by hand) and the
- * page's ink Copy at its end, its word alone. Under the row, one quiet line that never moves the
- * page as it comes or changes: `hint` (where to run it, from another device), once copied `then`
+ * page's ink Copy at its end, its word alone. Under the row, one quiet line, kept, so it never
+ * moves the page as it comes or changes: `hint` (where to run it, from another device: so at
+ * every width, from a computer as from a phone), once copied `then`
  * (the next step), or, if the browser refused the clipboard, the way round it. Auni never runs a
  * command for the owner: a fresh pairing link is theirs to make.
  *
@@ -326,7 +314,7 @@ export function CommandToCopy({
   const [done, setDone] = useState(false);
   if (copied && !done) setDone(true);
   return (
-    <div className="relative">
+    <div>
       <div className="flex h-14 items-center gap-3 rounded-field bg-well ps-5 pe-1.5">
         <p className="flex min-w-0 flex-1 gap-2.5 text-left font-mono text-body">
           <span aria-hidden className="text-ink-3 select-none">
@@ -343,10 +331,9 @@ export function CommandToCopy({
           <CopyFace copied={copied} mark={false} />
         </Button>
       </div>
-      <p
-        role="status"
-        className="absolute top-full left-1/2 mt-3 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 text-ui text-pretty text-ink-2"
-      >
+      {/* Its line kept from the first, so nothing moves as it comes or changes, and a way on at
+          a phone's foot keeps it on the page. */}
+      <p role="status" className="mt-3 min-h-lh text-center text-ui text-pretty text-ink-2">
         {clipboard.blocked ? (
           COPY_BLOCKED
         ) : done && then ? (

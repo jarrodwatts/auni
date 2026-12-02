@@ -31,16 +31,19 @@ const LET_GO_MS = 2_000;
 const HANDOVER = 56;
 
 /**
- * Where in its answer the mark stands, first found first: the answer's first words, whatever
- * became of the turn (sorry beside them when it failed, waiting beside them while their card
- * waits); else the line that says the turn failed, "Thinking", the step under way. One rule on
- * every chat: the mark leads its answer. Never a step's result or a strip of the owner's money.
+ * Where in its answer the mark stands, first found first: the answer's first words (waiting
+ * beside them while their card waits); else "Thinking", the step under way. One rule on every
+ * chat: the mark leads its answer. When the turn failed, it is sorry on the line that says so,
+ * where the owner's eye is, as it is by words that may not have reached it (2026-12-03 council:
+ * sorry by the first words of a long answer, and on the notice under a bubble, were two places).
+ * Never a step's result or a strip of the owner's money.
  */
 const ANCHORS = ["words", "failure", "thinking", "step"] as const;
+const FAILED_ANCHORS = ["failure", "words", "thinking", "step"] as const;
 
 /** The line in an answer's column its mark stands by (ANCHORS), if any. */
-export function markAnchor(column: ParentNode): Element | null {
-  for (const anchor of ANCHORS) {
+export function markAnchor(column: ParentNode, failed = false): Element | null {
+  for (const anchor of failed ? FAILED_ANCHORS : ANCHORS) {
     const line = column.querySelector(`[data-mark-anchor="${anchor}"]`);
     if (line) return line;
   }
@@ -222,9 +225,9 @@ function OwnMark({
 /**
  * The chat's one live Auni, in the latest answer's margin: the director's mood (thinking,
  * working, waiting on a card, leaning into the hold, glad, sorry), beside the answer's first
- * words once there are any (before them, beside what it's doing), a little bigger when the turn
- * failed, or by the owner's words under their bubble when those may not have reached it
- * (SentFailure). While a card docked on the box waits, is held, sends and lands, it stays in
+ * words once there are any (before them, beside what it's doing), a little bigger and on the
+ * line that says so when the turn failed, or by the owner's words under their bubble when those
+ * may not have reached it (SentFailure). While a card docked on the box waits, is held, sends and lands, it stays in
  * that margin, where every answer's mark is, and looks toward the card (the director's lookAt,
  * the hold's pill): beside the sheet, never on it, and never adrift over it. Any change of what
  * it stands by, or of where that is, it eases to (a scroll moves it with the words, as they
@@ -272,7 +275,7 @@ function MarkFace({
       const where = slot.current;
       const margin = where?.cell.isConnected ? where.cell.getBoundingClientRect() : null;
       if (!where || !margin) return;
-      const place = placeOf(margin, where.column.current);
+      const place = placeOf(margin, where.column.current, where.failed);
       if (place) {
         const from = jump.current;
         jump.current = null;
@@ -347,7 +350,7 @@ function ease(axis: { behind: number; speed: number }, dt: number): void {
  * Where the mark goes now, from its margin's top left: by the owner's words that may not have
  * reached it, else by its anchor in the answer. Null when nothing says (it stays where it is).
  */
-function placeOf(margin: DOMRect, column: HTMLElement | null): Place | null {
+function placeOf(margin: DOMRect, column: HTMLElement | null, failed: boolean): Place | null {
   // Words of the owner's that may not have reached it, said under their bubble: it goes to
   // them, on their line (its place there is as wide as it is at a loss, SORRY_MARK).
   const unsent = column
@@ -360,7 +363,7 @@ function placeOf(margin: DOMRect, column: HTMLElement | null): Place | null {
       y: line.top + (line.height - LINE) / 2 - margin.top,
     };
   }
-  const line = column ? markAnchor(column) : null;
+  const line = column ? markAnchor(column, failed) : null;
   return line ? { x: 0, y: line.getBoundingClientRect().top - margin.top } : null;
 }
 

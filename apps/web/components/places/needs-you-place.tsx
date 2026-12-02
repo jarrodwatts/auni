@@ -18,16 +18,16 @@ import { waitingTitle } from "./waiting-face";
  * its title (2026-12-02 shell council), and the page's title stands on the column's own edge (one
  * axis: a title at the pane's edge over a centred list was two). Each row: the card's logos, the
  * chat's name (waitingTitle, as search names it; a long question wraps once on a phone rather
- * than being cut), and at its end its one figure in whole dollars, every row's in one column; a
- * key it asks for is a key on its app's logo, its end empty. Core's whole sentence is a hover
- * away. A tap opens the chat with its card docked; allowing happens there, beside Auni's
- * reasons. With nothing waiting, Auni is content: all caught up. On a phone the list runs under
- * the tab bar and ends clear of it.
+ * than being cut), and at its end its one figure, set as every list sets money, every row's in
+ * one column; a key it asks for is a key on its app's logo and its short name there ("API
+ * key"). Core's whole sentence is a hover away. A tap opens the chat with its card docked;
+ * allowing happens there, beside Auni's reasons. With nothing waiting, Auni is content: all
+ * caught up. On a phone the list runs under the tab bar and ends clear of it.
  *
  *          Needs you
- *          (E)ᵏ What's the story with SOL this week?
- *          (P)  Sell half of my Fed bet                 ~$192
- *          (K)  Stake 60 of my MON with Kintsu            $24
+ *          (E)ᵏ What's the story with SOL this week?          API key
+ *          (P)  Sell half of my Fed bet                  ~$191.68
+ *          (K)  Stake 60 of my MON with Kintsu              $24.30
  */
 export function NeedsYouPlace() {
   const { pinned, needsYou } = usePlaces();

@@ -19,7 +19,7 @@ network on purpose, as a later `-H` wins.
 - Pages: `app/`. Whose browser this is: `components/auth/owner-provider.tsx`, which spends the
   pairing link's code (`/app#pair=<code>`) as the app loads, and `owner-gate.tsx` (the honest
   states: not paired, link used, Tailscale only, starting, no database, moved), each read again
-  by itself until the app can open: Auni, a title and one way on, centred (`gate-screen.tsx`).
+  by itself until the app can open: Auni, a title and one way on (`gate-screen.tsx`).
 - First run is the owner's first take (`components/first-run/first-take.tsx`, at `/app/new`):
   the question, a one-line box, the starting points, and Bring your wallet in the corner while
   core offers it. Only an AI that can't think stops it (`pick-your-ai.tsx`). Each step is a
@@ -86,14 +86,14 @@ network on purpose, as a later `-H` wins.
   `--sidebar-width`, `--header-start` and `--tab-bar-room`: a page keeps clear of the bar, or
   scrolls under it (`data-under-tabs`).
   Every place wears `PlaceHeader`; every chat's names it. A chat (`chat-place.tsx`) has details
-  (`details-card.tsx`, a float card at its right, `thread-inspector-pane.tsx`): its worth,
+  (`details-card.tsx`, a wash pane at its right, `thread-inspector-pane.tsx`): its worth,
   watches, notes, moves.
-  Mod+K (a phone: Chats' head) opens the palette (`search-palette.tsx`, `search-panel.tsx`).
+  Mod+K (a phone: Chats' head) opens search (`search-palette.tsx`, `search-panel.tsx`).
 - The composer (`components/app/composer.tsx`, frame in `composer-shell.tsx`): one wash card,
-  one line at rest, the words, `controls`, then Send (an ink circle), and a `dock` slot behind
+  the words, `controls`, then Send (an ink circle), and a `dock` slot behind
   its top edge, where a chat's money sheet rises from (`resetKey` starts the box afresh, never
-  the dock). Its chips show once focused (`data-reveal`, `composer.css`; a phone's two get a
-  row), a new take's and a chat's alike, a new take's AI once words are in: Ask first or Auto and
+  the dock). Its chips show with the first word (`data-reveal`, `composer.css`; a phone's
+  actions get a row), a new take's and a chat's alike: Ask first or Auto and
   its budget (`autonomy-picker.tsx`; Auto is granted only by the hold, and always shows), and
   the AI (`model-picker.tsx`). Their sheets: `composer-popover.tsx`, one width, centred on the box.
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:

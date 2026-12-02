@@ -1,3 +1,5 @@
+import { appListing } from "@auni/shared";
+
 import { sheetOf, type SheetMark } from "@/components/cards/dock/sheet-model";
 import type { Thread } from "@/lib/data/views";
 
@@ -20,6 +22,11 @@ export interface WaitingFace {
   readonly money: boolean;
   /** It asks for a secret, typed into its sheet's private field. */
   readonly secret: boolean;
+  /**
+   * What the secret it asks for is, short, as its field names it, the app's name left to its
+   * logo: "API key" (one key), "Keys" (several). Null for any other card.
+   */
+  readonly key: string | null;
 }
 
 export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFace {
@@ -33,6 +40,7 @@ export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFac
       says,
       money: false,
       secret: false,
+      key: null,
     };
   const { marks, caption, hero } = sheetOf(card);
   const secret = card.kind === "ask" && card.ask === "request_secret";
@@ -44,7 +52,22 @@ export function waitingFace(waiting: NonNullable<Thread["waiting"]>): WaitingFac
     says,
     money: hero.money,
     secret,
+    key: secret ? keyWord(card.kind === "ask" ? (card.app ?? null) : null) : null,
   };
+}
+
+/**
+ * The short name of the key an app's card asks for: its one secret's label without the app's
+ * name ("Elfa API key" is "API key"), or "Keys" for an app with several, or none it lists.
+ */
+function keyWord(app: string | null): string {
+  const listing = app ? appListing(app) : undefined;
+  const secrets = Object.values(listing?.settings ?? {}).filter(({ kind }) => kind === "secret");
+  const label = secrets.length === 1 ? secrets[0]!.label : null;
+  if (!listing || !label) return "Keys";
+  const named = `${listing.name} `;
+  const short = label.startsWith(named) ? label.slice(named.length) : label;
+  return short.charAt(0).toUpperCase() + short.slice(1);
 }
 
 /**
@@ -73,17 +96,3 @@ export function placeTitle({ thread, take, waiting }: ChatPlace): string {
 
 /** A sum of money written in words: "$250", "$ 1,000". */
 const NAMES_A_SUM = /\$\s?\d/u;
-
-/**
- * A sum as a list of what waits says it, exact or after an estimate's "~": to the dollar from
- * $10 up ("$24", "~$192", "$2,700", never "$24.30" or "~$191.68"), so every figure in the column
- * is one form and their dollars end on one edge; the cents are the sheet's (2026-12-02 shell
- * council). Under $10, where a dollar is most of it, to the cent. Words that aren't a sum stay
- * as they are.
- */
-export function toTheDollar(figure: string): string {
-  const dollars = Number(figure.replace(/[$,\s]/gu, ""));
-  if (!figure.trim().startsWith("$") || !Number.isFinite(dollars) || Math.abs(dollars) < 10)
-    return figure;
-  return "$" + Math.round(dollars).toLocaleString("en-US");
-}

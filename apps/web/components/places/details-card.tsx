@@ -53,16 +53,19 @@ export function useDetailsMode(canvas: RefObject<HTMLElement | null>): DetailsMo
   return mode;
 }
 
-/** The card itself: Halo's floating sheet, its rows scrolling inside it. */
-const CARD_CLASS_NAME =
-  "flex w-[300px] flex-col overflow-hidden rounded-sheet bg-sheet text-ink shadow-float";
+/** The card's shape, its rows scrolling inside it. */
+const CARD_SHAPE = "flex w-[300px] flex-col overflow-hidden rounded-sheet text-ink";
+
+/** Over the chat (a popover): Halo's floating sheet. */
+const CARD_CLASS_NAME = cn(CARD_SHAPE, "bg-sheet shadow-float");
 
 /**
- * The details in their place for `mode`, once the owner opens them. Inline they are a card down
- * the chat's right side: Halo's floating sheet from under the header, as tall as its rows and
- * ending just under the last (as a phone's sheet does), never a tall card two-thirds empty; past
- * the box's foot its rows scroll inside it. The chat, centred in what is left, steps aside for
- * it. As a popover the same sheet hangs under the toggle at the window's corner, as tall as what
+ * The details in their place for `mode`, once the owner opens them. Inline they are a pane down
+ * the chat's right side, in room the chat gives up for it: a wash stage on the page, not a sheet
+ * floating over it (2026-12-03 council: the float read as a second column laid over the chat),
+ * from under the header, as tall as its rows and ending just under the last, never a tall pane
+ * two-thirds empty; past the box's foot its rows scroll inside it. The chat, centred in what is
+ * left, steps aside for it. As a popover the same sheet hangs under the toggle at the window's corner, as tall as what
  * it holds, and closes on a click outside or Escape; on a phone it is a sheet from the bottom,
  * with a handle to drag it down by.
  */
@@ -134,7 +137,10 @@ export function DetailsCard({
     <aside
       aria-label={title}
       // At most down to the box's foot: the chat's frame keeps 20px under the box at this width.
-      className={cn(CARD_CLASS_NAME, "absolute top-[52px] right-3 z-10 max-h-[calc(100%-72px)]")}
+      className={cn(
+        CARD_SHAPE,
+        "absolute top-[52px] right-3 z-10 max-h-[calc(100%-72px)] bg-wash [--mark-ring:var(--wash)]",
+      )}
     >
       {body}
     </aside>

@@ -645,13 +645,17 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     : { value: lone?.value ?? captionOf(face.title), qualifier: null, money: Boolean(lone) };
   const send = withdrawal || pick ? null : sendOf(card);
   const verbWord = captionOf(face.title).split(" ")[0] ?? "";
-  // A bet is named by its market, short, as its title (its whole question the details' first
-  // row), and what it does to which side is the line under its money: one sold names its shares,
-  // as core's own line says what it gives, "Sell 310 Yes shares".
+  // A bet's title leads with what it does, as every sheet's does ("Buy Nvidia", "Stake with
+  // Kintsu"), its market short and set apart, as its receipt names it, so the verb reads as the
+  // verb: "Sell “Fed cut rates in December”" (2026-12-03 council: the market alone was the title
+  // and the verb fell to the grey line). Its whole question is the details' first row. Which side,
+  // and for a sale how many shares, as core's own line says what it gives, is the line under its
+  // money: "310 Yes shares".
   const gives = card.lines.find(({ label }) => label === "You give")?.value;
   const sells = Boolean(pick?.tag && card.flow === "back" && gives);
-  const bet = pick?.tag ? `${verbWord} ${sells ? gives : pick.tag}` : null;
-  const market = pick && bet ? betTitle(pick.name) : null;
+  const bet = pick?.tag ? (sells ? gives! : `${pick.tag} shares`) : null;
+  const market =
+    pick && bet ? `${verbWord} \u201c${cutTo(marketName(pick.name), MARKET_WORDS)}\u201d` : null;
   // A coin drawn as a mark is said once: "Stake 60 MON with Kintsu" reads "Stake with Kintsu".
   const coin = send || pick ? null : coinGiven(face);
   const titled = captionOf(face.title);
@@ -672,7 +676,7 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
   // lands, which its details say.
   const toned = face.figures.find((figure) => figure.tone);
   const gain = toned ? { value: toned.value, label: toned.label.toLowerCase() } : null;
-  // A bet's line under its money: what it does to which side ("Buy Yes", "Sell 310 Yes shares").
+  // A bet's line under its money: which side, and how many shares a sale gives ("310 Yes shares").
   let sub =
     send?.sub ??
     (market
@@ -685,14 +689,15 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
           ? subOf(face.figures, amount, card.flow, plain)
           : (lone?.label ?? null));
   // What its receipt row is titled while it settles: the bet whole, as its row has room for.
-  const asked = pick
-    ? betCaption(
-        verbWord,
-        marketName(pick.name),
-        pick.tag,
-        wordCount(hero.qualifier) + 1 + wordCount(subOf(face.figures, amount, card.flow)),
-      )
-    : plain;
+  const asked =
+    pick && !market
+      ? betCaption(
+          verbWord,
+          marketName(pick.name),
+          pick.tag,
+          wordCount(hero.qualifier) + 1 + wordCount(subOf(face.figures, amount, card.flow)),
+        )
+      : plain;
   const caption = pick && !bet ? asked : plain;
   const network = withdrawal ? NETWORKS[withdrawal.network].name : null;
   const warning = warningOf(card, {
@@ -797,17 +802,6 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
  */
 export function marketName(question: string): string {
   return question.replace(/^Will\s+(?:the\s+)?/iu, "").replace(/\?$/u, "");
-}
-
-/**
- * A bet's market as its sheet's title: its question, short and still a question, "Will the Fed
- * cut rates in December?" reads "Fed cut rates in December?", so it can only read as which bet it
- * is, never as what happened.
- */
-function betTitle(question: string): string {
-  const name = cutTo(marketName(question), MARKET_WORDS);
-  const asked = /\?$/u.test(question) && !name.endsWith("…") ? `${name}?` : name;
-  return asked.charAt(0).toUpperCase() + asked.slice(1);
 }
 
 /** A plan's leg by the name it goes by: its pick's name, else what its logo shows. */

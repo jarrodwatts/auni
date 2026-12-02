@@ -18,17 +18,18 @@ import { DRAFT, FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feed
  * width) with its top edge
  * 48px from the window's top; on a phone up from the bottom edge. Settings' bar (its title in the
  * middle, a plain ink cross at its end), then what the issue is about as a hero (its logo, or
- * Auni itself, over its name, what the issue holds one tap away), and Draft GitHub issue the whole
- * width of its foot, with Copy report as quiet words under it. Core says what it would post from its own records; what happened is theirs to
- * say on GitHub's form, which opens with the rest filled in. Health's Report a problem, about
- * Auni itself, is the same body as a pane of Settings (`ReportPane`).
+ * Auni itself, over its name), and Draft GitHub issue the whole width of its foot, with Copy
+ * report as quiet words under it and what the issue holds one tap away beside them. Core says
+ * what it would post from its own records; what happened is theirs to say on GitHub's form, which
+ * opens with the rest filled in. Health's Report a problem, about Auni itself, is the same body as
+ * a pane of Settings (`ReportPane`).
  *
  *   +-------------------------------------+
  *   |          Report a problem         x |
  *   |               (logo)                |
- *   |             The app (i)             |
+ *   |               The app               |
  *   |  [ (gh)  Draft GitHub issue       ] |
- *   |             Copy report             |
+ *   |          Copy report (i)            |
  *   +-------------------------------------+
  */
 export function ReportDialog({

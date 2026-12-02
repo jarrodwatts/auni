@@ -2,6 +2,7 @@
 
 import { NOT_CONFIRMED, type ActivityItemWire, type ActivityWire } from "@auni/shared";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import { amountText, movedAmount, resultText } from "@/components/activity/activity-groups";
@@ -10,7 +11,7 @@ import { useSeeActivity } from "@/components/activity/use-activity";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-import { MARK, RowEnd } from "./money-rows";
+import { CUE, MARK, RowEnd } from "./money-rows";
 import { stampAt } from "./value-chart-scale";
 
 /** How many moves show before the owner asks for more, and how many more each time. */
@@ -19,13 +20,13 @@ const PAGE = 6;
 /**
  * Every move, newest first, as rows like the rest of Money's: its mark, what it was (its verb
  * first, on two lines if it must, so a market keeps its name) and on what day, and what it moved,
- * each opening its receipt, under a heading on the marks' edge. The figure column means one thing,
- * money moved, set as every list's column is: what a buy put in, what came home, and what a close
- * brought back ("$529.40"); what a close locked in follows its day ("Nov 6, +$29.53"). A move
- * that moved nothing (stops set, a sale nothing confirmed) leaves the column empty. Six show
- * until the owner asks for more.
+ * each opening its receipt, under a heading on the marks' edge. Its name and its figure are its
+ * receipt's in the chat. The figure column means one thing, money moved, as a receipt writes it:
+ * what a buy put in, what came home, and what a close brought back ("$529.40"); what a close
+ * locked in follows its day ("Nov 6, +$29.53"). A move that moved nothing (stops set, a sale
+ * nothing confirmed) leaves the column empty. Six show until the owner asks for more.
  *
- *   (₮)  Bought Tether Gold                 $30.00
+ *   (₮)  Bought Tether Gold                    $30
  *        Nov 10
  *   (₿)  Closed part of BTC long           $529.40
  *        Nov 6, +$29.53
@@ -60,7 +61,7 @@ export function Recent({
                 <Skeleton className="h-3.5 w-2/5" />
                 <Skeleton className="h-3 w-1/5" />
               </span>
-              <Skeleton className="h-3.5 w-14" />
+              <Skeleton className="me-6 h-3.5 w-14" />
             </div>
           ))}
         </div>
@@ -132,8 +133,9 @@ function RecentRow({
         </span>
         <span className="text-caption text-pretty text-ink-2 tabular-nums">{day}</span>
       </span>
-      {/* What it moved, on the list's one edge. */}
-      {moved ? <RowEnd value={amountText(moved)} /> : null}
+      {/* What it moved, on the list's one edge, then the way to its receipt. */}
+      {moved ? <RowEnd value={amountText(moved)} moved /> : null}
+      <ChevronRight aria-hidden className={CUE} />
     </button>
   );
 }

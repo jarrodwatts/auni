@@ -98,10 +98,10 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
 
 /**
  * The chat's name in the header, a title in Halo's 16/600: pointed at it shows a chevron, and it
- * opens the chat's menu. On a computer it is one line; a phone, where nothing points, keeps no
- * room for the chevron and gives the name two balanced lines ("What's the story with / SOL this
- * week?"), so a question is read whole. A name longer than that ends on its last whole word and an
- * ellipsis (WordLine).
+ * opens the chat's menu. One line at every width, as every bar's title is (2026-12-03 council: a
+ * phone's long question took the bar to two lines, "What's the story with / SOL this week?"); a
+ * name longer than its line ends on its last whole word and an ellipsis (WordLine), as the
+ * sidebar's rows do, and the whole of it is the chat's menu and its row a tap away.
  */
 function TitleMenu({ thread }: { readonly thread: Thread }) {
   return (
@@ -113,7 +113,7 @@ function TitleMenu({ thread }: { readonly thread: Thread }) {
           className="group/title relative isolate flex min-w-0 animate-in items-center gap-1.5 duration-200 fade-in-0 motion-reduce:animate-none before:absolute before:-inset-x-1.5 before:-inset-y-1 before:-z-10 before:rounded-inner hover:before:bg-hover focus-ring"
         >
           <span className="min-w-0 text-start">
-            <WordLine text={thread.title} className="max-md:[--word-lines:2]" />
+            <WordLine text={thread.title} />
           </span>
           <ChevronDown
             aria-hidden

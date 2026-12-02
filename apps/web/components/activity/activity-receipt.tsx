@@ -150,10 +150,9 @@ export function ItemValue({
 }
 
 /**
- * A move's receipt in Halo's own sheet: centred on the window on a computer, its float shadow
- * carrying it, over the deeper scrim, as it opens from the row whose words and figure it repeats;
- * up from the screen's foot on a phone; the quiet round close in its corner, and a press outside
- * it or Escape put it away too.
+ * A move's receipt in Halo's own sheet: centred on the page on a computer, its float shadow
+ * carrying it, over the one veil every sheet lays; up from the screen's foot on a phone; the
+ * quiet round close in its corner, and a press outside it or Escape put it away too.
  */
 export function ReceiptSheet({
   item,
@@ -172,7 +171,6 @@ export function ReceiptSheet({
         sheetOnPhone
         aria-describedby={undefined}
         onOpenAutoFocus={focusDialogTitle}
-        overlayClassName="bg-scrim-deep"
         className="sm:max-w-sm"
       >
         <ActivityReceipt item={item} thread={thread} Title={DialogTitle} />

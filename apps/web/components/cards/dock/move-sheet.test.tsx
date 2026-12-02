@@ -351,8 +351,10 @@ describe("what the sheet shows", () => {
       const address = model.to[0]!;
       expect(top.textContent?.replace(/\s+/gu, "")).toContain(address);
       const groups = [...top.querySelectorAll("[data-group]")].map((group) => group.textContent);
-      expect(groups.join("")).toBe(address);
-      expect(groups.slice(1).every((group) => group?.length === 4)).toBe(true);
+      // An EVM address's 0x is set apart, before its groups of four.
+      const prefix = top.querySelector("[data-prefix]")?.textContent ?? "";
+      expect(prefix + groups.join("")).toBe(address);
+      expect(groups.every((group) => group?.length === 4)).toBe(true);
       expect(host.querySelector("section")?.getAttribute("aria-label")).toContain(address);
     }
     show({ model: sheetOf(BUY) });

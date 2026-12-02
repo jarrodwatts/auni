@@ -29,38 +29,33 @@ function Said({
 }
 
 /**
- * The one way on: Ask again, Send again, Reload, as an ink pill, the state's one action: the
- * page's (`sm`), or small beside what happened in a chat, a 28px pill (32 on a phone) of 14/20
- * 500 words, as a waiting card's Review is, that takes a press 44px tall by any pointer (a mouse's
- * too: a small pill in a line of words is easy to miss). Beside words that may not have reached
- * Auni it is the small wash pill (`quiet`): a money sheet often waits docked under them, and it
- * keeps the one main action, in ink.
+ * The one way on: Ask again, Send again, Reload. Beside what happened in a chat (`small`) it is
+ * one shape wherever it stands, the small wash pill, a 28px pill (32 on a phone) of 14/20 500
+ * words that takes a press 44px tall by any pointer: a money sheet often waits docked under it,
+ * and keeps the one main action, in ink (2026-12-03 council: Ask again was ink, Send again wash).
+ * The page's own (a chat that couldn't load) is the page's ink pill.
  */
 function WayOn({
   failure,
   onRetry,
   small = false,
-  quiet = false,
 }: {
   readonly failure: ThreadFailure;
   readonly onRetry: () => void;
   /** Beside what happened, rather than the page's main action. */
   readonly small?: boolean;
-  /** The other way, in wash: something else on screen holds the main action. */
-  readonly quiet?: boolean;
 }): ReactNode {
   if (!failure.action) return null;
-  const inLine = small || quiet;
   return (
     <Button
       className={cn(
         "flex-none",
-        inLine && "before:absolute before:inset-x-0 before:-inset-y-2 sm:text-ui",
+        small && "before:absolute before:inset-x-0 before:-inset-y-2 sm:text-ui",
       )}
       onClick={onRetry}
-      size={inLine ? "xs" : "sm"}
+      size={small ? "xs" : "sm"}
       type="button"
-      variant={quiet ? "secondary" : "primary"}
+      variant={small ? "secondary" : "primary"}
     >
       {FAILURE_ACTIONS[failure.action]}
     </Button>
@@ -70,13 +65,13 @@ function WayOn({
 /**
  * An answer that stopped ends on how it ended, one recovery line after everything it got to (its
  * words, their work), nearest the box: what happened in quiet words and the one thing to do as
- * a small ink pill, on the words' own edge. The chat's Auni stays where it leads every answer,
- * by its first words, a little bigger and sorry (TurnMark). No red: the words and Auni's face
- * say it.
+ * the small wash pill, on the words' own edge. The chat's Auni comes down to it, a little bigger
+ * and sorry (TurnMark), as it comes to words that may not have reached it: the doubt is where
+ * Auni is. No red: the words and Auni's face say it.
  *
- *    (x)  The words it got to...
+ *         The words it got to...
  *         [S] [W] 2 steps v
- *         Cut off mid-answer  ( Ask again )
+ *    (x)  Cut off mid-answer  ( Ask again )
  */
 export function ThreadFailureNotice({
   failure,
@@ -131,7 +126,7 @@ export function SentFailure({
         </span>
         <Said failure={failure} />
       </span>
-      <WayOn failure={failure} onRetry={onRetry} quiet />
+      <WayOn failure={failure} onRetry={onRetry} small />
     </div>
   );
 }
@@ -152,7 +147,7 @@ export function BoxFailureNotice({
       role="alert"
     >
       <Said failure={failure} className="flex-1 font-medium text-ink" />
-      <WayOn failure={failure} onRetry={onRetry} quiet />
+      <WayOn failure={failure} onRetry={onRetry} small />
     </div>
   );
 }

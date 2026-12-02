@@ -11,11 +11,11 @@ import { useChangeThread, useSpendingUnsaved, useThread } from "@/components/app
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 
 /**
- * A chat's box: one line at rest, the words and Send, the same box a new take's is, with the same
- * two chips in the same places, so each setting has one home wherever the owner writes: what the
- * chat may spend (Ask first, or Auto and its budget) and which AI answers. They come in beside
- * Send once the owner is in the box (`data-reveal`, composer.css), and always while the chat is
- * on Auto, the setting that isn't the default being the one the box says at rest. An archived
+ * A chat's box: the words and Send at rest, the same box a new take's is, with the same two chips
+ * in the same places, so each setting has one home wherever the owner writes: what the chat may
+ * spend (Ask first, or Auto and its budget) and which AI answers. They come in beside Send with
+ * the owner's first word (`data-reveal`, composer.css), and always while the chat is on Auto, the
+ * setting that isn't the default being the one the box says at rest. An archived
  * chat offers only Restore. While a card waits docked on the box, the box is only the words and
  * Send: the card is the thing to decide, and a question about it the thing to write. Send waits
  * while a change to what the chat may spend is being saved: a message sent first ran under the

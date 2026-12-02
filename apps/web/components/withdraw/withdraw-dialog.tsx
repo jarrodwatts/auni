@@ -343,9 +343,10 @@ const SHAKE: Keyframe[] = [
  * The amount, typed where it shows: 64px and light, its `$` set as a digit, as wide as what's
  * typed, with an ink caret. Empty, its 0 (secondary ink) carries a caret of its own ("$0|"), so it
  * reads as a place to type before it's focused. Grouped as it's typed ("6,000"); past what one
- * withdrawal sends (`over`) it shakes once as it crosses, and stays the owner's figure in ink (a
- * faint one read as not typed at all; no red: nothing failed), while the row under it shows the
- * way back: what can go, in ink, and Max, filled, which puts it in.
+ * withdrawal sends (`over`) it shakes once as it crosses and steps back to tertiary ink, the
+ * figure that can't go (no red: nothing failed), while the row under it comes forward: what can
+ * go, in ink ("$5,270 available"), and Max, which puts it in (2026-12-03 council: Max filling ink
+ * was the one place an ink chip meant "too much").
  */
 function AmountField({
   amount,
@@ -367,7 +368,7 @@ function AmountField({
       className="flex max-w-full cursor-text items-baseline justify-center text-money-hero"
     >
       <span className="sr-only">Amount in dollars</span>
-      <span aria-hidden className={amount ? "text-ink" : "text-ink-2"}>
+      <span aria-hidden className={over ? "text-ink-3" : amount ? "text-ink" : "text-ink-2"}>
         $
       </span>
       <input
@@ -379,7 +380,8 @@ function AmountField({
         onChange={(event) => onChange(groupDollars(event.target.value))}
         aria-invalid={over || undefined}
         className={cn(
-          "min-w-[0.6em] bg-transparent text-ink outline-none [field-sizing:content] placeholder:text-ink-2",
+          "min-w-[0.6em] bg-transparent outline-none transition-colors duration-200 [field-sizing:content] placeholder:text-ink-2",
+          over ? "text-ink-3" : "text-ink",
           amount ? "caret-ink" : "caret-transparent",
         )}
       />
@@ -391,10 +393,12 @@ function AmountField({
 /**
  * What can go, after the network that leads the row: what one withdrawal on it can send (its own
  * cash, or one network's moved over to it, `maxUsd`), and Max, which puts exactly that in; picking
- * another network may show more. Past it, the figure comes forward into ink and Max fills, the
- * one way back, a tap away. How to send more (cashWords) is said to a screen reader.
+ * another network may show more. Past it, the figure comes forward into ink and says what it is,
+ * and Max, a wash chip as ever, is the one way back, a tap away. How to send more (cashWords) is
+ * said to a screen reader.
  *
  *   (B) Base v   $5,270   [Max]          (S) Solana   $0
+ *   (B) Base v   $5,270 available   [Max]                    past it
  */
 function CashLine({
   over,
@@ -414,10 +418,11 @@ function CashLine({
         className={cn("tabular-nums transition-colors duration-200", over && "text-ink")}
       >
         {formatUsd(max)}
+        {over ? " available" : null}
         <span className="sr-only">. {words}</span>
       </span>
       {Number(max) > 0 ? (
-        <Button onClick={onMax} size="sm" type="button" variant={over ? "primary" : "secondary"}>
+        <Button onClick={onMax} size="sm" type="button" variant="secondary">
           Max
         </Button>
       ) : null}

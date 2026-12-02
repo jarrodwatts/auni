@@ -2,7 +2,7 @@
 
 import "./withdraw.css";
 
-import { NETWORKS } from "@auni/shared";
+import { NETWORKS, type ActionStatus } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, History, LoaderCircle, Plus, X } from "lucide-react";
 import {
@@ -16,7 +16,7 @@ import {
 } from "react";
 
 import { Auni } from "@/components/brand/auni";
-import { AssetLogo } from "@/components/brand/marks";
+import { AuniScope, useAuni, useAuniReport } from "@/components/brand/director";
 import { AddressBlock, MoneySheet, MoneySheetBody } from "@/components/money/money-sheet";
 import { NetworkName, NetworkSelect } from "@/components/money/network-picker";
 import { useRefreshMoney } from "@/components/portfolio/use-portfolio";
@@ -76,8 +76,6 @@ const EVM_CHIPS = WITHDRAW_NETWORKS.filter(({ id }) => id !== "solana").map(({ i
   logo: NETWORKS[id].logo,
 }));
 
-const USDC_LOGO = "/brand/tokens/usdc.svg";
-
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
 /**
@@ -86,16 +84,15 @@ const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }
  *
  *                     Withdraw              (x)
  *                       $120|                      the amount, typed where it shows
- *               (usdc) $8,889 available   [Max]    past what one withdrawal sends, the amount
- *                                                  goes faint: (usdc) Limit per withdrawal
- *                                                  [Use $5,270]
+ *                 $8,889 available   [Max]         past what one withdrawal sends: Limit per
+ *                                                  withdrawal [Use $5,270]
  *      [ (exch) Your exchange              v ]     a place it went before: one row, a menu
  *      [        0x8ba1...BA72                ]     of the others and New address
  *      [                 Review              ]
  *
- * A new address is one field: pasted, it shows whole in groups of four, with the network it's on
- * just above it as its label (Solana's own by its shape; an EVM address asks which), and an (x)
- * to clear it; empty, the places money went before are one tap away at its end. Review then
+ * A new address is one field: the network it's on at its top (Solana's own by its shape; an EVM
+ * address asks which), the address under it, whole in groups of four once pasted, and an (x) to
+ * clear it at the field's end; empty, the places money went before are one tap away there. Review then
  * shows the whole route, and the hold that sends it. Wherever it's opened (Money, Settings,
  * search), it's this sheet.
  */
@@ -200,103 +197,112 @@ export function WithdrawDialog({
 
   return (
     <MoneySheet open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      {sent && sentNow ? (
-        <Sent words={sentWords(sent, sentNow)} failed={sentNow.status === "failed"} />
-      ) : step.kind === "review" ? (
-        <>
-          <SheetBar
-            title="Withdraw"
-            description="Check where it goes: money sent to the wrong address can't come back."
-            onBack={back}
-          />
-          <WithdrawReview
-            withdrawal={step.withdrawal}
-            onSent={(action) =>
-              setStep({ kind: "sent", withdrawal: { ...step.withdrawal, action } })
-            }
-          />
-        </>
-      ) : (
-        <>
-          <SheetBar title="Withdraw" description="Send USDC to an exchange or another wallet." />
-          <form className="flex min-w-0 flex-col" onSubmit={(event) => void review(event)}>
-            <MoneySheetBody className="gap-6 pt-6 sm:pt-7">
-              <div className="flex flex-col items-center gap-3">
-                <AmountField amount={amount} over={cashLine?.over ?? false} onChange={setAmount} />
-                <p
-                  aria-live="polite"
-                  className="flex min-h-9 items-center justify-center gap-4 text-body text-ink-2 sm:min-h-8 sm:text-ui"
-                >
-                  {cashLine ? (
-                    <CashLine
-                      over={cashLine.over}
-                      words={cashLine.words}
-                      walletUsd={cash.data?.walletUsd ?? "0"}
-                      max={max ?? "0"}
-                      network={goesTo.network}
-                      onMax={() => max && setAmount(groupDollars(max))}
-                    />
-                  ) : cash.isError ? (
-                    "Couldn't read your cash"
-                  ) : (
-                    <span aria-hidden className="auni-loading-sheen block h-4 w-36 rounded-full" />
-                  )}
-                </p>
-              </div>
+      <AuniScope id="withdraw">
+        {sent && sentNow ? (
+          <Sent words={sentWords(sent, sentNow)} status={sentNow.status} />
+        ) : step.kind === "review" ? (
+          <>
+            <SheetBar
+              title="Withdraw"
+              description="Check where it goes: money sent to the wrong address can't come back."
+              onBack={back}
+            />
+            <WithdrawReview
+              withdrawal={step.withdrawal}
+              onSent={(action) =>
+                setStep({ kind: "sent", withdrawal: { ...step.withdrawal, action } })
+              }
+            />
+          </>
+        ) : (
+          <>
+            <SheetBar title="Withdraw" description="Send USDC to an exchange or another wallet." />
+            <form className="flex min-w-0 flex-col" onSubmit={(event) => void review(event)}>
+              <MoneySheetBody className="gap-6 pt-6 sm:pt-7">
+                <div className="flex flex-col items-center gap-3">
+                  <AmountField
+                    amount={amount}
+                    over={cashLine?.over ?? false}
+                    onChange={setAmount}
+                  />
+                  <p
+                    aria-live="polite"
+                    className="flex min-h-9 items-center justify-center gap-4 text-body text-ink-2 sm:min-h-8 sm:text-ui"
+                  >
+                    {cashLine ? (
+                      <CashLine
+                        over={cashLine.over}
+                        words={cashLine.words}
+                        walletUsd={cash.data?.walletUsd ?? "0"}
+                        max={max ?? "0"}
+                        network={goesTo.network}
+                        onMax={() => max && setAmount(groupDollars(max))}
+                      />
+                    ) : cash.isError ? (
+                      "Couldn't read your cash"
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="auni-loading-sheen block h-4 w-36 rounded-full"
+                      />
+                    )}
+                  </p>
+                </div>
 
-              {chosen.kind === "recent" ? (
-                <PlacesMenu recent={recent} chosen={chosen} onChoose={choose} withNew>
-                  <PlaceButton place={chosen.place} />
-                </PlacesMenu>
-              ) : (
-                <AddressField
-                  ref={addressField}
-                  network={network}
-                  value={address}
-                  onNetwork={(key) => {
-                    setTo(NEW);
-                    setEvmNetwork(key);
-                  }}
-                  onChange={(value) => {
-                    setTo(NEW);
-                    setAddress(value);
-                  }}
-                  places={
-                    recent.length > 0 ? (
-                      <PlacesMenu recent={recent} chosen={chosen} onChoose={choose}>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Places you sent to before"
-                          data-places=""
-                          className="-me-1.5 text-ink-2"
-                        >
-                          <History aria-hidden />
-                        </Button>
-                      </PlacesMenu>
-                    ) : null
-                  }
-                />
-              )}
+                {chosen.kind === "recent" ? (
+                  <PlacesMenu recent={recent} chosen={chosen} onChoose={choose} withNew>
+                    <PlaceButton place={chosen.place} />
+                  </PlacesMenu>
+                ) : (
+                  <AddressField
+                    ref={addressField}
+                    network={network}
+                    value={address}
+                    onNetwork={(key) => {
+                      setTo(NEW);
+                      setEvmNetwork(key);
+                    }}
+                    onChange={(value) => {
+                      setTo(NEW);
+                      setAddress(value);
+                    }}
+                    places={
+                      recent.length > 0 ? (
+                        <PlacesMenu recent={recent} chosen={chosen} onChoose={choose}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Places you sent to before"
+                            data-places=""
+                            className="text-ink-2"
+                          >
+                            <History aria-hidden />
+                          </Button>
+                        </PlacesMenu>
+                      ) : null
+                    }
+                  />
+                )}
 
-              {error ? (
-                <p role="alert" className="-mt-2 text-center text-body text-danger sm:text-ui">
-                  {error}
-                </p>
-              ) : null}
-            </MoneySheetBody>
+                {error ? (
+                  <p role="alert" className="-mt-2 text-center text-body text-danger sm:text-ui">
+                    {error}
+                  </p>
+                ) : null}
+              </MoneySheetBody>
 
-            <DialogFooter>
-              {/* Not ready yet, it's the ink pill it will be, faint (Button's own disabled). */}
-              <Button size="lg" disabled={busy || !ready} type="submit">
-                {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-                Review
-              </Button>
-            </DialogFooter>
-          </form>
-        </>
-      )}
+              <DialogFooter>
+                {/* Not ready yet, it's the ink pill it will be, faint (Button's own disabled). */}
+                <Button size="lg" disabled={busy || !ready} type="submit">
+                  {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+                  Review
+                </Button>
+              </DialogFooter>
+            </form>
+          </>
+        )}
+      </AuniScope>
     </MoneySheet>
   );
 }
@@ -376,14 +382,13 @@ function AmountField({
 }
 
 /**
- * What can go, under the amount, as one row whatever the amount: USDC's coin, the words, and a
- * small pill that puts an amount in. Up to what one withdrawal sends (one network's cash, moved
- * over if it must) it is "$8,889 available" and Max; past it, "Limit per withdrawal" and
- * "Use $5,270", the limit shown once, as what fixes it. How to send more (cashWords) is said to a
- * screen reader.
+ * What can go, under the amount, as one row whatever the amount: the words, and a small pill that
+ * puts an amount in. Up to what one withdrawal sends (one network's cash, moved over if it must)
+ * it is "$8,889 available" and Max; past it, "Limit per withdrawal" and "Use $5,270", the limit
+ * shown once, as what fixes it. How to send more (cashWords) is said to a screen reader.
  *
- *   (usdc) $8,889 available    [Max]
- *   (usdc) Limit per withdrawal [Use $5,270]
+ *   $8,889 available    [Max]
+ *   Limit per withdrawal [Use $5,270]
  */
 function CashLine({
   over,
@@ -403,15 +408,12 @@ function CashLine({
   const some = Number(max) > 0;
   return (
     <>
-      <span className="flex items-center gap-2">
-        <AssetLogo holding={{ logoUrl: USDC_LOGO }} size={16} />
-        <span className={cn("tabular-nums", over && "text-ink")}>
-          {!over
-            ? `${formatUsd(walletUsd)} available`
-            : some
-              ? "Limit per withdrawal"
-              : `Nothing to send on ${networkName(network)}`}
-        </span>
+      <span className={cn("tabular-nums", over && "text-ink")}>
+        {!over
+          ? `${formatUsd(walletUsd)} available`
+          : some
+            ? "Limit per withdrawal"
+            : `Nothing to send on ${networkName(network)}`}
         <span className="sr-only">. {words}</span>
       </span>
       {over && !some ? null : (
@@ -431,17 +433,16 @@ function CashLine({
 }
 
 /**
- * A new address, as one field on the sheet holding the address and one control. Empty, that is
- * the places money went before (`places`, when there are any), one tap away at its end; with
- * anything in it, the (x) that clears it. Pasted, it shows whole in groups of four. The network
- * it's on labels it from just above from the start, where review keeps it too: Solana's by its
- * shape, or for an EVM address the one picked for it (the same address is on every EVM network,
- * so only the owner knows which their exchange takes). Typing again shows it raw. Everything
- * starts 16px in.
+ * A new address, as one wash field: the network it's on at its top, where review keeps it too
+ * (Solana's own by its shape; an EVM address the one picked for it, since the same address is on
+ * every EVM network and only the owner knows which their exchange takes), and the address under
+ * it, whole in groups of four once pasted (typing again shows it raw). One control stands at the
+ * field's end, level with the network: empty, the places money went before (`places`, when there
+ * are any); with anything in it, the (x) that clears it. Everything starts 16px in.
  *
- *   (M) Monad v                                   (M) Monad v
- *   [ Paste address                     (h) ]    [ 0x2222 2222 2222 2222 2222  (x)      ]
- *                                                 [ 2222  2222  2222  2222  2222         ]
+ *   [ (M) Monad v                       (h) ]    [ (M) Monad v                       (x) ]
+ *   [ Paste address                         ]    [ 0x2222 2222 2222 2222 2222            ]
+ *                                                [ 2222 2222 2222 2222 2222              ]
  */
 function AddressField({
   ref,
@@ -462,14 +463,11 @@ function AddressField({
   const fits = value.trim() !== "" && addressFits(network, value);
   const grouped = fits && !typing;
   return (
-    <div className="flex flex-col gap-1.5">
-      {/* The network beside the destination from the start, as review keeps it: one place. */}
-      <div className="flex ps-2.5">
+    // Ringed while its address is typed in, not while the network or the places are picked.
+    <div className="flex flex-col gap-1 rounded-field bg-well pt-2 pb-3.5 ps-4 pe-2 outline-2 outline-offset-0 outline-auni outline-none has-[input:focus-visible]:outline-solid">
+      <div className="flex min-h-8 items-center justify-between gap-2">
         {network === "solana" && fits ? (
-          <NetworkName
-            network={{ key: "solana", name: "Solana", logo: NETWORKS.solana.logo }}
-            className="ps-1.5"
-          />
+          <NetworkName network={{ key: "solana", name: "Solana", logo: NETWORKS.solana.logo }} />
         ) : (
           <NetworkSelect
             look="label"
@@ -477,43 +475,16 @@ function AddressField({
             networks={EVM_CHIPS}
             value={network}
             onChange={(key) => onNetwork(key as WithdrawNetwork)}
+            className="-ms-1.5"
           />
         )}
-      </div>
-      {/* Ringed while its address is typed in, not while the places are picked. */}
-      <div className="flex min-h-13 items-center gap-2 rounded-field bg-well py-2.5 ps-4 pe-3 outline-2 outline-offset-0 outline-auni outline-none has-[input:focus-visible]:outline-solid">
-        <label className={cn("flex min-w-0 cursor-text items-center", !grouped && "flex-1")}>
-          <span className="sr-only">Address on {networkName(network)}</span>
-          {grouped ? (
-            <span aria-hidden className="min-w-0 py-0.5">
-              <AddressBlock address={value.trim()} align="start" />
-            </span>
-          ) : null}
-          <input
-            ref={ref}
-            name="address"
-            autoCapitalize="off"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="Paste address"
-            value={value}
-            onFocus={() => setTyping(true)}
-            onBlur={() => setTyping(false)}
-            onChange={(event) => onChange(event.target.value)}
-            className={cn(
-              "h-8 min-w-0 flex-1 bg-transparent font-mono text-ui text-ink outline-none placeholder:font-sans placeholder:text-body placeholder:text-ink-2 sm:placeholder:text-ui",
-              grouped && "sr-only",
-            )}
-          />
-        </label>
         {value ? (
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label="Clear the address"
-            className={cn("text-ink-3", grouped ? "ms-1" : "-me-1")}
+            className="text-ink-3"
             onClick={() => {
               onChange("");
               ref.current?.focus();
@@ -525,6 +496,31 @@ function AddressField({
           places
         )}
       </div>
+      <label className="flex min-w-0 cursor-text items-center pe-2">
+        <span className="sr-only">Address on {networkName(network)}</span>
+        {grouped ? (
+          <span aria-hidden className="min-w-0">
+            <AddressBlock address={value.trim()} align="start" />
+          </span>
+        ) : null}
+        <input
+          ref={ref}
+          name="address"
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="Paste address"
+          value={value}
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTyping(false)}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(
+            "h-6 min-w-0 flex-1 bg-transparent font-mono text-ui text-ink outline-none placeholder:font-sans placeholder:text-body placeholder:text-ink-2 sm:placeholder:text-ui",
+            grouped && "sr-only",
+          )}
+        />
+      </label>
     </div>
   );
 }
@@ -626,20 +622,26 @@ function PlaceButton({
 }
 
 /**
- * Sent: Auni done (or sorry), what happened as the title, and when it lands under it. One way
- * out.
+ * Sent: Auni, what happened as the title, and when it lands under it. One way out. Auni's face is
+ * its place's director's (Withdraw's own scope), from how the withdrawal stands: working while it
+ * sends, glad (the hop, once) only when it has really landed, sorry if it didn't go. A hop on the
+ * release alone would be a lie about money.
  */
 function Sent({
   words,
-  failed,
+  status,
 }: {
   readonly words: { readonly title: string; readonly lede: string };
-  readonly failed: boolean;
+  readonly status: ActionStatus;
 }) {
+  useAuniReport({
+    kind: "move",
+    moment: status === "failed" ? "failed" : status === "done" ? "landed" : "sending",
+  });
   return (
     <>
       <div className="flex flex-col items-center gap-2 px-6 pt-10 pb-6 text-center">
-        <Auni size={72} mood={failed ? "sorry" : "glad"} />
+        <Auni size={72} {...useAuni()} />
         <DialogTitle className="mt-3 text-title text-ink">{words.title}</DialogTitle>
         <DialogDescription className="max-w-xs text-body text-ink-2 sm:text-ui">
           {words.lede}

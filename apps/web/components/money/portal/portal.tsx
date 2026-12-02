@@ -7,7 +7,6 @@ import { Check, Copy } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { AssetLogo } from "@/components/brand/marks";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogTitle, SheetBar } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
@@ -21,7 +20,7 @@ import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
 import { landedTotal, stillNeeded } from "../deposit-watch";
-import { AddressBlock, MoneySheetBody } from "../money-sheet";
+import { AddressBlock, CoinCaption, MoneySheetBody } from "../money-sheet";
 import { NetworkSelect, type PickedNetwork } from "../network-picker";
 import {
   depositAddresses,
@@ -29,15 +28,7 @@ import {
   PLACEHOLDERS,
   type DepositAddress,
 } from "./deposit-addresses";
-import { NetworkMark } from "./network-mark";
-import {
-  ARRIVE_MS,
-  COUNT_DELAY_MS,
-  COUNT_UP_MS,
-  NOD,
-  play,
-  PortalHero,
-} from "./portal-parts";
+import { COUNT_DELAY_MS, COUNT_UP_MS, NOD, play, PortalHero } from "./portal-parts";
 import { useCountUp } from "./use-count-up";
 
 /** How many of its own squares of clear light a code keeps all round, as QR codes ask. */
@@ -84,12 +75,21 @@ interface PortalProps {
  *      [        Copy address        ]
  *
  * What to send on each network is beside it in the network's list, and the watch for the money
- * is said to a screen reader alone. When money lands, the bar and the code fall away and a coin
- * of what arrived flies in from its network's mark to where the code was, which ticks; what came
- * in counts up under it, signed ("+$250"), with Done and, quiet under it, Add more. Money for a card is the USDC
- * on the network the card is short on, and nothing else: its amount leads, with "USDC on Base"
- * under it as that amount's caption, not a choice (other money comes in by Add money itself).
- * While what came in falls short, the amount is what's left and the watch goes on.
+ * is said to a screen reader alone. When money lands, the bar and the code fall away and Auni
+ * comes in where the code was, glad (the hop, once: the money is in); what came in counts up
+ * under it, signed ("+$250"), named under that as every amount on these sheets is ("(usdc)
+ * USDC on Base"), with Done and, quiet under it, Add more:
+ *
+ *                 (Auni)
+ *                 +$250
+ *           (usdc) USDC on Base
+ *      [            Done            ]
+ *                Add more
+ *
+ * Money for a card is the USDC on the network the card is short on, and nothing else: its amount
+ * leads, with "USDC on Base" under it as that amount's caption, not a choice (other money comes
+ * in by Add money itself). While what came in falls short, the amount is what's left and the
+ * watch goes on.
  */
 export function Portal({
   landed,
@@ -118,10 +118,10 @@ export function Portal({
   // Done once something new landed and, for a card, once there's enough.
   const done = landed.length > addingAfter && left === 0n;
   const newest = landed[0] ?? null;
-  const arrivingKey = done && newest ? networkNamed(promised, newest.network) : null;
-  const arriving = promised.find(({ key }) => key === arrivingKey) ?? null;
+  const arrivedKey = done && newest ? networkNamed(promised, newest.network) : null;
+  const arrived = promised.find(({ key }) => key === arrivedKey) ?? null;
 
-  const coinMark = useRef<HTMLSpanElement>(null);
+  const coinMark = useRef<HTMLDivElement>(null);
   const landedTitle = useRef<HTMLParagraphElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -135,11 +135,7 @@ export function Portal({
     if (shortLandings > 0) play(coinMark.current, NOD, 700);
   }, [shortLandings]);
 
-  const counted = useCountUp(
-    done ? total : null,
-    COUNT_UP_MS,
-    arriving ? ARRIVE_MS + COUNT_DELAY_MS : COUNT_DELAY_MS,
-  );
+  const counted = useCountUp(done ? total : null, COUNT_UP_MS, COUNT_DELAY_MS);
   const what = newest
     ? `${AMOUNT.format(Number(newest.amount))} ${newest.symbol} on ${newest.network}` +
       (landed.length > 1 ? `, and ${landed.length - 1} more` : "")
@@ -158,7 +154,6 @@ export function Portal({
       className="auni-portal flex flex-col"
       data-qr={done ? undefined : ""}
       data-copied={copied ? "" : undefined}
-      data-arriving={arriving ? "" : undefined}
       data-counting={done && counted !== null ? "" : undefined}
       data-landed={done ? "" : undefined}
     >
@@ -197,7 +192,7 @@ export function Portal({
           </div>
         </div>
 
-        <PortalHero coin={newest?.symbol ?? null} arriving={arriving}>
+        <PortalHero landed={done}>
           <QrCard addresses={ready ? addresses : []} shown={entry} />
         </PortalHero>
 
@@ -247,14 +242,13 @@ export function Portal({
               {done && counted !== null ? <Money value={formatUsdcChange(counted)} /> : null}
               <span className="sr-only">{done ? ` arrived` : null}</span>
             </p>
-            <p className="flex min-h-6 items-center justify-center gap-2 text-center text-body text-ink-2 sm:text-ui">
-              {done && newest ? (
-                <>
-                  {arriving ? <ArrivedMark symbol={newest.symbol} network={arriving} /> : null}
-                  {arrivedLine(newest, landed.length)}
-                </>
-              ) : null}
-            </p>
+            {done && newest && arrived ? (
+              <CoinCaption coin={coinArt(newest.symbol)} network={arrived} className="min-h-6">
+                {arrivedLine(newest, landed.length)}
+              </CoinCaption>
+            ) : (
+              <p className="min-h-6" />
+            )}
           </div>
         </div>
       </MoneySheetBody>
@@ -311,8 +305,8 @@ export function Portal({
 
 /**
  * What money for a card must be, as the sheet's hero and its title: the dollars at Halo's money
- * size, and close under them what to send them in, as their caption: USDC's coin and "USDC on
- * Base". The card needs that network, so it isn't a choice. Once some has come in, the dollars
+ * size, and close under them what to send them in, as their caption: USDC's coin with Base's mark
+ * on its corner, and "USDC on Base". The card needs that network, so it isn't a choice. Once some has come in, the dollars
  * are what's still to come ("$30", "more USDC on Base").
  */
 function CardAmount({
@@ -325,7 +319,7 @@ function CardAmount({
   readonly left: bigint;
   readonly network: DepositNetwork;
   /** The coin, which nods as money lands short. */
-  readonly coinMark: RefObject<HTMLSpanElement | null>;
+  readonly coinMark: RefObject<HTMLDivElement | null>;
 }) {
   const some = left > 0n && left < dollarsToBaseUnits(need.usd);
   return (
@@ -334,36 +328,12 @@ function CardAmount({
         <span className="sr-only">Add </span>
         <Money value={some ? formatUsdcBalance(left) : formatUsd(need.usd)} />
       </DialogTitle>
-      {/* The coin flies back out of here (data-networks) when money lands. */}
-      <p
-        data-networks={network.key}
-        className="flex items-center gap-2 text-body font-medium text-ink sm:text-ui"
-      >
-        <span ref={coinMark} data-slot="network-stack" className="flex">
-          <AssetLogo holding={{ logoUrl: USDC_LOGO }} size={20} />
-        </span>
-        {some ? "more " : ""}USDC on {network.networkName}
-      </p>
+      <div ref={coinMark}>
+        <CoinCaption coin={USDC_LOGO} network={network}>
+          {some ? "more " : ""}USDC on {network.networkName}
+        </CoinCaption>
+      </div>
     </div>
-  );
-}
-
-/**
- * What landed, as its coin, or its network's mark for a coin Auni has no art for. The words
- * beside it name the network, so no badge says it again.
- */
-function ArrivedMark({
-  symbol,
-  network,
-}: {
-  readonly symbol: string;
-  readonly network: DepositNetwork;
-}) {
-  const art = coinArt(symbol);
-  return art ? (
-    <AssetLogo holding={{ logoUrl: art }} size={20} />
-  ) : (
-    <NetworkMark network={network} size={20} />
   );
 }
 

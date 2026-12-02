@@ -1,10 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { addressGroups } from "@/components/ui/address";
 import { Dialog, DialogContent, focusDialogTitle } from "@/components/ui/dialog";
+import type { DepositNetwork } from "@/lib/data/portfolio";
 import { cn } from "@/lib/utils";
+
+import { NetworkMark } from "./portal/network-mark";
 
 /**
  * Where money comes in and goes out (Add money, Withdraw, the wallet's keys), as Halo's sheet:
@@ -69,13 +73,13 @@ export function MoneySheetBody({
 
 /**
  * An address whole: every character in groups of four, as every address money goes to is
- * (`addressGroups`), in two lines, `0x` and all in one ink. Lines of as many groups are set to one
- * width, so the block is a clean rectangle whatever the `0x` adds to the first; a shorter last
- * line (Solana's eleven groups break six over five) sits centred under a hero, or at the start
- * inside a field:
+ * (`addressGroups`), in two lines, `0x` and all in one ink, every gap between groups the same.
+ * Under a hero each line is centred on the sheet's axis, so the block is balanced whatever the
+ * `0x` adds to the first (Solana's eleven groups break six over five); inside a field both start
+ * at its inset, as text in a field does:
  *
- *    0x3dFf BD72 50bf F2cD 4F57          AuniDemo 1111 1111 1111 1111 1111
- *    8a31  5cfA  55e8  31c0  cFF3             1111 1111 1111 1111 1111
+ *    0x3dFf BD72 50bf F2cD 4F57          0x2222 2222 2222 2222 2222
+ *     8a31 5cfA 55e8 31c0 cFF3           2222 2222 2222 2222 2222
  *
  * The groups are spaced, not split by spaces, so a copy of it is the address itself.
  */
@@ -95,23 +99,13 @@ export function AddressBlock({
     <p
       data-address=""
       className={cn(
-        "grid w-fit font-mono text-ui text-ink select-all",
-        align === "center" && "mx-auto",
+        "flex flex-col font-mono text-ui text-ink select-all",
+        align === "center" ? "items-center text-center" : "items-start",
         className,
       )}
     >
       {lines.map((line, row) => (
-        <span
-          key={row}
-          className={cn(
-            "flex gap-x-[0.6ch] whitespace-nowrap",
-            line.length === half
-              ? "justify-between"
-              : align === "center"
-                ? "justify-center"
-                : "justify-start",
-          )}
-        >
+        <span key={row} className="flex gap-x-[0.6ch] whitespace-nowrap">
           {line.map((group, index) => (
             <span key={index} data-group="">
               {group}
@@ -119,6 +113,45 @@ export function AddressBlock({
           ))}
         </span>
       ))}
+    </p>
+  );
+}
+
+/**
+ * What an amount is in, as its caption close under it: the coin and its network's mark, side by
+ * side, the network tucked over the coin's edge (a badge on the coin's corner was too small to
+ * read: Base's mark at 10px is a minus sign beside "+$250"), then the words ("USDC on Base").
+ * Add money for a card, money landed and Withdraw's review all name their money this one way. A
+ * coin Auni has no art for is its network's mark alone.
+ */
+export function CoinCaption({
+  coin,
+  network,
+  className,
+  children,
+}: {
+  /** The coin's logo, or null to show the network's mark alone. */
+  readonly coin: string | null;
+  readonly network: Pick<DepositNetwork, "key" | "logo">;
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <p
+      className={cn(
+        "flex items-center justify-center gap-2 text-center text-body font-medium text-ink sm:text-ui",
+        className,
+      )}
+    >
+      <span aria-hidden className="flex flex-none items-center">
+        {coin ? <Image alt="" height={20} src={coin} width={20} className="rounded-full" /> : null}
+        <NetworkMark
+          network={network}
+          size={20}
+          className={coin ? "-ms-1 outline-2 outline-sheet" : undefined}
+        />
+      </span>
+      {children}
     </p>
   );
 }

@@ -25,8 +25,9 @@ describe("an address in a money sheet", () => {
   });
 
   // The council asked whether a real Solana address, not the demo's "AuniDemo1111...", keeps the
-  // shape: 44 characters are eleven groups, six over five; an EVM address is five and five, both
-  // lines set to one width so the block's edges are straight (Halo council, 2026-12-02).
+  // shape: 44 characters are eleven groups, six over five; an EVM address is five and five. Every
+  // gap between groups is the same: a second line set to the first's width opened its gaps wider
+  // than the first's (Halo council, 2026-12-02), so each line is centred on its own instead.
   it("breaks into two lines: an EVM address five over five, a Solana one six over five", () => {
     const host = document.createElement("div");
     const root = createRoot(host);
@@ -34,16 +35,16 @@ describe("an address in a money sheet", () => {
       act(() => root.render(<AddressBlock address={address} />));
       return [...host.querySelectorAll("[data-address] > span")].map((line) => ({
         groups: line.querySelectorAll("[data-group]").length,
-        justified: line.className.includes("justify-between"),
+        stretched: /justify-between/u.test(line.className),
       }));
     };
     expect(lines("0x5c3e1f0a9b8d7c6e5f4a3b2c1d0e9f8a7b6c5d4e")).toEqual([
-      { groups: 5, justified: true },
-      { groups: 5, justified: true },
+      { groups: 5, stretched: false },
+      { groups: 5, stretched: false },
     ]);
     expect(lines("7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU")).toEqual([
-      { groups: 6, justified: true },
-      { groups: 5, justified: false },
+      { groups: 6, stretched: false },
+      { groups: 5, stretched: false },
     ]);
     act(() => root.unmount());
   });

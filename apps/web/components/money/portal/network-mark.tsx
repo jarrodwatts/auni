@@ -25,35 +25,6 @@ const MARKS: Readonly<
 const MARK = { disc: MARK_DISC, fill: 0.68 };
 
 /**
- * A coin on a network, as one mark: the coin's logo, with its network's mark as a small badge on
- * its corner ("USDC on Base"), so the network never stands for the coin.
- */
-export function CoinOnNetwork({
-  coin,
-  network,
-  size,
-  className,
-}: {
-  /** The coin's logo. */
-  readonly coin: string;
-  readonly network: Pick<DepositNetwork, "key" | "logo">;
-  readonly size: number;
-  readonly className?: string;
-}) {
-  const badge = Math.round(size * 0.5);
-  return (
-    <span className={cn("relative flex-none", className)} style={{ width: size, height: size }}>
-      <Image alt="" height={size} src={coin} width={size} className="rounded-full" />
-      <NetworkMark
-        className="absolute -right-1 -bottom-1 ring-2 ring-sheet"
-        network={network}
-        size={badge}
-      />
-    </span>
-  );
-}
-
-/**
  * A network's mark. As a `coin`, every network wears one plain white disc, its own mark
  * set into it the same share (a mark that is a disc or tile of its own cut round, Solana's on its
  * ink), so a row or grid of them reads as one set.

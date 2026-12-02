@@ -29,8 +29,8 @@ export interface PickedNetwork {
  * where it is whichever is picked.
  *
  *   pill    Add money's, centred over the code:         ( (M) Monad v )
- *   label   an address's, just over its field:            (M) Monad v
- *                                                     [ 0x2222 2222 ... ]
+ *   label   an address's, at the top of its field:   [ (M) Monad v             ]
+ *                                                     [ 0x2222 2222 ...         ]
  */
 export function NetworkSelect({
   label,
@@ -72,7 +72,7 @@ export function NetworkSelect({
           "auni-touch-target inline-flex max-w-full items-center rounded-full font-medium whitespace-nowrap text-ink transition-colors duration-150 ease-standard focus-ring",
           look === "pill"
             ? "h-10 gap-2 bg-wash ps-1.5 pe-3 text-body hover:bg-ink/8 data-[state=open]:bg-ink/8 sm:h-9 sm:ps-1 sm:text-ui"
-            : "h-8 gap-1.5 ps-1.5 pe-2 text-body hover:bg-wash data-[state=open]:bg-wash sm:h-7 sm:text-ui",
+            : "h-8 gap-1.5 ps-1.5 pe-2 text-body hover:bg-ink/8 data-[state=open]:bg-ink/8 sm:h-7 sm:text-ui",
           className,
         )}
       >

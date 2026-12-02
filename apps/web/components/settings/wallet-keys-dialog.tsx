@@ -1,12 +1,17 @@
 "use client";
 
 import { Check, Copy, Eye, LoaderCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
+import { depositAddresses, networkNames } from "@/components/money/portal/deposit-addresses";
+import { NetworkMark } from "@/components/money/portal/network-mark";
+import { useMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { revealWalletKeys } from "@/lib/data/me";
+import { depositNetworks } from "@/lib/data/portfolio";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
@@ -25,15 +30,18 @@ const ABOUT =
  * Settings, Wallet's own step (its bar's Back returns there), so the keys swap in for the wallet
  * in the one sheet, never a second sheet over it. The warning comes before the secret; the key
  * reads as one string, in two lines of eight groups (four lines of four where a phone is too
- * narrow for that), and the minute it shows runs down beside Copy:
+ * narrow for that), under the marks of the networks it signs for; and the minute it shows runs
+ * down in the bar's end, opposite Back, as Halo's board draws it, so the title stays centred and
+ * Copy runs the sheet's width as every sheet's one action does:
  *
- *    (<)               Private key
+ *    (<)               Private key                  (42)
  *          Anyone with this can take your money.
  *    +----------------------------------------------+
+ *    |                  (M)(B)(A)+6                 |     which wallet it signs for
  *    |  8ae2 9511 764d eab2 3e7c 0f01 3e5c eac5     |     hidden, each character a small block
  *    |  b7d8 b937 df20 f1ef 8990 83d7 5d4a 8a08     |     in its place: ▪▪▪▪ ▪▪▪▪ ▪▪▪▪ ...
  *    +----------------------------------------------+
- *    [              Copy private key            ] (42)   Show, while it's hidden
+ *    [              Copy private key               ]     Show, while it's hidden
  *
  * Core shows a key only to a request that proves the owner is there, so someone at a browser
  * paired long ago, say an unlocked laptop, can't read it off this button alone: Show asks for it
@@ -46,6 +54,7 @@ export function WalletKeysPane() {
   const [pairAgain, setPairAgain] = useState(false);
   const [keys, setKeys] = useState<WalletKeys | null>(null);
   const reveal = useKeyReveal(keys);
+  const { wallets } = useMe();
 
   const show = async () => {
     if (keys) return reveal.show();
@@ -64,27 +73,98 @@ export function WalletKeysPane() {
     }
   };
 
+  // Which networks the key in view signs for, as marks over it; with two keys, the pills say it.
+  const signsFor =
+    reveal.list.length > 1
+      ? null
+      : (depositAddresses(depositNetworks(wallets)).find(({ networks }) =>
+          networks.some(({ key }) => (key === "solana") === (reveal.key.id === "solana")),
+        )?.networks ?? null);
+
   return (
-    <div className="flex flex-col items-center gap-4">
+    // Clear of the sheet's foot on a phone, where its scroll fades the last 24px.
+    <div className="flex flex-col items-center gap-4 max-sm:pb-2">
       <p className="text-center text-body text-ink-2 sm:text-ui">
         Anyone with this can take your money.
       </p>
       <p className="sr-only">{ABOUT}</p>
       {reveal.list.length > 1 ? <KeyPills reveal={reveal} /> : null}
-      <KeyStage value={reveal.key.value} shown={reveal.shown} />
+      <KeyStage
+        value={reveal.key.value}
+        shown={reveal.shown}
+        head={signsFor ? <SignsFor networks={signsFor} /> : null}
+      />
       {pairAgain ? <PairAgain className="w-full" then="Then tap Show again." /> : null}
       {error ? (
         <p role="alert" className="text-center text-body text-danger sm:text-ui">
           {error}
         </p>
       ) : null}
-      <KeyActionRow
-        reveal={reveal}
-        variant="primary"
-        checking={checking}
-        onShow={() => void show()}
-      />
+      <KeyAction reveal={reveal} variant="primary" checking={checking} onShow={() => void show()} />
+      {reveal.shown ? (
+        <InBarEnd>
+          <Countdown
+            left={reveal.left}
+            label={`Hide the ${reveal.key.label} key`}
+            onHide={reveal.hide}
+            className="size-9 sm:size-8"
+          />
+        </InBarEnd>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * Puts `children` in the end of the sheet bar this pane is under (`data-slot="sheet-bar-end"`,
+ * free on a step, which has Back and no Close), as Halo's board puts the key's countdown there.
+ */
+function InBarEnd({ children }: { readonly children: ReactNode }) {
+  const [slot, setSlot] = useState<Element | null>(null);
+  const find = useCallback((marker: HTMLSpanElement | null) => {
+    setSlot(
+      marker?.closest('[role="dialog"]')?.querySelector('[data-slot="sheet-bar-end"]') ?? null,
+    );
+  }, []);
+  return (
+    <>
+      <span hidden ref={find} />
+      {slot ? createPortal(children, slot) : null}
+    </>
+  );
+}
+
+/** How many networks' marks show over a key before the rest are a count. */
+const MARKS_SHOWN = 3;
+
+/**
+ * Which wallet a key signs for, at a glance: its networks' marks, each tucked under the last (the
+ * first three, Monad leading the EVM key's, then a count of the rest), as Your wallet draws each
+ * address; named for a screen reader.
+ */
+function SignsFor({ networks }: { readonly networks: ReturnType<typeof depositNetworks> }) {
+  const shown = networks.length > MARKS_SHOWN + 1 ? networks.slice(0, MARKS_SHOWN) : networks;
+  const more = networks.length - shown.length;
+  return (
+    <span role="img" aria-label={`For ${networkNames(networks)}`} className="flex justify-center">
+      {shown.map((network, index) => (
+        <NetworkMark
+          key={network.key}
+          network={network}
+          size={24}
+          coin
+          className={index > 0 ? "-ms-1.5 outline-2 outline-wash" : undefined}
+        />
+      ))}
+      {more > 0 ? (
+        <span
+          aria-hidden
+          className="-ms-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-plate px-1 text-caption font-medium text-plate-ink/60 tabular-nums ring-1 ring-mark-line outline-2 outline-wash ring-inset"
+        >
+          +{more}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -171,15 +251,25 @@ function KeyPills({ reveal }: { readonly reveal: KeyReveal }) {
 }
 
 /**
- * The key in view on its wash stage, in groups of four; hidden, each character a small block in
- * its own place, so nothing of it can be read or selected and nothing moves as it shows.
+ * The key in view on its wash stage, in groups of four, under what it signs for (`head`) where
+ * that's shown; hidden, each character a small block in its own place, so nothing of it can be
+ * read or selected and nothing moves as it shows.
  */
-function KeyStage({ value, shown }: { readonly value: string; readonly shown: boolean }) {
+function KeyStage({
+  value,
+  shown,
+  head = null,
+}: {
+  readonly value: string;
+  readonly shown: boolean;
+  readonly head?: ReactNode;
+}) {
   return (
     <div
-      className="@container w-full rounded-stage bg-wash px-3 py-5 sm:px-5"
+      className="@container flex w-full flex-col gap-4 rounded-stage bg-wash px-3 py-5 sm:px-5"
       data-key-shown={shown ? "" : undefined}
     >
+      {head}
       <KeyGroups value={value} shown={shown} />
     </div>
   );
@@ -376,9 +466,9 @@ function HiddenGroup() {
 
 /**
  * The minute a key shows, as a quiet arc that runs down over a faint track (the time gone), with
- * the seconds left in it in secondary ink, as the board draws it ("42"): a timer beside the title,
- * lighter than any button, whose digits keep their place as they tick. A tap on it hides the key
- * now.
+ * the seconds left in it in secondary ink, as the board draws it ("42"): a timer in the bar's end
+ * (or beside Copy, in first run's list), lighter than any button, whose digits keep their place
+ * as they tick. A tap on it hides the key now.
  */
 function Countdown({
   left,

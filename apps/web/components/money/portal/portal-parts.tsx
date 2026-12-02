@@ -3,20 +3,19 @@
 import "./portal.css";
 
 import { QrCode } from "lucide-react";
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, type ReactNode } from "react";
 
+import { Auni } from "@/components/brand/auni";
+import { useAuni, useAuniReporter } from "@/components/brand/director";
 import { shortAddress } from "@/components/ui/address";
-import { LogoImage } from "@/components/brand/marks";
-import type { DepositNetwork } from "@/lib/data/portfolio";
 import { REDUCED_MOTION } from "@/lib/use-viewport";
-import { coinArt } from "@/lib/coin-art";
 import { cn } from "@/lib/utils";
 
 import { networkNames, networksInBrief, type DepositAddress } from "./deposit-addresses";
 import { NetworkMark } from "./network-mark";
 
-// What Add money and the chat's deposit card share: the code that ticks when money lands, and
-// the addresses as rows. Each sits inside an `.auni-portal`, whose data attributes set
+// What Add money and the chat's deposit card share: the stage where Auni comes in as money lands,
+// and the addresses as rows. Each sits inside an `.auni-portal`, whose data attributes set
 // its states (portal.css).
 
 /** A nod, as money for a card lands short: the card's coin hops and squashes from its foot. */
@@ -27,9 +26,7 @@ export const NOD: Keyframe[] = [
   { transform: "none" },
 ];
 
-/** How long a landed network's coin takes to fly in, before the tick draws. */
-export const ARRIVE_MS = 1_000;
-/** The amount starts counting as the tick draws. */
+/** The amount starts counting as Auni comes in. */
 export const COUNT_DELAY_MS = 380;
 export const COUNT_UP_MS = 900;
 
@@ -39,57 +36,29 @@ export function play(element: HTMLElement | null, keyframes: Keyframe[], duratio
   element.animate(keyframes, { duration: durationMs, easing: "ease-in-out" });
 }
 
-
-/** The coin, and the fading copies of it that trail behind, drawing its path. */
-const COIN_TRAIL = [0, 1, 2, 3] as const;
-/** The coin leaves its network's mark at once, and is home as the flight ends. */
-const COIN_DELAY_MS = 140;
-const COIN_FLIGHT_MS = 840;
-
 /**
  * What takes the code's place when money lands: behind whatever is given (`children`: Add
- * money's code), out of sight until then. Money landing, the code fades, and a coin of what
- * arrived (`coin`, its symbol: USDC's own, or its network's mark for a coin Auni has no art for)
- * flies out of its network's mark on the sheet, along an arc its trail draws, into a quiet wash
- * disc, where an ink tick draws: in, and done. Auni stays off it: a money sheet is the owner's
- * money, not a moment for the mascot.
+ * money's code), out of sight until then. Money landing, the code fades and Auni comes in where
+ * it was, at a moment's size, its face the director's: glad, the hop once, as the money really
+ * arrived (that is done, not a gain), then here. It sits over the amount, never on it.
  */
 export function PortalHero({
   children,
   className,
-  coin: arrived = null,
-  arriving = null,
+  landed = false,
 }: {
   readonly children?: ReactNode;
   readonly className?: string;
-  /** The symbol of what arrived, while it does. */
-  readonly coin?: string | null;
-  /** The network money just landed on, whose mark the coin flies out of. */
-  readonly arriving?: Pick<DepositNetwork, "key" | "logo"> | null;
+  /** The money is in: Auni is here. */
+  readonly landed?: boolean;
 }) {
-  const coin = useRef<HTMLSpanElement>(null);
-  useCoinFlight(coin, arriving?.key ?? null);
   return (
     <div className={cn("auni-portal-stage", className)}>
       {children}
       <div className="auni-portal-hero">
-        <span aria-hidden className="auni-portal-pos">
-          <svg viewBox="0 0 24 24" className="auni-portal-tick">
-            <path d="M5.5 12.5l4.25 4.25L18.5 7.75" pathLength={1} />
-          </svg>
-        </span>
-        {arriving ? (
-          <span ref={coin} aria-hidden className="auni-portal-coin">
-            {COIN_TRAIL.map((step) => (
-              <span key={step} className="auni-portal-coin-step" data-step={step}>
-                <LogoImage
-                  src={arrived ? coinArt(arrived) : null}
-                  size={40 - step * 7}
-                  fallback={<NetworkMark network={arriving} size={40 - step * 7} />}
-                  className="rounded-full"
-                />
-              </span>
-            ))}
+        {landed ? (
+          <span className="auni-portal-pos">
+            <LandedAuni />
           </span>
         ) : null}
       </div>
@@ -97,49 +66,22 @@ export function PortalHero({
   );
 }
 
+/** How long Auni takes to come in where the code was, before its face says the money is in. */
+const AUNI_IN_MS = 350;
+
+const LANDED = { kind: "move", moment: "landed" } as const;
+
 /**
- * Flies the coin out of its network's mark on the sheet (the network's pill, or the coin under a
- * card's amount), along an arc, into the disc where the tick draws: each copy behind it a beat
- * later and fainter, so the path shows. Where motion is reduced it doesn't fly; the money simply
- * lands.
+ * Auni as its place's director has it (Add money's own scope): once it has come in, the money
+ * having really landed, glad, the hop once, then here. Taken back as it goes (Add more).
  */
-function useCoinFlight(coin: RefObject<HTMLSpanElement | null>, arriving: string | null) {
-  useLayoutEffect(() => {
-    const element = coin.current;
-    if (!element || !arriving || window.matchMedia(REDUCED_MOTION).matches) return undefined;
-    const from = element
-      .closest(".auni-portal")
-      ?.querySelector(`[data-networks~="${arriving}"] [data-slot="network-stack"]`);
-    if (!from) return undefined;
-    const start = from.getBoundingClientRect();
-    const end = element.getBoundingClientRect();
-    const dx = start.left + start.width / 2 - (end.left + end.width / 2);
-    const dy = start.top + start.height / 2 - (end.top + end.height / 2);
-    // A quadratic curve that rises off the mark first, then sweeps over into the disc.
-    const bend = { x: dx * 1.1, y: Math.min(dy, 0) * 0.6 - 90 };
-    const at = (t: number) => ({
-      x: (1 - t) ** 2 * dx + 2 * (1 - t) * t * bend.x,
-      y: (1 - t) ** 2 * dy + 2 * (1 - t) * t * bend.y,
-    });
-    const frames: Keyframe[] = Array.from({ length: 13 }, (_, index) => {
-      const t = index / 12;
-      const { x, y } = at(t);
-      return {
-        offset: t,
-        opacity: t === 0 ? 0 : t > 0.94 ? 0 : 1,
-        transform: `translate(${x}px, ${y}px) scale(${1 - 0.5 * t ** 2}) rotate(${-320 * t}deg)`,
-      };
-    });
-    const flights = [...element.children].map((step, index) =>
-      step.animate(frames, {
-        delay: COIN_DELAY_MS + index * 45,
-        duration: COIN_FLIGHT_MS,
-        easing: "cubic-bezier(0.4, 0, 0.3, 1)",
-        fill: "both",
-      }),
-    );
-    return () => flights.forEach((flight) => flight.cancel());
-  }, [coin, arriving]);
+function LandedAuni() {
+  const report = useAuniReporter();
+  useEffect(() => {
+    const timer = window.setTimeout(() => report(LANDED), AUNI_IN_MS);
+    return () => window.clearTimeout(timer);
+  }, [report]);
+  return <Auni size={72} {...useAuni()} />;
 }
 
 /** How many of an address's networks its row shows as marks, overlapping, the first in front. */

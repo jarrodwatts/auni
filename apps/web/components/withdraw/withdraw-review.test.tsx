@@ -18,14 +18,11 @@ vi.mock("@/components/auth/pair-again", () => ({
   mustPairAgain: () => false,
 }));
 vi.mock("@/components/brand/marks", () => ({ AssetLogo: () => null }));
-vi.mock("@/components/money/portal/network-mark", () => ({
-  NetworkMark: () => null,
-  CoinOnNetwork: () => null,
-}));
 vi.mock("./place-mark", () => ({ PlaceMark: () => null }));
 vi.mock("@/components/personalization/use-me", () => ({ useMe: () => ({ name: "Sam" }) }));
 vi.mock("@/components/money/money-sheet", () => ({
   AddressBlock: () => null,
+  CoinCaption: ({ children }: { readonly children: unknown }) => <p>{children as never}</p>,
   MoneySheetBody: ({ children }: { readonly children: unknown }) => <div>{children as never}</div>,
 }));
 

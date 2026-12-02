@@ -63,8 +63,8 @@ network on purpose, as a later `-H` wins.
   the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
   as quiet words under it). Allowing is a hold (`hold.ts`, every no-accidental-allow rule,
   tested); a tap asks only for an ask that can't move money. Once answered it folds into its
-  receipt, a wash stub: logos, past tense, money moved (never a price or a sum asked), else in
-  its place where it stands, or why (`receipt-row.tsx`, `settle.ts`); its Try again is the same
+  receipt, a wash stub: logos, past tense, money moved or in doubt (never a price), under its
+  words where it stands, or why (`receipt-row.tsx`, `settle.ts`); its Try again is the same
   hold (`hold-pill.tsx`), which the thread draws (`agent-card.tsx`);
   `dock-board.tsx` keeps a card in exactly one of the two.
   Its sound and taps: `feedback.ts`, switched off in Settings. A secret it asks for docks too,

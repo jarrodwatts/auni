@@ -27,6 +27,18 @@ export function toolAppId(toolName: string): string | null {
   return TOOL_APP_ID[toolName] ?? null;
 }
 
+/** The steps that only read Auni's own book of the owner's money: they go nowhere, change nothing. */
+const MONEY_LOOKS: ReadonlySet<string> = new Set([
+  "get_portfolio",
+  "get_action",
+  "list_other_tokens",
+] satisfies ConversationToolName[]);
+
+/** Whether a step only looked at the owner's money in Auni's own book (MONEY_LOOKS). */
+export function looksAtMoney(toolName: string): boolean {
+  return MONEY_LOOKS.has(toolName);
+}
+
 /**
  * A step's mark: under way while the turn runs it, done once its output is
  * in, failed if it was turned down. A step an ended turn never finished, as

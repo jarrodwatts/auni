@@ -201,8 +201,9 @@ describe("where a move stands", () => {
     const standing = standingOf(move({ status: "failed", failureKind: "sent" }));
     expect(standing).toMatchObject({ kind: "failed", maybe: true, retry: false });
     expect(rowOf(sheetOf(BUY), standing)).toMatchObject({
+      title: "Buy Nvidia",
       status: "Not confirmed",
-      faded: false,
+      muted: false,
       action: null,
     });
   });
@@ -283,8 +284,6 @@ describe("the fold: what a card leaves in the thread", () => {
       title: "Bought Nvidia",
       status: null,
       amount: "$250",
-      size: null,
-      faded: false,
       muted: false,
       auto: false,
       action: null,
@@ -293,28 +292,32 @@ describe("the fold: what a card leaves in the thread", () => {
 
   it("leaves one that lands later arriving, and one nobody can confirm to check again", () => {
     expect(rowOf(sheet, { kind: "later" })).toMatchObject({ status: "Arriving", amount: "$250" });
-    // Nobody can say yet that its money moved, so no figure stands where money that moved does;
-    // how much it asked is said where it stands, quieter (receipts-2 council: "a little" of a bet
-    // sold, held, with no figure).
+    // How much is in question ends it, on its title's line, as every receipt's figure does, and
+    // "Not confirmed" under its words says nobody can vouch for it yet. "A little" of a bet sold,
+    // held, showed no figure (receipts-2 council, round 1); then, said quieter beside where it
+    // stands, it read as another kind of row (round 2).
     expect(rowOf(sheet, { kind: "unsure", held: true })).toMatchObject({
       status: "Not confirmed",
       action: "check",
-      amount: null,
-      size: "$250",
+      amount: "$250",
     });
-    expect(rowOf(sheet, { kind: "unsure", held: false })).toMatchObject({ size: null });
+    expect(rowOf(sheet, { kind: "unsure", held: false })).toMatchObject({
+      status: "Checking",
+      amount: "$250",
+    });
   });
 
   // Leading with the move, one not made would read at a glance as one that went; leading with
   // "Not sent", its first line alone didn't say which move (council round 2). The $400 asked,
   // greyed where money that moved stands, still read as money (council round 3): no figure. Its
-  // logo in full colour still read as one bought (council round 4): greyed, why at its end.
-  it("says in one line what didn't happen, its marks greyed, why at its end, and no figure", () => {
+  // logo in full colour still read as one bought (council round 4): greyed, why at its end. Then
+  // its faded logo read as "disabled", and why at the far end as a thing apart (receipts-2
+  // council): the words say what didn't happen, why right under them, the logo itself.
+  it("says what didn't happen, and why under it, with no figure; declined is history", () => {
     expect(rowOf(sheet, { kind: "gone", how: "declined" })).toMatchObject({
       title: "Didn't buy Nvidia",
       status: "Declined",
       amount: null,
-      faded: true,
       muted: true,
     });
     const failed = { kind: "failed", reason: "The market is paused.", retry: false } as const;
@@ -322,7 +325,6 @@ describe("the fold: what a card leaves in the thread", () => {
       title: "Didn't buy Nvidia",
       status: "Market paused",
       amount: null,
-      faded: true,
       muted: false,
     });
     // Nothing more known: one line.

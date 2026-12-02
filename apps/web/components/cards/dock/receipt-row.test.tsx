@@ -206,6 +206,13 @@ describe("a move the owner closed while it was held", () => {
     expect(said()).toContain("Dismissed");
     expect(said()).not.toContain("Bought");
     expect(amount()).toBeNull();
+    // History is the same row faded: a receipt's own mark, words and room, never a smaller logo,
+    // words further left and a shorter row (receipts-2 council).
+    expect(row().className).toContain("text-body");
+    expect(row().className).toContain("text-ink-2");
+    const marks = host.querySelector("[data-receipt] [data-marks]")!;
+    expect(marks.parentElement!.className).toContain("opacity-45");
+    expect(marks.firstElementChild!.firstElementChild!.getAttribute("style")).toContain("28px");
     act(() => row().click());
     expect(host.textContent).toContain("Auni kept no record of what came back");
   });
@@ -467,17 +474,21 @@ describe("a receipt for a move that failed", () => {
   // (council round 3): the owner's own words above it say what was asked. Then its logo, in full
   // colour, still read as a buy at a glance, and its second line made it the one receipt of two
   // (council round 4): greyed, why at its end where money would be. Then greyed, Coinbase's
-  // mark was a grey ring and dot, a radio button (receipts-2 council): faded in its own colours.
-  it("says in one line what didn't happen, faded, why at its end, and ends in no figure", () => {
+  // mark was a grey ring and dot, a radio button (receipts-2 council, round 1); faded in its own
+  // colours, it read as "disabled", and why at the far end as a thing apart (round 2): its words
+  // carry "didn't", why right under them, its logo whole.
+  it("says what didn't happen, why under it, its logo whole, and ends in no figure", () => {
     showFailed("rule");
     // What didn't happen leads, so it can't pass for a buy that went.
     expect(said()).toBe("Didn't buy Nvidia Not accepted");
     expect(amount()).toBeNull();
     const why = document.getElementById(row().getAttribute("aria-describedby")!)!;
-    expect(why.className).toContain("row-start-1");
+    expect(why.className).toContain("row-start-2");
+    expect(why.className).toContain("col-start-2");
+    expect(why.className).toContain("text-ink-2");
     const marks = host.querySelector("[data-receipt] [data-marks]")!;
-    expect(marks.className).toContain("opacity-45");
-    expect(marks.className).not.toContain("grayscale");
+    expect(marks.parentElement!.className).not.toContain("opacity");
+    expect(marks.className).not.toContain("opacity");
   });
 });
 
@@ -554,6 +565,20 @@ describe("a receipt for a position closed", () => {
     expect(receipt()).not.toContain("back");
   });
 
+  // "$1,000", "$529.40" and "−$76.51" stood in one column, and a reread couldn't say which was
+  // paid in and which came back (receipts-2 council): one tap says.
+  it("says one tap away what its figure is: money that came back, and to where", () => {
+    showAction(CLOSE);
+    act(() => row().click());
+    expect(receipt()).toContain("Came back to your exchange cash");
+  });
+
+  it("says one tap away of money a move put in that it was paid in", () => {
+    showAction(BUY);
+    act(() => row().click());
+    expect(receipt()).toContain("Paid in");
+  });
+
   it("says nothing more of money a sale brought back, whose verb says it", () => {
     showAction(SELL);
     expect(receipt()).not.toContain("back");
@@ -595,13 +620,14 @@ describe("a receipt for a bet", () => {
 // "Not confirmed", Dismiss and Check again shared one ~300px line on a phone, and the amount
 // stood over the two buttons on a desk (council round 3). Then the two stood at the stub's far
 // end on a row of their own, a second axis in a stub read down its left (council round 4). Then
-// "a little" of a bet, held, showed no figure at all (receipts-2 council): what it asked ends
-// where it stands, quieter, never in the money's place.
+// "a little" of a bet, held, showed no figure at all (receipts-2 council, round 1); said quieter
+// beside where it stands, it read as another kind of row (round 2): it ends the title's line, in
+// ink, as every receipt's figure does.
 describe("a receipt for a move nobody can confirm", () => {
-  it("says where it stands and how much it asked under its words, its two ways under that", () => {
+  it("ends in what it asked, says where it stands under its words, its two ways under that", () => {
     showAction(SELL, { status: "running", phase: "needs_owner" });
-    expect(said()).toBe("Sell \u201cFed cut rates in December\u201d Not confirmed $191.68");
-    expect(amount()).toBeNull();
+    expect(said()).toBe("Sell \u201cFed cut rates in December\u201d Not confirmed");
+    expect(amount()).toBe("$191.68");
     const why = document.getElementById(row().getAttribute("aria-describedby")!)!;
     expect(why.className).toContain("row-start-2");
     expect(why.className).toContain("text-ink-2");

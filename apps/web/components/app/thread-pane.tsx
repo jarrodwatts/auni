@@ -415,7 +415,7 @@ function Conversing({
             <ConversationScrollButton
               moving={money?.status === "now" ? money : null}
               onReadOn={readOn}
-              style={{ bottom: "calc(1rem + var(--money-dock, 0px))" }}
+              style={{ bottom: "calc(0.5rem + var(--money-dock, 0px))" }}
             />
           </Conversation>
 

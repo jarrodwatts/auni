@@ -16,19 +16,25 @@ import type { SheetModel } from "./sheet-model";
  * answered (direction.md 2 and 3). Pure, so the fold's every ending is tested:
  *
  *   waiting ──hold──▶ sending ──▶ landed ─────────▶ (N) Bought Nvidia                $1,500
- *      │                 ├─────▶ later (landing) ─▶ (N) Buy Nvidia / Arriving        $1,500
- *      │                 ├─────▶ unsure ─────────▶ (N) Buy Nvidia / Not confirmed  $1,500
+ *      │                 ├─────▶ later (landing) ─▶ (N) Buy Nvidia                   $1,500
+ *      │                 │                             Arriving
+ *      │                 ├─────▶ unsure ─────────▶ (N) Buy Nvidia                   $1,500
+ *      │                 │                             Not confirmed
  *      │                 │                             [Check again] Dismiss
- *      │                 └─────▶ failed ──Close──▶ (n) Didn't buy Nvidia      Market paused
- *      │                   unsure ──owner closes──▶ (n) Buy Nvidia                  Dismissed
- *      └──Decline──────────────────────────────────▶ (n) Didn't buy Nvidia           Declined
+ *      │                 └─────▶ failed ──Close──▶ (N) Didn't buy Nvidia
+ *      │                                               Market paused
+ *      │                   unsure ──owner closes──▶ (n) Buy Nvidia      (history, faded whole)
+ *      │                                               Dismissed
+ *      └──Decline──────────────────────────────────▶ (n) Didn't buy Nvidia
+ *                                                      Declined
  *
  * Done is said by its verb alone. A move surely not made says so by the verb it was asked with,
- * its marks faded ((n)), and why at its end, where money would be, so it can't pass for one that
- * went; one still going, or that nobody can confirm, leads with the move and says where it
- * stands. The column at a receipt's end holds money that moved, or, where none did, a word: a
- * move that moved none, or that nobody can say moved any, ends in no figure (what was asked is
- * one tap away, on its sheet's details, and in the owner's own words above it).
+ * so it can't pass for one that went, and why right under it, the outcome and its cause read as
+ * one; one still going, or that nobody can confirm, leads with the move and says where it stands
+ * under it. The column at a receipt's end holds money only: what moved, or what may have and
+ * waits on a check, in ink like every figure; a move surely not made ends in none (what was asked
+ * is in the owner's own words above it). What ended and asks nothing now (Declined, Dismissed) is
+ * history: the same row, faded.
  */
 
 /** One move as core reads it now: an action, or a plan leg. */
@@ -280,17 +286,12 @@ export interface RowSpec {
    * Null once it's done.
    */
   readonly status: string | null;
-  /** The money it moved; null where it moved none, or nobody can say it moved any. */
-  readonly amount: string | null;
   /**
-   * What a move held for the owner asked to move, which nobody can say it did: at the end of
-   * where it stands, at 60% ink, so the owner sees how much it was and never takes it for money
-   * that moved. Null on every other row.
+   * The money it moved, or, while nobody can say yet, what it asked to move (where it stands says
+   * so under its words); null where it surely moved none.
    */
-  readonly size: string | null;
-  /** Surely nothing moved: its marks are faded, so that reads before its words do. */
-  readonly faded: boolean;
-  /** Quiet history, a step smaller and greyed: it ended, moving nothing it can say, and asks nothing now. */
+  readonly amount: string | null;
+  /** Quiet history, the same row faded: it ended, moving nothing it can say, and asks nothing now. */
   readonly muted: boolean;
   /** Auto ran it within the take's budget, with no sheet. */
   readonly auto: boolean;
@@ -303,22 +304,15 @@ export interface RowSpec {
  * ran within Auto's budget without asking, which never shows a sheet.
  */
 export function rowOf(model: SheetModel, standing: Standing, auto = false): RowSpec {
-  const base = {
-    amount: model.receipt.amount,
-    size: null,
-    faded: false,
-    muted: false,
-    auto,
-    action: null,
-  } as const;
+  const base = { amount: model.receipt.amount, muted: false, auto, action: null } as const;
   const asked = { ...base, title: model.asked };
-  // Where nothing moved, or nobody can say what did, no amount is said.
+  // Where nothing moved, or nobody can say what did and nothing more will, no amount is said.
   const unknown = { ...asked, amount: null };
-  // Surely nothing moved (not sent, declined): its words say what didn't happen, why at its end,
-  // its marks faded. A verb Auni doesn't know keeps the move's own words, and says how.
+  // Surely nothing moved (not sent, declined): its words say what didn't happen, and why under
+  // them. A verb Auni doesn't know keeps the move's own words, and says how.
   const unmoved = (how: string, why: string | null = how) => {
     const didnt = notDone(model);
-    return { ...unknown, title: didnt ?? model.asked, status: didnt ? why : how, faded: true };
+    return { ...unknown, title: didnt ?? model.asked, status: didnt ? why : how };
   };
   switch (standing.kind) {
     case "landed":
@@ -328,9 +322,11 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
     case "later":
       return { ...asked, status: "Arriving" };
     case "unsure":
+      // How much is in question ends it, on its title's line, as every receipt's figure does
+      // (receipts-2 council: under its words, quieter, it read as another kind of row).
       return standing.held
-        ? { ...unknown, size: model.receipt.amount, status: "Not confirmed", action: "check" }
-        : { ...unknown, status: "Checking" };
+        ? { ...asked, status: "Not confirmed", action: "check" }
+        : { ...asked, status: "Checking" };
     case "failed": {
       // Part of it may have gone out: nobody can say it wasn't sent, so it isn't said.
       if (standing.maybe) return { ...unknown, status: "Not confirmed" };

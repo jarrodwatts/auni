@@ -30,6 +30,7 @@ import {
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
 import { doneTitle } from "@/components/cards/ask-face";
 import {
+  looksAtMoney,
   toolAppId,
   toolInputDetail,
   toolStepStatus,
@@ -197,6 +198,7 @@ export function ConversationMessage({
         found: done ? toolResult(toolName, part.output) : null,
         sites: done ? stepSites(toolName, part.input, part.output) : [],
         reads: taskOf(toolName) === "read",
+        own: looksAtMoney(toolName),
       },
     };
   });

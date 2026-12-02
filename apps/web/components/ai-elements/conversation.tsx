@@ -184,8 +184,9 @@ interface MovingMoney {
 }
 
 /**
- * The way back to the newest words: a round paper button over the foot of the chat, on the float
- * shadow, shown once the owner has scrolled away from it. While the chat's money moves, the
+ * The way back to the newest words: a round paper button in a band of its own at the foot of the
+ * chat, above the box (conversation.css), on the float shadow, shown once the owner has scrolled
+ * away from it. While the chat's money moves, the
  * move's ring takes the chevron's place. Pressing it never takes the box's focus.
  */
 export function ConversationScrollButton({
@@ -226,7 +227,7 @@ export function ConversationScrollButton({
       aria-hidden={atEnd || undefined}
       aria-label={moving ? "Scroll to end. Moving your money" : "Scroll to end"}
       className={cn(
-        "auni-touch-target absolute inset-s-1/2 bottom-3 z-10 grid size-9 -translate-x-1/2 cursor-pointer place-items-center rounded-full bg-sheet text-ink shadow-float transition-opacity duration-150 ease-standard focus-ring rtl:translate-x-1/2",
+        "auni-touch-target absolute inset-s-1/2 bottom-2 z-10 grid size-9 -translate-x-1/2 cursor-pointer place-items-center rounded-full bg-sheet text-ink shadow-float transition-opacity duration-150 ease-standard focus-ring rtl:translate-x-1/2",
         "data-[at-bottom=true]:pointer-events-none data-[at-bottom=true]:opacity-0 motion-reduce:transition-none",
         className,
       )}

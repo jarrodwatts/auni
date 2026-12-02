@@ -561,7 +561,7 @@ const MARKET_WORDS = 8;
  * cash"), as the sheet says it under the amount: "back to your exchange cash". Null for money
  * that doesn't come back, or a line that doesn't say where.
  */
-function landsIn(card: ActionCardWire): string | null {
+export function landsIn(card: ActionCardWire): string | null {
   if (card.flow !== "back") return null;
   const gets = card.lines.find(({ label }) => label === "You get")?.value;
   const where = gets ? /\bin (your \S.*)$/u.exec(gets)?.[1] : undefined;

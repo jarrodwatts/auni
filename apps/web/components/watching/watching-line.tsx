@@ -6,7 +6,7 @@ import {
   type AutomationWire,
   type ThreadId,
 } from "@auni/shared";
-import { ChevronRight, Repeat } from "lucide-react";
+import { Repeat } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { LogoImage } from "@/components/brand/marks";
@@ -25,9 +25,9 @@ import { WatchSheet } from "./watch-sheet";
  * Watches that run a routine the same answer saved are that routine (`routine`): its name, and
  * under it when it runs, in the clock's words ("Every Friday at 5:00 pm").
  *
- *   ( (S)  Watching Solana                    > )
- *   ( [~]  Friday check                       > )
- *   (      Every Friday at 5:00 pm              )
+ *   ( (S)  Watching Solana )
+ *   ( [~]  Friday check            )
+ *   (      Every Friday at 5:00 pm )
  */
 export function WatchingLine({
   threadId,
@@ -103,9 +103,11 @@ export function WatchingLine({
 
 /**
  * Something Auni keeps, under the words that made it (a watch, a routine): a wash stub as wide as
- * what it says, a step smaller than a move's receipt, its mark, its name and, when it has one, a
- * quiet line under it, and a chevron: a tap opens its sheet. A long name wraps rather than losing
- * its end.
+ * what it says, a step smaller than a move's receipt, as a change to Auni that took is (`fitted`
+ * in receipt-row.tsx), its mark, its name and, when it has one, a quiet line under it. A tap
+ * anywhere on it opens its sheet, as a tap on any stub in the thread opens what it holds: none
+ * wears a chevron (receipts-2 council: the one stub with one read as another kind of thing). A
+ * long name wraps rather than losing its end.
  */
 function KeptChip({
   mark,
@@ -127,7 +129,7 @@ function KeptChip({
     <button
       aria-haspopup="dialog"
       aria-label={label}
-      className="my-1 flex min-h-11 w-fit max-w-full min-w-0 cursor-pointer items-center gap-3 rounded-field bg-wash py-2.5 ps-4 pe-3 text-start text-ui transition-colors hover:bg-ink/8 focus-ring"
+      className="my-1 flex min-h-11 w-fit max-w-full min-w-0 cursor-pointer items-center gap-3 rounded-field bg-wash px-4 py-2.5 text-start text-ui transition-colors hover:bg-ink/8 focus-ring"
       data-slot="watching"
       onClick={onOpen}
       type="button"
@@ -139,7 +141,6 @@ function KeptChip({
         <span className={cn(muted ? "text-ink-2" : "text-ink")}>{title}</span>
         {under ? <span className="text-caption text-ink-2">{under}</span> : null}
       </span>
-      <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
     </button>
   );
 }

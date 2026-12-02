@@ -19,11 +19,19 @@ import { turnLineWords } from "./turn-time";
 import { StepRun, ThinkingRow, WorkRows } from "./turn-work";
 
 /**
- * A card in an answer (a receipt, a quiet row) sits on its words' edge, so a turn reads down one
- * left edge, Auni alone in the margin: what the words led to, under them. On a phone, where the
- * margin is room a card can't spare, it takes the answer's whole width, from under Auni.
+ * A card in an answer (a receipt, a quiet row) sits on its words' edge at every width, so a turn
+ * reads down one left edge, Auni alone in the margin: what the words led to, under them. (On a
+ * phone it once took the answer's whole width from under Auni, and each answer had two left
+ * edges: receipts-2 council.)
  */
-export const CARD_CLASS_NAME = "min-w-0 max-sm:-ms-8";
+export const CARD_CLASS_NAME = "min-w-0";
+
+/**
+ * How wide an answer's words run: about 75 characters a line, a measure the eye reads back along
+ * without losing its place. The chat's column is twice the owner's longest bubble; words across
+ * all of it ran near 100 a line (receipts-2 council).
+ */
+const MEASURE = "max-w-[32rem]";
 
 /** Mid-turn quiet, with nothing visibly under way, before a thinking row shows. */
 const MID_TURN_PAUSE_MS = 700;
@@ -182,7 +190,12 @@ export function TurnBody({
   ) : null;
 
   return (
-    <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3" data-slot="turn-body">
+    <div
+      // Auni's 20px and the room before the words: 16px, and on a phone 14, so a receipt on the
+      // words' edge keeps a line like "Stop-loss closed ETH short  -$76.51" whole.
+      className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3.5 sm:gap-x-4"
+      data-slot="turn-body"
+    >
       <div aria-hidden className="relative h-6">
         {mark}
       </div>
@@ -235,11 +248,16 @@ export function TurnBody({
   );
 }
 
-/** The marks of where a turn's steps went, once each, in the order it first went there. */
+/**
+ * The marks of where a turn's steps went, once each, in the order it first went there. A look in
+ * Auni's own book of the owner's money went nowhere, so it leaves no mark: a turn that only
+ * checked the money keeps its step one hover away, with the answer's own actions, never a
+ * "1 step" under its words (receipts-2 council: a run's trace in the conversation).
+ */
 function trailMarks(activities: readonly TurnActivity[]): readonly TrailMark[] {
   const marks = new Map<string, TrailMark>();
   for (const { step } of activities)
-    if (step && !marks.has(step.iconKey))
+    if (step && !step.own && !marks.has(step.iconKey))
       marks.set(step.iconKey, { key: step.iconKey, icon: step.icon });
   return [...marks.values()];
 }
@@ -322,7 +340,7 @@ function SegmentView({
       )}
       {segment.words !== undefined ? (
         <div
-          className="flex min-w-0 flex-col gap-0.5"
+          className={cn("flex min-w-0 flex-col gap-0.5", MEASURE)}
           data-mark-anchor={first ? "words" : undefined}
         >
           <Words words={segment.words} streaming={streaming} lead={lead} />

@@ -35,6 +35,8 @@ export interface TurnStep {
   readonly sites?: readonly string[];
   /** It reads a page, a search or a filing: while it runs, Auni's eyes read in lines. */
   readonly reads?: boolean;
+  /** It only looked at the owner's money in Auni's own book: nowhere it went (looksAtMoney). */
+  readonly own?: boolean;
 }
 
 /**

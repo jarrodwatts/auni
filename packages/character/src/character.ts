@@ -1135,7 +1135,9 @@ export class Character {
         spring.use([SPRINGS.curl1, SPRINGS.curl2, SPRINGS.curl3][index]!, stiff),
       );
     }
-    const swing = this.o.curl + this.habits.sway + body.layer.curl;
+    // The curl rides the breath: it lifts a little as Auni breathes in (its springs make it trail).
+    const breathing = -CURL_BREATH * this.habits.breath.squash * body.layer.breath;
+    const swing = this.o.curl + this.habits.sway + body.layer.curl + breathing;
     // Inertia from the body's change in speed, and each segment lagging its parent's swing.
     const inertia = -0.06 * dvy - 0.05 * dvx;
     let parentAccel = leanAccel;
@@ -1320,6 +1322,9 @@ export class Character {
 }
 
 const HABIT_DOZES = (mood: Mood) => mood === "idle" || mood === "content";
+
+/** Degrees the curl lifts per unit of a breath's stretch: about a degree on an idle breath. */
+const CURL_BREATH = 90;
 
 /** How far the curl's root sits above the foot, the squash's pivot (units). */
 const CURL_ROOT_HEIGHT = FOOT[1] - CURL_JOINTS[0][1];

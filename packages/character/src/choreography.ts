@@ -331,9 +331,9 @@ function glad(auni: Character): void {
 }
 
 /**
- * T15: the turn failed. A flinch; the body catches itself, then gives way (the crown sinks 3%
- * of its height from 170 to about 320 ms, the foot planted), and a beat behind it the curl's tip
- * sags; both brows, eyes down, one small shake. The body says sorry along with the face.
+ * T15: the turn failed. A wince; the body catches itself, then gives way (the crown sinks 3% of
+ * its height from 170 to about 400 ms, the foot planted); once it has, the curl's tip falls;
+ * both brows, eyes down, one small shake. Three beats: the wince, the body, the curl.
  */
 function sorry(auni: Character): void {
   const at = (ms: number, run: () => void) => auni.cue(ms, run);
@@ -342,15 +342,16 @@ function sorry(auni: Character): void {
   auni.react("flinch", 1);
   at(170, () => auni.toBody(to));
   at(180, () => auni.toBrow(to));
-  at(200, () => auni.browRDraw.schedule(auni.now, 1, 200, outCubic));
+  // The second brow draws on from its inner end over a tenth of a second and more, seen growing.
+  at(200, () => auni.browRDraw.schedule(auni.now, 1, 240, outQuad));
   at(220, () => auni.toGaze(to, "drift", 380));
   at(250, () => auni.toEyes(to));
   // The curl goes limp a beat behind the crown: its tip falls, quickly at first under its own
   // weight, then hangs soft and hooked about the notch, landing after the crown has stopped.
-  at(270, () => {
+  at(320, () => {
     auni.toCurl(to);
-    auni.curlFall.snap(2.6);
-    auni.curlFall.schedule(auni.now + 160, 1, 420, inOutSine);
+    auni.curlFall.snap(3);
+    auni.curlFall.schedule(auni.now + 140, 1, 420, inOutSine);
   });
   at(620, () => auni.react("shake", 0.7));
   at(1300, () => auni.habits.start(to, auni.now));

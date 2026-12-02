@@ -420,10 +420,11 @@ export class Behaviours {
       // Never the same side twice running.
       const side = this.#lastGlance[0] > 0.3 ? -1 : this.#lastGlance[0] < -0.3 ? 1 : rng.sign();
       to = [side * rng.uniform(0.5, 0.8), rest[1] + rng.uniform(-0.1, 0.15)];
-      hold = rng.uniform(800, 1800);
+      // Most looks over are short, now and then a longer one (the bible's u^1.5).
+      hold = rng.range(300, 1400);
     } else {
       to = [rest[0] + rng.uniform(-0.25, 0.25), -0.5];
-      hold = rng.uniform(600, 1200);
+      hold = rng.range(350, 900);
     }
     if (distance(to, this.#lastGlance) < 0.1) to = [to[0] + 0.15, to[1]];
     this.#lastGlance = to;

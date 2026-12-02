@@ -149,7 +149,12 @@ describe("Withdraw's commit is the hold, and never an accident", () => {
       ...WITHDRAWAL,
       action: {
         ...WITHDRAWAL.action,
-        details: { network: "Base", arrives: "In about a minute", fee: "$1.25", landsUsd: "118.75" },
+        details: {
+          network: "Base",
+          arrives: "In about a minute",
+          fee: "$1.25",
+          landsUsd: "118.75",
+        },
       },
     } as unknown as Withdrawal);
     expect(host.textContent).toContain("About $118.75 arrives in about a minute");

@@ -396,7 +396,11 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   it("says exactly what a single move gives when the sheet at rest cuts it", () => {
     const fractional = {
       ...SELL,
-      card: { ...SELL.card, pick: null, figures: [{ role: "pays", label: "You sell", value: "12.34567 TSLA" }] },
+      card: {
+        ...SELL.card,
+        pick: null,
+        figures: [{ role: "pays", label: "You sell", value: "12.34567 TSLA" }],
+      },
       lines: [{ label: "You give", value: "12.34567 TSLA" }],
     } as unknown as typeof SELL;
     const sheet = sheetOf(fractional);

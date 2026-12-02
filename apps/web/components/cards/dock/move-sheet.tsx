@@ -60,8 +60,8 @@ import { useHold } from "./use-hold";
  *                      Decline
  *   ---------------------------------------- 12px, then the composer
  *
- * On a wide screen it is 520px across, centred over the box, as a key's sheet is: the money
- * moment keeps the phone's proportions, with no hollow shoulders beside its pill.
+ * It is the box's width at every size, as Halo's board draws it: the sheet and the box under it
+ * read as one dock, with one pair of edges, never a card adrift over a wider box.
  *
  * What the owner allows is what this draws: every word comes from the card core sealed (see
  * sheet-model.ts), and the hold's rules (hold.ts) make allowing it a deliberate act.
@@ -91,6 +91,11 @@ export interface MoveSheetProps {
   readonly edge: number;
   /** Shrunk to one line (a phone scrolled far up): it can't be allowed in that form. */
   readonly compact?: boolean;
+  /**
+   * The dock's room (money-dock.tsx), which it tells Auni's director it is docked at: the chat's
+   * mark comes down beside its top, never onto the sheet.
+   */
+  readonly docked: Element | null;
   /**
    * It can't be allowed yet, and this is the way on, in place of the pill: Add money for what a
    * plan is short of, or Check again for a withdrawal's address that couldn't be checked. The
@@ -123,11 +128,10 @@ export interface Instead {
 const now = () => performance.now();
 
 /**
- * The column every docked sheet stands in: the box's width on a phone, 520px centred over it on
- * a wider screen, so a sheet's pill and its details share one edge, and a sheet never runs as
- * wide as the chat.
+ * The column every docked sheet stands in: the box's own width, so a sheet, a key's sheet and a
+ * card waiting behind them all share the box's edges, and the dock reads as one thing.
  */
-export const SHEET_COLUMN_CLASS = "relative sm:mx-auto sm:max-w-[520px]";
+export const SHEET_COLUMN_CLASS = "relative";
 
 export function MoveSheet(props: MoveSheetProps) {
   const { model, standing, front, edge, compact = false } = props;
@@ -137,12 +141,6 @@ export function MoveSheet(props: MoveSheetProps) {
   });
   const root = useRef<HTMLElement>(null);
   const motion = useRef<SheetMotion | null>(null);
-  // The sheet as Auni looks toward it while it waits.
-  const [drawn, setDrawn] = useState<HTMLElement | null>(null);
-  const placed = useCallback((element: HTMLElement | null) => {
-    root.current = element;
-    setDrawn(element);
-  }, []);
   const releasedAt = useRef(0);
   const [step, setStep] = useState<Step>("rest");
   const [reason, setReason] = useState<string | null>(null);
@@ -206,9 +204,9 @@ export function MoveSheet(props: MoveSheetProps) {
   const [moment, setMoment] = useState<"sending" | "landed" | "failed" | null>(null);
   useAuniReport(
     moment
-      ? { kind: "move", moment, at: drawn }
+      ? { kind: "move", moment, at: props.docked }
       : front && !compact && step === "rest" && !instead
-        ? { kind: "card", at: drawn }
+        ? { kind: "card", at: props.docked }
         : null,
   );
 
@@ -391,7 +389,7 @@ export function MoveSheet(props: MoveSheetProps) {
   return (
     <div className={SHEET_COLUMN_CLASS}>
       <section
-        ref={placed}
+        ref={root}
         role="group"
         aria-label={model.aria}
         aria-hidden={!front || compact || undefined}
@@ -466,12 +464,6 @@ export function MoveSheet(props: MoveSheetProps) {
                 <ChevronDown className="size-3.5" strokeWidth={2.25} />
               </span>
             </span>
-            {/* Which thing it is, under what it does: a bet's market, as it asks. */}
-            {model.name ? (
-              <span aria-hidden className="max-w-full truncate text-ui text-ink-2">
-                {model.name}
-              </span>
-            ) : null}
             <span
               aria-hidden
               className="mt-2 flex h-12 items-baseline justify-center whitespace-nowrap"
@@ -481,12 +473,12 @@ export function MoveSheet(props: MoveSheetProps) {
                   {model.hero.qualifier}
                 </span>
               ) : null}
-              <span className="relative inline-flex items-baseline">
-                {/* An estimate's "about": a tilde at the figure's size and weight, in the cents'
-                    ink, raised to the middle of the digits and hung in the margin tight to the $,
-                    so it reads as "about" at once and the figure itself stays centred. */}
+              <span className="relative inline-flex items-baseline text-money">
+                {/* An estimate's "about": a tilde set as the cents are (half size, lighter),
+                    at the middle of the digits and hung in the margin by the $, so it reads as
+                    "about" at once, and the figure alone stands on the sheet's centre. */}
                 {model.hero.qualifier && model.hero.money ? (
-                  <span className="absolute right-full bottom-[0.14em] text-money text-ink-2">
+                  <span className="absolute top-1/2 right-full mr-0.5 -translate-y-[calc(50%+0.2em)] leading-none text-ink cents">
                     ~
                   </span>
                 ) : null}
@@ -516,7 +508,7 @@ export function MoveSheet(props: MoveSheetProps) {
                   model.legs.slice(0, 3).map((leg) => (
                     <span key={leg.key} className="inline-flex items-center gap-2">
                       <span className="relative flex">
-                        <SheetMarkFace mark={leg.mark} size={16} />
+                        <SheetMarkFace mark={leg.mark} size={20} />
                         {/* In flight, each leg's logo takes a small check (or cross) as it
                             finishes. */}
                         {step !== "rest" && props.legsDone?.get(leg.key) ? (
@@ -536,7 +528,7 @@ export function MoveSheet(props: MoveSheetProps) {
                           strokeWidth={2}
                         />
                       ) : null}
-                      {part.mark ? <SheetMarkFace mark={part.mark} size={16} /> : null}
+                      {part.mark ? <SheetMarkFace mark={part.mark} size={20} /> : null}
                       <span>
                         <span className={cn(part.strong && "font-medium text-ink")}>
                           {part.text}
@@ -710,8 +702,8 @@ export function MoveSheet(props: MoveSheetProps) {
           </div>
         </div>
         {/* Declining is never the strong act: quiet words under the pill, 44px tall to tap, with
-            20px over and under its words. Once the pill is full and letting go would send, its
-            place says the way out instead: slide off (or Escape, for a key's hold). */}
+            20px over and under its words. While the pill is held, its place says the way out
+            instead (dock.css): drag off, by a mouse or a finger, or Escape for a key's hold. */}
         <button
           type="button"
           data-part="decline"
@@ -737,7 +729,7 @@ export function MoveSheet(props: MoveSheetProps) {
           <span data-says="decline">{closing ? "Close" : "Decline"}</span>
           {(
             [
-              ["slide-off", "Slide off to cancel"],
+              ["drag-off", "Drag off to cancel"],
               ["escape", "Escape to cancel"],
             ] as const
           ).map(([says, words]) => (
@@ -790,11 +782,15 @@ export function MoveSheet(props: MoveSheetProps) {
 }
 
 /**
- * A card waiting behind the front, as a row of its own in the 44px its edge takes over the front
- * (stack.ts): a pill on the float shadow, 8px clear of the front's top, its marks, what it does
- * and its money, "(N) Buy Nvidia $250", never a sheet peeking behind the one in front. The pill
- * is the button that brings it forward to review; nothing on it looks like opening more of the
- * sheet in front.
+ * A card waiting behind the front, as a row of its own over it (stack.ts): the box's width, 44px
+ * tall and 12px clear of the front's top, a sheet folded to one line. It reads down one line,
+ * quieter than the sheet in front: its marks and what it does on the left, its money and Review
+ * on the right, so it reads as a move of its own still to decide, never part of the one in front;
+ * the whole row is the button that brings it forward to review.
+ *
+ *   ( (N) Buy Nvidia                         $250  (Review) )
+ *   .------------------------------------------------------.
+ *   |                Buy Coinbase and Nvidia v               |
  */
 export function WaitingLine({
   model,
@@ -817,19 +813,25 @@ export function WaitingLine({
       onClick={onBringForward}
       data-part="waiting"
       className={cn(
-        "group/line absolute top-0 left-1/2 z-[4] flex h-9 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-sheet px-4 text-ui font-medium whitespace-nowrap text-ink-2 shadow-float transition-[color,opacity] duration-200 hover:text-ink focus-ring",
+        "group/line absolute inset-x-0 top-0 z-[4] flex h-11 touch-manipulation items-center gap-2.5 rounded-full bg-sheet ps-3 pe-2 text-start text-ui font-medium text-ink-2 shadow-float transition-[color,opacity] duration-200 hover:text-ink focus-ring",
         // It comes in once the sheets have crossed over, never over the one coming forward.
         shown ? "opacity-100 delay-150" : "pointer-events-none opacity-0",
       )}
     >
       <Marks marks={model.marks} size={20} on="sheet" />
-      <span className="min-w-0 truncate text-ink">{model.caption}</span>
+      <span className="min-w-0 flex-1 truncate">{model.caption}</span>
       {hero.money ? (
         <span className="flex-none tabular-nums">
           {hero.qualifier ? "~" : null}
           {hero.value}
         </span>
       ) : null}
+      <span
+        aria-hidden
+        className="flex h-7 flex-none items-center rounded-full bg-wash px-3 text-ink"
+      >
+        Review
+      </span>
     </button>
   );
 }
@@ -907,10 +909,10 @@ function LegBadge({ ok }: { readonly ok: boolean }) {
  * Whether a detail reads as one line of words rather than a row: a sentence (a warning, a note),
  * or a value too long to share a phone's line with its label (its row is 318px, about 40
  * characters at 14px with the gap between them). An address stays a row, in its column of groups;
- * a leg keeps its mark.
+ * a leg, or a place drawn by its mark, keeps it.
  */
 function reads(row: DetailRow): boolean {
-  if (row.address || row.mark) return false;
+  if (row.address || row.mark || row.valueMark) return false;
   return row.prose === true || row.label.length + row.value.length > 40;
 }
 
@@ -926,9 +928,9 @@ function WarningIcon({ icon }: { readonly icon: "key" | "alert" | "shield" }) {
 
 /**
  * A sheet's details, in one layout: a wash stage of rows, each label on the left and its value on
- * the right in one column of figures, hairlines between them; then anything said in words (a
- * warning, what it leaves, its fine print), each one quiet line led by what it is, so nothing
- * waits behind a second tap.
+ * the right in one column of figures, the rows set apart by space alone (the stage is the one
+ * surface; no lines inside it); then anything said in words (a warning, what it leaves, its fine
+ * print), each one quiet line led by what it is, so nothing waits behind a second tap.
  */
 function Details({
   rows,
@@ -945,16 +947,16 @@ function Details({
   if (!lead && !context && rows.length === 0) return null;
   return (
     // As wide as the pill under it: the sheet has one edge, top to bottom.
-    <div className="w-full rounded-stage bg-wash px-4 pb-1">
+    <div className="w-full rounded-stage bg-wash px-4 py-2">
       {lead}
-      {context ? <p className="pt-3 text-caption text-ink-2">{context}</p> : null}
+      {context ? <p className="py-2 text-caption text-ink-2">{context}</p> : null}
       {figures.length > 0 ? (
         <dl className="flex flex-col">
           {figures.map((row, index) => (
             <div
               key={index}
               className={cn(
-                "flex min-h-10 justify-between gap-4 py-2.5 text-ui not-first:border-t not-first:border-hairline",
+                "flex min-h-9 justify-between gap-4 py-2 text-ui",
                 row.address ? "items-start" : "items-center",
               )}
             >
@@ -964,10 +966,11 @@ function Details({
               </dt>
               <dd
                 className={cn(
-                  "min-w-0 text-right font-medium break-words text-ink tabular-nums",
+                  "flex min-w-0 items-center justify-end gap-2 text-right font-medium break-words text-ink tabular-nums",
                   row.address && "max-w-[17em] font-mono font-normal",
                 )}
               >
+                {row.valueMark ? <SheetMarkFace mark={row.valueMark} size={16} /> : null}
                 {row.address ? <Address value={row.value} className="justify-end" /> : row.value}
               </dd>
             </div>
@@ -975,12 +978,7 @@ function Details({
         </dl>
       ) : null}
       {words.length > 0 ? (
-        <div
-          className={cn(
-            "flex flex-col gap-2 py-3",
-            figures.length > 0 && "border-t border-hairline",
-          )}
-        >
+        <div className={cn("flex flex-col gap-2 py-2", figures.length > 0 && "mt-1")}>
           {words.map((row, index) => (
             <p
               key={index}

@@ -23,6 +23,7 @@ describe("a waiting card as its chat's row says it", () => {
     expect(face).toEqual({
       marks: sheetOf(SELL).marks,
       caption: sheetOf(SELL).caption,
+      bet: "Sell 310 Yes shares",
       qualifier: "about",
       figure: "$191.68",
       says: SAYS,
@@ -62,6 +63,7 @@ describe("a waiting card as its chat's row says it", () => {
     expect(waitingFace({ says: "Buy $250", card: null })).toEqual({
       marks: [],
       caption: "Buy $250",
+      bet: null,
       qualifier: null,
       figure: "Buy $250",
       says: "Buy $250",
@@ -94,6 +96,14 @@ describe("waitingRow", () => {
       waitingRow({ title: "What's the story with SOL?", waiting: { says: "", card: SECRET } })
         .title,
     ).toBe("What's the story with SOL?");
+  });
+
+  // Two chats selling one bet both read "Fed cut rates in December?", the bet's sheet named by its
+  // market: each says what it does under it, as its sheet does under its money.
+  it("says what a bet does under its market", () => {
+    expect(
+      waitingRow({ title: "Sell half of my Fed bet", waiting: { says: "", card: SELL } }),
+    ).toEqual({ title: "Fed cut rates in December?", line: "Sell 310 Yes shares" });
   });
 
   it("says the key a chat asks for under its title", () => {

@@ -75,18 +75,21 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   });
 
   // "Sell Yes" didn't show it sold half (council r1): a bet sold says its shares, as core's own
-  // line does, over the market it is on.
-  it("says what comes back from a sale as about, and a bet sold as its shares over its market", () => {
+  // line does. Which bet it is leads: its market, short and still a question, is the title, and the
+  // shares are the line under the money, as every sheet reads title, figure, line (council r4).
+  it("says what comes back from a sale as about, and a bet sold as its market over its shares", () => {
     const sheet = sheetOf(SELL);
     expect(sheet.hero).toEqual({ value: "$191.68", qualifier: "about", money: true });
-    expect(sheet.caption).toBe("Sell 310 Yes shares");
-    // The market as it asks, which reads as the bet's name, never as what happened (council r2),
-    // and under the caption, as the name of what's sold, not under the money as a subtitle (r3).
-    expect(sheet.name).toBe("Will the Fed cut rates in December?");
-    expect(sheet.sub).toBeNull();
+    expect(sheet.caption).toBe("Fed cut rates in December?");
+    expect(sheet.captionMarks).toHaveLength(1);
+    expect(sheet.sub).toBe("Sell 310 Yes shares");
     expect(sheet.verb).toBe("sell");
-    // The name line asks the market's question, so the details don't again.
-    expect(sheet.details.some((row) => row.label === "Market")).toBe(false);
+    // The whole question is one tap away, first.
+    expect(sheet.details[0]).toEqual({
+      label: "Market",
+      value: "Will the Fed cut rates in December?",
+      prose: true,
+    });
     // Its receipt row, which has the room, still names it whole while it settles.
     expect(sheet.asked).toBe("Sell Fed cut…, Yes");
   });
@@ -124,12 +127,28 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
     expect([sheet.verb, sheet.done]).toEqual(["close", "Closed"]);
     // Opened: short rows, the money said nowhere again, and no position's worth beside it.
     expect(sheet.details.map((row) => `${row.label}: ${row.value}`)).toEqual([
-      "To: Your exchange cash",
+      "To: Exchange cash",
       "Size: 0.01627 BTC",
-      "Worst fill price: $95,720",
+      "Worst price: $95,720",
       "Stop-loss, take-profit: Both cancel on close",
     ]);
     expect(sheet.context).toBeNull();
+    // Cash an app it isn't named for wears no app's mark; Hyperliquid's own cash wears its own.
+    expect(sheet.details[0]?.valueMark).toBeUndefined();
+    const venueCash = sheetOf({
+      ...CLOSE,
+      venue: "hyperliquid",
+      lines: CLOSE.lines.map((line) =>
+        line.label === "You get"
+          ? { ...line, value: "about $573.34 in your Hyperliquid cash" }
+          : line,
+      ),
+    });
+    expect(venueCash.details[0]).toEqual({
+      label: "To",
+      value: "Hyperliquid cash",
+      valueMark: { kind: "integration", integration: "hyperliquid" },
+    });
   });
 
   // The stake read "Stake 60 MON with Kintsu", "$24.30", "60 sMON in simulation": no mark, 60

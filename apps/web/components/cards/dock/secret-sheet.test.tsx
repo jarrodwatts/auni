@@ -37,6 +37,7 @@ const docked = (front = true, onDecline = () => undefined) => {
       model={sheetOf(SECRET)}
       front={front}
       edge={0}
+      docked={null}
       linked={false}
       onMotion={() => undefined}
       onDecline={onDecline}
@@ -70,7 +71,8 @@ describe("a secret's sheet", () => {
   it("folds to its own head: the same logo and words, a whole pill", () => {
     const html = sheet();
     const heads = html.match(/<span class="min-w-0 flex-1 truncate">Paste your Elfa key<\/span>/gu);
-    expect(heads).toHaveLength(2);
+    // Open, folded, and its row for when it waits behind another card: one head, three times.
+    expect(heads).toHaveLength(3);
     expect(html).toMatch(/<button[^>]*class="[^"]*rounded-full bg-sheet[^"]*shadow-float/u);
   });
 

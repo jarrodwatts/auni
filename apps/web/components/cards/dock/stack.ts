@@ -1,22 +1,25 @@
 /**
  * Several cards waiting in one chat (direction.md 3): one sheet, the newest in front, since it
- * answers the chat's last words. Each waiting behind it shows as its edge: the top 44px of its own
- * sheet, a step narrower, standing out over the one in front, with one line on it that says what
- * it is (its marks, its verb and its money) and brings it forward on a tap; two at most. Its
- * sheet is whole behind the front, and only its line is drawn, so a queue of orders reads as
- * cards in line, never as part of the one in front.
+ * answers the chat's last words. Each waiting behind it shows as its own row over it, the box's
+ * width and 12px clear of the one before it: its marks, what it does, its money and a chevron,
+ * which brings it forward on a tap; two at most. Its sheet is whole behind the front, and only its
+ * row is drawn, so the card in front stands whole and alone, and a queue of orders reads as cards
+ * folded in line over it, never as part of it.
  *
- *          .--------------------------------------.      <- third: 88px above the front's top
- *        .-|-----(N) Buy Nvidia  $250-------------|-.    <- second: 44px above, 95% wide
- *   .----------------------------------------------------. <- the front, at rest
- *   |               Buy Coinbase and Nvidia v             |
- *   |                        $500                         |
+ *   ( (C) Buy Coinbase                              $400  ^ )   <- second: 112px over the front
+ *   ( (N) Buy Nvidia                                $250  ^ )   <- first: 56px over the front
+ *   .--------------------------------------------------------.
+ *   |                Buy Coinbase and Nvidia v                 |   <- the front, at rest
+ *   |                          $500                            |
  */
 
 /** How many waiting cards show behind the front. */
 const BEHIND_SHOWN = 2;
-/** How much of each waiting card stands out above the one in front of it: its edge, in px. */
-export const EDGE_PX = 44;
+/**
+ * How much room each waiting card takes over the one in front of it, in px: its row, 44px to
+ * tap, and the 12px clear under it that a sheet stands over the box with.
+ */
+export const EDGE_PX = 56;
 
 /**
  * The stack's order, front first: the cards the owner brought forward (`brought`, the latest

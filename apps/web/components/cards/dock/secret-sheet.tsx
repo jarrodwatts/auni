@@ -41,6 +41,7 @@ export function SecretSheet({
   front,
   edge,
   compact = false,
+  docked,
   linked,
   onMotion,
   onDecline,
@@ -55,6 +56,8 @@ export function SecretSheet({
   /** How far behind the front it waits: 0 in front, else its edge shows (MoveSheetProps.edge). */
   readonly edge: number;
   readonly compact?: boolean;
+  /** The dock's room, which Auni comes down beside (MoveSheetProps.docked). */
+  readonly docked: Element | null;
   /** A chat app's link opened the chat for this card: the cursor goes in its field. */
   readonly linked: boolean;
   readonly onMotion: (motion: DockedSheet | null) => void;
@@ -74,9 +77,7 @@ export function SecretSheet({
   const loaded = usePrivateField(card.field);
   const [declining, setDeclining] = useState(false);
   // In front, it waits on the owner: Auni's director has Auni wait on them, looking toward it.
-  const [drawn, setDrawn] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => setDrawn(root.current), []);
-  useAuniReport(front && !compact && !declining ? { kind: "card", at: drawn } : null);
+  useAuniReport(front && !compact && !declining ? { kind: "card", at: docked } : null);
   // Back in front after a decline core couldn't be told of, it waits again: Decline is ready.
   const [wasFront, setWasFront] = useState(front);
   if (front !== wasFront) {

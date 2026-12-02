@@ -58,8 +58,8 @@ network on purpose, as a later `-H` wins.
 - Reading and writing core's data: `lib/data/` (one file per area: threads, actions, portfolio...).
 - Cards: `components/cards/`. A money move, a plan or an ask that waits on the owner is never in
   the thread: it docks above the composer (`components/cards/dock/`, the design's money moment).
-  `money-dock.tsx` holds the waiting cards (the newest in front, the rest as edges over it) and
-  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, 520px wide at most, drawn only from
+  `money-dock.tsx` holds the waiting cards (the newest in front, the rest as rows over it) and
+  `dock-stage.ts` moves them; `move-sheet.tsx` is one sheet, the box's width, drawn only from
   the sealed card (`sheet-model.ts`: caption, one big number, details on a tap, the hold, Decline
   as quiet words under it). Allowing is a hold (`hold.ts`, every no-accidental-allow rule,
   tested); a tap asks only for an ask that can't move money. Once answered it folds into its

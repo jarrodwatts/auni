@@ -118,7 +118,9 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
       );
     }
     case "flinch": {
-      // A quick cringe, let go at 110 ms so the body catches itself before it gives way (T15).
+      // A wince: the eyes squeezed shut in tight lines (never a lid half down, which read as a
+      // smirk under a slanted brow), the brows' inner ends pulled up, the body cringing. Let go
+      // at 110 ms so the body catches itself before it gives way (T15); the eyes open on `face`.
       const snap = k([
         [0, 0],
         [60, 1, outQuad],
@@ -126,9 +128,15 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
       ]);
       const lids = k([
         [0, 0],
-        [60, 0.8, outQuad],
-        [150, 0.8],
+        [60, 1, outQuad],
+        [150, 1],
         [370, 0, outCubic],
+      ]);
+      const squeeze = k([
+        [0, 0],
+        [60, 1, outQuad],
+        [150, 1],
+        [300, 0, inOutSine],
       ]);
       const thick = k([
         [0, 0],
@@ -145,8 +153,9 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
           o.bodyY = 3 * s;
           o.bodyX = -4 * s;
           o.lean = -2 * s;
-          o.browP2 = -6 * s;
+          o.browInner = -6 * s;
           o.close = p * lids(t);
+          o.sag = -4.5 * p * squeeze(t);
           o.browThick = p * thick(t);
         },
         {
@@ -154,7 +163,7 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
           eyes: true,
           beats: [
             [0, (a) => a.kickCurl(5 * p)],
-            [110, letGo("squash", "bodyY", "bodyX", "lean", "browP2")],
+            [110, letGo("squash", "bodyY", "bodyX", "lean", "browInner")],
           ],
         },
       );

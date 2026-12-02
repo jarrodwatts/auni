@@ -32,11 +32,12 @@ function eyeShapes(pose: Pose, size: number) {
 function browStrokes(pose: Pose, size: number) {
   const strokes: { from: Vec; to: Vec; width: number }[] = [];
   walk(scene(pose, { size, palette: PALETTES.light, id: "a" }), (node) => {
-    if (!node.attrs.d?.includes("Q")) return;
-    const n = numbers(node.attrs.d);
+    const line = node.attrs["stroke-linecap"] === "butt";
+    if (!node.attrs.d?.includes("Q") && !line) return;
+    const n = numbers(node.attrs.d!);
     strokes.push({
       from: [n[0]!, n[1]!],
-      to: [n[4]!, n[5]!],
+      to: line ? [n[2]!, n[3]!] : [n[4]!, n[5]!],
       width: Number(node.attrs["stroke-width"]),
     });
   });
@@ -97,34 +98,50 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
         );
     });
 
-  it("draws each mark at 16 px as a crisp line a pixel wide and three long, on the grid", () => {
-    const size = 16;
-    const units = unitsPerPx(size);
-    const [vx, vy] = detailFor(size).view;
-    for (const mood of ["waiting", "glad"] as const) {
-      const lines: SvgNode[] = [];
-      let shift: Vec = [0, 0];
-      walk(
-        scene(settledPose(mood, 1, size), { size, palette: PALETTES.light, id: "a" }),
-        (node) => {
-          const moved = node.attrs.transform?.match(/^translate\((\S+) (\S+)\)$/);
-          if (moved) shift = [Number(moved[1]), Number(moved[2])];
-          if (node.tag === "line" && Number(node.attrs["stroke-width"]) > 0) lines.push(node);
-        },
-      );
-      expect(lines).toHaveLength(2);
-      for (const line of lines) {
-        const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map((name) => Number(line.attrs[name]));
-        const px = (value: number, origin: number, offset: number) =>
-          (value + offset - origin) / units;
-        // Three pixels long, upright or level.
-        expect(Math.hypot(x2! - x1!, y2! - y1!) / units).toBeCloseTo(3, 1);
-        expect(x1 === x2 || y1 === y2).toBe(true);
-        // Its centre line through the middle of a pixel, its ends on pixel edges.
-        const across = x1 === x2 ? px(x1!, vx, shift[0]) : px(y1!, vy, shift[1]);
-        const end = x1 === x2 ? px(y1!, vy, shift[1]) : px(x1!, vx, shift[0]);
-        expect(Math.abs(across - Math.floor(across) - 0.5)).toBeLessThan(0.05);
-        expect(Math.abs(end - Math.round(end))).toBeLessThan(0.05);
+  it("draws each set's marks under 32 px as two parallel ticks of three whole pixels, a pixel apart", () => {
+    for (const size of [24, 16]) {
+      const units = unitsPerPx(size);
+      const [vx, vy] = detailFor(size).view;
+      for (const mood of ["waiting", "glad"] as const) {
+        const ticks: Vec[][] = [];
+        let shift: Vec = [0, 0];
+        walk(
+          scene(settledPose(mood, 1, size), { size, palette: PALETTES.light, id: "a" }),
+          (node) => {
+            const moved = node.attrs.transform?.match(/^translate\((\S+) (\S+)\)$/);
+            if (moved) shift = [Number(moved[1]), Number(moved[2])];
+            const pixels = (node.children ?? []).filter(
+              (child) => child.tag === "rect" && Number(child.attrs.opacity) > 0,
+            );
+            if (node.tag === "g" && pixels.length > 0)
+              ticks.push(pixels.map((rect) => [Number(rect.attrs.x), Number(rect.attrs.y)]));
+          },
+        );
+        expect(ticks).toHaveLength(2);
+        const steps = ticks.map((tick) => {
+          expect(tick).toHaveLength(3);
+          // On the grid: each pixel's corner on a pixel's corner.
+          for (const [x, y] of tick) {
+            const gx = (x + shift[0] - vx) / units;
+            const gy = (y + shift[1] - vy) / units;
+            expect(Math.abs(gx - Math.round(gx))).toBeLessThan(0.02);
+            expect(Math.abs(gy - Math.round(gy))).toBeLessThan(0.02);
+          }
+          // A diagonal, one pixel a step.
+          const step: Vec = [(tick[1]![0] - tick[0]![0]) / units, (tick[1]![1] - tick[0]![1]) / units];
+          expect(Math.abs(step[0])).toBeCloseTo(1, 1);
+          expect(Math.abs(step[1])).toBeCloseTo(1, 1);
+          return step;
+        });
+        // Parallel, and a clear pixel between them.
+        expect(steps[0]![0]).toBeCloseTo(steps[1]![0], 1);
+        expect(steps[0]![1]).toBeCloseTo(steps[1]![1], 1);
+        const across: Vec = [-steps[0]![1], steps[0]![0]];
+        const gap =
+          ((ticks[1]![1]![0] - ticks[0]![1]![0]) * across[0] +
+            (ticks[1]![1]![1] - ticks[0]![1]![1]) * across[1]) /
+          units;
+        expect(Math.abs(gap)).toBeGreaterThan(3.95);
       }
     }
   });
@@ -245,28 +262,32 @@ describe("the quiet moods (round 3)", () => {
   });
 });
 
-describe("the crease (the bible, 10)", () => {
-  it("steps no more than 2% from band to band at hero sizes", () => {
-    const opacities: { degrees: number; opacity: number }[] = [];
+describe("the fold under the curl (the bible, 10)", () => {
+  it("is one crisp shape and one soft shadow, never stacked copies", () => {
+    const folds: SvgNode[] = [];
+    let turned = 0;
     walk(
       scene(settledPose("idle", 1, 400), { size: 400, palette: PALETTES.light, id: "a" }),
       (node) => {
-        const turned = node.attrs.transform?.match(/^rotate\((\S+) /);
-        if (node.attrs.fill === "url(#a-crease)" && turned)
-          opacities.push({ degrees: Number(turned[1]), opacity: Number(node.attrs.opacity) });
+        if (node.attrs.fill === "url(#a-fold)") folds.push(node);
+        if (node.attrs.transform?.startsWith("rotate(")) turned += 1;
       },
     );
-    expect(opacities.length).toBeGreaterThanOrEqual(40);
-    opacities.sort((x, y) => x.degrees - y.degrees);
-    // The shadow between one copy's edge and the next: every wider copy over it.
-    const levels = opacities.map(
-      (_, index) =>
-        1 - opacities.slice(index).reduce((left, { opacity }) => left * (1 - opacity), 1),
-    );
-    levels.push(0);
-    for (let index = 1; index < levels.length; index++)
-      expect(levels[index - 1]! - levels[index]!).toBeLessThanOrEqual(0.02);
-    expect(levels[0]).toBeGreaterThan(0.85);
+    expect(folds).toHaveLength(1);
+    expect(turned).toBe(0);
+  });
+
+  it("starts as nothing at the root, inside the crown", () => {
+    const tree = scene(settledPose("idle", 1, 400), {
+      size: 400,
+      palette: PALETTES.light,
+      id: "a",
+    });
+    let first: string | undefined;
+    walk(tree, (node) => {
+      if (node.attrs.id === "a-fold") first = node.children?.[0]?.attrs["stop-opacity"];
+    });
+    expect(first).toBe("0");
   });
 });
 
@@ -278,7 +299,7 @@ describe("the static renderer", () => {
     expect(moodToSvg("idle", { size: 64 })).toContain('aria-hidden="true"');
   });
 
-  it("fades a leaving brow, so nothing of it is left behind", () => {
+  it("fades a brow in and out, so it is never a lone dot", () => {
     const pose = settledPose("idle");
     const opacity = (draw: number) => {
       const brows: number[] = [];
@@ -299,8 +320,10 @@ describe("the static renderer", () => {
       return brows[0];
     };
     expect(opacity(1)).toBe(1);
-    expect(opacity(0.5)).toBe(1);
-    expect(opacity(0.06)).toBeLessThanOrEqual(0.25);
+    expect(opacity(0.6)).toBe(1);
+    // A fifth of a brow or less is a dot at its end: nothing is drawn.
+    expect(opacity(0.2)).toBe(0);
+    expect(opacity(0.06)).toBe(0);
   });
 
   it("draws the dark look with its lifted rim", () => {

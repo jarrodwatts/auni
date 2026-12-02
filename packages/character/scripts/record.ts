@@ -17,6 +17,7 @@ import { Character, type CharacterOptions } from "../src/character.ts";
 import { MOODS, type Mood } from "../src/moods.ts";
 import { PALETTES, type PaletteName } from "../src/palette.ts";
 import { settledPose, type Pose } from "../src/pose.ts";
+import type { Vec } from "../src/math.ts";
 import { landmarks, scene } from "../src/scene.ts";
 import { markup } from "../src/svg.ts";
 import {
@@ -149,6 +150,17 @@ window.notch = async (bare, lit, size, tri, bg) => {
     worst = Math.max(worst, ...[0, 1, 2].map((k) => Math.abs(b[i + k] - paper[k])));
   }
   return [worst, count];
+};
+// The colours of one drawing at these pixels.
+window.samples = async (svg, size, bg, points) => {
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  await img.decode();
+  const c = document.createElement("canvas"); c.width = size; c.height = size;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.fillStyle = bg; g.fillRect(0, 0, size, size); g.drawImage(img, 0, 0, size, size);
+  const data = g.getImageData(0, 0, size, size).data;
+  return points.map(([x, y]) => { const i = (Math.floor(y) * size + Math.floor(x)) * 4; return [data[i], data[i + 1], data[i + 2]]; });
 };
 // Each drawing at 1x on white, as its colours.
 window.cells = async (svgs, size) => {
@@ -335,6 +347,8 @@ interface Clip {
   readonly events: readonly (readonly [number, (auni: Character) => void])[];
   /** The hold's fill at ms into the recording, if the clip holds. */
   readonly fill?: (ms: number) => number;
+  /** What the hold's pill says at ms into the recording (null: the card has gone). */
+  readonly pill?: (ms: number) => string | null;
   /** ms after the change to show in the filmstrip. */
   readonly strip?: readonly number[];
   readonly palette?: PaletteName;
@@ -343,7 +357,11 @@ interface Clip {
 const CHANGE = 300;
 const CARET = { x: -60, y: 160 };
 const DOCK = { x: 90, y: 150 };
-const PILL = layout(240).pill;
+/**
+ * Where the hold clips' pill is: below the hero and to its right, all of it in the frame (the
+ * turn's own layout puts it beside a wider page), so the fill Auni's eyes follow can be seen.
+ */
+const PILL = { left: 20, top: 150, width: 150, height: 44 };
 const to = (mood: Mood, extra?: (auni: Character) => void) => (auni: Character) => {
   extra?.(auni);
   auni.setMood(mood);
@@ -512,6 +530,7 @@ const CLIPS: Clip[] = [
       [2200, (a) => a.setMood("glad")],
     ],
     fill: (ms) => (ms < 200 ? 0 : Math.min(1, (ms - 200) / 500)),
+    pill: holdWords,
     // Empty, a quarter, a half, full, held, let go (sending), landed.
     strip: [-300, 25, 150, 400, 700, 900, 1000, 1300, 2300],
   },
@@ -527,6 +546,7 @@ const CLIPS: Clip[] = [
       [2200, (a) => a.setMood("glad")],
     ],
     fill: (ms) => (ms < 200 ? 0 : Math.min(1, (ms - 200) / 500)),
+    pill: holdWords,
     // Empty, a quarter, a half, full, held, let go (sending), landed.
     strip: [-300, 25, 150, 400, 700, 900, 1000, 1300, 2300],
     palette: "dark",
@@ -543,6 +563,7 @@ const CLIPS: Clip[] = [
     ],
     fill: (ms) =>
       ms < 200 ? 0 : ms < 500 ? (ms - 200) / 500 : Math.max(0, 0.6 - (ms - 500) / 400),
+    pill: () => "Hold to buy",
   },
   ...(["nod", "hop", "perk", "flinch", "shake", "wink", "lookAround"] as const).map(
     (kind): Clip => ({
@@ -582,6 +603,11 @@ const CLIPS: Clip[] = [
     palette: "dark",
   },
 ];
+
+/** The hold clips' pill: held, full, let go (the move sending), then the card has gone. */
+function holdWords(ms: number): string | null {
+  return ms >= 2200 ? null : ms >= 1200 ? "Buying" : ms >= 700 ? "Let go to buy" : "Hold to buy";
+}
 
 /** Typing: the caret walks right in bursts, wraps once. */
 function caretWalk(): [number, (auni: Character) => void][] {
@@ -651,7 +677,9 @@ async function recordClip(page: Page, clip: Clip): Promise<void> {
   for (let t = 0; t < warmFor(clip); t += FRAME) step(all, FRAME);
   const frames = mkdtempSync(join(tmpdir(), `auni-${clip.name}-`));
   const W = 720;
-  const H = 820;
+  // A clip that holds has its pill under Auni, so its sizes sit lower.
+  const below = clip.fill ? 120 : 0;
+  const H = 820 + below;
   const shots = new Shots(
     (clip.strip ?? [0, 50, 100, 150, 200, 300, 450, 600, 900, 1400]).map((ms) => ms + CHANGE),
   );
@@ -691,8 +719,9 @@ async function recordClip(page: Page, clip: Clip): Promise<void> {
         align: "right",
       },
     ];
-    if (clip.fill) {
-      const fill = clip.fill(ms);
+    const words = clip.fill && clip.pill?.(ms);
+    if (clip.fill && words) {
+      const fill = ms >= 1200 && words === "Buying" ? 1 : clip.fill(ms);
       const x = W / 2 + PILL.left * 2;
       const y = 60 + 240 + PILL.top * 2;
       items.push({
@@ -714,18 +743,35 @@ async function recordClip(page: Page, clip: Clip): Promise<void> {
           r: PILL.height,
           color: "#2E60FE",
         });
+      items.push({
+        kind: "text",
+        text: words,
+        x: x + PILL.width,
+        y: y + PILL.height + 8,
+        font: FONT(22),
+        color: PAPER[palette],
+        align: "center",
+      });
     }
     items.push(auniItem(hero.pose(), HERO, 2, W / 2, 60 + 240, palette, "h"));
-    items.push({ kind: "rect", x: 20, y: 600, w: W - 40, h: 200, r: 28, color: WASH[palette] });
+    items.push({
+      kind: "rect",
+      x: 20,
+      y: 600 + below,
+      w: W - 40,
+      h: 200,
+      r: 28,
+      color: WASH[palette],
+    });
     const xs = [110, 260, 380];
     small.forEach((auni, i) => {
       const size = SMALL[i]!;
-      items.push(auniItem(auni.pose(), size, 2, xs[i]!, 690, palette, `s${i}`));
+      items.push(auniItem(auni.pose(), size, 2, xs[i]!, 690 + below, palette, `s${i}`));
       items.push({
         kind: "text",
         text: `${size} px`,
         x: xs[i]!,
-        y: 780,
+        y: 780 + below,
         font: FONT(16, 400),
         color: INK2[palette],
         align: "center",
@@ -735,12 +781,12 @@ async function recordClip(page: Page, clip: Clip): Promise<void> {
     [1, 2].forEach((i, n) => {
       const size = SMALL[i]!;
       const x = 520 + n * 110;
-      items.push(auniItem(small[i]!.pose(), size, 4, x, 690, palette, `p${i}`, 4));
+      items.push(auniItem(small[i]!.pose(), size, 4, x, 690 + below, palette, `p${i}`, 4));
       items.push({
         kind: "text",
         text: `${size} px at 1x`,
         x,
-        y: 780,
+        y: 780 + below,
         font: FONT(16, 400),
         color: INK2[palette],
         align: "center",
@@ -1313,6 +1359,98 @@ async function notchCheck(page: Page): Promise<void> {
 }
 
 /**
+ * The light dims into the notch, never stops at a line: at the hold's full, a pixel out from the
+ * silhouette, from the lobe's top down into the notch and from the rim below it down to the
+ * blush, the biggest step in the light from one device pixel to the next, as a share of its peak.
+ */
+async function featherCheck(page: Page): Promise<void> {
+  const pose: Pose = { ...settledPose("waiting"), light: 1 };
+  const parts: string[] = [];
+  // At 240 px, where the light is wide enough to measure (at 96 it is two pixels wide, and the
+  // edge's own rounding is most of what a pixel's step would show).
+  for (const palette of ["light", "dark"] as PaletteName[])
+    for (const size of [240]) {
+      const px = size * 1.5 * 2;
+      const [vx, vy, vw] = [60 - 120, 40 - 120, 720];
+      const toPx = ([x, y]: Vec): Vec => [((x - vx) / vw) * px, ((y - vy) / vw) * px];
+      const { rim } = landmarks(pose, size);
+      // Along the silhouette a device pixel at a time, 2 px out from it (both runs go round it
+      // the same way, so its outside is on their left).
+      const out = (2 * 2 * vw) / px;
+      const points: Vec[][] = [rim.slice(0, 5), rim.slice(5)].map((run) => {
+        const along: Vec[] = [];
+        for (let i = 0; i + 1 < run.length; i++) {
+          const [a, b] = [run[i]!, run[i + 1]!];
+          const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+          const length = Math.hypot(dx, dy);
+          const steps = Math.max(1, Math.round((length / vw) * px));
+          for (let k = 0; k < steps; k++)
+            along.push(
+              toPx([
+                a[0] + (dx * k) / steps + (dy / length) * out,
+                a[1] + (dy * k) / steps - (dx / length) * out,
+              ]),
+            );
+        }
+        return along;
+      });
+      const svg = svgOf(pose, size, palette, "f", 2).svg;
+      const paper = PAPER[palette];
+      const ink = [1, 3, 5].map((k) => parseInt(paper.slice(k, k + 2), 16));
+      let peak = 0;
+      const levels: number[][] = [];
+      for (const run of points) {
+        const colours = await page.evaluate<number[][]>(
+          `window.samples(${JSON.stringify(svg)}, ${px}, ${JSON.stringify(paper)}, ${JSON.stringify(run)})`,
+        );
+        const level = colours.map((c) => Math.max(...c.map((v, k) => Math.abs(v - ink[k]!))));
+        peak = Math.max(peak, ...level);
+        levels.push(level);
+      }
+      // Over five pixels at a time, so a level or two of the screen's own rounding is not a step.
+      let worst = 0;
+      for (const level of levels) {
+        const smooth = level.map((_, i) => {
+          const near = level.slice(Math.max(0, i - 2), i + 3);
+          return near.reduce((sum, v) => sum + v, 0) / near.length;
+        });
+        for (let i = 1; i < smooth.length; i++)
+          worst = Math.max(worst, Math.abs(smooth[i]! - smooth[i - 1]!));
+      }
+      parts.push(`${palette} ${size} px ${((100 * worst) / Math.max(1, peak)).toFixed(1)}%`);
+    }
+  findings.push(
+    `The light into the notch at the hold's full, a pixel out along the rim, the biggest step from one device pixel to the next (over five), of its peak: ${parts.join(", ")}`,
+  );
+}
+
+/**
+ * The hold's light at 24 px: how much brighter Auni's face is at full than waiting, the mean of
+ * the pixels inside its silhouette's middle (0..255).
+ */
+async function holdLightCheck(page: Page): Promise<void> {
+  const parts: string[] = [];
+  for (const palette of ["light", "dark"] as PaletteName[])
+    for (const size of [96, 24]) {
+      const px = size * 1.5;
+      const centre = px / 2;
+      const points: Vec[] = [];
+      for (let dy = -0.15; dy <= 0.1; dy += 0.05)
+        for (let dx = -0.15; dx <= 0.15; dx += 0.05) points.push([centre + dx * size, centre + dy * size]);
+      const mean = async (light: number) => {
+        const svg = svgOf({ ...settledPose("waiting", 1, size), light }, size, palette, "l", 1).svg;
+        const colours = await page.evaluate<number[][]>(
+          `window.samples(${JSON.stringify(svg)}, ${px}, ${JSON.stringify(PAPER[palette])}, ${JSON.stringify(points)})`,
+        );
+        return colours.reduce((sum, [r, g, b]) => sum + 0.3 * r! + 0.59 * g! + 0.11 * b!, 0) / colours.length;
+      };
+      const [before, after] = [await mean(0), await mean(1)];
+      parts.push(`${palette} ${size} px +${(after - before).toFixed(0)}`);
+    }
+  findings.push(`The hold's light from within, the face's brightness at full over waiting: ${parts.join(", ")}`);
+}
+
+/**
  * The crown over the art: the art, idle drawn at the same scale, and the two over each other, so
  * anyone can see the crease start inside the crown as the art's does, with no dark hook.
  */
@@ -1403,6 +1541,36 @@ function numbers(): void {
     most = Math.max(most, landmarks(nod.pose(), size).eyes[0]![1] - rest);
   }
   findings.push(`The nod at 24 px moves the eyes ${(most / (400 / size)).toFixed(2)} px`);
+  // Glances in 60 s of idle: each move of the eyes, out and back, lands as a saccade does.
+  {
+    const auni = new Character({ seed: 7, mood: "idle", size: 96 });
+    for (let t = 0; t < 2000; t += FRAME) auni.advance(FRAME);
+    let target = auni.motor.target;
+    let moving: { from: Vec; frames: number } | null = null;
+    let slowest = 0;
+    let moves = 0;
+    for (let t = 0; t < 60_000; t += FRAME) {
+      auni.advance(FRAME);
+      if (auni.motor.target !== target) {
+        const from = auni.motor.value;
+        target = auni.motor.target;
+        const far = Math.hypot(target[0] - from[0], target[1] - from[1]);
+        moving = far >= 0.15 ? { from, frames: 0 } : null;
+        if (moving) moves += 1;
+      } else if (moving) {
+        moving.frames += 1;
+        const left = Math.hypot(target[0] - auni.motor.value[0], target[1] - auni.motor.value[1]);
+        const far = Math.hypot(target[0] - moving.from[0], target[1] - moving.from[1]);
+        if (left <= 0.1 * far) {
+          slowest = Math.max(slowest, moving.frames);
+          moving = null;
+        }
+      }
+    }
+    findings.push(
+      `Glances in 60 s of idle (seed 7): ${moves} moves of the eyes, out and back; the slowest lands within 10% of its target in ${slowest} frames`,
+    );
+  }
   // Breaths: three seeds, 30 s each, and the glances that fall in a pause between two.
   for (const seed of [7, 8, 9]) {
     const auni = new Character({ seed, mood: "idle", size: 96 });
@@ -1526,6 +1694,8 @@ try {
   }
   if (want("checks")) {
     await notchCheck(browser.page);
+    await featherCheck(browser.page);
+    await holdLightCheck(browser.page);
     numbers();
     await crownOverlay(browser.page);
     console.log("crown-overlay.png");

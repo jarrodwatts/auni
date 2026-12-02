@@ -29,7 +29,7 @@ export const BODY_POINTS: readonly Vec[] = [
  */
 // prettier-ignore
 export const CURL_POINTS: readonly Vec[] = [
-  [279, 109], [305, 104.5], [332.4, 104.5], [359.7, 107.5], [386.6, 112.8], [412.8, 121.1],
+  [282, 111.5], [305, 104.5], [332.4, 104.5], [359.7, 107.5], [386.6, 112.8], [412.8, 121.1],
   [437, 133.9], [455.5, 153.9], [464.5, 179.6], [463, 204], [457, 214], [449, 217.6],
   [439, 216], [430, 212.5], [422.5, 208.5], [411, 199.5], [398, 188.5], [383, 175],
   [366, 161.5], [346, 148.5], [322, 137], [298, 129.5],
@@ -45,13 +45,16 @@ export const FACE_CENTRE: Vec = [297, 267];
  */
 export const GLOW_CENTRE: Vec = [299, 380];
 /**
- * The notch under the curl is a crevice the light doesn't reach. It is the space between the
- * curl's underside (from the lobe's lowest point, `lobe`, back to its root) and the head's rim
- * (from the crown down to `rim`, the rim's point a little below the lobe): indices into
- * CURL_POINTS and BODY_POINTS. The glow is gone in it, and fades back in across its mouth (the line from the
- * lobe's lowest point to the rim) from `inside` units in to `outside` units out.
+ * The notch under the curl is a crevice the light doesn't reach. Its deep part is the space
+ * between the curl's underside (from the lobe's lowest point, `lobe`, back to its root) and the
+ * head's rim (from the crown down to `rim`, the rim's point a little below the lobe): indices into
+ * CURL_POINTS and BODY_POINTS. No light there; and round the notch's mouth (the line from the
+ * lobe's lowest point to the rim) the light dims as it comes, the way it falls off Auni's edge:
+ * none within `core` of `reach` units of a point `inset` units in from the mouth's middle, all of
+ * it `reach` units out, so the rim's light and the lobe's fade into the crevice and never stop at
+ * a line (round 3's glow was cut off hard just below the lobe).
  */
-export const NOTCH = { lobe: 11, rim: 36, inside: 0, outside: 22 } as const;
+export const NOTCH = { lobe: 11, rim: 36, inset: 10, reach: 120, core: 0.32 } as const;
 /** The body's height above the foot, for a lean whose top lags its base. */
 export const BODY_HEIGHT = 390;
 
@@ -118,7 +121,7 @@ export interface Brow {
 export const BROWS = {
   idle: { p0: [206, 236], c: [213, 190], p2: [263, 210], w: 15, peak: 0.42 },
   thinking: { p0: [213, 233], c: [233, 217], p2: [257, 206], w: 13, peak: 0.15 },
-  working: { p0: [205, 214], c: [235, 217], p2: [264, 237], w: 15, peak: 0.2 },
+  working: { p0: [205, 214], c: [235, 217], p2: [264, 237], w: 18, peak: 0.45 },
   sorryL: { p0: [210, 237], c: [250, 202], p2: [285, 211], w: 13, peak: 0.85 },
   /** The second brow, sorry's only: `p0` is its inner end. */
   sorryR: { p0: [317, 203], c: [346, 198], p2: [377, 224], w: 12, peak: 0.12 },
@@ -178,24 +181,37 @@ export const MARKS = {
 export type MarkSet = keyof typeof MARKS;
 
 /**
- * The crease: the curl's shadow on the head, falling from its edge and fading toward the
- * forehead, thin by the root and wide by the notch, as the art's. It is the curl's own outline,
- * turned down about its root and laid under it: what peeks out below the curl is a band that
- * grows with the distance from the root. Its darkness by the angle below the curl's edge: `dark`
- * up to `hold` degrees, falling smoothly to nothing by `gone` (about 30 units out by the notch,
- * measured on the art). Drawn as copies turned a step further each, every step taking the same
- * share of the darkness away, so no band stands out from the next (scene.ts).
+ * The fold under the curl, as the art draws it: one crisp dark stroke along the curl's underside,
+ * where it meets the head. It starts as nothing at the root inside the crown, is `width` units
+ * thick at `peak` of the way along (the art's, measured: 9 by x 320, 14 by x 360), and thins to
+ * `end` × that by the notch, where a soft shadow takes over: `shadow`, a round fall of the fold's
+ * colour about the notch, from `dark` at its centre to nothing `r` units out. One shape and one
+ * gradient, so nothing in it can alias (round 3's 48 stacked copies drew a moiré at hero sizes).
  */
-export const CREASE = { dark: 0.92, hold: 2, gone: 14.4 } as const;
+export const FOLD = {
+  width: 13,
+  peak: 0.5,
+  end: 0.4,
+  shadow: { centre: [425, 211] as Vec, r: 38, dark: 0.45 },
+} as const;
 /**
- * The crease starts just inside the crown, as the art's does: transparent at the curl's root
- * (the first point), full by the second, along the curl's underside. Before round 3 it began at
- * the silhouette and hooked down from it as a separate dark piece.
+ * The curl grows out of the crown: its paint comes in round its root (none within a fifth of `r`
+ * of `centre`, all of it `r` out), so there the head shows through it and there is no edge where
+ * the curl begins, as in the art. Its top edge is in by the time it rises above the head's outline.
  */
-export const CREASE_ROOT: readonly [Vec, Vec] = [
-  [296, 127],
-  [320, 137],
-];
+export const CURL_GROWS = { centre: [291, 127] as Vec, r: 34 } as const;
+/**
+ * The curl's volume, as the art's: it deepens toward its underside and its lobe's foot, away from
+ * a point above it (none within `from` of `r`, the most at `r`), and catches a soft light on the
+ * lobe's top (`SHINE`).
+ */
+export const CURL_DEPTH = { centre: [380, 40] as Vec, r: 190, from: 0.6 } as const;
+export const CURL_SHINE = { centre: [450, 150] as Vec, r: 60 } as const;
+/**
+ * The hold's light comes from within: a broad soft light behind the face, brightest at `centre`
+ * and gone `r` units out (clipped to the body), so Auni brightens, not its outline.
+ */
+export const INNER_LIGHT = { centre: [318, 262] as Vec, r: 215 } as const;
 /** The curl's colour runs along this line, root to tip. */
 export const CURL_FADE: readonly [Vec, Vec] = [
   [290, 118],

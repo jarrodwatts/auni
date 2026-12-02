@@ -427,7 +427,8 @@ export class Behaviours {
     }
     if (distance(to, this.#lastGlance) < 0.1) to = [to[0] + 0.15, to[1]];
     this.#lastGlance = to;
-    auni.want("glance", { to, how: "auto" });
+    // A glance is a look at something still: a saccade there (and back), however small.
+    auni.want("glance", { to, how: "jump" });
     this.#glanceBack = hold === null ? null : now + hold;
   }
 

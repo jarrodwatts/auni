@@ -49,10 +49,15 @@ export interface Detail {
   readonly markStroke: number;
   readonly markIn: number;
   /**
-   * Each mark a crisp line of one whole pixel by three, upright or level, on the pixel grid: at
-   * 16 px a slanted line of a pixel and a bit reads as a speck of dust.
+   * Each set's marks two crisp parallel ticks of three whole pixels on a diagonal, on the pixel
+   * grid: a slanted line of a pixel and a bit reads as a speck of dust at 1x (scene.ts).
    */
   readonly pixelMarks: boolean;
+  /**
+   * Each brow a crisp line one pixel thick and three long, square-ended, keeping its slant: a
+   * round-capped stroke two pixels long is a blob at 16 px.
+   */
+  readonly pixelBrows: boolean;
   /** How far the cheeks come up for a squint, ×: a pleased eye still reads a pixel shorter. */
   readonly squintReach: number;
   /** How steep a brow's slant is, ×: thinking's rises and working's falls a pixel or more. */
@@ -64,7 +69,7 @@ export interface Detail {
    * (× the outline's size about the glow's centre). Null: none, the core's centre lightens instead.
    */
   readonly halo: { readonly rings: number; readonly spread: number } | null;
-  /** How many turned copies of the curl draw the crease (more where its bands would show). */
+  /** The fold under the curl (rig.ts, FOLD): × its width, 0 where it isn't drawn. */
   readonly crease: number;
   readonly floor: boolean;
   /** How far a gaze moves the eyes and the face after them, ×. */
@@ -94,18 +99,19 @@ const L0: Detail = {
   browStroke: 0,
   browRaise: 0,
   browGap: 1,
-  browFade: 0.4,
+  browFade: 0.55,
   browsApart: 1,
   browMoods: null,
   marks: [0, 1, 2],
   markStroke: 9,
   markIn: 0,
   pixelMarks: false,
+  pixelBrows: false,
   squintReach: 1,
   browSlant: 1,
-  gesture: 1,
+  gesture: 1.5,
   halo: { rings: 10, spread: 0.1 },
-  crease: 16,
+  crease: 1,
   floor: true,
   gazeTravel: 1,
   microSaccades: true,
@@ -115,8 +121,8 @@ const L0: Detail = {
   sway: 1,
 };
 
-/** A hero: big enough that each step of the glow and the crease would show as a band. */
-const HERO: Detail = { ...L0, halo: { rings: 18, spread: 0.1 }, crease: 48 };
+/** A hero: big enough that each step of the glow would show as a band. */
+const HERO: Detail = { ...L0, halo: { rings: 18, spread: 0.1 } };
 
 const L1: Detail = {
   ...L0,
@@ -124,9 +130,8 @@ const L1: Detail = {
   browTip: 6,
   markStroke: 12,
   halo: { rings: 7, spread: 0.11 },
-  crease: 12,
   gazeTravel: 1.15,
-  gesture: 1.25,
+  gesture: 1.6,
 };
 
 const L2: Detail = {
@@ -150,7 +155,8 @@ const L2: Detail = {
   marks: [0, 1],
   markStroke: 22,
   markIn: 24,
-  squintReach: 1.4,
+  pixelMarks: true,
+  squintReach: 1.7,
   browSlant: 1.25,
   gesture: 2,
   halo: { rings: 4, spread: 0.14 },
@@ -179,14 +185,15 @@ const L3: Detail = {
   arcSpread: 12,
   browStroke: 32,
   browRaise: 16,
+  // A crisp line clears its eye by a whole pixel, and keeps a pixel of head above it.
+  browGap: 1,
   browsApart: 2,
   browMoods: ["thinking", "working", "sorry"],
-  // The steep mark and the level one, each one pixel by three.
-  marks: [0, 2],
+  marks: [0, 1],
   markStroke: 32,
   markIn: 30,
-  pixelMarks: true,
-  squintReach: 1.6,
+  pixelBrows: true,
+  squintReach: 1.8,
   browSlant: 1.6,
   gesture: 2.5,
   halo: null,

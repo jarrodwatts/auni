@@ -345,8 +345,13 @@ function sorry(auni: Character): void {
   at(200, () => auni.browRDraw.schedule(auni.now, 1, 200, outCubic));
   at(220, () => auni.toGaze(to, "drift", 380));
   at(250, () => auni.toEyes(to));
-  // The curl goes limp a beat behind the crown: its tip hooks down about the notch.
-  at(270, () => auni.toCurl(to));
+  // The curl goes limp a beat behind the crown: its tip falls, quickly at first under its own
+  // weight, then hangs soft and hooked about the notch, landing after the crown has stopped.
+  at(270, () => {
+    auni.toCurl(to);
+    auni.curlFall.snap(2.6);
+    auni.curlFall.schedule(auni.now + 160, 1, 420, inOutSine);
+  });
   at(620, () => auni.react("shake", 0.7));
   at(1300, () => auni.habits.start(to, auni.now));
 }

@@ -134,7 +134,7 @@ export const POSES: Record<Mood, MoodPose> = {
     size: [1.05, 1.05],
     // Without a caret to watch, it looks down at the box it sits over: far enough that its eyes
     // sit a pixel lower than idle's at 24 px.
-    gaze: [0, 0.55],
+    gaze: [-0.15, 0.8],
     browL: browMoved(BROWS.idle, 0, -5, -3),
     curl: lift(-3),
     curlStiff: 1.15,
@@ -229,7 +229,7 @@ export const POSES: Record<Mood, MoodPose> = {
     squash: 0.045,
     lean: 3,
     bodyY: 4,
-    face: [2, 8, 2],
+    face: [2, 10, 2],
     open: 0,
     sag: 8,
     browL: BROWS.asleep,
@@ -262,9 +262,9 @@ export const POSES: Record<Mood, MoodPose> = {
     // the curl carry the turn, not a squiggle of a far eye.
     lean: 3,
     twist: 4,
-    face: [40, -4, -4],
-    eyeL: [9, -8],
-    eyeR: [-11, -8],
+    face: [44, -6, -4],
+    eyeL: [9, -12],
+    eyeR: [-11, -12],
     width: [0.9, 0.78],
     open: 0,
     sag: 2.5,

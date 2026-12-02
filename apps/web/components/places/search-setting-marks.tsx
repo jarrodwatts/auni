@@ -32,7 +32,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { BrainMark } from "@/components/brains/brain-mark";
 import { paneOf, type SettingsSearchItem } from "@/components/settings/settings-search";
+import { useYourBrain } from "@/lib/data/brains";
 
 /**
  * Each setting search finds, as a glyph of what it is, by its target: two from one pane ("Your
@@ -50,7 +52,6 @@ const GLYPHS: Readonly<Record<string, LucideIcon>> = {
   "setting-look": SunMoon,
   "setting-thinking": Brain,
   "setting-money-sound": Volume2,
-  "setting-brains": Sparkles,
   "setting-model": Layers,
   "setting-first-brain": ListOrdered,
   "setting-addresses": QrCode,
@@ -74,8 +75,17 @@ const GLYPHS: Readonly<Record<string, LucideIcon>> = {
   "setting-backup": DatabaseBackup,
 };
 
-/** A setting's glyph in search (see GLYPHS). */
+/**
+ * A setting's glyph in search (see GLYPHS). Your AI is the owner's own AI's logo (Claude Code's,
+ * Codex's), as the AI pane draws it, since that is what the setting picks.
+ */
 export function SettingMark({ setting }: { readonly setting: SettingsSearchItem }) {
+  if (setting.target === "setting-brains") return <YourAiMark />;
   const Glyph = GLYPHS[setting.target] ?? paneOf(setting.section).icon;
   return <Glyph aria-hidden strokeWidth={1.75} />;
+}
+
+function YourAiMark() {
+  const brain = useYourBrain();
+  return brain ? <BrainMark id={brain} size={20} /> : <Sparkles aria-hidden strokeWidth={1.75} />;
 }

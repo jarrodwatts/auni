@@ -16,6 +16,7 @@ import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useMe } from "@/components/personalization/use-me";
 import { dialogOverlayClass } from "@/components/ui/dialog";
 import { WithdrawDialog } from "@/components/withdraw/withdraw-dialog";
+import { cn } from "@/lib/utils";
 
 import { SearchPanel } from "./search-panel";
 import { rememberRecentPlace } from "./stored-state";
@@ -37,11 +38,13 @@ export function useSearch(): SearchContextValue {
 }
 
 /**
- * What the shell's overlays (search, More) lay over the page: the one veil every dialog and sheet
- * lays (`dialogOverlayClass`, the soft ink scrim), so a sheet over the page reads the same
- * whichever one it is.
+ * What the shell's own sheets (search, More) lay over the page: the paper, frosted, where a
+ * dialog lays its ink scrim. Ways around are not questions: the page behind steps back, out of
+ * focus, rather than greying, so nothing of it (an ink Add money, a figure, a chart's line)
+ * competes with the sheet, and the sheet's one float shadow is what lifts it (2026-12-02 shell
+ * council: the grey scrim was the shadcn dialog left in the shell).
  */
-export const VEIL_CLASS_NAME = dialogOverlayClass;
+export const VEIL_CLASS_NAME = cn(dialogOverlayClass, "bg-frost backdrop-blur-md");
 
 /** The places search offers again once they've been opened: Money, Apps, Needs you, or a chat. */
 const PLACE_PATH = /^\/app(?:\/apps|\/needs-you|\/chat\/[^/]+)?$/u;

@@ -29,3 +29,17 @@
 [data-slot="composer-box"] [data-reveal]:has([data-mode="auto"]) {
   display: flex;
 }
+
+/*
+ * A new take's AI waits for words (`data-reveal="words"`): with the box only focused, Ask first
+ * stands alone beside Send, since what Auni may do with money is worth seeing before the first
+ * word and which model answers is not (2026-12-02 shell council: two chips crowded where the
+ * owner starts typing). The AI comes in with the first word, a sheet open, or Auto, which brings
+ * the AI that would act on it. Its shortcut opens it from the first moment.
+ */
+[data-slot="composer-box"]:not(
+    :has(textarea:not(:placeholder-shown), [aria-expanded="true"], [data-mode="auto"])
+  )
+  [data-reveal="words"] {
+  display: none;
+}

@@ -92,9 +92,9 @@ network on purpose, as a later `-H` wins.
   one line at rest, the words, `controls`, then Send (an ink circle), and a `dock` slot behind
   its top edge, where a chat's money sheet rises from (`resetKey` starts the box afresh, never
   the dock). Its chips wait for focus (`data-reveal`, `composer.css`): Ask first or Auto
-  (`autonomy-picker.tsx`; Auto is granted only by the hold, and always shows), and in a new
-  take's box the AI (`model-picker.tsx`; a chat's is in its details). Sheets hang off the box
-  (`composer-popover.tsx`).
+  (`autonomy-picker.tsx`; Auto is granted only by the hold, and always shows), and once words
+  are in a new take's box its AI (`model-picker.tsx`; a chat's in its details). Sheets hang off
+  the box (`composer-popover.tsx`).
 - Pages (Money, Apps, Settings) speak Halo's page language, `components/page/page.tsx`:
   `PageScroll`, `SettingsSection`, `Group`, `SettingRow`, `PressRow`, `Fold`, `FoldedSection`, and
   `Tip`, an explanation one hover or tap away (and read aloud) in place of a line of words.

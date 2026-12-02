@@ -74,6 +74,10 @@
      all that stands out. */
   --shade: light-dark(#0e1014, #000000);
   --scrim: light-dark(rgb(14 16 20 / 18%), rgb(0 0 0 / 56%));
+  /* What the shell's own sheets (search, More) lay over the page instead: the paper, frosted
+     (with a 12px blur behind it), so the page steps back without greying, and the sheet's one
+     float shadow is what lifts it. */
+  --frost: light-dark(rgb(255 255 255 / 70%), rgb(14 16 20 / 72%));
 
   /* What a logo or a QR code is printed on, and what is printed: the same in every look, as a
      logo is. A line around a mark, so a white logo doesn't melt into a white page or a dark one
@@ -150,6 +154,7 @@
   --color-danger: var(--danger);
   --color-shade: var(--shade);
   --color-scrim: var(--scrim);
+  --color-frost: var(--frost);
   --color-plate: var(--plate);
   --color-plate-ink: var(--plate-ink);
   --color-code-plate: var(--code-plate);

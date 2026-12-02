@@ -18,9 +18,10 @@ export default {
       prompt: "Watch the news for me and tell me when a big story breaks on something I hold.",
     },
   ],
-  // Its logo is a purple disc a cat peeks up into, its eyes whole: the icon of elfa.ai's own
-  // lockup. (Its site's app icon cuts the eyes with the disc's edge, which read as a logo cropped
-  // by its tile; 2026-12-02, Halo council.) The disc fills its tile, on its own purple.
+  // Its logo is a purple disc with a cat in it, its eyes whole: the icon of elfa.ai's own
+  // lockup, the cat set in and centred, ears to base. (Its site's app icon cuts the eyes with the
+  // disc's edge, and the lockup's icon sits them on the disc's foot, both read as a logo cropped
+  // by its tile; 2026-12-02, Halo councils.) The disc fills its tile, on its own purple.
   mark: { background: "#7008e7", ring: "rgb(98 32 235 / 0.14)", fit: "cover", size: 1 },
   watchIcon: "news",
   settings: {

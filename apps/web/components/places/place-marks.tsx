@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 import { Hint } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
-import { waitingFace } from "./waiting-face";
+import { roughly, waitingFace } from "./waiting-face";
 
 /**
  * How big each of a pair is in the square one mark takes: the first at its top left, the second
@@ -143,11 +143,12 @@ export function hasMarks({ thread, take }: ChatPlace): boolean {
 
 /**
  * What a chat waits on the owner for, as one figure in the list's column: the waiting card's big
- * number as its sheet says it, an estimate's "about" as the sheet's tilde ("~$573.34"), or the one thing it
- * names (a routine); a question with no card, "Asks you". A key it asks for says so, quietly,
- * "Elfa key needed" (the whole row is the way to its field, so its end is a state like every
- * figure, never a button of its own), so every row ends in one thing.
- * Core's whole sentence is its tooltip, and what a screen reader hears.
+ * number as its sheet says it, an estimate's "about" as a tilde and to the dollar ("~$573",
+ * `roughly`), or the one thing it names (a routine); a question with no card, "Asks you". A key
+ * it asks for ends in what to do, "Add key", in the figures' ink (its app's logo already says
+ * whose; the whole row is the way to its field, which docks in the chat, so it is words, never a
+ * button of its own), so every row ends in one thing. Core's whole sentence is its tooltip, and
+ * what a screen reader hears.
  */
 export function WaitingFigure({
   thread,
@@ -161,8 +162,8 @@ export function WaitingFigure({
   if (face.secret)
     return (
       <span data-waiting-figure="" className={cn("flex", className)}>
-        <span aria-hidden className="font-normal whitespace-nowrap text-ink-2">
-          {face.figure} needed
+        <span aria-hidden className="font-medium whitespace-nowrap text-ink">
+          Add key
         </span>
         <span className="sr-only">{face.says}</span>
       </span>
@@ -171,8 +172,10 @@ export function WaitingFigure({
     <Hint label={face.says}>
       <span data-waiting-figure="" className={cn("flex min-w-0 items-center", className)}>
         <span aria-hidden data-figure="" className="flex min-w-0 items-baseline">
-          {face.money ? (
-            <ListMoney value={`${face.qualifier ? "~" : ""}${face.figure}`} />
+          {face.money && face.qualifier ? (
+            <ListMoney value={`~${roughly(face.figure)}`} pad={false} />
+          ) : face.money ? (
+            <ListMoney value={face.figure} />
           ) : (
             <span className="truncate font-normal text-ink-2">{face.figure}</span>
           )}

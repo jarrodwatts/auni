@@ -105,11 +105,10 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
           page={page}
           label="Chats"
           // On a phone the page is called Chats: its plain chats wear no second "Chats" over
-          // them (2026-12-02 shell council), the gap under Takes sets them apart, and they never
-          // fold away behind a label that isn't there.
+          // them (2026-12-02 shell council), and they never fold away behind a label that isn't
+          // there. They stand on the page's edge, as the sidebar's stand on its own, and a whole
+          // group's gap under Takes sets them apart: with less, they read as more takes.
           bare={page}
-          // Where its label would stand, a gap enough to part them, not the label's room too.
-          className={page && takes.length > 0 ? "-mt-3" : undefined}
           open={chatsShown}
           onToggle={() => setChatsOpen(!chatsOpen)}
         >
@@ -146,9 +145,7 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
                     aria-current={isOpen({ thread }) ? "page" : undefined}
                     className={page ? PAGE_QUIET_ROW : SIDE_ROW_CLASS_NAME}
                   >
-                    <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
-                      {thread.title}
-                    </span>
+                    <span className="line-clamp-2 min-w-0 flex-1 text-pretty">{thread.title}</span>
                   </PlaceLink>
                 </li>
               ))

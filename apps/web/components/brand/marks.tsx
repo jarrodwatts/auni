@@ -9,6 +9,7 @@ import {
   logoPlate,
   TradeGlyph,
 } from "@/components/integrations/integration-mark";
+import { namedArt } from "@/lib/coin-art";
 import type { Holding } from "@/lib/data/views";
 import { formatPercentChange } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -92,11 +93,12 @@ function markLetter(name: string | null | undefined): string | null {
 }
 
 /**
- * What stands where a logo would when there is none: a token of Auni's own, the first letter of
- * its `name` ("Tether Gold" reads T, at every size, so the bar's mark and the receipt's match)
- * set in paper on a disc of ink, so it reads as that thing's mark, drawn on purpose, and never as
- * a broken picture or an empty plate (Halo's audit: a missing mark is a lettered disc). With no
- * name to take a letter from, a coin.
+ * What stands where a logo would when there is none: the art Auni ships for it, where it has some
+ * (`namedArt`: Tether Gold, Kintsu), since a thing's own logo, never its initial, is how the owner
+ * knows it; otherwise a token of Auni's own, the first letter of its `name` set in paper on a
+ * disc of ink, so it reads as that thing's mark, drawn on purpose, and never as a broken picture
+ * or an empty plate (Halo's audit: a missing mark is a lettered disc). With no name to take a
+ * letter from, a coin.
  */
 export function NoMark({
   size,
@@ -105,6 +107,21 @@ export function NoMark({
 }: {
   readonly size: number;
   /** What it stands for, by name or ticker: "Tether Gold", "Kintsu". */
+  readonly name?: string | null;
+  readonly className?: string;
+}) {
+  const art = namedArt(name);
+  const letter = <Letter size={size} name={name} className={className} />;
+  return art ? <LogoImage src={art} size={size} fallback={letter} className={className} /> : letter;
+}
+
+/** A thing's first letter, or a coin, in paper on a disc of ink (see NoMark). */
+function Letter({
+  size,
+  name,
+  className,
+}: {
+  readonly size: number;
   readonly name?: string | null;
   readonly className?: string;
 }) {

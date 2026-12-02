@@ -95,62 +95,62 @@ export function TabBar({
         >
           <MoreSheet onDone={() => onMoreChange(false)} />
           <div className="flex h-[62px] min-w-0 flex-none items-center gap-1 p-[5px]">
-          <PlaceLink
-            href={CHATS_HREF}
-            aria-current={at(chats)}
-            data-lit={lit(chats)}
-            className={TAB}
-          >
-            <MessageCircle aria-hidden className="size-6" strokeWidth={1.75} />
-            Chats
-          </PlaceLink>
-          <PlaceLink href="/app" aria-current={at(money)} data-lit={lit(money)} className={TAB}>
-            <span className="relative flex size-6 items-center justify-center">
-              <PortfolioMark size={24} />
-              {moving ? <ArrivingRing /> : null}
-            </span>
-            Money
-            {moving ? <span className="sr-only">, a move is arriving</span> : null}
-          </PlaceLink>
-          <PlaceLink
-            href={NEEDS_YOU_HREF}
-            aria-current={at(needsYou)}
-            data-lit={lit(needsYou)}
-            className={TAB}
-          >
-            <span className="flex h-6 items-center justify-center">
-              <WaitingMark count={waitingCount} />
-            </span>
-            Needs you
-          </PlaceLink>
-          <button
-            type="button"
-            data-more=""
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            aria-current={at(apps)}
-            data-lit={lit(apps)}
-            onClick={() => onMoreChange(!moreOpen)}
-            className={cn(TAB, moreOpen && "text-ink")}
-          >
-            {/* Open, More is the way to close it. */}
-            {moreOpen ? (
-              <ChevronDown aria-hidden className="size-6" strokeWidth={1.75} />
-            ) : (
-              <Ellipsis aria-hidden className="size-6" strokeWidth={1.75} />
-            )}
-            More
-          </button>
-          {route.kind === "new" ? null : (
             <PlaceLink
-              href="/app/new"
-              onClick={startNew}
-              aria-label="New take"
-              className="grid size-[52px] flex-none place-items-center rounded-full bg-ink text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-95 motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]"
+              href={CHATS_HREF}
+              aria-current={at(chats)}
+              data-lit={lit(chats)}
+              className={TAB}
             >
-              <Plus aria-hidden className="size-6" strokeWidth={2} />
+              <MessageCircle aria-hidden className="size-6" strokeWidth={1.75} />
+              Chats
             </PlaceLink>
-          )}
+            <PlaceLink href="/app" aria-current={at(money)} data-lit={lit(money)} className={TAB}>
+              <span className="relative flex size-6 items-center justify-center">
+                <PortfolioMark size={24} />
+                {moving ? <ArrivingRing /> : null}
+              </span>
+              Money
+              {moving ? <span className="sr-only">, a move is arriving</span> : null}
+            </PlaceLink>
+            <PlaceLink
+              href={NEEDS_YOU_HREF}
+              aria-current={at(needsYou)}
+              data-lit={lit(needsYou)}
+              className={TAB}
+            >
+              <span className="flex h-6 items-center justify-center">
+                <WaitingMark count={waitingCount} />
+              </span>
+              Needs you
+            </PlaceLink>
+            <button
+              type="button"
+              data-more=""
+              aria-haspopup="dialog"
+              aria-expanded={moreOpen}
+              aria-current={at(apps)}
+              data-lit={lit(apps)}
+              onClick={() => onMoreChange(!moreOpen)}
+              className={cn(TAB, moreOpen && "text-ink")}
+            >
+              {/* Open, More is the way to close it. */}
+              {moreOpen ? (
+                <ChevronDown aria-hidden className="size-6" strokeWidth={1.75} />
+              ) : (
+                <Ellipsis aria-hidden className="size-6" strokeWidth={1.75} />
+              )}
+              More
+            </button>
+            {route.kind === "new" ? null : (
+              <PlaceLink
+                href="/app/new"
+                onClick={startNew}
+                aria-label="New take"
+                className="grid size-[52px] flex-none place-items-center rounded-full bg-ink text-paper transition-[scale] duration-150 ease-standard focus-ring active:scale-95 motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]"
+              >
+                <Plus aria-hidden className="size-6" strokeWidth={2} />
+              </PlaceLink>
+            )}
           </div>
         </nav>
       </div>
@@ -161,11 +161,12 @@ export function TabBar({
 /**
  * Needs you's glyph: Auni itself, the director's mood for it, waiting on the owner while
  * anything waits and asleep while nothing does, so the tab says by its face whether it needs
- * them; how many wait is a small ink numeral raised at its top end, 2px clear of it, no disc
- * (a black disc beside the ink New take was a second focal point, 2026-12-02 shell council), so
- * it never covers the face or the curl, and Auni stays centred over its word. Each time the count changes
- * it springs up once from a little smaller (`quick`), and Auni perks (a new card is noticed, not
- * announced).
+ * them; how many wait is a small ink numeral, 12/16 at 500, seated against its top-right edge
+ * where the curl ends, a pixel clear of it, so it reads as Auni's own count, not a footnote over
+ * it (2026-12-02 shell council). No disc: a black disc beside the ink New take was a second focal
+ * point. It never covers the face or the curl, and Auni stays centred over its word. Each time
+ * the count changes it springs up once from a little smaller (`quick`), and Auni perks (a new
+ * card is noticed, not announced).
  */
 function WaitingMark({ count }: { readonly count: number }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -185,7 +186,7 @@ function WaitingMark({ count }: { readonly count: number }) {
           <span
             ref={ref}
             aria-hidden
-            className="absolute start-[calc(100%+2px)] -top-1 text-caption leading-none font-medium text-ink tabular-nums"
+            className="absolute start-[calc(100%-1px)] -top-1 text-caption font-medium text-ink tabular-nums"
           >
             {count}
           </span>
@@ -237,7 +238,7 @@ function MoreSheet({ onDone }: { readonly onDone: () => void }) {
       onInteractOutside={(event) => {
         if ((event.target as Element | null)?.closest("[data-more]")) event.preventDefault();
       }}
-      className="auni-more flex flex-none flex-col overflow-hidden px-[5px] pt-2 pb-2.5 text-ink outline-none"
+      className="auni-more flex flex-none flex-col overflow-hidden px-[5px] pt-2 pb-1 text-ink outline-none"
     >
       <DialogPrimitive.Title className="sr-only">More</DialogPrimitive.Title>
       <PlaceLink href={APPS_HREF} onClick={onDone} className={MORE_ROW}>

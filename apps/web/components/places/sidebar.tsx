@@ -24,6 +24,7 @@ import {
   ICON_BUTTON_CLASS_NAME,
   NavRow,
   shortcut,
+  SIDE_MARK_CLASS_NAME,
   SIDE_ROW_CLASS_NAME,
 } from "./sidebar-rows";
 import { usePlaceRoute, usePlaces } from "./use-places";
@@ -165,7 +166,9 @@ export function Sidebar({
           aria-keyshortcuts="Shift+Meta+O Shift+Control+O"
           className={cn(SIDE_ROW_CLASS_NAME, "font-medium text-ink")}
         >
-          <Plus aria-hidden className="size-4 flex-none" />
+          <span className={cn(SIDE_MARK_CLASS_NAME, "text-ink")}>
+            <Plus aria-hidden />
+          </span>
           New take
         </PlaceLink>
         {/* Everything that waits, as one counted way to it; the page holds each. */}
@@ -197,12 +200,13 @@ export function Sidebar({
           title="Apps"
         />
         <button type="button" onClick={() => openSettings()} className={SIDE_ROW_CLASS_NAME}>
-          <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">
+          <span className={SIDE_MARK_CLASS_NAME}>
             <Settings2 aria-hidden strokeWidth={1.75} />
           </span>
           Settings
         </button>
-        {/* The total, except while Money itself shows it: one number once. */}
+        {/* The total, except while Money itself shows it: one number once. Its name is set as
+            Apps' and Settings' are, the figure carrying the weight. */}
         <NavRow
           href="/app"
           active={onMoney}
@@ -213,7 +217,6 @@ export function Sidebar({
               <ListMoney value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))} />
             ) : null
           }
-          className="font-medium text-ink"
         />
       </div>
 

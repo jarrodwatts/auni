@@ -18,12 +18,14 @@ import { PlaceLink } from "./open-place";
 import { PlaceMarks } from "./place-marks";
 import { Hint, SIDE_ROW_CLASS_NAME } from "./sidebar-rows";
 import type { ChatPlace } from "./use-places";
+import { placeTitle } from "./waiting-face";
 
 /**
  * One chat, as a row, the same in the sidebar (`side`) and on a phone's Chats (`page`), only
  * sized for each: its marks (what waits in it, else what it holds) in one mark's square when
- * its group wears marks, its title (a long one wrapping to a second line, never cut short:
- * 2026-12-02 shell council), and at its end Auni at work or asking, else a take's worth, both
+ * its group wears marks, its name (`placeTitle`: a take's short one, as Money's; a long one
+ * wrapping to a second line, never cut short: 2026-12-02 shell council), and at its end Auni at
+ * work or asking, else a take's worth, both
  * on the title's first line. A chat that holds nothing wears no glyph: its
  * group's titles start on one edge. A pinned chat says so by leading its group. A chat Auni
  * answered since the owner looked reads in ink, the rest in ink-2; a take always in ink, its
@@ -114,7 +116,7 @@ export function ChatRow({
         >
           <PlaceMarks place={place} size={page ? 32 : 20} slot={slot} />
           <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
-            {thread.title}
+            {placeTitle(place)}
             {thread.pinned ? <span className="sr-only">, pinned</span> : null}
           </span>
           {end ? (

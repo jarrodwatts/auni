@@ -85,8 +85,10 @@ export function Hint({
 }
 
 /**
- * A place the sidebar's foot leads to (Apps, Settings, Money): a glyph or nothing, its name, and
- * what it ends with (Money's total). The open place is lifted.
+ * A place the sidebar leads to (Needs you, Apps, Settings, Money): a glyph or nothing, its name,
+ * and what it ends with (Money's total). The open place is lifted. A glyph stands centred in a
+ * mark's 20px square (`SIDE_MARK_CLASS_NAME`), so every name after a mark, a place's or a take's,
+ * starts on one edge.
  */
 export function NavRow({
   active,
@@ -107,14 +109,19 @@ export function NavRow({
       aria-current={active ? "page" : undefined}
       className={cn(SIDE_ROW_CLASS_NAME, className)}
     >
-      {icon ? (
-        <span className="flex text-ink-3 group-hover/side:text-ink [&_svg]:size-4">{icon}</span>
-      ) : null}
+      {icon ? <span className={SIDE_MARK_CLASS_NAME}>{icon}</span> : null}
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {end ? <span className="flex-none tabular-nums">{end}</span> : null}
     </PlaceLink>
   );
 }
+
+/**
+ * A glyph's place in a sidebar row: a take's mark's 20px square, the glyph 16px in its middle, in
+ * ink-3 until the row is pointed at.
+ */
+export const SIDE_MARK_CLASS_NAME =
+  "flex w-5 flex-none justify-center text-ink-3 group-hover/side:text-ink [&_svg]:size-4";
 
 /** Whether a section of the list is open, kept on this device; `fallback` until it's chosen. */
 export function useSection(id: string, fallback = true) {

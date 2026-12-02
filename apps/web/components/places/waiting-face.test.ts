@@ -11,7 +11,7 @@ import {
 } from "@/components/cards/dock/fixtures.test-data";
 import { sheetOf } from "@/components/cards/dock/sheet-model";
 
-import { waitingFace, waitingTitle } from "./waiting-face";
+import { roughly, waitingFace, waitingTitle } from "./waiting-face";
 
 const SAYS = "Sell up to 310 shares, at least $191.68 back if all 310 sell";
 
@@ -76,9 +76,9 @@ describe("a waiting card as its chat's row says it", () => {
 // own title beside another card's sum read as two sums (2026-12-02 consistency council).
 describe("waitingTitle", () => {
   it("names a waiting chat by its own title, the same in every list", () => {
-    expect(waitingTitle({ title: "Sell half of my Fed bet", waiting: { says: "", card: SELL } })).toBe(
-      "Sell half of my Fed bet",
-    );
+    expect(
+      waitingTitle({ title: "Sell half of my Fed bet", waiting: { says: "", card: SELL } }),
+    ).toBe("Sell half of my Fed bet");
     expect(waitingTitle({ title: "Pearl?", waiting: null })).toBe("Pearl?");
     expect(
       waitingTitle({ title: "What's the story with SOL?", waiting: { says: "", card: SECRET } }),
@@ -91,8 +91,19 @@ describe("waitingTitle", () => {
       sheetOf(BUY).caption,
     );
     // A key moves no money: the chat keeps its name, sum or not.
-    expect(
-      waitingTitle({ title: "Use $5 of credits?", waiting: { says: "", card: SECRET } }),
-    ).toBe("Use $5 of credits?");
+    expect(waitingTitle({ title: "Use $5 of credits?", waiting: { says: "", card: SECRET } })).toBe(
+      "Use $5 of credits?",
+    );
+  });
+});
+
+describe("an estimate in a list", () => {
+  it("is to the dollar from $10 up, to the cent under it, and words stay words", () => {
+    expect(roughly("$191.68")).toBe("$192");
+    expect(roughly("$573.34")).toBe("$573");
+    expect(roughly("$24.73")).toBe("$25");
+    expect(roughly("$2,700.50")).toBe("$2,701");
+    expect(roughly("$4.40")).toBe("$4.40");
+    expect(roughly("Elfa key")).toBe("Elfa key");
   });
 });

@@ -2,9 +2,9 @@
 
 import { APP_LISTINGS, type ThreadId } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { MessageCircle } from "lucide-react";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useDeferredValue, useMemo, type MouseEvent, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { AssetLogo } from "@/components/brand/marks";
@@ -21,7 +21,7 @@ import { useSearchActions } from "./search-pages";
 import { SettingMark } from "./search-setting-marks";
 import { useRecentPlaces } from "./stored-state";
 import { type ChatPlace, usePlaces } from "./use-places";
-import { waitingTitle } from "./waiting-face";
+import { placeTitle, waitingTitle } from "./waiting-face";
 
 /**
  * One result, as a palette row: a mark, its title (a second line rather than an ellipsis when it
@@ -39,7 +39,11 @@ export type SearchItem = {
       readonly thread?: ThreadId;
       readonly onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
     }
-  | { readonly run: () => void }
+  | {
+      readonly run: () => void;
+      /** It shows more of its group, in place: the palette stays open. */
+      readonly unfolds?: true;
+    }
 );
 
 export interface SearchGroup {
@@ -105,6 +109,9 @@ function best<T>(
  * Typed: what Needs you, Takes, Chats, the places and actions that answer to it, Apps, Settings
  * and Holdings, in that order, each best match first, so Enter opens a chat before a page; words
  * said In messages only when nothing else answers. Ask Auni is the panel's own, always last.
+ * A setting named exactly what was typed ("AI") stands alone, the narrower ones it also finds
+ * ("Which AI goes first") folded under it, one press away, so a word as broad as "ai" never
+ * lists more settings than chats (2026-12-02 shell council).
  */
 export function useSearchGroups(query: string, withdraw: () => void): readonly SearchGroup[] {
   const needle = query.trim();
@@ -115,6 +122,8 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
   const { openSettings } = useAppDialogs();
   const recent = useRecentPlaces();
   const pathname = usePathname();
+  // The words whose folded settings the owner opened: new words fold them again.
+  const [unfolded, setUnfolded] = useState<string | null>(null);
 
   return useMemo(() => {
     // A chat by its name alone, typed or not: the palette finds and opens, and what a card
@@ -131,8 +140,8 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         ) : (
           <MessageCircle aria-hidden strokeWidth={1.75} />
         ),
-        // A waiting chat by the name Needs you gives it.
-        title: highlight(waitingTitle(thread), needle),
+        // By the name every list gives it: Needs you's for a waiting one, a take's short one.
+        title: highlight(placeTitle(place), needle),
         end: needle && thread.archived ? "Archived" : undefined,
         href: chatHref(thread.id),
         thread: thread.id,
@@ -218,6 +227,37 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
               thread: result.thread.id,
             }));
 
+    // Only a name a typed word starts: "ai" is no answer to "Daily brief". Each wears a glyph of
+    // its own: two from one pane never look the same.
+    const settingItems = (): readonly SearchItem[] => {
+      const found = best(
+        searchSettings(needle).map((setting) => ({
+          item: setting,
+          score: matchScore(needle, [setting.title, ...setting.words]),
+        })),
+        { limit: 3, least: 2 },
+      );
+      const items = found.map((setting): SearchItem => ({
+        key: `setting:${setting.target}`,
+        mark: <SettingMark setting={setting} />,
+        title: highlight(setting.title, needle),
+        run: () => openSettings(setting.section),
+      }));
+      const [first, ...narrower] = items;
+      const exact = found[0] && matchScore(needle, [found[0].title]) === 5;
+      if (!first || !exact || narrower.length === 0 || unfolded === needle) return items;
+      return [
+        first,
+        {
+          key: "settings:more",
+          mark: <ChevronDown aria-hidden strokeWidth={1.75} />,
+          title: <span className="text-ink-2">{narrower.length} more</span>,
+          run: () => setUnfolded(needle),
+          unfolds: true,
+        },
+      ];
+    };
+
     const groups = [
       { label: "Needs you", items: waitingItems },
       { label: "Takes", items: takeItems },
@@ -247,20 +287,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
           { limit: 3, least: 2 },
         ),
       },
-      {
-        label: "Settings",
-        // Only a name a typed word starts: "ai" is no answer to "Daily brief".
-        items: searchSettings(needle)
-          .filter(({ title, words }) => matchScore(needle, [title, ...words]) >= 2)
-          .slice(0, 3)
-          // Each wears a glyph of its own: two from one pane never look the same.
-          .map((setting): SearchItem => ({
-            key: `setting:${setting.target}`,
-            mark: <SettingMark setting={setting} />,
-            title: highlight(setting.title, needle),
-            run: () => openSettings(setting.section),
-          })),
-      },
+      { label: "Settings", items: settingItems() },
       {
         label: "Holdings",
         items: best(
@@ -279,7 +306,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
     ].filter(({ items }) => items.length > 0);
     const words = messages(groups.reduce((sum, { items }) => sum + items.length, 0));
     return words.length > 0 ? [...groups, { label: "In messages", items: words }] : groups;
-  }, [actions, needle, openSettings, pathname, places, portfolio, recent, said]);
+  }, [actions, needle, openSettings, pathname, places, portfolio, recent, said, unfolded]);
 }
 
 function useWordsSaid(query: string): readonly ThreadSearchResult[] {

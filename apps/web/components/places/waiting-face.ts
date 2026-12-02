@@ -1,6 +1,8 @@
 import { sheetOf, type SheetMark } from "@/components/cards/dock/sheet-model";
 import type { Thread } from "@/lib/data/views";
 
+import type { ChatPlace } from "./use-places";
+
 /**
  * A waiting card as its chat's row says it: the logos its sheet wears and the one figure its
  * sheet makes big, so the row and the sheet never read differently. Core's whole sentence is the
@@ -59,5 +61,27 @@ export function waitingTitle(thread: Pick<Thread, "title" | "waiting">): string 
   return face.money && face.caption ? face.caption : thread.title;
 }
 
+/**
+ * A chat's name in a list of chats (the sidebar, a phone's Chats, search): what waits by
+ * `waitingTitle`; a take by its short name, as Money names it ("BTC 3x long" for "I want to go
+ * long bitcoin", "Tether Gold" for "Buy $30 of gold"), so a take is one line beside its worth and
+ * reads the same on every page (2026-12-02 shell council); any other chat by its own title.
+ */
+export function placeTitle({ thread, take, waiting }: ChatPlace): string {
+  return waiting ? waitingTitle(thread) : (take?.name ?? thread.title);
+}
+
 /** A sum of money written in words: "$250", "$ 1,000". */
 const NAMES_A_SUM = /\$\s?\d/u;
+
+/**
+ * An estimate as a list says it, after its "~": to the dollar from $10 up ("~$192", never
+ * "~$191.68"), as cents would claim a precision an estimate hasn't (2026-12-02 shell council);
+ * under $10, where a dollar is most of it, to the cent. Words that aren't a sum stay as they are.
+ */
+export function roughly(figure: string): string {
+  const dollars = Number(figure.replace(/[$,\s]/gu, ""));
+  if (!figure.trim().startsWith("$") || !Number.isFinite(dollars) || Math.abs(dollars) < 10)
+    return figure;
+  return "$" + Math.round(dollars).toLocaleString("en-US");
+}

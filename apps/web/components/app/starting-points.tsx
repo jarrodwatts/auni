@@ -30,18 +30,24 @@ const WAITING_WIDTHS = [212, 176, 238, 194].slice(0, STARTING_POINTS);
 
 // Each point is a pill of one line, its picture then its words in one voice, read as one short
 // prompt (what's true, then what to do about it). The rows are one block as wide as its widest,
-// centred under the box on the hero's one axis, and left-aligned inside it: pictures in one
-// column, words in the next. Where a claim about the markets was read is one hover away.
-const LIST = "mx-auto flex w-fit max-w-full flex-col items-start gap-0.5";
+// left-aligned inside it: pictures in one column, words in the next. On a computer the block is
+// centred under the box, on the hero's one axis. On a phone, where the box spans the page under
+// them, the pictures stand on the box's own left edge of words (its 20px inset, composer-shell's
+// `ps-5`, less a row's 12px), so the list and the box read from one line. Where a claim about
+// the markets was read is one hover away.
+const LIST =
+  "ms-2 flex w-fit max-w-[calc(100%-0.5rem)] flex-col items-start gap-0.5 sm:mx-auto sm:max-w-full";
 const ROW =
   "flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-3 text-left text-ui text-ink sm:min-h-9";
 
 /**
  * Ways into a new take, drawn from what Auni sees of the owner (core's starting points), each
- * wearing a picture of what it's about. They are a list, so they read from the left, but as one
- * block centred under the box: rows each centred put their pictures at three different places,
- * and a block on the box's left edge gave a centred page a second axis (2026-12-02 council).
- * Picking one puts its words in the box (pickStartingPoint).
+ * wearing a picture of what it's about. They are a list, so they read from the left: on a
+ * computer as one block centred under the box (rows each centred put their pictures at three
+ * different places, and a block on the box's left edge gave a centred page a second axis), and
+ * on a phone, where the box spans the page, from the left edge of the box's own words, which a
+ * centred block lined up with nothing (2026-12-02 councils). Picking one puts its words in the
+ * box (pickStartingPoint).
  */
 export function StartingPoints() {
   const { points, observedAt, waiting } = useStartingPoints();

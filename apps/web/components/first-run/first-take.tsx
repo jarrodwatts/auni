@@ -1,21 +1,17 @@
 "use client";
 
-import { useState } from "react";
-
 import { ASK_FIRST } from "@/components/app/autonomy-picker";
 import { Composer } from "@/components/app/composer";
 import { StartingPoints } from "@/components/app/starting-points";
 import { useStartConversation, type StartLost } from "@/components/app/use-start-conversation";
 import { AuniScope, useAuniReport } from "@/components/brand/director";
 import { useMe } from "@/components/personalization/use-me";
-import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import { Button } from "@/components/ui/button";
 import { useBrains } from "@/lib/data/brains";
 
 import { useBringWallet } from "./bring-wallet";
 import { nothingThinks } from "./first-run";
 import { PickYourAi } from "./pick-your-ai";
-import { FirstRunStage, TakeStage, takeQuestion } from "./stage";
+import { TakeStage, takeQuestion } from "./stage";
 import { whereAuniRuns } from "./where";
 
 /**
@@ -47,112 +43,69 @@ const FIRST_TAKE_PLACEHOLDER = "I think…";
  * wallet they have, that way in is not a take, so it stands out of it, in the page's corner, and
  * the take stays as it is.
  *
- * A start that fails is a whole-page moment, drawn as every other is (a gate, a page that isn't
- * there): Auni sorry (the director's, told the start failed), the title saying only what is known
- * (core refused it, or its answers were lost and it may have started all the same), the take
- * itself as the owner's bubble, so Send again sends words they can see, and the one way on named
- * for what it does, with Edit take as the quiet other way, which brings the words back to the box.
- * (A screen reader hears why, in core's words.)
+ * A start that fails keeps the page and the box: its words come back to it (the start gives them
+ * back), so the box the owner just used is the one thing there is to do, its Send sending them
+ * again and the words theirs to change first. What happened takes the question's place, said as
+ * a whole-page moment says it: Auni sorry (the director's, told the start failed), the title only
+ * what is known (core refused it, or its answers were lost and it may have started all the same).
+ * The points and the corner step aside until the next send. (A screen reader hears why, in core's
+ * words.)
  *
  *                                (Bring wallet)
  *                     (o)                                    (o)
  *              What’s your take?                Couldn’t confirm it was sent
- *   ( I think…                           (^) )          ( BTC holds 90k )
- *          (B) BTC fell 1.7% today. Why?         (          Send again          )
- *          (P) A December rate cut at 66%. Test it            Edit take
+ *   ( I think…                           (^) )   ( BTC holds 90k                  (^) )
+ *          (B) BTC fell 1.7% today. Why?
+ *          (P) A December rate cut at 66%. Test it
  */
 function Question() {
-  const { name } = useMe();
-  const { busy, error, start } = useStartConversation();
-  const bring = useBringWallet();
-  // The words last sent, for Send again; Edit sets the failure aside until the next send.
-  const [sent, setSent] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const send = (message: string) => {
-    setSent(message);
-    setEditing(false);
-    return start(message, undefined, { spending: ASK_FIRST });
-  };
-
   return (
     // A place of Auni's own: it listens as the owner types, its eyes on the caret.
     <AuniScope id="new">
-      {error && sent && !editing ? (
-        <LostStart
-          take={sent}
-          lost={error}
-          busy={busy}
-          onSendAgain={() => void send(sent)}
-          onEdit={() => setEditing(true)}
-        />
-      ) : (
-        <TakeStage
-          question={takeQuestion(name)}
-          box={
-            <div data-slot="welcome-composer">
-              <Composer
-                busy={busy}
-                draftKey="new"
-                autoFocus
-                label="Your take"
-                onSubmit={send}
-                placeholder={FIRST_TAKE_PLACEHOLDER}
-                sendLabel="Start this take"
-              />
-            </div>
-          }
-          points={<StartingPoints />}
-          corner={bring.way}
-        />
-      )}
-      {bring.page}
+      <Take />
     </AuniScope>
   );
 }
 
-/**
- * The first take's start, lost: told to the director (Auni is sorry), the take as the owner's
- * bubble (their words whole, as the chat shows them: 16/24 on wash, never cut short), and the way
- * on.
- */
-function LostStart({
-  take,
-  lost,
-  busy,
-  onSendAgain,
-  onEdit,
-}: {
-  readonly take: string;
-  readonly lost: StartLost;
-  readonly busy: boolean;
-  readonly onSendAgain: () => void;
-  readonly onEdit: () => void;
-}) {
-  useAuniReport({ kind: "failed" });
+function Take() {
+  const { name } = useMe();
+  const { busy, error, start } = useStartConversation();
+  const bring = useBringWallet();
+  // Lost, Auni is sorry until the next send (which clears it), whatever the owner does meanwhile.
+  useAuniReport(error ? { kind: "failed" } : null);
+
   return (
-    <FirstRunStage
-      title={lost.unconfirmed ? "Couldn’t confirm it was sent" : "Couldn’t start this take"}
-      action={
-        <>
-          <p role="alert" className="sr-only">
-            {lost.reason}
-          </p>
-          <Button size="lg" className="w-full" disabled={busy} onClick={onSendAgain}>
-            Send again
-          </Button>
-          <Button variant="ghost" size="lg" className="text-ink-2" onClick={onEdit}>
-            Edit take
-          </Button>
-        </>
-      }
-    >
-      <Bubble variant="muted" align="start" className="mx-auto">
-        <BubbleContent className="text-ink">
-          <p className="whitespace-pre-wrap" dir="auto">
-            {take.trim()}
-          </p>
-        </BubbleContent>
-      </Bubble>
-    </FirstRunStage>
+    <>
+      <TakeStage
+        question={takeQuestion(name)}
+        lost={error ? lostTitle(error) : undefined}
+        box={
+          <div data-slot="welcome-composer">
+            <Composer
+              busy={busy}
+              draftKey="new"
+              autoFocus
+              label="Your take"
+              onSubmit={(message) => start(message, undefined, { spending: ASK_FIRST })}
+              placeholder={FIRST_TAKE_PLACEHOLDER}
+              sendLabel={error ? "Send again" : "Start this take"}
+            />
+          </div>
+        }
+        points={<StartingPoints />}
+        corner={error ? undefined : bring.way}
+      />
+      {error ? (
+        <p role="alert" className="sr-only">
+          {error.reason}
+        </p>
+      ) : null}
+      {bring.page}
+    </>
   );
+}
+
+/** What is known of a start that failed: core refused it, or its answers were lost. */
+function lostTitle(lost: StartLost): string {
+  return lost.unconfirmed ? "Couldn’t confirm it was sent" : "Couldn’t start this take";
 }

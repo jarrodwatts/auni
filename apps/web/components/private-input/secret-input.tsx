@@ -159,9 +159,11 @@ export function SecretInput({
             </span>
           ) : null}
         </span>
+        {/* A tick on its own, ink, the size of the eye's glyph: a filled disc outweighed the
+            eye beside it and read as a second control (2026-12-02 council, round 2). */}
         {matches ? (
-          <span className="grid size-5 flex-none place-items-center rounded-full bg-ink text-paper">
-            <Check aria-hidden className="size-3" strokeWidth={3} />
+          <span className="flex flex-none text-ink">
+            <Check aria-hidden className="size-4.5" strokeWidth={2.5} />
             <span className="sr-only">Looks right</span>
           </span>
         ) : null}
@@ -241,15 +243,20 @@ export function GetKey({
 export function SecretNote({
   says,
   where = "this computer",
+  className,
 }: {
   readonly says?: string;
   readonly where?: string;
+  readonly className?: string;
 }) {
   return (
     <Tip tip={says ?? "Saved only on this computer. Your AI never sees it."}>
       <span
         tabIndex={0}
-        className="mx-auto flex w-fit items-center gap-1.5 rounded-full text-caption text-ink-2 focus-ring"
+        className={cn(
+          "mx-auto flex w-fit items-center gap-1.5 rounded-full text-caption text-ink-2 focus-ring",
+          className,
+        )}
       >
         <LockKeyhole aria-hidden className="size-3.5 flex-none" />
         Stays on {where}

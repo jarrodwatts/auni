@@ -6,7 +6,7 @@ import { useState } from "react";
 import { AppMark } from "@/components/apps/app-mark";
 import { BrainMark } from "@/components/brains/brain-mark";
 import { actionFor, brainNotes, useBrainAction } from "@/components/brains/brain-row";
-import { BrainSignIn } from "@/components/brains/brain-sign-in";
+import { SignInPending, useBrainSignIn } from "@/components/brains/brain-sign-in";
 import { AuniScope, useAuniReport } from "@/components/brand/director";
 import { hasMark } from "@/components/integrations/integration-mark";
 import { STATE_AUNI } from "@/components/page/state-page";
@@ -22,12 +22,12 @@ type Item = BrainsWire["rows"][number];
  * until an AI is lent, works while one is made ready, and thinks while the owner signs in on the
  * AI's page (the director's, from what this reports). One AI is no choice, so its screen is its
  * sign-in from the start: Auni joined to the AI's own mark, its name the title, and the one ink
- * pill that begins it, then, on the same screen under the same title, the code and the page
- * (`SigningIn`). Several are a choice: a pill each, its logo and what it does, and nothing else.
- * The moment an AI can think, first run moves on to the take. A take the owner began before is
- * kept in its box all the while.
+ * pill that begins it, then, on the same screen, the code under the title and the page as the
+ * way on (`SigningIn`). Several are a choice: a pill each, its logo and what it does, and nothing
+ * else. The moment an AI can think, first run moves on to the take. A take the owner began
+ * before is kept in its box all the while.
  *
- *          (o) • • • [O]                         (o)
+ *            (o) ── [O]                          (o)
  *              Codex                        Connect your AI
  *   (          Sign in          )    (  [C] Sign in to Claude Code  )
  *                                    (      [O] Install Codex       )
@@ -96,8 +96,9 @@ function AiMark({
 /**
  * The owner's one AI: no list of one to pick from, only the one thing to do about it, as the
  * page's ink pill, and under the title only what it must say (why a try stopped, or a command
- * only the owner can run). Its title is the AI, as its sign-in's is, so starting it changes only
- * what's under the title. Auni waits on the owner, its eyes on the AI, until they start it.
+ * only the owner can run). Its title is the AI; starting it makes that the step's own ("Sign in
+ * to Codex"). Auni waits on the owner, its eyes on the AI, the link between them still, until
+ * they start it; while Auni installs it or starts its sign-in, the link runs.
  */
 function OneAi({ item, machine }: { readonly item: Item; readonly machine: string }) {
   const { row, task } = item;
@@ -113,6 +114,7 @@ function OneAi({ item, machine }: { readonly item: Item; readonly machine: strin
   return (
     <FirstRunStage
       beside={<AiMark item={item} at={setMark} />}
+      linking={asking || installing}
       title={row.name}
       action={
         action || installing ? (
@@ -206,55 +208,56 @@ function AiChoice({ item, machine }: { readonly item: Item; readonly machine: st
 }
 
 /**
- * One AI's sign-in, as the whole page: Auni works while the CLI starts or checks what the owner
- * did, waits on them, its eyes on the code and the page, while those are theirs to use, and once
- * they've taken the code or opened the page, thinks, waiting on the sign-in. The code and the
- * page are the step's way on together (`BrainSignIn`), one under the other in the order they're
- * used. Back, in the page's corner, stops it and puts the AIs back.
+ * One AI's sign-in, as the whole page, its title what the step is for ("Sign in to Codex"), so
+ * the code under it says what it is without a word: Auni works while the CLI starts or checks
+ * what the owner did, waits on them, its eyes on the code (or the page), while those are theirs
+ * to use, and once they've taken the code or opened the page, thinks, waiting on the sign-in;
+ * all the while the link to the AI runs. What's read (the code) stands under the title and what
+ * to do (the page, and Claude Code's prompt for the code its page gives back) is the step's way
+ * on (`useBrainSignIn`). Back, in the page's corner, stops it and puts the AIs back.
  *
  *   <
- *            (o) • • • [O]
- *                Codex
- *   [           AUNI-DEMO ⧉           ]
+ *              (o) ── [O]
+ *           Sign in to Codex
+ *   [           AUNI-DEMO            ]
  *   (    Copy code and open sign-in     )
  */
 function SigningIn({ item, machine }: { readonly item: Item; readonly machine: string }) {
   const { row, task } = item;
   const { run, asking, error } = useBrainAction(row.id);
   const [acted, setActed] = useState(false);
-  const [way, setWay] = useState<HTMLElement | null>(null);
+  const [yours, setYours] = useState<HTMLElement | null>(null);
   const view = task?.kind === "signing-in" ? task.view : null;
+  const { shows, way } = useBrainSignIn({
+    view,
+    name: row.name,
+    machine,
+    onAct: () => setActed(true),
+  });
   useAuniReport(
     error
       ? { kind: "failed" }
-      : { kind: "ai", phase: !view ? "working" : acted ? "waiting" : "yours", at: way },
+      : { kind: "ai", phase: !view ? "working" : acted ? "waiting" : "yours", at: yours },
   );
   return (
     <FirstRunStage
       beside={<AiMark item={item} />}
-      title={row.name}
+      linking
+      title={`Sign in to ${row.name}`}
       back={<BackButton label="Cancel" disabled={asking} onClick={() => run("stop")} />}
       action={
-        <div ref={setWay} className="flex flex-col">
-          {task?.kind === "checking" ? (
-            <p aria-live="polite" className="text-center text-ui text-ink-2">
-              Checking your sign-in
-            </p>
-          ) : (
-            <BrainSignIn
-              view={view}
-              name={row.name}
-              machine={machine}
-              onAct={() => setActed(true)}
-            />
-          )}
+        // What the owner uses first is what Auni looks at: the code, or with none, the page.
+        <div ref={shows ? undefined : setYours} className="flex flex-col gap-3">
+          {task?.kind === "checking" ? <SignInPending>Checking your sign-in</SignInPending> : way}
           {error ? (
-            <p role="alert" className="mt-3 text-center text-caption text-danger">
+            <p role="alert" className="text-center text-caption text-danger">
               {error}
             </p>
           ) : null}
         </div>
       }
-    />
+    >
+      {shows ? <div ref={setYours}>{shows}</div> : null}
+    </FirstRunStage>
   );
 }

@@ -17,27 +17,33 @@ import styles from "./first-run.module.css";
 /**
  * Each first-run step before the take (lending Auni their AI, signing in to it, bringing a
  * wallet) as one place, drawn as every whole-page moment is (state-page.tsx: a gate, a page that
- * isn't there): Auni, a title under it, what the step shows, and its one way on (`action`)
- * right under that, a pill the column's width, at every width, so a field, the line on where
- * it goes and the button that sends it read as one group. Auni and the title hold still while
- * what's under them comes and goes (the code once a sign-in starts, the wallet once a key is
- * read): they stand a third of the way down the room the page leaves, and the rest flows from
- * under the title, so only a step too tall for the room lifts them. A step that can be left has
- * a way back in the page's corner row (`StageCorner`), where a place's bar puts its own.
+ * isn't there): Auni, a title under it, what the step shows, and its one way on (`action`), a
+ * pill the column's width. Auni and the title hold still while what's under them comes and goes
+ * (the code once a sign-in starts, the wallet once a key is read): they stand a third of the way
+ * down the room the page leaves, and what the step shows flows from under the title, so only a
+ * step too tall for the room lifts them. The way on is where every first-run step keeps it, as
+ * the take keeps its box: on a computer right under what the step shows, one group with it; on a
+ * phone at the foot, in thumb's reach, as the reference board docks Use this wallet and Copy. A
+ * step that can be left has a way back in the page's corner row (`StageCorner`), where a place's
+ * bar puts its own.
  *
  * Auni is the director's for the place the step is in (its `AuniScope`, whose parts report what
  * is true: the AI's sign-in, a secret going in, a try that failed), never a mood picked here. A
  * step about the owner's AI shows the two joined (`beside`, the AI's own mark): what the owner
- * lends Auni, shown rather than said; the link runs while it is still being made.
+ * lends Auni, shown rather than said, the link still while the step waits on the owner and
+ * running while Auni waits on the AI (`linking`).
  *
- *   <
- *              (o) • • • [✦]              (o)
- *               Scripted AI         Bring your wallet
- *   (           Sign in           )   [ Private key      (Paste) ]
- *                                      (lock) Stays on this computer
+ *   computer                                   phone
+ *   <                                          <
+ *              (o) ── [✦]                                (o) ── [✦]
+ *         Sign in to Scripted AI                    Sign in to Scripted AI
+ *   [            AUNI-DEMO            ]       [           AUNI-DEMO           ]
+ *   (  Copy code and open sign-in     )
+ *                                             (  Copy code and open sign-in   )
  */
 export function FirstRunStage({
   beside,
+  linking = false,
   title,
   back,
   dialog = false,
@@ -46,12 +52,14 @@ export function FirstRunStage({
 }: {
   /** What Auni is joined to here: the owner's AI, as its own mark (`BrainMark`). */
   readonly beside?: ReactNode;
+  /** Auni waits on what's beside it (the AI's sign-in), not on the owner: the link runs. */
+  readonly linking?: boolean;
   readonly title: ReactNode;
   /** The way back, when the step can be left (`BackButton`). */
   readonly back?: ReactNode;
   /** The step is a dialog's whole page: its title is the dialog's. */
   readonly dialog?: boolean;
-  /** The one way on, under the rest. */
+  /** The one way on: under the rest on a computer, at the foot on a phone. */
   readonly action?: ReactNode;
   readonly children?: ReactNode;
 }) {
@@ -62,7 +70,9 @@ export function FirstRunStage({
       <div className="absolute inset-0 flex flex-col overflow-y-auto px-4 pt-16 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-12 sm:pb-16">
         {/* Rows: room over Auni and the title, them, and room under them that what the step
             shows flows into, at 1:2, so Auni and the title stand at the same height on every
-            step however much the way on holds; only a step too tall for the room lifts them. */}
+            step however much it shows; only a step too tall for the room lifts them. The way on
+            ends that room: at its foot on a phone (`mt-auto`), and on a computer 24px under what
+            the step shows. */}
         <div className="grid flex-1 grid-rows-[1fr_auto_2fr]">
           <div className={cn(STATE_COLUMN, "row-start-2 flex flex-col items-center")}>
             {/* The AI's tile is drawn to its box's edge, where Auni's drop rounds off short of it,
@@ -71,14 +81,16 @@ export function FirstRunStage({
               size={STATE_AUNI}
               direction={direction}
               beside={beside}
-              linking
+              linking={linking}
               className={beside ? "mb-3" : "mb-4"}
             />
             {dialog ? <DialogTitle asChild>{heading}</DialogTitle> : heading}
           </div>
           <div className="row-start-3 flex flex-col">
             {children ? <div className={cn(STATE_COLUMN, "mt-6")}>{children}</div> : null}
-            {action ? <StateWayOn>{action}</StateWayOn> : null}
+            {action ? (
+              <StateWayOn className="mt-auto pt-6 sm:mt-6 sm:pt-0">{action}</StateWayOn>
+            ) : null}
           </div>
         </div>
       </div>
@@ -89,11 +101,12 @@ export function FirstRunStage({
 
 /**
  * Auni, the director's, and what it's joined to (the owner's AI, as its own mark, the size Auni
- * is), three quiet dots between them, as a link is drawn: a scene, not a sentence. While the link
- * is still being made (`linking`), a light runs along the dots from Auni to the AI, so even a
- * still frame reads as a way between the two, never an ellipsis; made, or long past, they rest.
+ * is), one thin neutral line between them, as a link is drawn: a scene, not a sentence. It holds
+ * still while the step waits on the owner (a row of dots read as a loading indicator there).
+ * While Auni waits on the AI itself (`linking`: its sign-in under way), a short stroke of ink runs
+ * along the line from Auni to the AI, then rests; where motion is reduced, the line alone.
  *
- *   (o) • • • [✦]
+ *   (o) ── [✦]
  */
 export function AuniWith({
   size,
@@ -106,7 +119,7 @@ export function AuniWith({
   readonly size: AuniSize;
   readonly direction: Direction;
   readonly beside?: ReactNode;
-  /** The link to what's beside is still being made: the AI isn't signed in yet. */
+  /** Auni waits on what's beside it, not on the owner: the AI's sign-in is under way. */
   readonly linking?: boolean;
   /** A picture of the moment, long past (an older answer's). */
   readonly still?: boolean;
@@ -120,12 +133,8 @@ export function AuniWith({
           <span
             aria-hidden
             data-linking={linking && !still ? "" : undefined}
-            className={cn("mx-3 flex items-center gap-1.5", styles.link)}
-          >
-            {[0, 1, 2].map((dot) => (
-              <span key={dot} className="size-1 rounded-full" />
-            ))}
-          </span>
+            className={cn("mx-3", styles.link)}
+          />
           {beside}
         </>
       ) : null}
@@ -168,9 +177,11 @@ export const HERO_AUNI = 72;
  * the starting points just under it, neither in its flow. On a phone the box is at the thumb,
  * where a chat's is, the points just over it, and Auni and the question in the middle of the room
  * over them (the points' room measured, so a different count of them never overlaps, and a
- * sheet's, which takes theirs while it's open). With
- * none under it (a start that was lost), the box and what's over it are the whole page, centred
- * on a computer as any step is (the launch that failed covered the page, so nothing is seen to
+ * sheet's, which takes theirs while it's open). A start that was lost (`lost`) keeps the box,
+ * its words back in it and its Send the way to send them again, and says what happened in the
+ * question's place, as a whole-page moment does (Auni at 56, a 20/600 title), with no points
+ * under it: the box and what's over it are the whole page, centred on a computer as any step is
+ * and the box at a phone's thumb (the launch that failed covered the page, so nothing is seen to
  * move). One axis: all of it centred, in a column of 40rem. A way in that is not a take (Bring
  * your wallet) is `corner`: the end of the page's corner row (`StageCorner`), out of the take,
  * mirroring a step's way back at its start.
@@ -185,10 +196,16 @@ export const HERO_AUNI = 72;
  *                                                    (B) BTC fell 1.7% today. Why?
  *                                                    (P) A December rate cut at 66%. Test it
  *                                                  ( I think…                       (^) )
+ *
+ *   lost, on a computer
+ *                    (o)
+ *         Couldn’t confirm it was sent
+ *   ( BTC holds 90k                      (^) )
  */
 export function TakeStage({
   mascot,
   question,
+  lost,
   box,
   points,
   corner,
@@ -201,6 +218,11 @@ export function TakeStage({
   readonly mascot?: AuniMood;
   /** The take's own question, at 32/400. */
   readonly question: string;
+  /**
+   * What became of the take just sent, when its start was lost, said in the question's place:
+   * Auni (sorry, the director's) at 56 over it at 20/600, the box under it holding the words.
+   */
+  readonly lost?: string;
   readonly box: ReactNode;
   readonly points?: ReactNode;
   readonly corner?: ReactNode;
@@ -210,7 +232,7 @@ export function TakeStage({
    */
   readonly preview?: boolean;
 }) {
-  const anchored = points != null;
+  const anchored = points != null && !lost;
   const direction = useAuni();
   const pointsRoom = usePointsRoom();
   return (
@@ -242,7 +264,9 @@ export function TakeStage({
               // opened, whichever is taller (--sheet-room, composer-popover.tsx), so a sheet
               // never cuts across the question; they glide up when one needs the room.
               "flex flex-1 flex-col items-center justify-center pb-[calc(max(var(--points-room,0px),var(--sheet-room,0px))+2rem)] transition-[padding] duration-300 ease-standard motion-reduce:transition-none",
-              anchored ? "sm:absolute sm:inset-x-0 sm:bottom-full sm:pb-4" : "sm:flex-none sm:pb-4",
+              anchored
+                ? "sm:absolute sm:inset-x-0 sm:bottom-full sm:pb-4"
+                : cn("sm:flex-none", lost ? "sm:pb-6" : "sm:pb-4"),
             )}
           >
             {/* One mascot a view: a dialog that brings its own (Bring your wallet) hides this. Its
@@ -251,20 +275,27 @@ export function TakeStage({
               <Auni
                 follows={!preview}
                 {...(mascot ? { mood: mascot } : direction)}
-                size={HERO_AUNI}
+                size={lost ? STATE_AUNI : HERO_AUNI}
                 className="mb-4"
               />
             </div>
-            <h1 className="text-center text-question text-balance text-ink">{question}</h1>
+            {lost ? (
+              <h1 className={STATE_TITLE}>{lost}</h1>
+            ) : (
+              <h1 className="text-center text-question text-balance text-ink">{question}</h1>
+            )}
           </div>
           <div className="group/hero relative flex flex-col">
             {box}
-            {points ? (
+            {anchored ? (
               // On a short phone there's no room over the box, so they follow it. While a sheet
               // the box opened stands here, they step aside: the sheet never cuts across them.
+              // Under the box on a computer they are its own: 12px under it, so the first row's
+              // words (8px into it) stand about as far from the box as from each other, one group
+              // with it, not a list of links of their own.
               <div
                 ref={pointsRoom}
-                className="absolute inset-x-0 bottom-full pb-3 transition-opacity duration-150 ease-standard group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:pointer-events-none group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:opacity-0 sm:static sm:pt-6 sm:pb-0 [@media(max-height:35rem)]:static [@media(max-height:35rem)]:pt-3 [@media(max-height:35rem)]:pb-0"
+                className="absolute inset-x-0 bottom-full pb-3 transition-opacity duration-150 ease-standard group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:pointer-events-none group-has-[[data-slot=composer-control][aria-expanded=true]]/hero:opacity-0 sm:static sm:pt-3 sm:pb-0 [@media(max-height:35rem)]:static [@media(max-height:35rem)]:pt-3 [@media(max-height:35rem)]:pb-0"
               >
                 {points}
               </div>
@@ -294,7 +325,11 @@ function usePointsRoom() {
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(points);
-    return () => watch.disconnect();
+    // Gone (a start that was lost shows none), they leave no room behind.
+    return () => {
+      watch.disconnect();
+      stage.style.removeProperty("--points-room");
+    };
   }, []);
 }
 

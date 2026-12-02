@@ -34,9 +34,11 @@ const EVM_MARKS: readonly NetworkKey[] = ["monad", "base", "ethereum"];
 /**
  * First run's wallet, while core offers to take one the owner already has (before the first
  * take, with no wallet yet): a way in to that step (`way`), and the step (`page`). The way in is
- * not a take, so it is not drawn among the starting points: quiet words in the page's top end
- * corner, no fill, as "I have one already" is anywhere, mirroring the step's way back at the
- * other, so the take's question stays the first thing seen. Without it the take makes them one,
+ * not a take, so it is not drawn among the starting points: words in the page's top end corner,
+ * no fill, as "I have one already" is anywhere, mirroring the step's way back at the other, so
+ * the take's question stays the first thing seen. Its glyph and words are full ink, as a
+ * control's are: small and unfilled already keep it second, and at 60% ink an owner with a
+ * wallet skimmed past it (2026-12-02 council, round 2). Without it the take makes them one,
  * which needs no saying.
  *
  *                                           (w) Bring your wallet
@@ -47,12 +49,7 @@ export function useBringWallet(): { readonly way?: ReactNode; readonly page: Rea
   if (!wallet?.bring || wallet.addresses) return { page: null };
   return {
     way: (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-ui text-ink-2 hover:text-ink"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="ghost" size="sm" className="text-ui" onClick={() => setOpen(true)}>
         <Wallet aria-hidden />
         Bring your wallet
       </Button>
@@ -67,20 +64,23 @@ export function useBringWallet(): { readonly way?: ReactNode; readonly page: Rea
  * the field offers Paste itself, which becomes the tick once core reads what's pasted as a key,
  * as every key field's does (SecretInput), and where it goes is one line just under it, core's
  * words one hover away. The way on comes only once there is a key to use (no faint pill before,
- * the heaviest thing on the page): the wallet it is (the networks' marks and the whole address
- * it signs for), then the ink pill. A place of Auni's own, the director's: it turns its head
- * away while the key goes in, and is sorry at a key core won't take.
+ * the heaviest thing on the page): the key then the wallet it is (the networks' marks and the
+ * whole address it signs for), the way to add a Solana key with them, and then, as the way on,
+ * where it goes over the ink pill (at a phone's foot, as every step's way on). A place of Auni's
+ * own, the director's: it turns its head away while the key goes in, and is sorry at a key core
+ * won't take.
  *
  *   <
  *                  (o)                                   (o)
  *           Bring your wallet                     Bring your wallet
- *   [ Private key            (Paste) ]   [ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬    ✓ (eye) ]
- *       (lock) Stays on this computer         (lock) Stays on this computer
- *                                        [           (M)(B)(E) (i)             ]
+ *   [ Private key            (Paste) ]   [ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬ ▬      ✓ (eye) ]
+ *       (lock) Stays on this computer    [            (M)(B)(E)           (i) ]
  *                                        [    0x 8Ae2 41C9 07fD 3b6e c1d7      ]
  *                                        [       2f84 e63B 0059 8A08 77aF      ]
- *                                        (            Use this wallet            )
  *                                                   + Add a Solana key
+ *
+ *                                              (lock) Stays on this computer
+ *                                        (            Use this wallet            )
  */
 function BringWallet({
   field,
@@ -126,7 +126,7 @@ function BringKeys({
   readonly field: PrivateFieldWire;
   readonly onDone: () => void;
 }) {
-  const me = useMe();
+  const where = whereAuniRuns(useMe().reach);
   const refreshMe = useRefreshMe();
   const queryClient = useQueryClient();
   const [keys, setKeys] = useState("");
@@ -183,10 +183,10 @@ function BringKeys({
         </DialogPrimitive.Close>
       }
       action={
-        // The way on, once there is a key to use; a Solana key of its own, beside an EVM key
-        // that has none, the quiet other way.
+        // The way on, once there is a key to use, under where it goes.
         checked ? (
           <>
+            <SecretNote says={field.goes} where={where} className="mb-1" />
             <Button
               size="lg"
               className="w-full"
@@ -196,17 +196,6 @@ function BringKeys({
             >
               {bringing ? "Saving wallet" : "Use this wallet"}
             </Button>
-            {solanaToo && !addingSolana ? (
-              <Button
-                variant="ghost"
-                size="lg"
-                className="text-ink-2"
-                onClick={() => setAddingSolana(true)}
-              >
-                <Plus aria-hidden />
-                Add a Solana key
-              </Button>
-            ) : null}
           </>
         ) : null
       }
@@ -242,13 +231,28 @@ function BringKeys({
             onEnter={() => void bring()}
           />
         ) : null}
-        <SecretNote says={field.goes} where={whereAuniRuns(me.reach)} />
+        {/* Until a key is read, where it goes stands by the field it goes in. */}
+        {checked ? null : <SecretNote says={field.goes} where={where} />}
         {error ? (
           <p role="alert" className="px-4 text-center text-ui text-pretty text-danger">
             {error}
           </p>
         ) : checked ? (
-          <WalletRead preview={checked.preview} notes={checked.notes} />
+          <>
+            <WalletRead preview={checked.preview} notes={checked.notes} />
+            {/* A Solana key of its own, beside an EVM key that has none: part of the wallet
+                being read, so with it, the quiet other way. */}
+            {solanaToo && !addingSolana ? (
+              <Button
+                variant="ghost"
+                className="self-center text-ink-2"
+                onClick={() => setAddingSolana(true)}
+              >
+                <Plus aria-hidden />
+                Add a Solana key
+              </Button>
+            ) : null}
+          </>
         ) : null}
       </div>
     </FirstRunStage>
@@ -259,12 +263,13 @@ function BringKeys({
  * The wallet a read key is: for each network it signs on, its marks over the address it signs
  * for there, whole, in two lines of fours on one grid, as every address money is about to go to
  * shows (Withdraw's `AddressBlock`); the field's tick says the key's format matched. What core
- * says is worth knowing before bringing it (core always has something) is behind the (i), which
- * hangs off the marks' end: the marks stay on the axis over the address's groups, and the card
- * keeps one shape whatever the focus or the notes. One quiet wash card: what the owner checks.
+ * says is worth knowing before bringing it (core always has something) is behind the (i), in the
+ * card's top end corner, about the card as a whole: the marks stand on their own on the axis
+ * over the address's groups, never read as a fourth mark, and the card keeps one shape whatever
+ * the focus or the notes. One quiet wash card: what the owner checks.
  *
  *   +------------------------------------+
- *   |            (M)(B)(E) (i)           |
+ *   |             (M)(B)(E)          (i) |
  *   |       0x f39F d6e5 1aad 88F6 F4ce  |
  *   |          6aB8 8272 79cf fFb9 2266  |
  *   +------------------------------------+
@@ -297,20 +302,19 @@ function WalletRead({
   return (
     <div
       aria-live="polite"
-      className="flex flex-col items-center gap-4 rounded-field bg-wash px-4 py-4"
+      className="relative flex flex-col items-center gap-4 rounded-field bg-wash px-4 py-4"
     >
       <span className="sr-only">Signs for</span>
-      {lines.map(({ networks, address }, index) => (
+      {lines.map(({ networks, address }) => (
         <div key={address} className="flex flex-col items-center gap-2.5">
-          <span className="relative flex h-6 items-center">
+          <span className="flex h-6 items-center">
             <NetworkMarks keys={networks} size={20} />
-            {index === 0 && tip ? (
-              <span className="absolute start-full ms-2 flex items-center">{tip}</span>
-            ) : null}
           </span>
           <AddressBlock address={address} />
         </div>
       ))}
+      {/* On the marks' line, at the card's end. */}
+      {tip ? <span className="absolute end-3 top-4 flex">{tip}</span> : null}
     </div>
   );
 }

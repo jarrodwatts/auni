@@ -6,38 +6,52 @@
  */
 
 /*
- * The three dots between Auni and the owner's AI (AuniWith). At rest they are icons at rest (ink
- * at 45%); while the link is being made a light runs along them from Auni to the AI, one dot
- * after another, then a pause, so a still frame shows one dot lit, not an ellipsis (and, where
- * motion is reduced, the light caught on its way: brighter toward the AI).
+ * The link between Auni and the owner's AI (AuniWith): one thin neutral line, still while the
+ * step waits on the owner. While Auni waits on the AI itself (its sign-in under way), a short
+ * stroke of ink runs along it from Auni's side to the AI's, fading in and out so it never pops,
+ * then rests before the next. Where motion is reduced, the line alone.
  */
-.link > span {
+.link {
+  position: relative;
+  overflow: hidden;
+  width: 24px;
+  height: 1.5px;
+  flex: none;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--color-ink) 18%, transparent);
+}
+
+.link[data-linking]::after {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 10px;
+  border-radius: inherit;
   background: var(--color-ink);
-  opacity: 0.45;
+  content: "";
+  opacity: 0;
+  animation: link-runs 1800ms var(--motion-glide) infinite;
 }
 
 @keyframes link-runs {
-  0%,
-  55%,
+  0% {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+
+  12% {
+    opacity: 0.75;
+  }
+
+  48% {
+    opacity: 0.75;
+  }
+
+  62%,
   100% {
-    opacity: 0.25;
+    opacity: 0;
+    transform: translateX(24px);
   }
-
-  20% {
-    opacity: 0.9;
-  }
-}
-
-.link[data-linking] > span {
-  animation: link-runs 1800ms var(--motion-glide) infinite backwards;
-}
-
-.link[data-linking] > span:nth-child(2) {
-  animation-delay: 180ms;
-}
-
-.link[data-linking] > span:nth-child(3) {
-  animation-delay: 360ms;
 }
 
 @keyframes take-in {
@@ -161,18 +175,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Held still, the light is caught on its way: brighter dot by dot toward the AI. */
-  .link[data-linking] > span {
-    animation: none;
-    opacity: 0.25;
-  }
-
-  .link[data-linking] > span:nth-child(2) {
-    opacity: 0.5;
-  }
-
-  .link[data-linking] > span:nth-child(3) {
-    opacity: 0.85;
+  .link[data-linking]::after {
+    display: none;
   }
 
   .key,

@@ -22,29 +22,32 @@ import { usePlaceRoute, usePlaces } from "./use-places";
 
 /**
  * A tab: its glyph over its name, lit (`data-lit`) by a wash pill and ink words while it is where
- * the owner is, or, for More, while its menu is open.
+ * the owner is (More on Apps, which it leads to).
  */
 const TAB =
   "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] self-stretch rounded-full text-caption font-medium text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] data-lit:bg-wash data-lit:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
 
-/** One of More's two, a tab like the bar's: pressed or pointed at, the wash. */
-const MORE_TAB = cn(TAB, "outline-none hover:bg-hover focus-visible:bg-hover active:bg-hover");
+/** One of More's rows: a glyph and its name. */
+const MORE_ROW =
+  "flex h-12 w-full items-center gap-3 rounded-stage px-4 text-left text-body font-medium text-ink outline-none transition-colors duration-150 ease-standard hover:bg-hover focus-visible:bg-hover active:bg-hover [-webkit-tap-highlight-color:transparent] [&>svg]:size-5 [&>svg]:text-ink-2";
 
 /**
  * A phone's way around, at the thumb: one floating pill (Halo's sheet on the one float shadow)
  * of Chats, Money, Needs you and More, ending in New take, the tab's main action, an ink circle
  * inside it, so the bar is one piece centred on the page's 16px gutters at the screen's foot
  * wherever the owner is. Needs you is Auni, waiting on the owner while anything waits (how
- * many beside it), asleep while nothing does. More grows the bar itself by a second row, Apps
- * and Settings drawn as its tabs are, over the tabs, More lit and turned to a close chevron
- * while it's open: one surface, never a second card floating over the first. What scrolls
- * runs under the bar. It steps aside in a chat, which is a screen pushed over the lists, and
- * while the owner types. On a new take New take steps aside: the page is already what it opens.
+ * many beside it), asleep while nothing does. More grows the bar itself upward into a sheet
+ * that holds Apps and Settings over the tabs: one surface, never a second card floating over
+ * the first. While it's open the page's own tab stays lit (opening More goes nowhere) and More
+ * turns into the chevron that closes it. What scrolls runs under the bar. It steps aside in a
+ * chat, which is a screen pushed over the lists, and while the owner types. On a new take New
+ * take steps aside: the page is already what it opens.
  *
- *     ╭───────────────────────────────╮
- *     │     ⊞ Apps       ⚙ Settings   │   More open: the bar, grown a row
- *     │ Chats Money Needs you (⌄More) ●│
- *     ╰───────────────────────────────╯
+ *     ╭────────────────────────────────╮
+ *     │  ⊞  Apps                       │   More open: the bar, grown
+ *     │  ⚙  Settings                   │
+ *     │ Chats (Money) Needs you ⌄More ●│
+ *     ╰────────────────────────────────╯
  */
 export function TabBar({
   moreOpen,
@@ -59,9 +62,9 @@ export function TabBar({
   const startNew = useStartNew();
   if (route.kind === "chat") return null;
   const moving = threads.some((thread) => moneyProgress(thread.moving)?.status === "now");
-  // Where the owner is; lit unless More's menu is open, which lights More instead.
+  // Where the owner is, lit; More's sheet opening goes nowhere, so it lights nothing.
   const at = (here: boolean) => (here ? "page" : undefined);
-  const lit = (here: boolean) => (here && !moreOpen ? "" : undefined);
+  const lit = (here: boolean) => (here ? "" : undefined);
   const chats = route.kind === "chats" || route.kind === "new";
   const money = route.kind === "portfolio" || route.kind === "activity";
   const needsYou = route.kind === "needs-you";
@@ -126,9 +129,9 @@ export function TabBar({
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             aria-current={at(apps)}
-            data-lit={moreOpen || apps ? "" : undefined}
+            data-lit={lit(apps)}
             onClick={() => onMoreChange(!moreOpen)}
-            className={TAB}
+            className={cn(TAB, moreOpen && "text-ink")}
           >
             {/* Open, More is the way to close it. */}
             {moreOpen ? (
@@ -210,12 +213,11 @@ function ArrivingRing() {
 }
 
 /**
- * More: what the tab bar has no room for, Apps and Settings, as a second row of the bar's own
- * tabs over the first, each its glyph over its name: opening, it grows the bar upward
- * (tab-bar.css), the tabs staying where the thumb left them; closing, it folds back down.
- * Search is Chats' own (its head, as the sidebar's), and money in and out live on Money. A tap
- * anywhere else closes it; a tap on More again too. It stands in the bar's own layer (no
- * portal), so it is the bar, over the bar's veil.
+ * More: what the tab bar has no room for, Apps and Settings, as the bar's own top: opening, it
+ * grows the bar upward (tab-bar.css), the tabs staying where the thumb left them; closing, it
+ * folds back down. Search is Chats' own (its head, as the sidebar's), and money in and out live
+ * on Money. A tap anywhere else closes it; a tap on More again too. It stands in the bar's own
+ * layer (no portal), so it is the bar, over the bar's veil.
  */
 function MoreSheet({ onDone }: { readonly onDone: () => void }) {
   const { openSettings } = useAppDialogs();
@@ -224,7 +226,7 @@ function MoreSheet({ onDone }: { readonly onDone: () => void }) {
   return (
     <DialogPrimitive.Content
       aria-describedby={undefined}
-      // Focus lands on the sheet itself, not its first tab, which would look picked.
+      // Focus lands on the sheet itself, not its first row, which would look picked.
       ref={sheet}
       onOpenAutoFocus={(event) => {
         event.preventDefault();
@@ -234,11 +236,11 @@ function MoreSheet({ onDone }: { readonly onDone: () => void }) {
       onInteractOutside={(event) => {
         if ((event.target as Element | null)?.closest("[data-more]")) event.preventDefault();
       }}
-      className="auni-more flex flex-none gap-1 overflow-hidden px-[5px] pt-[5px] text-ink outline-none"
+      className="auni-more flex flex-none flex-col overflow-hidden px-[5px] pt-2 pb-2.5 text-ink outline-none"
     >
       <DialogPrimitive.Title className="sr-only">More</DialogPrimitive.Title>
-      <PlaceLink href={APPS_HREF} onClick={onDone} className={MORE_TAB}>
-        <LayoutGrid aria-hidden className="size-6" strokeWidth={1.75} />
+      <PlaceLink href={APPS_HREF} onClick={onDone} className={MORE_ROW}>
+        <LayoutGrid aria-hidden strokeWidth={1.75} />
         Apps
       </PlaceLink>
       <button
@@ -247,9 +249,9 @@ function MoreSheet({ onDone }: { readonly onDone: () => void }) {
           onDone();
           openSettings();
         }}
-        className={MORE_TAB}
+        className={MORE_ROW}
       >
-        <Settings2 aria-hidden className="size-6" strokeWidth={1.75} />
+        <Settings2 aria-hidden strokeWidth={1.75} />
         Settings
       </button>
     </DialogPrimitive.Content>

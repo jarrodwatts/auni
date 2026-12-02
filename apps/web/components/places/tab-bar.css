@@ -1,8 +1,8 @@
-/* More is the tab bar's second row (MoreSheet): opening, it grows the bar upward from nothing to
-   its row (5px over two tabs of the bar's own 52px), the tabs fading in as they come; closing, it
-   folds back down, quicker. The tabs under it never move. */
+/* More is the tab bar's own top (MoreSheet): opening, it grows the bar upward from nothing to
+   its two rows (8px over them, 48px each, 10px under them), the rows fading in as they come;
+   closing, it folds back down, quicker. The tabs under it never move. */
 .auni-more {
-  height: 57px;
+  height: 114px;
 }
 
 .auni-more[data-state="open"] {

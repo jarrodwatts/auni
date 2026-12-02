@@ -18,13 +18,13 @@ import { waitingTitle } from "./waiting-face";
  * a title at the pane's edge over a centred list was two). Each row: the card's logos, the
  * chat's name (waitingTitle, as search names it; a long question wraps once on a phone rather
  * than being cut), and at its end its one figure as the sheet says it, every row's in one
- * column; a key it asks for is that figure, an ink Add key. Core's whole sentence
- * is a hover away. A tap opens the chat with its card docked; allowing happens there, beside
- * Auni's reasons. With nothing waiting, Auni is content: all caught up. On a phone the list runs
- * under the tab bar and ends clear of it.
+ * column; a key it asks for says so there, "Key needed". Core's whole sentence is a hover away.
+ * A tap opens the chat with its card docked; allowing happens there, beside Auni's reasons. With
+ * nothing waiting, Auni is content: all caught up. On a phone the list runs under the tab bar
+ * and ends clear of it.
  *
  *          Needs you
- *          (E) What's the story with SOL this week?   (Add key)
+ *          (E) What's the story with SOL this week?   Key needed
  *          (P) Sell half of my Fed bet                 ~$191.68
  */
 export function NeedsYouPlace() {

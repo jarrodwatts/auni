@@ -34,6 +34,7 @@ import {
   toolInputDetail,
   toolStepStatus,
 } from "@/components/conversation/generic-activity-copy";
+import { taskOf } from "@/components/brand/direction";
 import { ToolStepIcon } from "@/components/conversation/step-row";
 import { CARD_CLASS_NAME, TurnBody, type TurnActivity } from "@/components/conversation/turn-body";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,8 @@ interface ConversationMessageProps {
   readonly isStreaming: boolean;
   /** The turn behind this answer is still running; live work stays open until it ends. */
   readonly pending?: boolean;
+  /** The chat's latest answer: its Auni is the chat's own, live (TurnFacts.newest). */
+  readonly newest?: boolean;
   /** Present only on the user message whose exchange may still be edited. */
   readonly onEditMessage?: () => void;
   /** Present only on the answer that may still be regenerated. */
@@ -89,6 +92,7 @@ export function ConversationMessage({
   onEditMessage,
   onRegenerate,
   pending = false,
+  newest = false,
   threadId,
 }: ConversationMessageProps) {
   const text = messageText(message);
@@ -189,6 +193,7 @@ export function ConversationMessage({
         detail: status === "failed" ? null : toolInputDetail(toolName, part.input),
         found: done ? toolResult(toolName, part.output) : null,
         sites: done ? stepSites(toolName, part.input, part.output) : [],
+        reads: taskOf(toolName) === "read",
       },
     };
   });
@@ -208,6 +213,7 @@ export function ConversationMessage({
               workedMs,
               stopped: stopped === true,
               failed: failed === true || failure !== null,
+              newest,
             }}
             ending={
               failure ? (

@@ -1,4 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef } from "react";
+
+import type { AuniHandle } from "@/components/brand/auni";
 
 import { STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
 import { Button } from "@/components/ui/button";
@@ -7,12 +12,12 @@ import { cn } from "@/lib/utils";
 
 /**
  * A link that leads nowhere, drawn as every whole-page moment is (state-page.tsx, a gate's or a
- * first-run step's): Auni, caught out, over the title, and one way on, at the optical middle of
- * the space it has (Empty). Auni leans after the pointer, so the moment has life without a word
- * more. Inside the app the sidebar stays beside it; on a phone there, the tab bar's New take is
+ * first-run step's): Auni, which looks around for it (left, right, then back at the owner),
+ * over the title, and one way on, at the optical middle of the space it has (Empty). Auni
+ * glances at the pointer as it passes, so the moment has life without a word more. Inside the app the sidebar stays beside it; on a phone there, the tab bar's New take is
  * the way on, so the page doesn't say it twice.
  *
- *          (Auni, oops)
+ *       (Auni, looking about)
  *        Page not found
  *   (       New take       )
  *
@@ -28,9 +33,15 @@ export function NotFoundView({
   readonly to?: { readonly href: string; readonly label: string };
 }) {
   const way = to ?? { href: "/app/new", label: "New take" };
+  const auni = useRef<AuniHandle>(null);
+  // A beat after it shows, so the look about is seen from its start.
+  useEffect(() => {
+    const look = setTimeout(() => auni.current?.react("lookAround"), 500);
+    return () => clearTimeout(look);
+  }, []);
   return (
     <Empty>
-      <StateAuni state="oops" follows />
+      <StateAuni ref={auni} mood="idle" follows />
       <h1 className={STATE_TITLE}>{title}</h1>
       {/* In the app (no `to`), a phone's tab bar holds New take already. */}
       <StateWayOn className={cn(!to && "max-md:hidden")}>

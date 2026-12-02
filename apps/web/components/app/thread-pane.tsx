@@ -15,6 +15,7 @@ import { ChatComposer } from "@/components/app/composer-controls";
 import { useThreads } from "@/components/app/use-threads";
 import { failurePlace } from "@/components/app/thread-failure";
 import { ChatLoadFailure, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
+import { AuniScope, useAuniReport } from "@/components/brand/director";
 import { TurnBody } from "@/components/conversation/turn-body";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
@@ -45,9 +46,25 @@ import type { StickToBottomContext } from "use-stick-to-bottom";
 
 /**
  * A place's one conversation, split by day: the transcript and the reply
- * box. The place around it draws the header and the money.
+ * box. The place around it draws the header and the money. It is one of Auni's places (an
+ * AuniScope): what happens in it (the turn, a card, the hold, the owner typing) is its Auni's
+ * mood, which the latest answer's Auni wears.
  */
 export function ThreadPane({
+  threadId,
+  placeholder,
+}: {
+  readonly threadId: ThreadId;
+  readonly placeholder: string;
+}) {
+  return (
+    <AuniScope id={`thread:${threadId}`}>
+      <Conversing threadId={threadId} placeholder={placeholder} />
+    </AuniScope>
+  );
+}
+
+function Conversing({
   threadId,
   placeholder,
 }: {
@@ -203,6 +220,13 @@ export function ThreadPane({
   const boxFailure = place === "box" ? shownFailure : null;
   // A turn that stopped before saying anything has no answer to end: it ends on its own.
   const failedBeforeWords = place === "turn" && trailingMessage?.role === "user";
+  // Anything told as failed, wherever it's told, is Auni's to be sorry for.
+  useAuniReport(shownFailure ? { kind: "failed" } : null);
+  // The latest answer wears the chat's own Auni (an answer that ended before its words is drawn
+  // on its own, below the turns, and wears it then).
+  const newestAnswer = failedBeforeWords
+    ? null
+    : (turns.findLast(({ role }) => role === "assistant")?.id ?? null);
   // Sending takes the reader to the end, once the words are on the page and again once what
   // became of them is (a failure told under them): the follow can lose a send whose words and
   // failure land in one frame, leaving both under the dock.
@@ -333,6 +357,7 @@ export function ThreadPane({
                         }
                         message={message}
                         pending={live}
+                        newest={message.id === newestAnswer}
                         onAskAgent={askAgent}
                         onEditMessage={
                           regenerable && !failure && message.id === regenerable.userMessageId
@@ -359,7 +384,7 @@ export function ThreadPane({
                   <TurnBody
                     ending={<ThreadFailureNotice failure={told.failure} onRetry={told.onRetry} />}
                     text=""
-                    turn={{ live: false, failed: true }}
+                    turn={{ live: false, failed: true, newest: true }}
                   />
                 </div>
               ) : null}

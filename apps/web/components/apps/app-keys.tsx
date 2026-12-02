@@ -148,7 +148,7 @@ export function KeysSaved({ app }: { readonly app: AppWire }) {
     app.settings.filter(({ kind, required }) => kind === "secret" && required).length > 1;
   return (
     <div className="flex flex-col items-center gap-2 text-center" data-testid="app-keys-saved">
-      {app.on ? <Auni size={48} state="done" /> : null}
+      {app.on ? <Auni size={48} mood="glad" /> : null}
       <p className="text-heading text-ink">
         {app.on ? `${app.name} is connected` : many ? "Keys saved" : "Key saved"}
       </p>

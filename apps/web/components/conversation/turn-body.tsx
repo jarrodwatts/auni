@@ -6,7 +6,9 @@
 import { useState, type ReactNode } from "react";
 
 import { MessageResponse } from "@/components/ai-elements/message";
-import { Auni, type AuniState } from "@/components/brand/auni";
+import { Auni } from "@/components/brand/auni";
+import { blocksOf, type Report } from "@/components/brand/direction";
+import { useAuni, useAuniReport } from "@/components/brand/director";
 import { useSustained } from "@/lib/use-sustained";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +48,12 @@ export interface TurnFacts {
   readonly workedMs?: number;
   readonly stopped?: boolean;
   readonly failed?: boolean;
+  /**
+   * The chat's latest answer: its Auni is the chat's own, live, the director's mood (thinking,
+   * working, waiting on a card, leaning into the hold, glad, sorry, listening). An earlier
+   * answer's Auni is a still picture of how it ended.
+   */
+  readonly newest?: boolean;
 }
 
 interface Segment {
@@ -93,7 +101,7 @@ export function TurnBody({
   /** How it ended, when it ended short and there is something to do about it. */
   readonly ending?: ReactNode;
 }) {
-  const { live, stopped, failed } = turn;
+  const { live, stopped, failed, newest = false } = turn;
   const segments = layOut(activities, text);
   const worked = activities.some(
     ({ step, thought }) => step !== undefined || thought !== undefined,
@@ -106,7 +114,7 @@ export function TurnBody({
   const endsInWork = last !== undefined && last.words === undefined;
   const lastActivity = activities.at(-1);
   const liveThought = live && endsInWork && lastActivity?.thought !== undefined;
-  const running = activities.some(({ step }) => step?.status === "now");
+  const running = activities.findLast(({ step }) => step?.status === "now")?.step;
   // Quiet with nothing visibly under way (no step running, no thought growing): after a beat,
   // "Thinking" says Auni is still at it. New words or steps put it away at once.
   const paused = useSustained(
@@ -120,19 +128,33 @@ export function TurnBody({
   // Under a second is no time an owner would read; it says only how the turn ended.
   const ms = turn.workedMs !== undefined && turn.workedMs >= 1_000 ? turn.workedMs : null;
   const said = turnLineWords({ live, ms, stopped, failed });
-  // Auni in the margin, at the answer's top, saying where the answer is: at a loss for one that
-  // failed or ended short on a notice, whose line under the words then wears no mark of its own
-  // (ThreadFailureNotice). A report with nothing to say (money in, a card alone) has none: its
-  // card speaks for itself.
-  const mark: AuniState | null = live
-    ? running
-      ? "working"
-      : "thinking"
-    : failed || ending
-      ? "oops"
-      : text.length > 0 || worked || stopped
-        ? "idle"
+  // What the latest answer tells the director: while it runs, thinking, a step under way (reading
+  // a page or doing), or its words landing block by block; once over, whether it failed.
+  const report: Report | null = !newest
+    ? null
+    : live
+      ? running
+        ? { kind: "turn", phase: "working", task: running.reads ? "read" : "do", step: running.key }
+        : thinking
+          ? { kind: "turn", phase: "thinking" }
+          : { kind: "turn", phase: "answering", blocks: blocksOf(text) }
+      : failed || ending
+        ? { kind: "failed" }
         : null;
+  useAuniReport(report);
+  const direction = useAuni();
+
+  // Auni in the margin, at the answer's top. The latest answer's is the chat's own Auni, alive,
+  // saying what the agent is doing now. An earlier one's is still: at a loss for one that failed
+  // or ended short on a notice (whose line under the words then wears no mark of its own,
+  // ThreadFailureNotice), else at rest. A report with nothing to say (money in, a card alone)
+  // has none: its card speaks for itself.
+  const marked = live || failed || ending || text.length > 0 || worked || stopped;
+  const mark = !marked ? null : newest ? (
+    <Auni size={20} {...direction} />
+  ) : (
+    <Auni size={20} still mood={failed || ending ? "sorry" : "idle"} />
+  );
 
   const marks = trailMarks(activities);
   // A turn that only thought went nowhere to show: its toggle is a bare glyph, so at rest it
@@ -164,7 +186,7 @@ export function TurnBody({
   return (
     <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3" data-slot="turn-body">
       <div aria-hidden className="flex h-6 items-center">
-        {mark ? <Auni size={20} state={mark} /> : null}
+        {mark}
       </div>
       <div className="relative flex min-w-0 flex-col gap-2">
         {live ? <span className="sr-only">{said}</span> : null}

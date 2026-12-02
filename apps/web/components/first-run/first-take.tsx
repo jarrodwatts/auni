@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 
 import { ASK_FIRST } from "@/components/app/autonomy-picker";
 import { Composer } from "@/components/app/composer";
 import { StartingPoints } from "@/components/app/starting-points";
 import { useStartConversation } from "@/components/app/use-start-conversation";
-import { type AuniHandle, type AuniLookTarget } from "@/components/brand/auni";
+import { AuniScope } from "@/components/brand/director";
 import { useMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
 import { useBrains } from "@/lib/data/brains";
@@ -59,10 +59,6 @@ const FIRST_TAKE_PLACEHOLDER = "I think…";
  *          (P) A December rate cut at 66%. Test it
  */
 function Question() {
-  const auni = useRef<AuniHandle>(null);
-  const trackCaret = useCallback((target: AuniLookTarget) => {
-    auni.current?.lookAt(target);
-  }, []);
   const { name } = useMe();
   const { busy, error, start } = useStartConversation();
   const bring = useBringWallet();
@@ -78,7 +74,7 @@ function Question() {
   if (error && sent && !editing)
     return (
       <FirstRunStage
-        mascot="oops"
+        mascot="sorry"
         title="Didn’t go through"
         action={
           <>
@@ -103,10 +99,9 @@ function Question() {
     );
 
   return (
-    <>
+    // A place of Auni's own: it listens as the owner types, its eyes on the caret.
+    <AuniScope id="new">
       <TakeStage
-        auni={auni}
-        mascot="idle"
         question={takeQuestion(name)}
         box={
           <div data-slot="welcome-composer">
@@ -115,7 +110,6 @@ function Question() {
               draftKey="new"
               autoFocus
               label="Your take"
-              onCaretActivity={trackCaret}
               onSubmit={send}
               placeholder={FIRST_TAKE_PLACEHOLDER}
               sendLabel="Start this take"
@@ -130,6 +124,6 @@ function Question() {
         corner={bring.way}
       />
       {bring.page}
-    </>
+    </AuniScope>
   );
 }

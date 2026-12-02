@@ -1,41 +1,50 @@
-import "./opening.css";
+"use client";
 
-import { Auni } from "./auni";
+import { useEffect, useState } from "react";
+
+import { Auni, type AuniSize } from "./auni";
+
+/** Still asleep for this long, so the owner sees it wake for them (MOTION.md T18). */
+const ASLEEP_MS = 800;
+/** The wake itself (T17): a stir, the lids flutter open, the curl springs, it looks up. */
+const WAKE_MS = 1_100;
 
 /**
- * Auni's opening, where Auni opens: the wordmark's tittle hops off its i, the word waits dotless
- * for a beat, the dot lands back as a head on a body that was the i, which sits back, and "aun"
- * steps away, leaving Tittle idle, centred, where the boot shell's mascot stands. Owners learn
- * once that the mascot is the i of the name. Under reduced motion it is that last frame.
+ * Auni's opening, as the app opens: Auni asleep for a beat, then it wakes for the owner, the
+ * engine's wake (it stirs with a deeper breath, its lids flutter open, the body pops up, the
+ * curl springs from its sleepy hook past rest and back, and it looks at the owner). Then it is
+ * here (idle), or, while Auni itself is still `starting`, thinks gently until it's ready. One
+ * Auni throughout, so opening into starting is a transition, never a swap. Reduced motion
+ * crossfades the same steps. `data-opened` marks the wake played, for a picture of what follows.
  *
- *   aunı●   ->   aunı  ●   ->   aun ●/   ->     ●/
- *   (rest)      (the hop)     (lands as       (sits back,
- *                              a head)         "aun" goes)
- *
- * `size` is the word's font size in px; Tittle ends at 8/7 of it (64px at 56), as on the sheet.
- * The box is Tittle's own, so the end is centred wherever the opening is; the word hangs off its
- * left, and the whole slides right by half the word as it opens (opening.css, set for Geist 600).
+ *   (-_-)  ──800ms──▶  (o_o)  ──▶  here, or thinking gently while it starts
  */
-export function Opening({ size = 56 }: { readonly size?: number }) {
+export function Opening({
+  starting = false,
+  size = 96,
+}: {
+  /** Auni itself is starting: once awake, it thinks gently until it answers. */
+  readonly starting?: boolean;
+  readonly size?: AuniSize;
+}) {
+  const [step, setStep] = useState<"asleep" | "waking" | "awake">("asleep");
+  useEffect(() => {
+    const wake = setTimeout(() => setStep("waking"), ASLEEP_MS);
+    const woken = setTimeout(() => setStep("awake"), ASLEEP_MS + WAKE_MS);
+    return () => {
+      clearTimeout(wake);
+      clearTimeout(woken);
+    };
+  }, []);
+  const thinking = starting && step === "awake";
   return (
-    <span
-      role="img"
-      aria-label="Auni"
-      className="auni-opening font-semibold tracking-[-0.045em] whitespace-nowrap text-ink"
-      style={{ fontSize: size }}
-    >
-      <span aria-hidden className="auni-opening-word">
-        aun
-      </span>
-      <span aria-hidden className="auni-opening-at">
-        <span className="auni-opening-figure">
-          <Auni size={64} className="size-full" />
-        </span>
-        <span className="auni-opening-dot" />
-      </span>
-      <span aria-hidden className="auni-opening-i">
-        ı
-      </span>
+    <span className="flex" data-opened={step === "awake" || undefined}>
+      <Auni
+        label="Auni"
+        size={size}
+        mood={step === "asleep" ? "asleep" : thinking ? "thinking" : "idle"}
+        intensity={thinking ? 0.5 : 1}
+      />
     </span>
   );
 }

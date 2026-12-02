@@ -9,6 +9,7 @@ import { FieldButton } from "@/components/private-input/field-button";
 import { PrivateInput } from "@/components/private-input/private-input";
 import { GetKey } from "@/components/private-input/secret-input";
 import { usePrivateField } from "@/components/private-input/use-private-field";
+import { useAuniReport } from "@/components/brand/director";
 import { cn } from "@/lib/utils";
 
 import { Marks, SHEET_COLUMN_CLASS, WaitingLine } from "./move-sheet";
@@ -72,6 +73,10 @@ export function SecretSheet({
   });
   const loaded = usePrivateField(card.field);
   const [declining, setDeclining] = useState(false);
+  // In front, it waits on the owner: Auni's director has Auni wait on them, looking toward it.
+  const [drawn, setDrawn] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setDrawn(root.current), []);
+  useAuniReport(front && !compact && !declining ? { kind: "card", at: drawn } : null);
   // Back in front after a decline core couldn't be told of, it waits again: Decline is ready.
   const [wasFront, setWasFront] = useState(front);
   if (front !== wasFront) {

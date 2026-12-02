@@ -30,7 +30,6 @@ import {
   COMPOSER_PILL_INPUT_CLASS_NAME,
   COMPOSER_PILL_ROW_CLASS_NAME,
 } from "@/components/app/composer-shell";
-import type { AuniLookTarget } from "@/components/brand/auni";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -175,7 +174,6 @@ interface ComposerProps {
   readonly sendLabel?: string;
   /** Keeps the box grounded and typeable while holding submit until messages finish loading. */
   readonly sendDisabled?: boolean;
-  readonly onCaretActivity?: (target: AuniLookTarget) => void;
   readonly onStop?: () => void;
   readonly onSubmit: (message: string) => void | Promise<void>;
 }
@@ -217,7 +215,6 @@ function ComposerBox({
   initialMessage = "",
   label = "Message Auni",
   lead,
-  onCaretActivity,
   onStop,
   onSubmit,
   placeholder,
@@ -231,7 +228,8 @@ function ComposerBox({
     initialMessage,
   });
 
-  useComposerCaret(inputRef, message, onCaretActivity);
+  // The owner typing here is Auni listening, its eyes on the caret (the director's).
+  useComposerCaret(inputRef, message);
 
   useEffect(() => {
     if (!autoFocus || disabled) return;

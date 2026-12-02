@@ -41,8 +41,8 @@ network on purpose, as a later `-H` wins.
   over it), the chat's own box with Spending in it (sent with the first message as `actMode`
   and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, a centred block
   of rows, stepping aside while a sheet the box opened is up).
-- A chat's timeline (`components/conversation/`): each answer is Auni at 20px in its margin, its
-  state saying where the answer is (`turn-body.tsx`), and its words; while it runs, one line of
+- A chat's timeline (`components/conversation/`): each answer is Auni at 20px in its margin (the
+  latest's alive, the director's, `turn-body.tsx`), and its words; while it runs, one line of
   the step under way. Once it ends, its steps fold behind the marks of where it went and how
   many (`turn-line.tsx`), opening to what each found (`turn-work.tsx`, `step-row.tsx`,
   `work-log.tsx`; `turn-model.ts`); words and cards never fold. An answer that only read the
@@ -129,9 +129,11 @@ network on purpose, as a later `-H` wins.
   confirm opens focused on its question), `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`,
   `Skeleton`, `Empty`, `CopyLine`, `Address` (fours; `shortAddress` in lists only), `Money`
   (half-size cents), the toaster (`sonner.tsx`: one pill clear of the bar, tab bar or box; a
-  failure's Try again is its action). Auni is `<Auni state size />` (`components/brand/auni.tsx`,
-  its art only in `auni-art.tsx`), never on money; then `Wordmark`, the owner's `OwnerInitial`,
-  and `NoMark` (a lettered disc)/`AppMark` for a logo with no mark.
+  failure's Try again is its action). Auni is `<Auni mood size />` (`components/brand/auni.tsx`,
+  the engine `packages/character`); a live one wears `useAuni()`, the director's mood, which the
+  turn, dock, hold and box report (`director.tsx`, rules `direction.ts`); never on money; then
+  `Wordmark`, the owner's `OwnerInitial`, and `NoMark` (a lettered disc)/`AppMark` for a logo
+  with no mark.
 - The look: light, unless the owner picks another in Settings (Dark, or
   one an app brings, its theme, copied by `pnpm gen` into `app/app-themes.generated.css`).
   `lib/look.tsx` keeps the choice on the device and wears it as `data-theme`;

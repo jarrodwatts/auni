@@ -66,7 +66,7 @@ export function useSearchActions(withdraw: () => void): readonly Action[] {
         item: {
           key: "action:needs-you",
           title: "Needs you",
-          mark: <Auni state="needs-you" size={16} />,
+          mark: <Auni mood="waiting" size={16} />,
           href: NEEDS_YOU_HREF,
         },
         names: ["waiting", "cards", "approve", "allow", "inbox", "review"],

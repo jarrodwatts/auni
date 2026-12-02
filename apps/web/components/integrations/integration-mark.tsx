@@ -153,7 +153,7 @@ export function IntegrationMark({
   );
 }
 
-/** Auni's own tile: the mascot on the wash, at the tile's corner. */
+/** Auni's own tile: the mascot on the wash, at the tile's corner, still (a logo, not a moment). */
 function AuniTile({ size }: { readonly size: number }) {
   return (
     <span
@@ -162,7 +162,7 @@ function AuniTile({ size }: { readonly size: number }) {
       data-slot="integration-mark"
       style={{ width: size, height: size, borderRadius: Math.round(size * 0.3) }}
     >
-      <Auni size={size >= 40 ? 32 : size >= 28 ? 24 : 16} />
+      <Auni still size={size >= 40 ? 32 : size >= 28 ? 24 : 16} />
     </span>
   );
 }

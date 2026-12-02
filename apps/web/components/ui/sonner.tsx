@@ -52,7 +52,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       duration={5_000}
       swipeDirections={["bottom"]}
       containerAriaLabel="Notifications"
-      icons={{ loading: <Auni state="working" size={24} /> }}
+      icons={{ loading: <Auni mood="working" size={24} /> }}
       style={
         {
           "--width": "440px",

@@ -9,7 +9,6 @@ import { ModelPicker } from "@/components/app/model-picker";
 import { storedDraft } from "@/components/app/composer-drafts";
 import { keptStartSpending } from "@/components/app/start-ids";
 import { useStartConversation } from "@/components/app/use-start-conversation";
-import type { AuniLookTarget } from "@/components/brand/auni";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 
 /** The start of a take, as the owner would say one: the question above it asks for the rest. */
@@ -22,11 +21,7 @@ export const NEW_TAKE_PLACEHOLDER = "I think…";
  * message, which starts the take's chat. Their sheets hang from the box's end, under it where
  * there's room (a computer's middle) and over it at a phone's foot.
  */
-export function WelcomeComposer({
-  onCaretActivity,
-}: {
-  readonly onCaretActivity?: (target: AuniLookTarget) => void;
-}) {
+export function WelcomeComposer() {
   const me = useMe();
   const updateMe = useUpdateMe();
   const { busy, error, start } = useStartConversation();
@@ -58,7 +53,6 @@ export function WelcomeComposer({
         draftKey="new"
         autoFocus
         label="Your take"
-        onCaretActivity={onCaretActivity}
         controls={
           <>
             <span data-reveal="" className="items-center">

@@ -46,7 +46,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
         <main id="main-content" className="flex min-h-dvh bg-paper">
           <Empty>
             <EmptyMedia mascot>
-              <Auni state="oops" size={56} />
+              <Auni mood="sorry" size={56} />
             </EmptyMedia>
             <EmptyTitle as="h1">Something went wrong</EmptyTitle>
             <EmptyDescription>A move you allowed may still be finishing.</EmptyDescription>

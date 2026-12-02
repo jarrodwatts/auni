@@ -143,7 +143,7 @@ export function ChatLoadFailure({
       className="flex min-h-[45vh] flex-col items-center justify-center gap-4 px-6 text-center"
       role="alert"
     >
-      <Auni size={48} state="oops" />
+      <Auni size={48} mood="sorry" />
       <Said failure={failure} className="text-title text-ink" />
       <WayOn failure={failure} onRetry={onRetry} />
     </div>

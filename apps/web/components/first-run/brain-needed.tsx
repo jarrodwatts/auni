@@ -63,7 +63,7 @@ export function BrainNeeded({
           </span>
         ) : null}
         <span className={styles.brainAuni}>
-          <Auni size={96} state={ready ? "done" : "needs-you"} className="size-full" />
+          <Auni size={96} mood={ready ? "glad" : "waiting"} className="size-full" />
         </span>
       </div>
       <div className={styles.brainWords}>

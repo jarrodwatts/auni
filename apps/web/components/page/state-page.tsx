@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
-import { Auni, type AuniState } from "@/components/brand/auni";
+import { Auni, type AuniHandle, type AuniMood } from "@/components/brand/auni";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,18 +26,22 @@ export const STATE_TITLE = "text-center text-title text-balance text-ink";
 
 /** Auni at the head of a whole-page moment. */
 export function StateAuni({
-  state,
+  mood,
   follows = false,
+  ref,
   className,
 }: {
-  readonly state: AuniState;
+  readonly mood: AuniMood;
   readonly follows?: boolean;
+  /** For a moment that plays a reaction (a page not found looks about). */
+  readonly ref?: Ref<AuniHandle>;
   readonly className?: string;
 }) {
   return (
     <Auni
+      ref={ref}
       size={STATE_AUNI}
-      state={state}
+      mood={mood}
       follows={follows}
       // 16px to the title under it.
       className={cn("not-last:mb-4", className)}

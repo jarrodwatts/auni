@@ -109,7 +109,7 @@ function Checks() {
         <Setting
           inline={one.chats.length <= 1}
           stacked={one.chats.length > 1}
-          lead={<Auni state="needs-you" size={24} />}
+          lead={<Auni mood="waiting" size={24} />}
           label={chat ?? firstClause(one.says)}
           hint={chat ? firstClause(one.says) : undefined}
           tip={`${partName(one.check)}: ${sentence(one.says)}`}
@@ -135,18 +135,18 @@ function Checks() {
         )}
       >
         <Auni
-          state={
+          mood={
             !diagnostics.data
               ? diagnostics.isError
-                ? "oops"
+                ? "sorry"
                 : "thinking"
               : needs.length > 0
-                ? "needs-you"
+                ? "waiting"
                 : "idle"
           }
           size={56}
         />
-        {/* Tittle stands on its box's floor, so the gap to the title is all margin. */}
+        {/* Auni stands on its box's floor, so the gap to the title is all margin. */}
         <h2 className="mt-4 max-w-full text-title text-balance text-ink" aria-live="polite">
           {title}
           {one ? <span className="sr-only">. {sentence(one.says)}</span> : null}

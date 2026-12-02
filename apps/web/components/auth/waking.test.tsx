@@ -28,8 +28,8 @@ describe("waiting for Auni", () => {
     act(() => root.render(<Waking />));
     expect(status()).toBe("Opening Auni");
     expect(host.querySelector("h1")).toBeNull();
-    // Auni alone, the wordmark becoming Tittle: no words under it, and the whole an image to a
-    // screen reader.
+    // Auni alone, waking for the owner: no words under it, and the whole an image to a screen
+    // reader.
     expect(host.querySelector("p")).toBeNull();
     expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Auni");
   });

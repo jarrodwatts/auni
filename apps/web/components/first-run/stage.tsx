@@ -1,9 +1,10 @@
 "use client";
 
 import { ChevronLeft, Info } from "lucide-react";
-import type { ComponentProps, ReactNode, Ref } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-import { Auni, type AuniHandle, type AuniState } from "@/components/brand/auni";
+import { Auni, type AuniMood } from "@/components/brand/auni";
+import { useAuni } from "@/components/brand/director";
 import { Tip } from "@/components/page/page";
 import { STATE_COLUMN, STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ export function FirstRunStage({
   action,
   children,
 }: {
-  readonly mascot: AuniState;
+  readonly mascot: AuniMood;
   /**
    * Who the step is about when it isn't Auni (the owner's AI, as its own logo, `BrainMark`), in
    * Auni's place: the mascot is Auni alone.
@@ -66,7 +67,7 @@ export function FirstRunStage({
                 {mark}
               </span>
             ) : (
-              <StateAuni state={mascot} />
+              <StateAuni mood={mascot} />
             )}
             {dialog ? <DialogTitle asChild>{heading}</DialogTitle> : heading}
           </div>
@@ -103,7 +104,6 @@ export function FirstRunStage({
  *                                                  ( I think…                       (^) )
  */
 export function TakeStage({
-  auni,
   mascot,
   question,
   box,
@@ -111,9 +111,11 @@ export function TakeStage({
   corner,
   preview = false,
 }: {
-  /** Auni reads along: it leans toward what this handle points it at (the take's caret). */
-  readonly auni?: Ref<AuniHandle>;
-  readonly mascot: AuniState;
+  /**
+   * Auni's mood for a still moment (the page loading); without it, Auni is the take's own, the
+   * director's: listening as the owner types, its eyes on the caret.
+   */
+  readonly mascot?: AuniMood;
   /** The take's own question, at 32/400. */
   readonly question: string;
   readonly box: ReactNode;
@@ -126,6 +128,7 @@ export function TakeStage({
   readonly preview?: boolean;
 }) {
   const anchored = points != null;
+  const direction = useAuni();
   return (
     <section
       className="relative h-full min-h-0 overflow-hidden bg-paper"
@@ -156,9 +159,8 @@ export function TakeStage({
             {/* One mascot a view: a dialog that brings its own (Bring your wallet) hides this. */}
             <div data-hero-mascot="">
               <Auni
-                ref={auni}
-                follows={auni !== undefined}
-                state={mascot}
+                follows={!preview}
+                {...(mascot ? { mood: mascot } : direction)}
                 size={56}
                 className="mb-4"
               />

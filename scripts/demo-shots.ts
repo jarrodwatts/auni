@@ -363,17 +363,12 @@ const answerCore = (answer: (typeof CORE_ANSWERS)[string]) => `(() => {
 })()`;
 
 /**
- * The opening played out: the wordmark has become Auni, which stands where every gate's does.
- * Pictured sooner, it is caught mid-step, off the page's middle.
+ * The opening played out: Auni has woken for the owner (components/brand/opening.tsx). Pictured
+ * sooner, it is caught asleep or mid-wake.
  */
 const OPENED: Opener = {
   does: "true",
-  shows: `(() => {
-  const opening = document.querySelector(".auni-opening");
-  return opening !== null && opening.getAnimations({ subtree: true }).every(
-    (played) => played.playState === "finished" || played.effect?.getTiming().iterations === Infinity,
-  );
-})()`,
+  shows: `document.querySelector("[data-opened]")`,
 };
 
 /** Opens the search palette, as its shortcut does. */

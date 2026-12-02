@@ -73,12 +73,12 @@ function RowWords({ title, line }: { readonly title: string; readonly line: stri
   );
 }
 
-/** Nothing waits: Auni at rest, and the one line that says so. */
+/** Nothing waits: Auni content, slow to blink, and the one line that says so. */
 function NothingWaits() {
   return (
     <Empty className="h-full pb-16">
       <EmptyMedia mascot>
-        <Auni state="idle" size={72} />
+        <Auni mood="content" size={72} />
       </EmptyMedia>
       <EmptyTitle>All caught up</EmptyTitle>
     </Empty>

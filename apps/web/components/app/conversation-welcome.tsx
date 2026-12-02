@@ -1,12 +1,10 @@
 "use client";
 
-import { useCallback, useRef } from "react";
-
 import { ComposerStandin } from "@/components/app/composer-shell";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
 import { StartingPoints } from "@/components/app/starting-points";
 import { NEW_TAKE_PLACEHOLDER, WelcomeComposer } from "@/components/app/welcome-composer";
-import { type AuniHandle, type AuniLookTarget } from "@/components/brand/auni";
+import { AuniScope } from "@/components/brand/director";
 import { FirstTake } from "@/components/first-run/first-take";
 import { TakeStage, takeQuestion } from "@/components/first-run/stage";
 import { useFirstRun } from "@/components/first-run/use-first-run";
@@ -40,28 +38,22 @@ export function ConversationWelcome({ preview = false }: { readonly preview?: bo
  */
 function NewChat({ preview }: { readonly preview: boolean }) {
   const { name } = useMe();
-  const auni = useRef<AuniHandle>(null);
-  const trackCaret = useCallback((target: AuniLookTarget) => {
-    auni.current?.lookAt(target);
-  }, []);
   return (
-    <div className="flex h-full min-h-0 flex-col bg-paper">
-      <PlaceHeader root title={<span className="sr-only">New take</span>} preview={preview} />
-      <div className="min-h-0 flex-1">
-        <TakeStage
-          {...(preview ? { preview } : { auni })}
-          mascot="idle"
-          question={takeQuestion(name)}
-          box={
-            preview ? (
-              <ComposerStandin placeholder={NEW_TAKE_PLACEHOLDER} />
-            ) : (
-              <WelcomeComposer onCaretActivity={trackCaret} />
-            )
-          }
-          points={<StartingPoints />}
-        />
+    // A place of Auni's own: it listens as the owner types, its eyes on the caret.
+    <AuniScope id="new">
+      <div className="flex h-full min-h-0 flex-col bg-paper">
+        <PlaceHeader root title={<span className="sr-only">New take</span>} preview={preview} />
+        <div className="min-h-0 flex-1">
+          <TakeStage
+            {...(preview ? { preview, mascot: "idle" as const } : {})}
+            question={takeQuestion(name)}
+            box={
+              preview ? <ComposerStandin placeholder={NEW_TAKE_PLACEHOLDER} /> : <WelcomeComposer />
+            }
+            points={<StartingPoints />}
+          />
+        </div>
       </div>
-    </div>
+    </AuniScope>
   );
 }

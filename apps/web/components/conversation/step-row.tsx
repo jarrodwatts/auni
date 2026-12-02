@@ -33,6 +33,8 @@ export interface TurnStep {
   readonly found?: string | null;
   /** The sites it read, in what it opens to. */
   readonly sites?: readonly string[];
+  /** It reads a page, a search or a filing: while it runs, Auni's eyes read in lines. */
+  readonly reads?: boolean;
 }
 
 /**

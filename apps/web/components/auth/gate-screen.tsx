@@ -6,7 +6,7 @@
 import { Check, Copy } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
-import { type AuniState } from "@/components/brand/auni";
+import { type AuniMood } from "@/components/brand/auni";
 import { Opening } from "@/components/brand/opening";
 import { STATE_TITLE, StateAuni, StateWayOn } from "@/components/page/state-page";
 import { buttonVariants } from "@/components/ui/button";
@@ -77,15 +77,15 @@ function useRiseFromLast(group: RefObject<HTMLDivElement | null>): void {
 
 /** Auni at the head of a page before the app: every whole-page moment's (state-page.tsx). */
 export function GateAuni({
-  state,
+  mood,
   follows = false,
   className,
 }: {
-  readonly state: AuniState;
+  readonly mood: AuniMood;
   readonly follows?: boolean;
   readonly className?: string;
 }) {
-  return <StateAuni state={state} follows={follows} {...(className ? { className } : {})} />;
+  return <StateAuni mood={mood} follows={follows} {...(className ? { className } : {})} />;
 }
 
 /** A gate's title: every whole-page moment's, balanced over two lines when it needs them. */
@@ -105,13 +105,13 @@ export function StandalonePage({
   children,
 }: {
   readonly title: ReactNode;
-  readonly mascot?: AuniState;
+  readonly mascot?: AuniMood;
   readonly description?: ReactNode;
   readonly children?: ReactNode;
 }) {
   return (
     <GateFrame>
-      <GateAuni state={mascot} follows />
+      <GateAuni mood={mascot} follows />
       <GateTitle>{title}</GateTitle>
       {description ? (
         // Its words as far from the title's as the way on is from them: one block, evenly spaced.
@@ -130,29 +130,23 @@ export function GateWayOn({ children }: { readonly children: ReactNode }) {
 /**
  * The first blink of a page while it asks who this browser is, or waits for Auni to answer:
  * Auni alone in the middle of the paper, with no words either way (what it waits for is
- * `label`, read aloud), so the two waits read as one moment: the opening, or Auni at work while
- * it starts. Nothing shows for the first 150ms, so a quick open draws nothing. `pose="opening"`
- * is the opening: the wordmark becoming Tittle, which ends where GateAuni stands, at its size.
+ * `label`, read aloud), so the two waits read as one moment: the opening (Auni wakes for the
+ * owner), then, while Auni itself is `starting`, thinking gently until it answers. One Auni
+ * through both, so the one becomes the other. Nothing shows for the first 150ms, so a quick
+ * open draws nothing.
  */
 export function BootShell({
   pose,
   label,
 }: {
-  readonly pose: AuniState | "opening";
+  readonly pose: "opening" | "starting";
   /** What a screen reader hears for the whole page. */
   readonly label: string;
 }) {
   return (
     <GateFrame role="status" aria-label={label}>
       <div className="flex flex-col items-center auni-appear-late">
-        {pose === "opening" ? (
-          // Tittle ends at 8/7 of the word's size: 56px, GateAuni's.
-          <span className="flex">
-            <Opening size={49} />
-          </span>
-        ) : (
-          <GateAuni state={pose} />
-        )}
+        <Opening starting={pose === "starting"} />
       </div>
     </GateFrame>
   );

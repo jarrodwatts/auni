@@ -639,7 +639,7 @@ function Sent({
   return (
     <>
       <div className="flex flex-col items-center gap-2 px-6 pt-10 pb-6 text-center">
-        <Auni size={72} state={failed ? "oops" : "done"} />
+        <Auni size={72} mood={failed ? "sorry" : "glad"} />
         <DialogTitle className="mt-3 text-title text-ink">{words.title}</DialogTitle>
         <DialogDescription className="max-w-xs text-body text-ink-2 sm:text-ui">
           {words.lede}

@@ -2,12 +2,13 @@
 
 import { Ellipsis, LayoutGrid, MessageCircle, Plus, Settings2 } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
 import { useThreads } from "@/components/app/use-threads";
 import { useStartNew } from "@/components/app/use-start-conversation";
 import { Auni } from "@/components/brand/auni";
+import { needsYouMood } from "@/components/brand/direction";
 import { APPS_HREF, CHATS_HREF, NEEDS_YOU_HREF } from "@/lib/app-links";
 import { reducedMotion, springs, springTo } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -29,8 +30,8 @@ const TAB =
  * A phone's way around, at the thumb: one floating pill (Halo's sheet on the one float shadow)
  * of Chats, Money, Needs you and More, ending in New take, the tab's main action, an ink circle
  * inside it, so the bar is one piece centred on the page's 16px gutters at the screen's foot
- * wherever the owner is. Needs you shows how many wait, the count itself as its glyph (Auni
- * asleep when nothing does). More opens its sheet over the bar, lit while it's open. What scrolls
+ * wherever the owner is. Needs you is Auni, waiting on the owner while anything waits (how
+ * many beside it), asleep while nothing does. More opens its sheet over the bar, lit while it's open. What scrolls
  * runs under the bar. It steps aside in a chat, which is a screen pushed over the lists, and
  * while the owner types. On a new take New take steps aside: the page is already what it opens.
  */
@@ -135,14 +136,18 @@ export function TabBar({
 }
 
 /**
- * Needs you's glyph: how many wait on the owner, the count itself on a small ink disc, so one
- * mark says it (Auni with a badge at its shoulder read as two dots, its own and the count's).
- * Each time it changes it springs up once from a little smaller (`quick`), so a new card is
- * noticed, not announced. With nothing waiting, Auni asleep.
+ * Needs you's glyph: Auni itself, the director's mood for it, waiting on the owner while
+ * anything waits and asleep while nothing does, so the tab says by its face whether it needs
+ * them; how many wait is a small ink count beside it, never over it. Each time the count changes it springs
+ * up once from a little smaller (`quick`), and Auni perks (a new card is noticed, not
+ * announced).
  */
 function WaitingMark({ count }: { readonly count: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const was = useRef(count);
+  // How many times another card came: each is Auni's beat, a perk (fewer is no news).
+  const [seen, setSeen] = useState({ count, came: 0 });
+  if (seen.count !== count) setSeen({ count, came: seen.came + (count > seen.count ? 1 : 0) });
   useEffect(() => {
     const el = ref.current;
     if (count === was.current) return;
@@ -150,18 +155,22 @@ function WaitingMark({ count }: { readonly count: number }) {
     if (el && count > 0 && !reducedMotion())
       void springTo(el, { scale: 0.6 }, { scale: 1 }, springs.quick);
   }, [count]);
-  if (count === 0) return <Auni state="asleep" size={24} />;
   return (
-    <>
-      <span
-        ref={ref}
-        aria-hidden
-        className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-ink px-1.5 text-caption leading-none font-medium text-paper tabular-nums"
-      >
-        {count}
-      </span>
-      <span className="sr-only">, {count} waiting</span>
-    </>
+    <span className="flex items-center gap-1">
+      <Auni mood={needsYouMood(count)} beat={seen.came} size={24} />
+      {count > 0 ? (
+        <>
+          <span
+            ref={ref}
+            aria-hidden
+            className="grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-caption leading-none font-medium text-paper tabular-nums"
+          >
+            {count}
+          </span>
+          <span className="sr-only">, {count} waiting</span>
+        </>
+      ) : null}
+    </span>
   );
 }
 

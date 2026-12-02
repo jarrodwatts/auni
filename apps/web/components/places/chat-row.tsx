@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Auni } from "@/components/brand/auni";
+import { rowMood } from "@/components/brand/direction";
 import { ListMoney } from "@/components/ui/money";
 import { chatHref } from "@/lib/app-links";
 import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-import { rowStatus, type RowStatus } from "./attention";
+import { rowStatus } from "./attention";
 import { ChatMenu, heldBy, MAX_TITLE_CHARS, useTidyChat } from "./chat-menu";
 import { useLongPress } from "./long-press";
 import { PlaceLink } from "./open-place";
@@ -48,6 +49,8 @@ export function ChatRow({
   const tidy = useTidyChat(thread);
   const press = useLongPress(() => setMenu(true));
   const status = rowStatus(thread);
+  // Auni at the row's end while it works there or a card waits on the owner (the director's).
+  const mood = rowMood(status);
   const canArchive = variant === "side" && !thread.archived && !heldBy(thread)?.archive;
   const page = variant === "page";
   const lit = active || thread.unread || place.waiting || !!take;
@@ -70,11 +73,12 @@ export function ChatRow({
     setEditing(false);
   };
 
-  const end = shownStatus(status) ? (
-    <StatusEnd status={status} />
-  ) : take ? (
-    <ListMoney value={formatUsdcBalance(take.value)} />
-  ) : null;
+  const end =
+    mood && status ? (
+      <StatusEnd mood={mood} label={status.label} />
+    ) : take ? (
+      <ListMoney value={formatUsdcBalance(take.value)} />
+    ) : null;
 
   return (
     <li
@@ -157,33 +161,26 @@ export function ChatRow({
   );
 }
 
-/** Whether a row draws its status at its end (see StatusEnd): its narrowing to one. */
-function shownStatus(status: RowStatus | null): status is RowStatus {
-  return status !== null && SHOWN.has(status.kind);
-}
-
-const SHOWN: ReadonlySet<RowStatus["kind"]> = new Set(["working", "waiting"]);
-
 /**
- * What is happening in a chat now, in the place a row ends: Auni at work (its 16px working
- * mark), or a card waiting outside Needs you (Auni asking). Anything else is said by the title's
- * ink, and inside the chat. Its words are its tooltip and what a
- * screen reader hears.
+ * What is happening in a chat now, in the place a row ends: Auni at 16px, working while its
+ * turn runs (or money there still moves), waiting while a card there waits outside Needs you,
+ * one Auni that goes from the one to the other. Anything else is said by the title's ink, and
+ * inside the chat. Its words are its tooltip and what a screen reader hears.
  */
-function StatusEnd({ status }: { readonly status: RowStatus }) {
-  const shown =
-    status.kind === "working" ? (
-      <Auni state="working" size={16} />
-    ) : (
-      <Auni state="needs-you" size={16} />
-    );
+function StatusEnd({
+  mood,
+  label,
+}: {
+  readonly mood: "working" | "waiting";
+  readonly label: string;
+}) {
   return (
-    <Hint label={status.label}>
+    <Hint label={label}>
       <span className="flex items-center">
         <span aria-hidden className="flex">
-          {shown}
+          <Auni mood={mood} size={16} />
         </span>
-        <span className="sr-only">{status.label}</span>
+        <span className="sr-only">{label}</span>
       </span>
     </Hint>
   );

@@ -10,7 +10,7 @@ export function EmptyThread({ className }: { readonly className?: string }) {
         className,
       )}
     >
-      <Auni size={56} state="idle" />
+      <Auni size={56} mood="idle" />
       <h2 className="text-question text-balance">What should your money do?</h2>
     </div>
   );

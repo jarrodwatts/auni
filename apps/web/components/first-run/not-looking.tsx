@@ -44,7 +44,7 @@ export function NotLooking({
       <span className={styles.lookerBody}>
         <Auni
           size={96}
-          state={away ? "asleep" : asks === undefined ? "idle" : "needs-you"}
+          mood={away ? "asleep" : asks === undefined ? "idle" : "waiting"}
           className="size-full"
         />
       </span>

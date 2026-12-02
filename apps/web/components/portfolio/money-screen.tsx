@@ -146,7 +146,7 @@ function ReadFailure({ onRetry }: { readonly onRetry: () => void }) {
       role="alert"
       className="flex flex-col items-center gap-4 rounded-stage bg-wash px-6 py-8 text-center"
     >
-      <Auni state="oops" size={40} />
+      <Auni mood="sorry" size={40} />
       <p className="text-ui font-medium text-ink">
         Couldn&apos;t load your balances. Your money is untouched.
       </p>

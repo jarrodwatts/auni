@@ -11,6 +11,9 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import type { Report } from "@/components/brand/direction";
+import { useAuniReporter } from "@/components/brand/director";
+
 import { buzz, unlockAudio } from "./feedback";
 import { HoldGate } from "./hold";
 import type { PillMotion } from "./pill-motion";
@@ -25,6 +28,8 @@ const eventTime = (stamp: number) => Math.min(now(), Math.max(stamp, now() - 32)
  * a screen reader's or a switch's two activations within 4s. Every rule of when it never sends
  * is HoldGate's (hold.ts); this wires the pill's events to it and its motion. A card's sheet, a
  * receipt's Try again and Withdraw all hold through it, so every money-out commit is one act.
+ * While a press is down it tells Auni's director (in a chat), which leans Auni in toward the
+ * pill as the pill's own fill rises; it never decides anything.
  */
 export function useHold({
   pill,
@@ -54,6 +59,13 @@ export function useHold({
 
   /** Stops listening for what lets go of a press (a wheel, the page losing the owner). */
   const offWheel = useRef<(() => void) | null>(null);
+
+  // The press as Auni watches it: the pill's own fill, read each frame, and where the pill is.
+  const tell = useAuniReporter();
+  const [watched] = useState<Extract<Report, { kind: "hold" }>["hold"]>(() => ({
+    progress: () => latest.current.pill()?.filled() ?? 0,
+    pill: () => latest.current.pill()?.hold.getBoundingClientRect() ?? null,
+  }));
   // Gone mid-press (its sheet sank, its row's Try again went away): the press ends there, with
   // no buzz to come and nothing left listening.
   useEffect(
@@ -64,12 +76,16 @@ export function useHold({
     },
     [],
   );
-  const drain = useCallback((at?: number) => {
-    window.clearTimeout(armTimer.current);
-    offWheel.current?.();
-    holder.current = null;
-    latest.current.pill()?.release(at);
-  }, []);
+  const drain = useCallback(
+    (at?: number) => {
+      window.clearTimeout(armTimer.current);
+      offWheel.current?.();
+      holder.current = null;
+      tell(null);
+      latest.current.pill()?.release(at);
+    },
+    [tell],
+  );
 
   // It stopped being one to hold mid-press: the press lets go at once, before any buzz says armed.
   useLayoutEffect(() => {
@@ -82,6 +98,7 @@ export function useHold({
     offWheel.current?.();
     gestured.current = true;
     holder.current = null;
+    tell(null);
     latest.current.onSend();
   };
 
@@ -91,6 +108,7 @@ export function useHold({
     const press = gate.down(source, who, at, motion.filled());
     if (!press) return false;
     holder.current = who;
+    tell({ kind: "hold", hold: watched });
     motion.pressDown(press.armAt - press.startedAt, at, source);
     window.clearTimeout(armTimer.current);
     armTimer.current = window.setTimeout(

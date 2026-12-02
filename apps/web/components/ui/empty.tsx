@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * (show, don't tell), centred across the space it's given and at its optical middle up and
  * down: 45% of the room left over above it, 55% below, at every width, where the eye expects a
  * middle to be. Where Auni itself has nothing to show
- * (all caught up, not found), the picture is Auni: `<EmptyMedia mascot><Auni state="idle"
+ * (all caught up, not found), the picture is Auni: `<EmptyMedia mascot><Auni mood="idle"
  * size={72} /></EmptyMedia>`; anywhere else, a line icon on a wash disc.
  *
  *   <Empty>

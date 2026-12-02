@@ -223,7 +223,7 @@ export function AppSheet({
                         tabIndex={0}
                         className="flex items-center gap-3 px-4 py-3 focus-ring-inset"
                       >
-                        <Auni state="oops" size={32} />
+                        <Auni mood="sorry" size={32} />
                         <span className="min-w-0 text-body font-medium text-ink sm:text-ui">
                           {trouble.short}
                           <span className="sr-only">. {trouble.says}</span>

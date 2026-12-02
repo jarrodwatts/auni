@@ -42,7 +42,7 @@ function PlaceRowsSkeleton() {
   return (
     <div role="status" aria-label="Loading your chats" className="auni-appear-late">
       <span className="hidden min-h-[50vh] items-center justify-center [[data-under-tabs]_&]:flex">
-        <Auni state="thinking" size={48} />
+        <Auni mood="thinking" size={48} />
       </span>
       <div aria-hidden className="flex flex-col gap-6 [[data-under-tabs]_&]:hidden">
         {[ROWS_A, ROWS_B].map((widths, group) => (
@@ -81,7 +81,7 @@ function TimelineSkeleton({ className }: { readonly className?: string }) {
         className,
       )}
     >
-      <Auni state="thinking" size={48} />
+      <Auni mood="thinking" size={48} />
     </div>
   );
 }

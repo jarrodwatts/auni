@@ -45,7 +45,7 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
       const link = refusal.status === "unpaired" ? "link" : "new link";
       return (
         <StandalonePage
-          mascot={refusal.status === "unpaired" ? "needs-you" : "oops"}
+          mascot={refusal.status === "unpaired" ? "waiting" : "sorry"}
           title={refusal.status === "unpaired" ? "Pair this browser" : "This link no longer works"}
         >
           <CopyPill
@@ -61,7 +61,7 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
       return refusal.at ? (
         <Tailnet at={refusal.at} />
       ) : (
-        <StandalonePage mascot="needs-you" title={THROUGH_TAILSCALE} />
+        <StandalonePage mascot="waiting" title={THROUGH_TAILSCALE} />
       );
     case "database":
       // Money first: nothing new moves, and the owner's stops wait at their apps, so they still
@@ -69,7 +69,7 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
       // repair mends it.
       return (
         <StandalonePage
-          mascot="oops"
+          mascot="sorry"
           title="Can’t reach the database"
           description="Moves paused. Your stop orders still hold."
         >
@@ -97,7 +97,7 @@ function Tailnet({ at }: { readonly at: string }) {
   const shown = at.replace(/^https:\/\//u, "").replace(/\/$/u, "");
   return (
     <GateFrame>
-      <GateAuni state="needs-you" />
+      <GateAuni mood="waiting" />
       <GateTitle>{THROUGH_TAILSCALE}</GateTitle>
       <QrCodeCanvas
         value={at}

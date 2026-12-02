@@ -43,7 +43,7 @@ export function PickYourAi({
   if (signing) return <SigningIn item={signing} machine={machine} />;
   if (brains.blocked)
     return (
-      <FirstRunStage mascot="oops" title="Connect your AI">
+      <FirstRunStage mascot="sorry" title="Connect your AI">
         <p role="alert" className="rounded-stage bg-wash px-5 py-4 text-ui text-pretty text-ink">
           {brains.blocked}
         </p>
@@ -90,7 +90,7 @@ function OneAi({ item, machine }: { readonly item: Item; readonly machine: strin
   const installing = task?.kind === "installing";
   return (
     <FirstRunStage
-      mascot={task?.kind === "failed" || error ? "oops" : installing ? "working" : "asleep"}
+      mascot={task?.kind === "failed" || error ? "sorry" : installing ? "working" : "asleep"}
       {...aiHead(item)}
       action={
         action || installing ? (
@@ -183,7 +183,7 @@ function SigningIn({ item, machine }: { readonly item: Item; readonly machine: s
   const view = task?.kind === "signing-in" ? task.view : null;
   return (
     <FirstRunStage
-      mascot={!view ? "working" : acted ? "thinking" : "needs-you"}
+      mascot={!view ? "working" : acted ? "thinking" : "waiting"}
       {...aiHead(item)}
       back={<BackButton label="Cancel" disabled={asking} onClick={() => run("stop")} />}
       action={

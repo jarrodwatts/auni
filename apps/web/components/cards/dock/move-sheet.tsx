@@ -26,6 +26,7 @@ import { PairAgain } from "@/components/auth/pair-again";
 import { NetworkQuestion } from "@/components/withdraw/network-question";
 import { Address } from "@/components/ui/address";
 import { Money } from "@/components/ui/money";
+import { useAuniReport } from "@/components/brand/director";
 import { cn } from "@/lib/utils";
 
 import { MarkFace } from "../money/money-card-parts";
@@ -136,6 +137,12 @@ export function MoveSheet(props: MoveSheetProps) {
   });
   const root = useRef<HTMLElement>(null);
   const motion = useRef<SheetMotion | null>(null);
+  // The sheet as Auni looks toward it while it waits.
+  const [drawn, setDrawn] = useState<HTMLElement | null>(null);
+  const placed = useCallback((element: HTMLElement | null) => {
+    root.current = element;
+    setDrawn(element);
+  }, []);
   const releasedAt = useRef(0);
   const [step, setStep] = useState<Step>("rest");
   const [reason, setReason] = useState<string | null>(null);
@@ -193,6 +200,18 @@ export function MoveSheet(props: MoveSheetProps) {
 
   // ------------------------------------------------------------------ the hold
 
+  // What this sheet tells Auni's director: waiting in front for the owner (Auni looks toward
+  // it), then, once the owner has let go at full, the move on its way, really landed (glad,
+  // once, as the tick draws), or not sent (sorry, until the owner holds again or it closes).
+  const [moment, setMoment] = useState<"sending" | "landed" | "failed" | null>(null);
+  useAuniReport(
+    moment
+      ? { kind: "move", moment }
+      : front && !compact && step === "rest" && !instead
+        ? { kind: "card", at: drawn }
+        : null,
+  );
+
   // Until core answers the allow (or the retry), where the card stood is the attempt before:
   // a retry's old failure is never drawn again for the attempt still on its way.
   const asking = useRef(false);
@@ -206,6 +225,7 @@ export function MoveSheet(props: MoveSheetProps) {
       setPairAgain(false);
       setClosing(false);
       setStep("flight");
+      setMoment("sending");
       sheet.flight();
       sheet.setWord("doing");
       latest.current.say(latest.current.model.doing);
@@ -217,10 +237,12 @@ export function MoveSheet(props: MoveSheetProps) {
       if (answer.kind === "sent") return;
       // Decided elsewhere before the allow got there: nothing went, and it sinks as it came.
       if (answer.kind === "gone") {
+        setMoment(null);
         latest.current.onEnd("gone");
         return;
       }
-      // Core refused the allow itself: back to the full pill, which drains, and why.
+      // Core refused the allow itself: back to the full pill, which drains, and why. Not sent.
+      setMoment("failed");
       await sheet.refused();
       setReason(answer.reason);
       setPairAgain(answer.pairAgain === true);
@@ -229,7 +251,7 @@ export function MoveSheet(props: MoveSheetProps) {
       latest.current.say(answer.reason);
       gate.reopen(now());
     },
-    [gate, gestured],
+    [gate, gestured, setMoment],
   );
 
   // ------------------------------------------------------------------ after the release
@@ -281,6 +303,10 @@ export function MoveSheet(props: MoveSheetProps) {
     };
     later(Math.max(0, markStartsAt(releasedAt.current, now()) - now()), () => {
       const said = latest.current.standing;
+      // Glad only for money that really landed; on its way later, or unsure, is no hop.
+      setMoment(
+        kind === "landed" ? "landed" : said.kind === "failed" && !said.maybe ? "failed" : null,
+      );
       if (kind === "landed" || kind === "later") {
         if (gestured.current)
           chime(sheet.reduced ? 0 : RING_MS + TICK_MS, releasedAt.current, now());
@@ -365,7 +391,7 @@ export function MoveSheet(props: MoveSheetProps) {
   return (
     <div className={SHEET_COLUMN_CLASS}>
       <section
-        ref={root}
+        ref={placed}
         role="group"
         aria-label={model.aria}
         aria-hidden={!front || compact || undefined}

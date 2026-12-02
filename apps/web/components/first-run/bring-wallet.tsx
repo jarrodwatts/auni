@@ -166,7 +166,7 @@ function BringKeys({
   return (
     <FirstRunStage
       dialog
-      mascot={error ? "oops" : "idle"}
+      mascot={error ? "sorry" : "idle"}
       title="Bring your wallet"
       back={
         <DialogPrimitive.Close asChild>

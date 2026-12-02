@@ -25,10 +25,11 @@ describe("the gate's pages", () => {
       const html = renderToStaticMarkup(<OwnerNotice refusal={{ status }} />);
       const page = text(html);
       expect(page).toContain(title);
-      // The command alone, as the pill's face: no prompt to copy by mistake.
-      expect(page).toContain("auni pair");
-      expect(page).not.toContain("$");
+      // The command as the terminal shows it, after its prompt, and Copy takes the command alone.
+      expect(html).toMatch(/<span aria-hidden="true"[^>]*>\$<\/span><code[^>]*>auni pair<\/code>/u);
       expect(html).toContain('aria-label="Copy auni pair"');
+      // Auni is fine; the owner has a step to take.
+      expect(html).toContain('data-mood="idle"');
       // On Auni's own computer nothing says where to run it: the owner is at its terminal.
       expect(page).not.toContain("Run ");
       // The page carries on by itself, and says so to a screen reader.
@@ -37,11 +38,13 @@ describe("the gate's pages", () => {
   });
 
   it("put money first when the database is out of reach", () => {
-    const page = text(renderToStaticMarkup(<OwnerNotice refusal={{ status: "database" }} />));
+    const html = renderToStaticMarkup(<OwnerNotice refusal={{ status: "database" }} />);
+    const page = text(html);
     expect(page).toContain("Can’t reach the database");
-    expect(page).toContain("Moves paused. Your stop orders still hold.");
-    expect(page).toContain("auni doctor");
-    expect(page).not.toContain("$");
+    expect(page).toContain("Your stop orders still hold.");
+    expect(html).toContain('aria-label="Copy auni doctor"');
+    // The one gate where Auni itself is in trouble.
+    expect(html).toContain('data-mood="sorry"');
   });
 
   it("give the tailnet address to open, and nothing to pair", () => {
@@ -50,7 +53,7 @@ describe("the gate's pages", () => {
     // One title at every width. On the machine Auni runs on (as drawn on the server), which the
     // door turns away, a wide screen gets the link to copy; a phone, the link to open.
     expect(text(html)).toContain("Auni is on your tailnet");
-    expect(html).toContain(`aria-label="Copy link: ${at}"`);
+    expect(html).toContain(`aria-label="Copy the link evo-t1.tailnet-example.ts.net"`);
     expect(text(html)).toContain("Copy link");
     expect(html).toContain(`href="${at}"`);
     expect(html).toContain(`aria-label="Open Auni at evo-t1.tailnet-example.ts.net"`);

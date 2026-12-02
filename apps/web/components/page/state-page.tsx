@@ -1,18 +1,26 @@
 import type { ReactNode, Ref } from "react";
 
-import { Auni, type AuniHandle, type AuniMood, type AuniSize } from "@/components/brand/auni";
+import {
+  Auni,
+  type AuniHandle,
+  type AuniLook,
+  type AuniMood,
+  type AuniSize,
+} from "@/components/brand/auni";
 import { cn } from "@/lib/utils";
 
 /**
  * A whole page that is one moment rather than a list (a gate, a first-run step, a page that
- * isn't there), drawn one way wherever it shows: Auni at 56px, 16px over a 20/600 title, what
- * the moment shows under it (a code, a field, a QR), and its one way on 24px under that, a
- * 52px pill the width of one column of 20rem, centred, at every width. The parts are here so
- * each page that lays itself out (a gate's rise, a step's still head) still draws them alike.
+ * isn't there), drawn one way wherever it shows: Auni (56px here, a gate's 64), 16px over a
+ * 20/600 title, what the moment shows under it (a code, a field, a QR), and its one way on 24px
+ * under that, a 52px pill the width of one column of 20rem, centred, at every width. The parts
+ * are here so each page that lays itself out (a gate's rise, a step's still head) still draws
+ * them alike.
  *
  *              (o)            56px, 16px under it
  *        Pair this browser    20/600
- *   (    ⧉  auni pair     )   lg pill, 20rem, 24px under the words
+ *   [    $ auni pair      ]   what it shows, 24px under the words
+ *   (     ⧉  Copy         )   lg pill, 20rem
  */
 
 /** Auni's size on a whole-page moment. */
@@ -29,6 +37,7 @@ export function StateAuni({
   mood,
   size = STATE_AUNI,
   follows = false,
+  lookAt,
   ref,
   className,
 }: {
@@ -36,6 +45,8 @@ export function StateAuni({
   /** A moment that is Auni's own (a page not found) draws it bigger. */
   readonly size?: AuniSize;
   readonly follows?: boolean;
+  /** What it keeps its eyes on: the moment's way on, say. */
+  readonly lookAt?: AuniLook | null;
   /** For a moment that plays a reaction (a page not found looks about). */
   readonly ref?: Ref<AuniHandle>;
   readonly className?: string;
@@ -46,6 +57,7 @@ export function StateAuni({
       size={size}
       mood={mood}
       follows={follows}
+      lookAt={lookAt}
       // 16px to the title under it.
       className={cn("not-last:mb-4", className)}
     />
@@ -54,17 +66,23 @@ export function StateAuni({
 
 /**
  * The way on under a moment's words: one thing to do, 24px under them, as a `Button size="lg"`
- * (or a CopyPill) as wide as the column.
+ * (a Copy, an Open) as wide as the column, after what it acts on (a gate's command).
  */
 export function StateWayOn({
   children,
+  ref,
   className,
 }: {
   readonly children: ReactNode;
+  /** For Auni to look at. */
+  readonly ref?: Ref<HTMLDivElement>;
   readonly className?: string;
 }) {
   return (
-    <div className={cn(STATE_COLUMN, "mt-6 flex flex-col items-stretch gap-2", className)}>
+    <div
+      ref={ref}
+      className={cn(STATE_COLUMN, "mt-6 flex flex-col items-stretch gap-2", className)}
+    >
       {children}
     </div>
   );

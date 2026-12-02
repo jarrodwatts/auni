@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import type { ComponentProps } from "react";
+import { useEffect, type ComponentProps } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
@@ -22,6 +22,7 @@ export function CopyButton({
   named,
   variant = "primary",
   size = "lg",
+  onCopied,
   className,
 }: {
   readonly value: string;
@@ -31,10 +32,15 @@ export function CopyButton({
   readonly named?: string;
   readonly variant?: "primary" | "secondary";
   readonly size?: ComponentProps<typeof Button>["size"];
+  /** Hears that it has copied, for a page whose next step comes once it has. */
+  readonly onCopied?: () => void;
   readonly className?: string;
 }) {
   const clipboard = useClipboardCopy();
   const copied = clipboard.copiedValue === value;
+  useEffect(() => {
+    if (copied) onCopied?.();
+  }, [copied, onCopied]);
   return (
     <>
       <Button

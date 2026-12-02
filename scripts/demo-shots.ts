@@ -363,8 +363,8 @@ const answerCore = (answer: (typeof CORE_ANSWERS)[string]) => `(() => {
 })()`;
 
 /**
- * The opening played out: Auni has woken for the owner (components/brand/opening.tsx). Pictured
- * sooner, it is caught asleep or mid-wake.
+ * The opening played out: Auni has woken for the owner (components/brand/opening.tsx), on the
+ * opening and on a start alike. Pictured sooner, it is caught asleep or mid-wake.
  */
 const OPENED: Opener = {
   does: "true",
@@ -849,7 +849,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
           name,
           `${origin}/app`,
           "top",
-          name === "gate-opening" ? OPENED : undefined,
+          name === "gate-opening" || name === "gate-starting" ? OPENED : undefined,
         );
       });
     }

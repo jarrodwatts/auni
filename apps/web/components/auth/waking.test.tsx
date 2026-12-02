@@ -34,11 +34,14 @@ describe("waiting for Auni", () => {
     expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Auni");
   });
 
-  it("waits as the opening does, Auni alone, and says where to look once it runs long", () => {
+  it("says Auni is starting under the opening's Auni, and where to look once it runs long", () => {
     act(() => root.render(<Waking step="starting" />));
     expect(status()).toBe("Starting Auni");
+    // The same Auni as the opening's, waking, with the start's title under it.
+    expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Auni");
+    expect(host.querySelector("h1")?.textContent).toBe("Starting Auni");
     act(() => void vi.advanceTimersByTime(12_000));
-    // No words under Auni, as the opening has none.
+    // Nothing more under it while it starts as a start should.
     expect(host.querySelector("p")).toBeNull();
     expect(host.textContent).not.toContain("auni doctor");
 

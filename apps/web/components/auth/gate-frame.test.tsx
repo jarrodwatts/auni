@@ -7,7 +7,8 @@ import { springTo } from "@/lib/motion";
 
 import { BootShell, StandalonePage } from "./gate-screen";
 
-vi.mock("@/lib/motion", () => ({
+vi.mock("@/lib/motion", async (actual) => ({
+  ...(await actual<typeof import("@/lib/motion")>()),
   reducedMotion: () => false,
   springTo: vi.fn(() => Promise.resolve(true)),
 }));
@@ -64,6 +65,39 @@ describe("a page before the app", () => {
 
     act(() => root.render(<StandalonePage title="Pair this browser">way on</StandalonePage>));
     expect(springTo).toHaveBeenCalledWith(group(), { y: (tall() - alone) / 2 }, { y: 0 });
+  });
+
+  it("brings a gate's Auni from where the boot shell's stood, at its size", () => {
+    // Each Auni drawn at its own size, the boot shell's 96 higher up the screen than a gate's 64.
+    vi.spyOn(Element.prototype, "checkVisibility").mockReturnValue(true);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const size = Number(this.getAttribute("width") ?? 0);
+      return new DOMRect(640 - size / 2, size === 96 ? 382 : 302, size, size);
+    });
+    act(() => root.render(<BootShell label="Starting Auni" title="Starting Auni" />));
+    const alone = tall();
+    act(() => root.render(<StandalonePage title="Pair this browser">way on</StandalonePage>));
+    const down = (tall() - alone) / 2;
+    const auni = host.querySelector("svg.auni")!;
+    // Its words fade in as it settles over them.
+    expect(host.querySelector("h1")!.getAnimations()).toHaveLength(1);
+    // Where the old one's middle was (382 + 48), less where the new one's will be as its group
+    // starts `down` lower (302 + 32 + down), and as big.
+    expect(springTo).toHaveBeenCalledWith(
+      auni,
+      { x: 0, y: 430 - (334 + down), scale: 96 / 64 },
+      { x: 0, y: 0, scale: 1 },
+    );
+  });
+
+  it("brings no Auni across when the boot shell's never showed", () => {
+    vi.spyOn(Element.prototype, "checkVisibility").mockReturnValue(false);
+    act(() => root.render(<BootShell label="Opening Auni" />));
+    act(() => root.render(<StandalonePage title="Pair this browser">way on</StandalonePage>));
+    const auni = host.querySelector("svg.auni");
+    expect(vi.mocked(springTo).mock.calls.some(([el]) => el === auni)).toBe(false);
   });
 
   it("stands still when nothing came before it", async () => {

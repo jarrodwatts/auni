@@ -1,13 +1,16 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { QrCodeCanvas } from "@/components/ui/qr-code";
 import { cn } from "@/lib/utils";
 import { useRemoteMachine } from "@/lib/where-auni-runs";
 
 import type { OwnerState } from "./owner-provider";
 import {
-  CopyPill,
+  CommandToCopy,
   GateAuni,
   GateFrame,
   GateTitle,
@@ -26,9 +29,10 @@ type Refusal = Extract<
 
 /**
  * What a browser sees when it isn't the owner's, or Auni can't answer, and the way on: Auni, a
- * title, and the one thing to take to the terminal or another device. A page that carries on by
- * itself (once paired, or the database back) waits with Auni breathing, and says so only to a
- * screen reader.
+ * title, and the one thing to take to the terminal or another device. Auni is idle where it is
+ * fine itself and the owner has a step to take (a pairing, the tailnet), sorry only where it is
+ * in trouble (its database). A page that carries on by itself (once paired, or the database
+ * back) waits with Auni breathing, and says so only to a screen reader.
  */
 export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
   const machine = useRemoteMachine();
@@ -45,11 +49,10 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
       const link = refusal.status === "unpaired" ? "link" : "new link";
       return (
         <StandalonePage
-          mascot={refusal.status === "unpaired" ? "waiting" : "sorry"}
           title={refusal.status === "unpaired" ? "Pair this browser" : "This link no longer works"}
         >
-          <CopyPill
-            value="auni pair"
+          <CommandToCopy
+            command="auni pair"
             hint={where}
             then={where ? `${where}, then open the ${link} here` : `Then open the ${link} here`}
           />
@@ -61,19 +64,19 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
       return refusal.at ? (
         <Tailnet at={refusal.at} />
       ) : (
-        <StandalonePage mascot="waiting" title={THROUGH_TAILSCALE} />
+        <StandalonePage title={THROUGH_TAILSCALE} />
       );
     case "database":
-      // Money first: nothing new moves, and the owner's stops wait at their apps, so they still
-      // protect what's open. `auni doctor` says what's wrong, and prints `--fix` when a safe
-      // repair mends it.
+      // Money first: the owner's stops wait at their apps, so they still protect what's open
+      // (that nothing new moves goes without saying: nothing here opens). `auni doctor` says
+      // what's wrong, and prints `--fix` when a safe repair mends it.
       return (
         <StandalonePage
           mascot="sorry"
           title="Can’t reach the database"
-          description="Moves paused. Your stop orders still hold."
+          description="Your stop orders still hold."
         >
-          <CopyPill value="auni doctor" hint={where} />
+          <CommandToCopy command="auni doctor" hint={where} />
           <Waiting />
         </StandalonePage>
       );
@@ -85,30 +88,36 @@ const THROUGH_TAILSCALE = "Auni is on your tailnet";
 /**
  * Always on, Auni opens only at its tailnet address (`at`, as core said it), to the owner's
  * Tailscale login, from another of their devices: never from the machine it runs on, which core
- * turns away even at that address. Drawn as every whole-page moment is: Auni asking, the title,
- * then on a wider screen the code to scan with a phone (plain, as every code Auni shows is), and
- * the way on: Open Auni (through Tailscale, its mark leads), or on the machine Auni runs on,
- * where Open would be turned away, the link to copy for a laptop. A phone, which can't scan
- * itself, gets Open Auni.
+ * turns away even at that address. Drawn as every whole-page moment is: Auni with its eyes on the
+ * way on, the title, then on a wider screen the code to scan with a phone (plain, as every code
+ * Auni shows is), and the way on: Open Auni (through Tailscale, its mark leads), or on the
+ * machine Auni runs on, where Open would be turned away, the link to copy for a laptop. A phone,
+ * which can't scan itself, gets Open Auni.
  */
 function Tailnet({ at }: { readonly at: string }) {
   // Reached at this computer's own address: this is the machine Auni runs on.
   const onAuniMachine = useRemoteMachine() === null;
   const shown = at.replace(/^https:\/\//u, "").replace(/\/$/u, "");
+  const [wayOn, setWayOn] = useState<HTMLDivElement | null>(null);
   return (
     <GateFrame>
-      <GateAuni mood="waiting" />
+      <GateAuni mood="idle" lookAt={wayOn} />
       <GateTitle>{THROUGH_TAILSCALE}</GateTitle>
       <QrCodeCanvas
         value={at}
         label={`QR code to open ${shown}`}
-        size={168}
-        className="mt-6 hidden rounded-sheet p-4 sm:inline-flex"
+        size={160}
+        className="mt-6 hidden sm:inline-flex"
       />
-      <GateWayOn>
+      <GateWayOn ref={setWayOn}>
         {onAuniMachine ? (
           <>
-            <CopyPill value={at} label="Copy link" className="hidden sm:flex" />
+            <CopyButton
+              value={at}
+              label="Copy link"
+              named={`the link ${shown}`}
+              className="hidden w-full sm:inline-flex"
+            />
             <OpenThroughTailscale at={at} shown={shown} className="sm:hidden" />
           </>
         ) : (
@@ -141,8 +150,8 @@ function OpenThroughTailscale({
 
 /**
  * What this computer's Auni shows once it was handed over: where it runs now, and the way there
- * (the title names the machine, so the button needn't). Nothing here was removed, and nothing
- * here runs (Auni asleep says so); `auni uninstall` takes the local copy away.
+ * (the title names the machine, so the button needn't). Auni is idle, as it is there: nothing
+ * here was removed, and `auni uninstall` takes the local copy away.
  */
 export function HandedOverNotice({
   to,
@@ -152,7 +161,7 @@ export function HandedOverNotice({
   readonly machine: string;
 }) {
   return (
-    <StandalonePage mascot="asleep" title={`Auni moved to ${machine}`}>
+    <StandalonePage title={`Auni moved to ${machine}`}>
       {to ? (
         <Button
           size="lg"

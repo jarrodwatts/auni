@@ -84,15 +84,15 @@ const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }
  *
  *                     Withdraw              (x)
  *                       $120|                      the amount, typed where it shows
- *                 $8,889 available   [Max]         past what one withdrawal sends: Limit per
- *                                                  withdrawal [Use $5,270]
+ *                 $5,270 on Base   [Max]           what one withdrawal there can send; past
+ *                                                  it, the amount goes faint
  *      [ (exch) Your exchange              v ]     a place it went before: one row, a menu
  *      [        0x8ba1...BA72                ]     of the others and New address
  *      [                 Review              ]
  *
  * A new address is one field: the network it's on at its top (Solana's own by its shape; an EVM
  * address asks which), the address under it, whole in groups of four once pasted, and an (x) to
- * clear it at the field's end; empty, the places money went before are one tap away there. Review then
+ * clear it at the address's own end; empty, the places money went before are one tap away there. Review then
  * shows the whole route, and the hold that sends it. Wherever it's opened (Money, Settings,
  * search), it's this sheet.
  */
@@ -233,7 +233,6 @@ export function WithdrawDialog({
                       <CashLine
                         over={cashLine.over}
                         words={cashLine.words}
-                        walletUsd={cash.data?.walletUsd ?? "0"}
                         max={max ?? "0"}
                         network={goesTo.network}
                         onMax={() => max && setAmount(groupDollars(max))}
@@ -334,8 +333,9 @@ const SHAKE: Keyframe[] = [
  * The amount, typed where it shows: 64px and light, its `$` set as a digit, as wide as what's
  * typed, with an ink caret. Empty, its 0 (secondary ink) carries a caret of its own ("$0|"), so it
  * reads as a place to type before it's focused. Grouped as it's typed ("6,000"); past what one
- * withdrawal sends (`over`) it shakes once and stays faint while it is, an amount that won't go
- * (no red: nothing failed), and the line under it says the limit and puts it in.
+ * withdrawal sends (`over`) it shakes once and stays faint (45% ink) while it is, an amount that
+ * won't go (no red: nothing failed), and the line under it, which comes forward into ink, shows
+ * what can go and puts it in (Max).
  */
 function AmountField({
   amount,
@@ -357,9 +357,9 @@ function AmountField({
       className="flex max-w-full cursor-text items-baseline justify-center text-money-hero"
     >
       <span className="sr-only">Amount in dollars</span>
-      {/* Over the limit it stays the owner's figure, in ink: the line under it says the limit,
-          beside the one tap that fixes it (Use $5,270), and the shake says it once. */}
-      <span aria-hidden className={amount ? "text-ink" : "text-ink-2"}>
+      {/* Over what can go it is still the owner's figure, readable, but faint: the line under it
+          shows what can go, beside the one tap that puts it in (Max), and the shake says it once. */}
+      <span aria-hidden className={over ? "text-ink-3" : amount ? "text-ink" : "text-ink-2"}>
         $
       </span>
       <input
@@ -371,8 +371,8 @@ function AmountField({
         onChange={(event) => onChange(groupDollars(event.target.value))}
         aria-invalid={over || undefined}
         className={cn(
-          "min-w-[0.6em] bg-transparent outline-none [field-sizing:content] placeholder:text-ink-2",
-          "text-ink",
+          "min-w-[0.6em] bg-transparent outline-none transition-colors duration-200 [field-sizing:content] placeholder:text-ink-2",
+          over ? "text-ink-3" : "text-ink",
           amount ? "caret-ink" : "caret-transparent",
         )}
       />
@@ -382,25 +382,24 @@ function AmountField({
 }
 
 /**
- * What can go, under the amount, as one row whatever the amount: the words, and a small pill that
- * puts an amount in. Up to what one withdrawal sends (one network's cash, moved over if it must)
- * it is "$8,889 available" and Max; past it, "Limit per withdrawal" and "Use $5,270", the limit
- * shown once, as what fixes it. How to send more (cashWords) is said to a screen reader.
+ * What can go, under the amount, as one row whatever the amount: what one withdrawal on the
+ * picked network can send (its own cash, or one network's moved over to it, `maxUsd`), and Max,
+ * which puts exactly that in. Each figure shows once, the network names why it's that much, and
+ * picking another network may show more. Past it, the amount above goes faint and this line comes
+ * forward into ink; nothing else changes. How to send more (cashWords) is said to a screen reader.
  *
- *   $8,889 available    [Max]
- *   Limit per withdrawal [Use $5,270]
+ *   $5,270 on Base    [Max]
+ *   Nothing to send on Solana
  */
 function CashLine({
   over,
   words,
-  walletUsd,
   max,
   network,
   onMax,
 }: {
   readonly over: boolean;
   readonly words: string;
-  readonly walletUsd: string;
   readonly max: string;
   readonly network: WithdrawNetwork;
   readonly onMax: () => void;
@@ -408,26 +407,17 @@ function CashLine({
   const some = Number(max) > 0;
   return (
     <>
-      <span className={cn("tabular-nums", over && "text-ink")}>
-        {!over
-          ? `${formatUsd(walletUsd)} available`
-          : some
-            ? "Limit per withdrawal"
-            : `Nothing to send on ${networkName(network)}`}
+      <span className={cn("tabular-nums transition-colors duration-200", over && "text-ink")}>
+        {some
+          ? `${formatUsd(max)} on ${networkName(network)}`
+          : `Nothing to send on ${networkName(network)}`}
         <span className="sr-only">. {words}</span>
       </span>
-      {over && !some ? null : (
-        <Button
-          disabled={!some}
-          onClick={onMax}
-          size="sm"
-          type="button"
-          variant="secondary"
-          className="tabular-nums"
-        >
-          {over ? `Use ${formatUsd(max)}` : "Max"}
+      {some ? (
+        <Button onClick={onMax} size="sm" type="button" variant="secondary">
+          Max
         </Button>
-      )}
+      ) : null}
     </>
   );
 }
@@ -437,12 +427,13 @@ function CashLine({
  * (Solana's own by its shape; an EVM address the one picked for it, since the same address is on
  * every EVM network and only the owner knows which their exchange takes), and the address under
  * it, whole in groups of four once pasted (typing again shows it raw). One control stands at the
- * field's end, level with the network: empty, the places money went before (`places`, when there
- * are any); with anything in it, the (x) that clears it. Everything starts 16px in.
+ * address's own end, level with it, so what it acts on is plain: empty, the places money went
+ * before (`places`, when there are any); with anything in it, the (x) that clears it. Everything
+ * starts 16px in.
  *
- *   [ (M) Monad v                       (h) ]    [ (M) Monad v                       (x) ]
- *   [ Paste address                         ]    [ 0x2222 2222 2222 2222 2222            ]
- *                                                [ 2222 2222 2222 2222 2222              ]
+ *   [ (M) Monad v                           ]    [ (M) Monad v                           ]
+ *   [ Paste address                     (h) ]    [ 0x2222 2222 2222 2222 2222            ]
+ *                                                [ 2222 2222 2222 2222 2222          (x) ]
  */
 function AddressField({
   ref,
@@ -464,8 +455,8 @@ function AddressField({
   const grouped = fits && !typing;
   return (
     // Ringed while its address is typed in, not while the network or the places are picked.
-    <div className="flex flex-col gap-1 rounded-field bg-well pt-2 pb-3.5 ps-4 pe-2 outline-2 outline-offset-0 outline-auni outline-none has-[input:focus-visible]:outline-solid">
-      <div className="flex min-h-8 items-center justify-between gap-2">
+    <div className="flex flex-col gap-1 rounded-field bg-well pt-2 pb-3 ps-4 pe-2 outline-2 outline-offset-0 outline-auni outline-none has-[input:focus-visible]:outline-solid">
+      <div className="flex min-h-8 items-center">
         {network === "solana" && fits ? (
           <NetworkName network={{ key: "solana", name: "Solana", logo: NETWORKS.solana.logo }} />
         ) : (
@@ -478,6 +469,33 @@ function AddressField({
             className="-ms-1.5"
           />
         )}
+      </div>
+      <div className="flex min-h-8 items-center gap-2">
+        <label className="flex min-w-0 flex-1 cursor-text items-center">
+          <span className="sr-only">Address on {networkName(network)}</span>
+          {grouped ? (
+            <span aria-hidden className="min-w-0">
+              <AddressBlock address={value.trim()} align="start" />
+            </span>
+          ) : null}
+          <input
+            ref={ref}
+            name="address"
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Paste address"
+            value={value}
+            onFocus={() => setTyping(true)}
+            onBlur={() => setTyping(false)}
+            onChange={(event) => onChange(event.target.value)}
+            className={cn(
+              "h-6 min-w-0 flex-1 bg-transparent font-mono text-ui text-ink outline-none placeholder:font-sans placeholder:text-body placeholder:text-ink-2 sm:placeholder:text-ui",
+              grouped && "sr-only",
+            )}
+          />
+        </label>
         {value ? (
           <Button
             type="button"
@@ -496,31 +514,6 @@ function AddressField({
           places
         )}
       </div>
-      <label className="flex min-w-0 cursor-text items-center pe-2">
-        <span className="sr-only">Address on {networkName(network)}</span>
-        {grouped ? (
-          <span aria-hidden className="min-w-0">
-            <AddressBlock address={value.trim()} align="start" />
-          </span>
-        ) : null}
-        <input
-          ref={ref}
-          name="address"
-          autoCapitalize="off"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="Paste address"
-          value={value}
-          onFocus={() => setTyping(true)}
-          onBlur={() => setTyping(false)}
-          onChange={(event) => onChange(event.target.value)}
-          className={cn(
-            "h-6 min-w-0 flex-1 bg-transparent font-mono text-ui text-ink outline-none placeholder:font-sans placeholder:text-body placeholder:text-ink-2 sm:placeholder:text-ui",
-            grouped && "sr-only",
-          )}
-        />
-      </label>
     </div>
   );
 }

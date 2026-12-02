@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
+import { InfoTip } from "@/components/first-run/stage";
 import { depositAddresses, networkNames } from "@/components/money/portal/deposit-addresses";
 import { NetworkMark } from "@/components/money/portal/network-mark";
 import { useMe } from "@/components/personalization/use-me";
@@ -21,23 +22,29 @@ type KeyKind = keyof WalletKeys;
 /** How long a key shows once revealed before it's hidden again, and a copy of it stays copied. */
 const SHOWN_FOR_MS = 60_000;
 
-/** What a screen reader hears of the sheet, in place of lines under its title. */
+/** How long the key shows, and a copy of it stays, one tap away by the warning (audit section 5). */
+const MINUTE =
+  "It hides again after 60 seconds, and a copy leaves your clipboard 60 seconds later while Auni is open.";
+
+/** What else a screen reader hears of the sheet, in place of lines under its title. */
 const ABOUT =
-  "Save it where only you can reach. It hides again after 60 seconds, and a copy leaves your clipboard 60 seconds later while Auni is open. Auni will never ask for your key, and a move made with it has no card to tap and no undo.";
+  "Save it where only you can reach. Auni will never ask for your key, and a move made with it has no card to tap and no undo.";
 
 /**
  * Hands over the wallet's keys, so the money is the owner's whatever happens to Auni: a pane of
  * Settings, Wallet's own step (its bar's Back returns there), so the keys swap in for the wallet
- * in the one sheet, never a second sheet over it. The warning comes before the secret; the key
- * reads as one string, in two lines of eight groups (four lines of four where a phone is too
- * narrow for that), under the marks of the networks it signs for; and the minute it shows runs
- * down in the bar's end, opposite Back, as Halo's board draws it, so the title stays centred and
- * Copy runs the sheet's width as every sheet's one action does:
+ * in the one sheet, never a second sheet over it. Its content keeps a money sheet's inset (Add
+ * money's, Withdraw's), so the three read as one family. Under the title, which wallet the key
+ * signs for, as its networks' marks; then the warning, with how long it shows (and a copy stays)
+ * one tap away; then the key alone on its stage, as one string, in two lines of eight groups
+ * (four lines of four where a phone is too narrow for that). The minute it shows runs down in the
+ * bar's end, opposite Back, as Halo's board draws it, so the title stays centred and Copy runs
+ * the sheet's width as every sheet's one action does:
  *
- *    (<)               Private key                  (42)
- *          Anyone with this can take your money.
+ *    (<)               Private key                 (42s)
+ *                      (M)(B)(A)+6                         which wallet it signs for
+ *        Anyone with this can take your money. (i)
  *    +----------------------------------------------+
- *    |                  (M)(B)(A)+6                 |     which wallet it signs for
  *    |  8ae2 9511 764d eab2 3e7c 0f01 3e5c eac5     |     hidden, each character a small block
  *    |  b7d8 b937 df20 f1ef 8990 83d7 5d4a 8a08     |     in its place: ▪▪▪▪ ▪▪▪▪ ▪▪▪▪ ...
  *    +----------------------------------------------+
@@ -82,18 +89,19 @@ export function WalletKeysPane() {
         )?.networks ?? null);
 
   return (
-    // Clear of the sheet's foot on a phone, where its scroll fades the last 24px.
-    <div className="flex flex-col items-center gap-4 max-sm:pb-2">
-      <p className="text-center text-body text-ink-2 sm:text-ui">
-        Anyone with this can take your money.
-      </p>
+    // A money sheet's inset on a phone (Settings pads 12px there, Add money and Withdraw 20), and
+    // clear of the sheet's foot, where its scroll fades the last 24px.
+    <div className="flex flex-col items-center gap-4 max-sm:px-2 max-sm:pb-2">
+      <div className="flex flex-col items-center gap-2.5">
+        {signsFor ? <SignsFor networks={signsFor} /> : null}
+        <p className="flex items-center justify-center gap-1 text-center text-body text-ink-2 sm:text-ui">
+          Anyone with this can take your money.
+          <InfoTip tip={MINUTE} label="How long it shows" />
+        </p>
+      </div>
       <p className="sr-only">{ABOUT}</p>
       {reveal.list.length > 1 ? <KeyPills reveal={reveal} /> : null}
-      <KeyStage
-        value={reveal.key.value}
-        shown={reveal.shown}
-        head={signsFor ? <SignsFor networks={signsFor} /> : null}
-      />
+      <KeyStage value={reveal.key.value} shown={reveal.shown} />
       {pairAgain ? <PairAgain className="w-full" then="Then tap Show again." /> : null}
       {error ? (
         <p role="alert" className="text-center text-body text-danger sm:text-ui">
@@ -138,9 +146,10 @@ function InBarEnd({ children }: { readonly children: ReactNode }) {
 const MARKS_SHOWN = 3;
 
 /**
- * Which wallet a key signs for, at a glance: its networks' marks, each tucked under the last (the
- * first three, Monad leading the EVM key's, then a count of the rest), as Your wallet draws each
- * address; named for a screen reader.
+ * Which wallet a key signs for, at a glance, under the title: its networks' marks, each tucked
+ * under the last (the first three, Monad leading the EVM key's, then a count of the rest), as
+ * Your wallet draws each address; named for a screen reader. Off the key's stage, which holds the
+ * key alone.
  */
 function SignsFor({ networks }: { readonly networks: ReturnType<typeof depositNetworks> }) {
   const shown = networks.length > MARKS_SHOWN + 1 ? networks.slice(0, MARKS_SHOWN) : networks;
@@ -153,13 +162,13 @@ function SignsFor({ networks }: { readonly networks: ReturnType<typeof depositNe
           network={network}
           size={24}
           coin
-          className={index > 0 ? "-ms-1.5 outline-2 outline-wash" : undefined}
+          className={index > 0 ? "-ms-1.5 outline-2 outline-sheet" : undefined}
         />
       ))}
       {more > 0 ? (
         <span
           aria-hidden
-          className="-ms-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-plate px-1 text-caption font-medium text-plate-ink/60 tabular-nums ring-1 ring-mark-line outline-2 outline-wash ring-inset"
+          className="-ms-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-plate px-1 text-caption font-medium text-plate-ink/60 tabular-nums ring-1 ring-mark-line outline-2 outline-sheet ring-inset"
         >
           +{more}
         </span>
@@ -251,25 +260,17 @@ function KeyPills({ reveal }: { readonly reveal: KeyReveal }) {
 }
 
 /**
- * The key in view on its wash stage, in groups of four, under what it signs for (`head`) where
- * that's shown; hidden, each character a small block in its own place, so nothing of it can be
- * read or selected and nothing moves as it shows.
+ * The key in view on its wash stage, alone, in groups of four; hidden, each character a small
+ * block in its own place, so nothing of it can be read or selected and nothing moves as it shows.
  */
-function KeyStage({
-  value,
-  shown,
-  head = null,
-}: {
-  readonly value: string;
-  readonly shown: boolean;
-  readonly head?: ReactNode;
-}) {
+function KeyStage({ value, shown }: { readonly value: string; readonly shown: boolean }) {
   return (
+    // 8px in on a phone, so a 390px phone's stage keeps the 304px two lines of 32 need, inside a
+    // money sheet's inset.
     <div
-      className="@container flex w-full flex-col gap-4 rounded-stage bg-wash px-3 py-5 sm:px-5"
+      className="@container flex w-full flex-col rounded-stage bg-wash px-2 py-5 sm:px-5"
       data-key-shown={shown ? "" : undefined}
     >
-      {head}
       <KeyGroups value={value} shown={shown} />
     </div>
   );
@@ -403,7 +404,7 @@ function KeyActionRow({
           left={reveal.left}
           label={`Hide the ${reveal.key.label} key`}
           onHide={reveal.hide}
-          className="mt-3"
+          className="mt-2.5"
         />
       ) : null}
     </div>
@@ -466,9 +467,9 @@ function HiddenGroup() {
 
 /**
  * The minute a key shows, as a quiet arc that runs down over a faint track (the time gone), with
- * the seconds left in it in secondary ink, as the board draws it ("42"): a timer in the bar's end
- * (or beside Copy, in first run's list), lighter than any button, whose digits keep their place
- * as they tick. A tap on it hides the key now.
+ * the seconds left in it in secondary ink, unit and all so it reads as time ("42s"): a timer in
+ * the bar's end (or beside Copy, in first run's list), lighter than any button, whose digits keep
+ * their place as they tick. A tap on it hides the key now.
  */
 function Countdown({
   left,
@@ -489,7 +490,7 @@ function Countdown({
       aria-label={label}
       onClick={onHide}
       className={cn(
-        "auni-touch-target relative grid size-7 flex-none place-items-center rounded-full focus-ring",
+        "auni-touch-target relative grid size-8 flex-none place-items-center rounded-full focus-ring",
         className,
       )}
     >
@@ -508,7 +509,7 @@ function Countdown({
         />
       </svg>
       <span aria-hidden className="text-caption font-medium text-ink-2 tabular-nums">
-        {left}
+        {left}s
       </span>
     </button>
   );

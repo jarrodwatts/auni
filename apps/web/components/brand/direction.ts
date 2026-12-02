@@ -60,8 +60,8 @@ export interface Direction {
 }
 
 /**
- * How long glad lasts once a move has really landed: the hop, and a beat after it, then idle
- * (the receipt says the rest). The director keeps it that long even when the sheet that said so
+ * How long glad lasts once a move has really landed: the hop, and a beat after it, then content
+ * while its sheet still says so, idle once it has gone (the receipt says the rest). The director keeps it that long even when the sheet that said so
  * folds away sooner, so the hop is never cut short, and no longer, so joy never lingers.
  */
 export const GLAD_MS = 1_200;
@@ -93,6 +93,7 @@ export interface Lately {
  *   its answer streaming          working still, a small nod as each block lands
  *   the owner typing              listening, eyes on the caret
  *   a card waiting                waiting on you, looking toward it
+ *   a move landed, its sheet up   content: done, nothing waits (after glad's moment)
  *   anything else                 idle
  *
  * A card's moods are `near` it: the chat's mark comes down beside the docked card. Asleep is
@@ -127,7 +128,10 @@ export function direct(reports: readonly Report[], lately: Lately = {}): Directi
   if (typing) return { mood: "listening", lookAt: typing.caret };
   if (card)
     return card.at ? { mood: "waiting", lookAt: card.at, near: card.at } : { mood: "waiting" };
-  return { mood: "idle", ...near };
+  // Money that landed, its sheet still saying so (Add money's, Withdraw's, a card's before it
+  // folds): the work is done and nothing waits, so Auni rests content, cheeks up and calm, never
+  // idle's glancing about beside "+$250". The same for money out: it's done, not a gain.
+  return { mood: move?.moment === "landed" ? "content" : "idle", ...near };
 }
 
 /**

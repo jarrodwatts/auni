@@ -109,7 +109,8 @@ export function WithdrawReview({
             whole. Money sent on a network the other side doesn't take is lost, so what it is
             shows in words at rest, beside the hold that sends it. */}
         <div className="flex flex-col items-center gap-1">
-          <Money value={formatUsd(action.amountUsd)} className="text-center text-money" />
+          {/* The figure typed a step before, at the size it was typed (64), carried forward. */}
+          <Money value={formatUsd(action.amountUsd)} className="text-center text-money-hero" />
           <CoinCaption
             coin={USDC_LOGO}
             network={{ key: review.network, logo: NETWORKS[review.network].logo }}

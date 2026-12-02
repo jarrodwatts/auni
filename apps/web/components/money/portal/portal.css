@@ -128,8 +128,9 @@
 }
 
 /*
- * With the bar gone, Auni sits as far from the sheet's top as the pills do from its foot, and
- * the amount right under it.
+ * With the bar gone, Auni sits as far below the sheet's top as Add more's words sit above its
+ * foot (half of that quiet pill's height less half its words', then the footer's padding), and
+ * the amount right under it: the receipt is framed evenly.
  */
 .auni-portal-body,
 .auni-portal-swap {
@@ -137,12 +138,12 @@
 }
 
 .auni-portal[data-landed] .auni-portal-body {
-  padding-top: 20px;
+  padding-top: 36px;
 }
 
 @media (min-width: 640px) {
   .auni-portal[data-landed] .auni-portal-body {
-    padding-top: 24px;
+    padding-top: 38px;
   }
 }
 

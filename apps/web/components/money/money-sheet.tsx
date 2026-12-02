@@ -120,7 +120,7 @@ export function AddressBlock({
 /**
  * What an amount is in, as its caption close under it: the coin and its network's mark, side by
  * side, the network tucked over the coin's edge (a badge on the coin's corner was too small to
- * read: Base's mark at 10px is a minus sign beside "+$250"), then the words ("USDC on Base").
+ * read at 10px), then the words ("USDC on Base").
  * Add money for a card, money landed and Withdraw's review all name their money this one way. A
  * coin Auni has no art for is its network's mark alone.
  */

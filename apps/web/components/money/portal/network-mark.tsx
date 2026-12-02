@@ -13,9 +13,10 @@ const MARKS: Readonly<
   Partial<Record<DepositNetwork["key"], { readonly disc: string; readonly fill: number }>>
 > = {
   solana: { disc: "bg-plate-ink", fill: 0.58 },
-  // Marks that are a whole disc of their own (Base's is its round network mark, never its plain
-  // square, which reads as a picture that failed to load; Polygon's purple tile, cut round, is its
-  // disc). BNB Chain's disc is near-black, so in the dark it takes the line a mark wears there,
+  // Marks that are a whole disc of their own (Base's is its filled round mark, the blue disc with
+  // its notch: never its plain square, which reads as a picture that failed to load, nor that mark
+  // in white on a blue disc, whose ring and bar read as a minus sign at 20px; Polygon's purple
+  // tile, cut round, is its disc). BNB Chain's disc is near-black, so in the dark it takes the line a mark wears there,
   // as every dark tile does, or its edge is lost.
   robinhood: { disc: "", fill: 1 },
   base: { disc: "", fill: 1 },

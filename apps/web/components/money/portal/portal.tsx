@@ -87,7 +87,7 @@ interface PortalProps {
  *                Add more
  *
  * Money for a card is the USDC on the network the card is short on, and nothing else: its amount
- * leads, with "USDC on Base" under it as that amount's caption, not a choice (other money comes
+ * leads, with "Send USDC on Base" under it as that amount's caption, not a choice (other money comes
  * in by Add money itself). While what came in falls short, the amount is what's left and the
  * watch goes on.
  */
@@ -196,7 +196,9 @@ export function Portal({
           <QrCard addresses={ready ? addresses : []} shown={entry} />
         </PortalHero>
 
-        <div className="auni-portal-swap w-full pt-5">
+        {/* The address close under its code (the code keeps its own clear squares inside the
+            tile), so the two read as one thing. */}
+        <div className="auni-portal-swap w-full pt-3.5">
           <div className="auni-portal-fold auni-portal-before" inert={done}>
             <div className="flex flex-col items-center gap-3">
               {ready && entry ? (
@@ -263,8 +265,10 @@ export function Portal({
                 Done
               </Button>
             </DialogClose>
+            {/* Quiet words, the confirm's own size: a tall pill's empty half under them left
+                the sheet's foot deeper than its top over Auni. */}
             <Button
-              size="lg"
+              size="md"
               variant="ghost"
               className="text-ink-2 hover:text-ink"
               onClick={() => {
@@ -305,9 +309,9 @@ export function Portal({
 
 /**
  * What money for a card must be, as the sheet's hero and its title: the dollars at Halo's money
- * size, and close under them what to send them in, as their caption: USDC's coin with Base's mark
- * on its corner, and "USDC on Base". The card needs that network, so it isn't a choice. Once some has come in, the dollars
- * are what's still to come ("$30", "more USDC on Base").
+ * size, and close under them what to do, as their caption: USDC's coin and Base's mark, and
+ * "Send USDC on Base". The card needs that network, so it isn't a choice. Once some has come in,
+ * the dollars are what's still to come ("$30", "Send more USDC on Base").
  */
 function CardAmount({
   need,
@@ -330,7 +334,7 @@ function CardAmount({
       </DialogTitle>
       <div ref={coinMark}>
         <CoinCaption coin={USDC_LOGO} network={network}>
-          {some ? "more " : ""}USDC on {network.networkName}
+          Send {some ? "more " : ""}USDC on {network.networkName}
         </CoinCaption>
       </div>
     </div>

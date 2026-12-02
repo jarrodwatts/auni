@@ -13,7 +13,8 @@ reacts to one.
 Contents: 0 conventions, 1 the rig, 2 springs, 3 moods, 4 the behaviour scheduler, 5 gaze,
 6 transitions, 7 one-shot reactions, 8 the hold, 9 small sizes, 10 palettes, 11 reduced
 motion, 12 the reference turn, 13 acceptance checks, 14 what changes from the prototype, 15 and
-16 rounds 1 and 2, 17 round 3 (and 11.1, time unseen), 18 round 4, 19 in the app, 20 round 5.
+16 rounds 1 and 2, 17 round 3 (and 11.1, time unseen), 18 round 4, 19 in the app, 20 round 5,
+21 the terminal.
 
 ---
 
@@ -1568,3 +1569,31 @@ Claude 9, GPT 8, Gemini 9. Every change is marked *Round 5* where it is made.
 - the fold's last third softer toward the notch, its indigo nearer the shoulder's blue;
 - the hold's edge bloom a quarter lower again at full on white;
 - sorry's curl fall easier to see at 24 px (about 5° more in the tip's third).
+
+---
+
+## 21. The terminal: Auni in pixels
+
+`auni` starting in a terminal draws the same rig (`apps/core/src/hello/`), from the same drawing:
+`posePixels` (`pixels.ts`) rasterises `scene()` (every shape, gradient, clip and mask it emits),
+sampled 4 by 4 a pixel, each shape laid over the last by how much of the pixel it covers.
+Two pixels a character with half blocks; 24 px, so L2's detail (9), 28 columns with the bleed
+its marks need, 13 rows.
+
+1. **Every pixel solid.** A terminal's background may be light or dark and nothing can see it,
+   so a pixel is Auni where Auni covers more than half of it; a pixel covered under 0.8 that
+   only juts (one neighbour, or a bump of one or two a pixel proud of the edge) is left out. The
+   glow, a light that exists only by fading into what is behind, is not drawn. A pale edge pixel
+   (the cheek, low right) deepens toward the curl's `#7B91F8`, up to 45% with how light it is,
+   so the silhouette holds on white.
+2. **Crisp, not smudged** (`sharpness` 0.5): a shape's coverage goes through
+   `smoothstep(0.25, 0.75)`, so an eye's or a brow's edge is ink or body more often than slate.
+3. **A still face on whole pixels** (`snap`): at rest the face moves so the left eye's whole
+   pixels sit on the grid (an odd count on a pixel's middle, an even one on its edge), so a
+   2.7 px eye is two ink columns and a faint fringe, never three grey ones. A moving face is not
+   snapped, so motion stays smooth; it settles onto the grid by at most half a pixel, as L3's
+   snap does.
+4. **The moods it shows:** asleep for 250 ms, then T17 (the wake reads from the crown's lift at
+   about +0.25 s to the look at the owner by about +1.4 s); idle; working (`read`) while the web
+   app builds; waiting, eyes on the line that needs the owner, when no AI is signed in. Once up it
+   is drawn still at a frame with its eyes open and looking at the owner, and the clock stops.

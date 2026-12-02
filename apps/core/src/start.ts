@@ -2,7 +2,7 @@ import type { ChildProcess } from "node:child_process";
 import type { Server } from "node:http";
 
 import { brainSeen, onBrainReady, proveLogins, terminalBrainLine } from "./agent/brain.ts";
-import { lastPaired, mintPairingCode, pairingLink, theOwner } from "./auth/owner.ts";
+import { lastPaired, mintPairingCode, pairingLink } from "./auth/owner.ts";
 import { onStopAsked } from "./ctrl-c.ts";
 import { closeDatabaseConnection } from "./db/client.ts";
 import { postgresLog, type Postgres } from "./db/embedded.ts";
@@ -173,13 +173,6 @@ export async function start(
       await migrateDatabase(env.DATABASE_URL, cancelling.signal);
       if (stopping) return null;
       told.memoryReady();
-      // The terminal's hop plays in full while the owner's first take is still ahead.
-      const first = await theOwner().then(
-        ({ welcomedAt }) => welcomedAt === null,
-        () => true,
-      );
-      if (stopping) return null;
-      told.firstRun(first);
       if (handed) {
         // Held, so this copy still counts as the Auni here (auni stop, a second auni), running nothing.
         const held = await takeRunnerLock(() => {});
@@ -272,8 +265,6 @@ export async function start(
       printsLink,
       landsOn,
       say: told.say,
-      // Auni leaps into the browser as it opens, filling the moment it takes to come up.
-      opening: () => told.leaving(),
       signal: cancelling.signal,
     }).catch((error: unknown) => {
       if (stopping) return false;
@@ -319,7 +310,6 @@ export async function openOwner({
   printsLink = false,
   landsOn = "/app",
   say = (line) => console.log(line),
-  opening = () => {},
   signal,
 }: {
   readonly web: boolean;
@@ -328,8 +318,6 @@ export async function openOwner({
   readonly landsOn?: string | undefined;
   /** Where its lines go: printed, or kept under the terminal's scene (hello/telling.ts). */
   readonly say?: (line: string) => void;
-  /** Told as the browser opens: the terminal's Auni leaps into it. */
-  readonly opening?: () => void;
   /** Cancels waiting on the browser opener when Auni is stopping. */
   readonly signal?: AbortSignal | undefined;
 }): Promise<boolean> {
@@ -347,7 +335,6 @@ export async function openOwner({
       ? `${env.WEB_ORIGIN}${landsOn}`
       : pairingLink(await mintPairingCode(), landsOn);
     if (signal?.aborted) return false;
-    opening();
     const opened = await openBrowser(url, signal).then(
       () => true,
       () => false,

@@ -83,8 +83,12 @@ export interface Detail {
   readonly shakeBody: number;
   /** A streamed block's nod, its power: a pixel's nod at 20 px. */
   readonly answerNod: number;
-  /** Degrees more sorry's curl droops at its middle joint, so the droop reads at 20 to 24 px. */
-  readonly sorryDroop: number;
+  /**
+   * Degrees more sorry's curl droops at its middle joint and its tip. Limp is sorry's strongest
+   * cue at 48 to 64 px, where the tip hooks well down about the notch; at 20 to 24 px, where the
+   * tip already hooks (`hook`), the middle droops instead, so the notch stays open.
+   */
+  readonly sorryDroop: readonly [middle: number, tip: number];
   /**
    * The hold at this size, at full: how far Auni moves toward the pill (CSS px), how much it
    * grows (×, about its middle), how much wider its eyes, and how much its glow rises past
@@ -141,7 +145,7 @@ const L0: Detail = {
   sway: 1,
   shakeBody: 0.4,
   answerNod: 0.5,
-  sorryDroop: 0,
+  sorryDroop: [2, 8],
   hold: { reach: 0, grow: 0, eyes: 0.12, glow: 0 },
 };
 
@@ -196,7 +200,7 @@ const L2: Detail = {
   sway: 0.8,
   shakeBody: 2.5,
   answerNod: 1,
-  sorryDroop: 4,
+  sorryDroop: [4, 0],
   hold: { reach: 2.5, grow: 0.15, eyes: 0.15, glow: 0.45 },
 };
 
@@ -232,7 +236,7 @@ const L3: Detail = {
   hop: 1.6,
   squashKicks: 1,
   sway: 0,
-  sorryDroop: 3,
+  sorryDroop: [3, 0],
 };
 
 /** The detail for a box `size` CSS px across. */

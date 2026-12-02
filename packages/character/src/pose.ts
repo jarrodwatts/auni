@@ -84,23 +84,55 @@ export function keepsBrow(mood: Mood, size: number): boolean {
 }
 
 /**
- * A mood held still: its pose at `intensity`, eyes at rest, marks drawn. What the static renderer
- * and reduced motion show, and what a server renders before the page wakes. `look` is where the
- * eyes rest instead of the mood's own place (idle's on a thing it was asked to look at), the face
- * and brows following them as they do live.
+ * A small letdown Auni keeps (a spent link): the end of a sigh's out-breath, a little of it held.
+ * Its lids a touch lower, the curl's tip settled, the body a touch heavier; never sorry.
  */
-export function settledPose(mood: Mood, intensity = 1, size = 96, look?: Vec): Pose {
+export const LETDOWN = { close: 0.16, curl: [0, 1, 6], squash: 0.014 } as const;
+
+/** How much further sorry's curl droops at joint `index` (root 0, tip 2) at `size` (lod.ts). */
+export function sorryDroop(size: number, index: number): number {
+  return index === 0 ? 0 : detailFor(size).sorryDroop[index - 1]!;
+}
+
+/** What a still Auni holds besides its mood. */
+export interface Held {
+  /**
+   * Where the eyes rest instead of the mood's own place: idle's look held on a thing it was
+   * asked to look at, the face and brows following as they do live, the eyes further in the face
+   * (GAZE.held).
+   */
+  readonly look?: Vec;
+  /** How much of a letdown it keeps, 0..1 (LETDOWN). */
+  readonly letdown?: number;
+}
+
+/**
+ * A mood held still: its pose at `intensity`, eyes at rest, marks drawn. What the static renderer
+ * and reduced motion show, and what a server renders before the page wakes; `held` is what it
+ * holds besides (a look, a letdown).
+ */
+export function settledPose(
+  mood: Mood,
+  intensity = 1,
+  size = 96,
+  { look, letdown = 0 }: Held = {},
+): Pose {
   const pose = moodPose(mood, intensity);
   const marks = (set: MarkSet) =>
     pose.marks === set
       ? MARKS[set].lines.map(() => ({ from: 0, to: marksAt(intensity), drift: 0 }))
       : hiddenMarks(set);
+  const held: Vec = look ? [GAZE.held[0] * look[0], GAZE.held[1] * look[1]] : [0, 0];
+  const bend = (index: 0 | 1 | 2) =>
+    pose.curl[index] +
+    LETDOWN.curl[index] * letdown +
+    (mood === "sorry" ? sorryDroop(size, index) : 0);
   const eye = (offset: Vec, size: number, width: number): EyePose => ({
-    dx: offset[0],
-    dy: offset[1],
+    dx: offset[0] + held[0],
+    dy: offset[1] + held[1],
     size,
     width,
-    close: pose.smile > 0 ? 1 : 1 - pose.open,
+    close: pose.smile > 0 ? 1 : 1 - pose.open * (1 - LETDOWN.close * letdown),
     smile: pose.smile,
     squint: pose.squint,
     sag: pose.sag,
@@ -112,7 +144,7 @@ export function settledPose(mood: Mood, intensity = 1, size = 96, look?: Vec): P
   const lift = 2.5 * gy;
   const raised = (brow: Brow): Brow => browMoved(brow, 0, lift);
   return {
-    squash: pose.squash,
+    squash: pose.squash + LETDOWN.squash * letdown,
     lean,
     leanTop: lean + pose.twist,
     bodyX: 0,
@@ -129,10 +161,7 @@ export function settledPose(mood: Mood, intensity = 1, size = 96, look?: Vec): P
     ],
     browL: { ...raised(pose.browL), draw: keepsBrow(mood, size) ? pose.browLDraw : 0, thick: 1 },
     browR: { ...raised(BROWS.sorryR), draw: pose.browRDraw, thick: 1 },
-    curl:
-      mood === "sorry"
-        ? [pose.curl[0], pose.curl[1] + detailFor(size).sorryDroop, pose.curl[2]]
-        : pose.curl,
+    curl: [bend(0), bend(1), bend(2)],
     blush: pose.blush,
     glow: pose.glow,
     light: 0,

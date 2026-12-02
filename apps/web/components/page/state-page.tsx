@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
  *
  *              (o)              56px, 16px under it
  *        Pair this browser      20/600
- *   [ $ auni pair  ( ⧉ Copy ) ] the way on, 24px under the words, 20rem
+ *   [ $ auni pair    ( Copy ) ] the way on, 24px under the words, 20rem
  */
 
 /** Auni's size on a whole-page moment. */

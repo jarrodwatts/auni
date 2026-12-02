@@ -116,8 +116,9 @@ process.on("SIGHUP", () => interrupt.abort(129));
 async function withBrowser(
   look: (typeof LOOKS)[number],
   capture: (page: Page) => Promise<void>,
+  hosts: readonly string[] = [],
 ): Promise<void> {
-  const browser = await launch(undefined, interrupt.signal);
+  const browser = await launch(undefined, interrupt.signal, { hosts });
   try {
     const { page } = browser;
     await page.look(look);
@@ -190,13 +191,14 @@ interface Opener {
  * can't, the run stops, so no picture of the screen it was opened over is ever saved under that
  * state's name. `only`
  * takes one width, for a state the other doesn't have (a phone's menu), and `once` one window,
- * for something open over the page (the page scrolling under it shows nothing new).
+ * for something open over the page (the page scrolling under it shows nothing new). `url` may
+ * be one for each width (a gate's phone, from another device).
  */
 async function take(
   page: Page,
   out: ShotFolder,
   name: string,
-  url: string,
+  url: string | ((size: ShotSize) => string),
   start: "top" | "end" | "here",
   first?: Opener,
   { only, once = false }: { only?: ShotSize; once?: boolean } = {},
@@ -206,7 +208,7 @@ async function take(
   const screen = out.screen(name);
   for (const { name: size, width, height } of SHOT_WIDTHS.filter((w) => !only || w.name === only)) {
     await page.picture(width, height);
-    await page.open(url);
+    await page.open(typeof url === "string" ? url : url(size));
     // A blinking caret would make two pictures of one screen differ.
     await page.evaluate(
       `document.head.append(Object.assign(document.createElement("style"), { textContent: "* { caret-color: transparent !important }" }))`,
@@ -345,6 +347,25 @@ const CORE_ANSWERS: Record<
     },
   },
 };
+
+/**
+ * A gate on a phone, which is always another device: it reaches Auni at the machine's tailnet
+ * name, so the gate says where to run a command as it does there; a computer's picture is Auni's
+ * own (localhost). A handed-over Auni is reached at the machine it moved from.
+ */
+const PHONE_AT: Record<string, string> = { "gate-moved": "studio.tailnet-example.ts.net" };
+const PHONE_HOST = "evo-t1.tailnet-example.ts.net";
+const PHONE_HOSTS = [PHONE_HOST, ...Object.values(PHONE_AT)];
+
+/** `url` at each width: on a phone, at `host` (this machine, by its tailnet name). */
+const fromPhone =
+  (url: string, host = PHONE_HOST) =>
+  (size: ShotSize): string => {
+    if (size !== "phone") return url;
+    const there = new URL(url);
+    there.hostname = host;
+    return there.href;
+  };
 
 /** A page whose every request to core gets `answer`, or never reaches it. */
 const answerCore = (answer: (typeof CORE_ANSWERS)[string]) => `(() => {
@@ -835,23 +856,31 @@ const HOLD_CORE_READS = `(() => {
 async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
   await withDemo(look, [], async (page, { origin, href }) => {
     // A browser that isn't this one: unpaired, and then with the link this one already spent.
-    await withBrowser(look, async (stranger) => {
-      await take(stranger, out, "pairing-unpaired", `${origin}/app`, "top");
-      await take(stranger, out, "pairing-link-used", href, "top");
-    });
+    await withBrowser(
+      look,
+      async (stranger) => {
+        await take(stranger, out, "pairing-unpaired", fromPhone(`${origin}/app`), "top");
+        await take(stranger, out, "pairing-link-used", fromPhone(href), "top");
+      },
+      PHONE_HOSTS,
+    );
     // Auni can be still starting, its database down, or open only through Tailscale.
     for (const [name, answer] of Object.entries(CORE_ANSWERS)) {
-      await withBrowser(look, async (waiting) => {
-        await waiting.beforeEachPage(answerCore(answer));
-        await take(
-          waiting,
-          out,
-          name,
-          `${origin}/app`,
-          "top",
-          name === "gate-opening" || name === "gate-starting" ? OPENED : undefined,
-        );
-      });
+      await withBrowser(
+        look,
+        async (waiting) => {
+          await waiting.beforeEachPage(answerCore(answer));
+          await take(
+            waiting,
+            out,
+            name,
+            fromPhone(`${origin}/app`, PHONE_AT[name]),
+            "top",
+            name === "gate-opening" || name === "gate-starting" ? OPENED : undefined,
+          );
+        },
+        PHONE_HOSTS,
+      );
     }
     const core = <T>(path: string) =>
       page.evaluate<T>(`fetch("/core/${path}").then((response) => response.json())`);

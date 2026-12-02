@@ -58,8 +58,14 @@ export interface Browser {
 /**
  * Starts a headless Chrome and gives its one tab. Its profile is a folder of its own, removed as
  * it closes, unless `keptProfile` names one to keep, so a sign-in carries over to the next run.
+ * Each of `hosts` reaches this machine, as a name the owner's other devices know it by would (a
+ * phone at Auni's tailnet name).
  */
-export async function launch(keptProfile?: string, signal?: AbortSignal): Promise<Browser> {
+export async function launch(
+  keptProfile?: string,
+  signal?: AbortSignal,
+  { hosts = [] }: { readonly hosts?: readonly string[] } = {},
+): Promise<Browser> {
   const executable = chromePath();
   signal?.throwIfAborted();
   // Chromium adds its own directory and SingletonSocket under TMPDIR. Use a short,
@@ -75,6 +81,9 @@ export async function launch(keptProfile?: string, signal?: AbortSignal): Promis
       "--disable-gpu",
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
+      ...(hosts.length > 0
+        ? [`--host-resolver-rules=${hosts.map((host) => `MAP ${host} 127.0.0.1`).join(", ")}`]
+        : []),
       "about:blank",
     ],
     {

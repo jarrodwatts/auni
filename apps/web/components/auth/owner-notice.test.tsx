@@ -37,6 +37,15 @@ describe("the gate's pages", () => {
     }
   });
 
+  it("say where to run the command before it's copied, from another device", () => {
+    reached.machine = "evo-t1";
+    for (const refusal of [{ status: "unpaired" }, { status: "database" }] as const) {
+      const html = renderToStaticMarkup(<OwnerNotice refusal={refusal} />);
+      // Under the command's row, before Copy is pressed.
+      expect(html).toMatch(/<\/code>.*Run on evo-t1/u);
+    }
+  });
+
   it("say only what's sure when the database is out of reach", () => {
     const html = renderToStaticMarkup(<OwnerNotice refusal={{ status: "database" }} />);
     const page = text(html);
@@ -55,14 +64,15 @@ describe("the gate's pages", () => {
     // On the machine Auni runs on (as drawn on the server), which the door turns away, a wide
     // screen's way on is the code, Tailscale's mark in it, and the link to copy under it; a
     // phone's, the link to open.
-    expect(text(html)).toContain("Scan to open Auni");
-    expect(text(html)).toContain("Auni is on your tailnet");
+    expect(text(html)).toContain("Scan with a phone on Tailscale");
+    expect(text(html)).toContain("Auni is on Tailscale");
     expect(html).toContain(`aria-label="Copy the link evo-t1.tailnet-example.ts.net"`);
     expect(text(html)).toContain("Copy link");
     expect(html).toContain(`href="${at}"`);
     expect(html).toContain(`aria-label="Open Auni at evo-t1.tailnet-example.ts.net"`);
-    // The way on is named as a moved Auni's is: Open Auni.
-    expect(text(html)).toContain("Open Auni");
+    // The title says Auni once, so the way on just says Open.
+    expect(text(html)).toContain(" Open ");
+    expect(text(html)).not.toContain("Open Auni");
     expect(html).toContain(`aria-label="QR code to open evo-t1.tailnet-example.ts.net"`);
     expect(text(html)).not.toContain("auni pair");
   });
@@ -74,7 +84,7 @@ describe("the gate's pages", () => {
     expect(html).not.toContain("Copy link");
     expect(html.match(/href="https:\/\/evo-t1/gu)).toHaveLength(1);
     expect(html).not.toMatch(/<a [^>]*sm:hidden/u);
-    // The code stays, for a phone; Open Auni is the way on, so the title says where Auni is.
+    // The code stays, for a phone; Open is the way on, so the title says where Auni is.
     expect(html).toContain(`aria-label="QR code to open evo-t1.tailnet-example.ts.net"`);
     expect(text(html)).not.toContain("Scan");
   });

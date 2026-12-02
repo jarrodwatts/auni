@@ -15,9 +15,16 @@ const DOTS = [
 
 /**
  * Tailscale's own mark, drawn in the colour of the words around it and at their size, so a line
- * that names Tailscale shows it too. Decoration: the name beside it says it.
+ * that names Tailscale shows it too. Decoration: the name beside it says it. Its dim dots are a
+ * fifth of the colour on paper; on ink a fifth of white is lost, so a pill lifts them (`dim`).
  */
-export function TailscaleMark({ className }: { readonly className?: string }) {
+export function TailscaleMark({
+  dim = 0.2,
+  className,
+}: {
+  readonly dim?: number;
+  readonly className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -25,7 +32,7 @@ export function TailscaleMark({ className }: { readonly className?: string }) {
       className={cn("inline-block size-[0.9em] flex-none fill-current", className)}
     >
       {DOTS.map(([x, y, solid]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r="2.7" opacity={solid ? 1 : 0.2} />
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="2.7" opacity={solid ? 1 : dim} />
       ))}
     </svg>
   );

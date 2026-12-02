@@ -6,6 +6,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -136,32 +137,50 @@ const GATE_AUNI: AuniSize = 64;
 
 /**
  * Auni at the head of a gate, in the state of the moment: idle wherever Auni itself is fine and
- * the owner has a step to take, sorry only when something is wrong at Auni's end. Its eyes are on
- * the way on (`lookAt`), the one thing to do, well down at it, and held there under reduced
- * motion too; a mood with a look of its own (sorry's, down) keeps that. Where the page meets the
- * owner with a small letdown (a spent link), it `sighs` once as it arrives, and says no more.
+ * the owner has a step to take, sorry only when something is wrong at Auni's end. Its eyes are
+ * held on the way on (`lookAt`, its Copy or its Open), squarely, and so under reduced motion too;
+ * a mood with a look of its own (sorry's, down) keeps that. Where the page meets the owner with a
+ * small letdown (a spent link), it sighs as it arrives and keeps a little of it (`letdown`): its
+ * lids a touch lower and its curl settled, never sorry, so even a still says it.
  */
 export function GateAuni({
   mood,
   lookAt,
-  sighs = false,
+  letdown = false,
 }: {
   readonly mood: AuniMood;
   readonly lookAt?: AuniLook | null;
-  readonly sighs?: boolean;
+  readonly letdown?: boolean;
 }) {
   const auni = useRef<AuniHandle>(null);
   // A beat after it shows, once its eyes are on the way on, so the sigh is seen from its start.
   useEffect(() => {
-    if (!sighs) return undefined;
-    const sigh = setTimeout(() => auni.current?.react("sigh", 0.8), SIGH_AFTER_MS);
+    if (!letdown) return undefined;
+    const sigh = setTimeout(() => auni.current?.letdown(0.8), SIGH_AFTER_MS);
     return () => clearTimeout(sigh);
-  }, [sighs]);
+  }, [letdown]);
   return <StateAuni ref={auni} mood={mood} size={GATE_AUNI} follows lookAt={lookAt} />;
 }
 
 /** How long after a gate shows its Auni sighs, when it does. */
 const SIGH_AFTER_MS = 500;
+
+/**
+ * Where a gate's Auni looks: the thing to press in its way on (Copy, Open), else the way on
+ * itself, read every frame, so a resize or a line arriving under it is followed.
+ */
+export function useWayOnLook(wayOn: HTMLElement | null): AuniLook | null {
+  return useMemo(() => {
+    if (!wayOn) return null;
+    return () => {
+      const shown = [...wayOn.querySelectorAll("button, a")].find(
+        (action) => action.getClientRects().length > 0,
+      );
+      const box = (shown ?? wayOn).getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    };
+  }, [wayOn]);
+}
 
 /** A gate's title: every whole-page moment's, balanced over two lines when it needs them. */
 export function GateTitle({
@@ -182,21 +201,22 @@ export function GateTitle({
 export function StandalonePage({
   title,
   mascot = "idle",
-  sighs,
+  letdown,
   description,
   children,
 }: {
   readonly title: ReactNode;
   readonly mascot?: AuniMood;
-  /** Auni sighs once as the page arrives (a spent link). */
-  readonly sighs?: boolean;
+  /** Auni sighs as the page arrives and keeps a little of it (a spent link). */
+  readonly letdown?: boolean;
   readonly description?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const [wayOn, setWayOn] = useState<HTMLDivElement | null>(null);
+  const look = useWayOnLook(wayOn);
   return (
     <GateFrame>
-      <GateAuni mood={mascot} lookAt={wayOn} sighs={sighs} />
+      <GateAuni mood={mascot} lookAt={look} letdown={letdown} />
       <GateTitle>{title}</GateTitle>
       {description ? (
         // Its words as far from the title's as the way on is from them: one block, evenly spaced.
@@ -283,13 +303,13 @@ export function whereToRun(machine: string | null): string | undefined {
 /**
  * A command the owner runs in the terminal where Auni runs, as a gate's way on: one wash row, the
  * command as a terminal shows it (after its `$`, in Geist Mono, selectable by hand) and the
- * page's ink Copy at its end. Under the row, one quiet line that never moves the page as it
- * comes or changes: `hint` (where to run it), once copied `then` (the next step), or, if the
- * browser refused the clipboard, the way round it. Auni never runs a command for the owner: a
- * fresh pairing link is theirs to make.
+ * page's ink Copy at its end, its word alone. Under the row, one quiet line that never moves the
+ * page as it comes or changes: `hint` (where to run it, from another device), once copied `then`
+ * (the next step), or, if the browser refused the clipboard, the way round it. Auni never runs a
+ * command for the owner: a fresh pairing link is theirs to make.
  *
- *   [ $ auni pair      ( ⧉ Copy ) ]   the command, and Copy, 44px
- *        Then open the link here      where to run it; once copied, what's next
+ *   [ $ auni pair        ( Copy ) ]   the command, and Copy, 44px
+ *            Run on evo-t1            where to run it; once copied, what's next
  */
 export function CommandToCopy({
   command,
@@ -320,7 +340,7 @@ export function CommandToCopy({
           aria-label={copied ? "Copied" : `Copy ${command}`}
           className="sm:h-11"
         >
-          <CopyFace copied={copied} />
+          <CopyFace copied={copied} mark={false} />
         </Button>
       </div>
       <p

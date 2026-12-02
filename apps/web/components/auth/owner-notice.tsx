@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -16,6 +16,7 @@ import {
   GateTitle,
   GateWayOn,
   StandalonePage,
+  useWayOnLook,
   Waiting,
   whereToRun,
 } from "./gate-screen";
@@ -50,8 +51,8 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
       return (
         <StandalonePage
           title={refusal.status === "unpaired" ? "Pair this browser" : "This link no longer works"}
-          // A spent link is a small letdown, not Auni's trouble: one sigh, then the way on.
-          sighs={refusal.status === "link-used"}
+          // A spent link is a small letdown, not Auni's trouble: a sigh it keeps a little of.
+          letdown={refusal.status === "link-used"}
         >
           <CommandToCopy
             command="auni pair"
@@ -82,7 +83,8 @@ export function OwnerNotice({ refusal }: { readonly refusal: Refusal }) {
   }
 }
 
-const THROUGH_TAILSCALE = "Auni is on your tailnet";
+/** Where Auni is, in plain words: the title says Auni once, so the way on just says Open. */
+const THROUGH_TAILSCALE = "Auni is on Tailscale";
 
 /**
  * Always on, Auni opens only at its tailnet address (`at`, as core said it), to the owner's
@@ -90,35 +92,38 @@ const THROUGH_TAILSCALE = "Auni is on your tailnet";
  * turns away even at that address. Drawn as every whole-page moment is: Auni with its eyes on the
  * way on, the title, then the way on. On the machine Auni runs on, where Open would be turned
  * away, a wider screen's way on is the code to scan with a phone, Tailscale's mark at its middle
- * (the title says so), and copying the link for a laptop is the small pill under it. Anywhere
- * else it is Open Auni, through Tailscale (its mark leads), with the code for a phone on a wider
- * screen. A phone, which can't scan itself, gets Open Auni.
+ * (the title says what the phone needs), and copying the link for a laptop is the small pill
+ * under it, as far under the code as the code is under the title. Anywhere else it is Open,
+ * through Tailscale (its mark leads), with the code for a phone on a wider screen. A phone,
+ * which can't scan itself, gets Open.
  *
- *   on Auni's computer               on a phone
- *          (o_o)                          (o_o)
- *    Scan to open Auni           Auni is on your tailnet
- *    [ the code, Tailscale ]    ( Tailscale  Open Auni )
- *       ( Copy link )
+ *   on Auni's computer                    on a phone
+ *          (o_o)                               (o_o)
+ *  Scan with a phone on Tailscale       Auni is on Tailscale
+ *    [ the code, Tailscale ]            ( Tailscale  Open )
+ *        ( Copy link )
  */
 function Tailnet({ at }: { readonly at: string }) {
   // Reached at this computer's own address: this is the machine Auni runs on.
   const onAuniMachine = useRemoteMachine() === null;
   const shown = at.replace(/^https:\/\//u, "").replace(/\/$/u, "");
   const [wayOn, setWayOn] = useState<HTMLDivElement | null>(null);
+  const look = useWayOnLook(wayOn);
   return (
     <GateFrame>
-      <GateAuni mood="idle" lookAt={wayOn} />
+      <GateAuni mood="idle" lookAt={look} />
       <GateTitle>
         {onAuniMachine ? (
           <>
             <span className="sm:hidden">{THROUGH_TAILSCALE}</span>
-            <span className="hidden sm:inline">Scan to open Auni</span>
+            <span className="hidden sm:inline">Scan with a phone on Tailscale</span>
           </>
         ) : (
           THROUGH_TAILSCALE
         )}
       </GateTitle>
-      <GateWayOn ref={setWayOn} className="items-center gap-4">
+      {/* The pill under the code as far under it as the code is under the title. */}
+      <GateWayOn ref={setWayOn} className="items-center gap-7">
         <QrCodeCanvas
           value={at}
           label={`QR code to open ${shown}`}
@@ -135,12 +140,17 @@ function Tailnet({ at }: { readonly at: string }) {
               label="Copy link"
               named={`the link ${shown}`}
               size="md"
+              mark={false}
               className="hidden sm:inline-flex sm:h-11"
             />
-            <OpenThroughTailscale href={at} label={`Open Auni at ${shown}`} className="sm:hidden" />
+            <OpenThroughTailscale href={at} label={`Open Auni at ${shown}`} className="sm:hidden">
+              Open
+            </OpenThroughTailscale>
           </>
         ) : (
-          <OpenThroughTailscale href={at} label={`Open Auni at ${shown}`} />
+          <OpenThroughTailscale href={at} label={`Open Auni at ${shown}`}>
+            Open
+          </OpenThroughTailscale>
         )}
       </GateWayOn>
     </GateFrame>
@@ -148,23 +158,31 @@ function Tailnet({ at }: { readonly at: string }) {
 }
 
 /**
- * Open Auni, through Tailscale: an address on the owner's tailnet (`href`) as the page's ink
- * pill, the column's width, Tailscale's mark leading. `label` is what a screen reader hears.
+ * Open, through Tailscale: an address on the owner's tailnet (`href`) as the page's ink pill,
+ * Tailscale's mark leading, its dim dots lifted so they read on ink. Every gate's pill holds one
+ * rule: the column's width on a phone, under the thumb; on a computer it hugs its words, as Copy
+ * link does. `label` is what a screen reader hears.
  */
 function OpenThroughTailscale({
   href,
   label,
+  children,
   className,
 }: {
   readonly href: string;
   readonly label: string;
+  readonly children: ReactNode;
   readonly className?: string;
 }) {
   return (
-    <Button asChild size="lg" className={cn("w-full", className)}>
+    <Button
+      asChild
+      size="lg"
+      className={cn("w-full sm:w-auto sm:min-w-40 sm:self-center sm:px-8", className)}
+    >
       <a href={href} aria-label={label}>
-        <TailscaleMark className="size-4.5 sm:size-4" />
-        Open Auni
+        <TailscaleMark dim={0.45} className="size-5" />
+        {children}
       </a>
     </Button>
   );
@@ -185,7 +203,11 @@ export function HandedOverNotice({
 }) {
   return (
     <StandalonePage title={`Auni moved to ${machine}`}>
-      {to ? <OpenThroughTailscale href={to} label={`Open Auni on ${machine}`} /> : null}
+      {to ? (
+        <OpenThroughTailscale href={to} label={`Open Auni on ${machine}`}>
+          Open Auni
+        </OpenThroughTailscale>
+      ) : null}
     </StandalonePage>
   );
 }

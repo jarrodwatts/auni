@@ -1124,14 +1124,16 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
 
   const children: SvgNode[] = [node("defs", {}, defs)];
   if (detail.floor) {
-    // The shadow keeps to the floor: smaller and fainter the higher Auni is off it.
+    // The shadow keeps to the floor: smaller and fainter the higher Auni is off it. It is a soft
+    // pool tucked under the foot, its top half behind the body, so only a faint fall of it shows
+    // below: a thin band clear of the body read as a seam on the paper.
     const height = clamp(pose.air / 45);
     children.push(
       node("ellipse", {
         cx: num(300 + pose.bodyX),
-        cy: "506",
-        rx: num(150 * sx * palette.floorWidth * (1 - 0.45 * height)),
-        ry: num(13 * (1 - 0.3 * height)),
+        cy: "498",
+        rx: num(175 * sx * palette.floorWidth * (1 - 0.45 * height)),
+        ry: num(26 * (1 - 0.3 * height)),
         fill: ref("floor"),
         opacity: num(1 - 0.6 * height, 3),
       }),

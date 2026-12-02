@@ -16,19 +16,25 @@ import type { SheetModel } from "./sheet-model";
  * answered (direction.md 2 and 3). Pure, so the fold's every ending is tested:
  *
  *   waiting ──hold──▶ sending ──▶ landed ─────────▶ (N) Bought Nvidia                $1,500
- *      │                 ├─────▶ later (landing) ─▶ (N) Buy Nvidia / Arriving        $1,500
- *      │                 ├─────▶ unsure ─────────▶ (N) Buy Nvidia / Not confirmed
- *      │                 │                                       Dismiss [Check again]
- *      │                 └─────▶ failed ──Close──▶ (N) Didn't buy Nvidia / Market paused
- *      │                   unsure ──owner closes──▶ (N) Buy Nvidia                  Dismissed
- *      └──Decline──────────────────────────────────▶ (N) Didn't buy Nvidia / Declined
+ *      │                 ├─────▶ later (landing) ─▶ (N) Buy Nvidia                   $1,500
+ *      │                 │                             Arriving
+ *      │                 ├─────▶ unsure ─────────▶ (N) Buy Nvidia                   $1,500
+ *      │                 │                             Not confirmed
+ *      │                 │                             [Check again] Dismiss
+ *      │                 └─────▶ failed ──Close──▶ (N) Didn't buy Nvidia
+ *      │                                               Market paused
+ *      │                   unsure ──owner closes──▶ (n) Buy Nvidia      (history, faded whole)
+ *      │                                               Dismissed
+ *      └──Decline──────────────────────────────────▶ (n) Didn't buy Nvidia
+ *                                                      Declined
  *
- * Done is said by its verb alone. A move surely not made says so in its first line alone, by the
- * verb it was asked with, and why under it, so it can't pass for one that went; one still going,
- * or that nobody can confirm, leads with the move and says where it stands under it. The column
- * at a receipt's end holds money that moved, and nothing else: a move that moved none, or that
- * nobody can say moved any, ends in no figure (what was asked is one tap away, on its sheet's
- * details, and in the owner's own words above it).
+ * Done is said by its verb alone. A move surely not made says so by the verb it was asked with,
+ * so it can't pass for one that went, and why right under it, the outcome and its cause read as
+ * one; one still going, or that nobody can confirm, leads with the move and says where it stands
+ * under it. The column at a receipt's end holds money only: what moved, or what may have and
+ * waits on a check, in ink like every figure; a move surely not made ends in none (what was asked
+ * is in the owner's own words above it). What ended and asks nothing now (Declined, Dismissed) is
+ * history: the same row, faded.
  */
 
 /** One move as core reads it now: an action, or a plan leg. */
@@ -95,9 +101,9 @@ const SHORT_REASONS: Readonly<Record<FailureKind | "none", string>> = {
 };
 
 /**
- * Why a move didn't go, as its receipt says it under "Didn't buy Nvidia": a few words in the
- * owner's own, never the venue's. None where nothing more is known than that it didn't go, which
- * its first line says already.
+ * Why a move didn't go, as its receipt says it at the end of "Didn't buy Nvidia", where money
+ * would be: a few words in the owner's own, never the venue's. None where nothing more is known
+ * than that it didn't go, which its words say already.
  */
 const BRIEF_REASONS: Readonly<Record<FailureKind | "none", string | null>> = {
   funds: "Not enough money",
@@ -116,14 +122,19 @@ const BRIEF_REASONS: Readonly<Record<FailureKind | "none", string | null>> = {
 
 /**
  * A refusal's own words as a receipt's few: "The market is paused." reads "Market paused", the
- * way a headline drops what the eye doesn't need.
+ * way a headline drops what the eye doesn't need. Null when that is still more than fits beside
+ * the move's words on a phone's line: its kind says it then, and the whole refusal is a tap away.
  */
-function briefOf(refusal: string): string {
-  return refusal
+function briefOf(refusal: string): string | null {
+  const brief = refusal
     .replace(/\.$/u, "")
     .replace(/^the\s+(\p{L})/iu, (_, first: string) => first.toUpperCase())
     .replace(/\s+(?:is|are)\s+/iu, " ");
+  return brief.length <= BRIEF_MAX ? brief : null;
 }
+
+/** The most a brief reason says, so it sits at a receipt's end on a phone: "Fee coin on its way". */
+export const BRIEF_MAX = 20;
 
 /**
  * The words a contract's builders use that the owner doesn't, as the owner would say them: a
@@ -177,7 +188,7 @@ export function standingOf(move: LiveMove): Standing {
       return {
         kind: "failed",
         reason: refusal ?? SHORT_REASONS[kind],
-        brief: refusal ? briefOf(refusal) : BRIEF_REASONS[kind],
+        brief: (refusal && briefOf(refusal)) ?? BRIEF_REASONS[kind],
         retry: move.retryable && offers(move).includes("retry"),
         ...(move.failureKind === "sent" ? { maybe: true } : {}),
       };
@@ -260,8 +271,8 @@ export function planStanding(
 }
 
 /**
- * A receipt in the thread: what happened, its amount, and, unless it simply went, the line under
- * that. No icon leads it: "Bought" says it went, "Didn't buy" that it didn't, in words.
+ * A receipt in the thread: what happened, and its amount, or, unless it simply went, where it
+ * stands. No icon leads it: "Bought" says it went, "Didn't buy" that it didn't, in words.
  */
 export interface RowSpec {
   /**
@@ -270,17 +281,17 @@ export interface RowSpec {
    */
   readonly title: string;
   /**
-   * The line under it: where it stands ("Arriving", "Not confirmed"), or, for a move not made,
-   * why ("Market paused", "Declined"). Null once it's done.
+   * Where it stands ("Arriving", "Not confirmed", "Dismissed"), or, for a move not made, why
+   * ("Market paused", "Declined"): at its end where it moved no money, else under its words.
+   * Null once it's done.
    */
   readonly status: string | null;
-  /** How its line reads: still going, or quiet. */
-  readonly tone: "working" | "quiet";
-  /** The money it moved; null where it moved none, or nobody can say it moved any. */
+  /**
+   * The money it moved, or, while nobody can say yet, what it asked to move (where it stands says
+   * so under its words); null where it surely moved none.
+   */
   readonly amount: string | null;
-  /** A word in the amount's place where none is known: "Dismissed". */
-  readonly ended: string | null;
-  /** Quiet: it ended without moving anything. */
+  /** Quiet history, the same row faded: it ended, moving nothing it can say, and asks nothing now. */
   readonly muted: boolean;
   /** Auto ran it within the take's budget, with no sheet. */
   readonly auto: boolean;
@@ -293,19 +304,12 @@ export interface RowSpec {
  * ran within Auto's budget without asking, which never shows a sheet.
  */
 export function rowOf(model: SheetModel, standing: Standing, auto = false): RowSpec {
-  const base = {
-    amount: model.receipt.amount,
-    ended: null,
-    muted: false,
-    auto,
-    action: null,
-    tone: "quiet",
-  } as const;
+  const base = { amount: model.receipt.amount, muted: false, auto, action: null } as const;
   const asked = { ...base, title: model.asked };
-  // Where nothing moved, or nobody can say what did, no amount is said.
+  // Where nothing moved, or nobody can say what did and nothing more will, no amount is said.
   const unknown = { ...asked, amount: null };
-  // Surely nothing moved (not sent, declined): the first line alone says what didn't happen, why
-  // under it. A verb Auni doesn't know keeps the move's own words, and says how under them.
+  // Surely nothing moved (not sent, declined): its words say what didn't happen, and why under
+  // them. A verb Auni doesn't know keeps the move's own words, and says how.
   const unmoved = (how: string, why: string | null = how) => {
     const didnt = notDone(model);
     return { ...unknown, title: didnt ?? model.asked, status: didnt ? why : how };
@@ -314,13 +318,15 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
     case "landed":
       return { ...base, title: model.receipt.title, status: null };
     case "sending":
-      return { ...asked, status: model.doing, tone: "working" };
+      return { ...asked, status: model.doing };
     case "later":
-      return { ...asked, status: "Arriving", tone: "working" };
+      return { ...asked, status: "Arriving" };
     case "unsure":
+      // How much is in question ends it, on its title's line, as every receipt's figure does
+      // (receipts-2 council: under its words, quieter, it read as another kind of row).
       return standing.held
-        ? { ...unknown, status: "Not confirmed", action: "check" }
-        : { ...unknown, status: "Checking", tone: "working" };
+        ? { ...asked, status: "Not confirmed", action: "check" }
+        : { ...asked, status: "Checking" };
     case "failed": {
       // Part of it may have gone out: nobody can say it wasn't sent, so it isn't said.
       if (standing.maybe) return { ...unknown, status: "Not confirmed" };
@@ -352,7 +358,7 @@ export function rowOf(model: SheetModel, standing: Standing, auto = false): RowS
           amount: moneyOf(landed),
         };
       // The owner dismissed it: one quiet line, history now, said in their own act's word.
-      return { ...unknown, status: null, ended: "Dismissed", muted: true };
+      return { ...unknown, status: "Dismissed", muted: true };
     }
     case "gone":
       return {

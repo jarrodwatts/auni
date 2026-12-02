@@ -44,7 +44,7 @@ export interface Failed {
   }) => (action: FailedAction) => void;
   /** The tap core is answering now, whose button says so while the others wait. */
   readonly busy: FailedAction | null;
-  /** Why the last Try again didn't run, or what a Check status found, said beside it. */
+  /** Why the last Try again didn't run, or what a Check again found, said beside it. */
   readonly problem: string | null;
 }
 
@@ -334,8 +334,8 @@ interface FailedLine {
 const ACTION_LABEL: Record<Exclude<FailedAction, "retry">, string> = {
   add_money: "Add money",
   ask: "Ask Auni",
-  check: "Check status",
-  close: "Dismiss card",
+  check: "Check again",
+  close: "Dismiss",
   keep: "Keep checking",
 };
 /** What a button says while core answers its tap. */

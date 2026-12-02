@@ -101,7 +101,7 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
   // At 20 to 31 px a tick beside Auni read as a speck of dust (move-sheet-2 r2): the glow says it
   // there. At 16 px, with no glow, two ticks do.
   it("draws no marks at 20 to 31 px, and at 16 each set as two ticks of three whole pixels", () => {
-    for (const size of [24, 16]) {
+    for (const size of [24, 20, 16]) {
       const units = unitsPerPx(size);
       const [vx, vy] = detailFor(size).view;
       for (const mood of ["waiting", "glad"] as const) {
@@ -172,18 +172,19 @@ describe("small sizes (the bible, 9 and 13.7)", () => {
         id: "a",
         unlit,
       });
-      const seen = { glow: 0, ticks: 0 };
+      const seen = { glow: 0, ticks: [] as number[] };
       walk(tree, (node) => {
         if (node.attrs.fill === PALETTES.light.glow) seen.glow++;
         const pixels = (node.children ?? []).filter(
           (child) => child.tag === "rect" && Number(child.attrs.opacity) > 0,
         );
-        if (node.tag === "g" && pixels.length > 0) seen.ticks++;
+        // Each a stroke of three steps, two pixels a step.
+        if (node.tag === "g" && pixels.length > 0) seen.ticks.push(pixels.length);
       });
       return seen;
     };
-    expect(drawn(false)).toEqual({ glow: 1, ticks: 0 });
-    expect(drawn(true)).toEqual({ glow: 0, ticks: 2 });
+    expect(drawn(false)).toEqual({ glow: 1, ticks: [] });
+    expect(drawn(true)).toEqual({ glow: 0, ticks: [6, 6] });
   });
 
   for (const size of [24, 16])

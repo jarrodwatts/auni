@@ -14,13 +14,13 @@ it("draws the art Auni ships for a thing with no logo, by its whole name", () =>
   expect(renderToStaticMarkup(<NoMark size={28} name="Kintsu" />)).toContain("kintsu.png");
   expect(
     renderToStaticMarkup(<AssetLogo holding={{ logoUrl: null, name: "Tether Gold" }} size={20} />),
-  ).toContain("xaut0.png");
+  ).toContain("xaut.png");
   // A logo core sends always wins.
   expect(
     renderToStaticMarkup(
       <AssetLogo holding={{ logoUrl: "/brand/tokens/btc.svg", name: "Tether Gold" }} size={20} />,
     ),
-  ).not.toContain("xaut0.png");
+  ).not.toContain("xaut.png");
   // Never by a symbol, which any token can copy.
   expect(renderToStaticMarkup(<NoMark size={28} name="USDC" />)).toContain(">U</span>");
 });

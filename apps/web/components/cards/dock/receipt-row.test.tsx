@@ -97,7 +97,7 @@ afterEach(() => {
 });
 
 // A plan whose other legs landed, with one held for the owner, read as still sending: its
-// receipt said "Buying", and opened, offered neither Check status nor Dismiss card for the
+// receipt said "Buying", and opened, offered neither Check again nor Dismiss for the
 // held leg (Codex on #29, 2026-12-01).
 describe("a plan with a leg held for the owner", () => {
   it("says it isn't confirmed, and offers the held leg's check when opened", () => {
@@ -112,7 +112,7 @@ describe("a plan with a leg held for the owner", () => {
     ]);
     expect(said()).toContain("Not confirmed");
     act(() => row().click());
-    expect(host.querySelector("[data-check-status]")?.textContent).toBe("Check status");
+    expect(host.querySelector("[data-check-status]")?.textContent).toBe("Check again");
   });
 });
 
@@ -149,8 +149,8 @@ describe("a plan whose funding move is held for the owner", () => {
     expect(said()).toContain("Not confirmed");
     act(() => row().click());
     const bridge = host.querySelector('[data-row="move-1"]')!;
-    expect(bridge.textContent).toContain("Check status");
-    expect(bridge.textContent).toContain("Dismiss card");
+    expect(bridge.textContent).toContain("Check again");
+    expect(bridge.textContent).toContain("Dismiss");
   });
 });
 
@@ -206,6 +206,13 @@ describe("a move the owner closed while it was held", () => {
     expect(said()).toContain("Dismissed");
     expect(said()).not.toContain("Bought");
     expect(amount()).toBeNull();
+    // History is the same row faded: a receipt's own mark, words and room, never a smaller logo,
+    // words further left and a shorter row (receipts-2 council).
+    expect(row().className).toContain("text-body");
+    expect(row().className).toContain("text-ink-2");
+    const marks = host.querySelector("[data-receipt] [data-marks]")!;
+    expect(marks.parentElement!.className).toContain("opacity-45");
+    expect(marks.firstElementChild!.firstElementChild!.getAttribute("style")).toContain("28px");
     act(() => row().click());
     expect(host.textContent).toContain("Auni kept no record of what came back");
   });
@@ -464,12 +471,24 @@ describe("a receipt for a move that failed", () => {
   // never showed; and why only once opened (the council, 2026-12-02). Then "Not sent" over "Buy
   // Nvidia, venue refused it": its first line alone didn't say which move (council round 2).
   // Then the $250 asked, greyed where money that moved stands, still read as money that moved
-  // (council round 3): the owner's own words above it say what was asked.
-  it("says in one line what didn't happen, why under it, and ends in no figure", () => {
+  // (council round 3): the owner's own words above it say what was asked. Then its logo, in full
+  // colour, still read as a buy at a glance, and its second line made it the one receipt of two
+  // (council round 4): greyed, why at its end where money would be. Then greyed, Coinbase's
+  // mark was a grey ring and dot, a radio button (receipts-2 council, round 1); faded in its own
+  // colours, it read as "disabled", and why at the far end as a thing apart (round 2): its words
+  // carry "didn't", why right under them, its logo whole.
+  it("says what didn't happen, why under it, its logo whole, and ends in no figure", () => {
     showFailed("rule");
     // What didn't happen leads, so it can't pass for a buy that went.
     expect(said()).toBe("Didn't buy Nvidia Not accepted");
     expect(amount()).toBeNull();
+    const why = document.getElementById(row().getAttribute("aria-describedby")!)!;
+    expect(why.className).toContain("row-start-2");
+    expect(why.className).toContain("col-start-2");
+    expect(why.className).toContain("text-ink-2");
+    const marks = host.querySelector("[data-receipt] [data-marks]")!;
+    expect(marks.parentElement!.className).not.toContain("opacity");
+    expect(marks.className).not.toContain("opacity");
   });
 });
 
@@ -537,12 +556,27 @@ describe("a receipt for a move that moves no money", () => {
 });
 
 // "Closed 50% of BTC long $529.40" beside "Stop-loss closed ETH short -$76.51" could be read as
-// the gain it made (council round 3).
+// the gain it made (council round 3); "$529.40 back" then put a word in the column of figures
+// (council round 4). A gain or loss wears its sign, as Halo sets one; money that moved, none.
 describe("a receipt for a position closed", () => {
-  it("says its money came back, so it never reads as the gain", () => {
+  it("ends in the money that came back, unsigned, and nothing after it", () => {
     showAction({ ...CLOSE, card: { ...CLOSE.card, receipt: { ...CLOSE.card.receipt } } });
     expect(amount()).toBe("$573.34");
-    expect(receipt()).toContain("$573.34back");
+    expect(receipt()).not.toContain("back");
+  });
+
+  // "$1,000", "$529.40" and "−$76.51" stood in one column, and a reread couldn't say which was
+  // paid in and which came back (receipts-2 council): one tap says.
+  it("says one tap away what its figure is: money that came back, and to where", () => {
+    showAction(CLOSE);
+    act(() => row().click());
+    expect(receipt()).toContain("Came back to your exchange cash");
+  });
+
+  it("says one tap away of money a move put in that it was paid in", () => {
+    showAction(BUY);
+    act(() => row().click());
+    expect(receipt()).toContain("Paid in");
   });
 
   it("says nothing more of money a sale brought back, whose verb says it", () => {
@@ -558,6 +592,12 @@ describe("a receipt for a coin moved as itself", () => {
     showAction(STAKE);
     expect(row().textContent).toBe("Staked with Kintsu");
     expect(amount()).toBe("60 MON");
+    // Kintsu has no art: the coin's mark alone, never Monad's under a "K" (receipts-2 council).
+    const marks = host.querySelector("[data-receipt] [data-marks]")!;
+    expect(marks.children).toHaveLength(1);
+    expect(marks.textContent).toBe("");
+    // Its count, then the coin a step quieter (council round 4).
+    expect(host.querySelector('[data-part="amount"] .text-ink-2')?.textContent).toBe("MON");
     act(() => row().click());
     expect(receipt()).toContain("Worth $24.30 at the time");
   });
@@ -578,17 +618,27 @@ describe("a receipt for a bet", () => {
 });
 
 // "Not confirmed", Dismiss and Check again shared one ~300px line on a phone, and the amount
-// stood over the two buttons on a desk (council round 3).
+// stood over the two buttons on a desk (council round 3). Then the two stood at the stub's far
+// end on a row of their own, a second axis in a stub read down its left (council round 4). Then
+// "a little" of a bet, held, showed no figure at all (receipts-2 council, round 1); said quieter
+// beside where it stands, it read as another kind of row (round 2): it ends the title's line, in
+// ink, as every receipt's figure does.
 describe("a receipt for a move nobody can confirm", () => {
-  it("says where it stands under its words, its two ways on a row of their own, no figure", () => {
+  it("ends in what it asked, says where it stands under its words, its two ways under that", () => {
     showAction(SELL, { status: "running", phase: "needs_owner" });
     expect(said()).toBe("Sell \u201cFed cut rates in December\u201d Not confirmed");
-    expect(amount()).toBeNull();
+    expect(amount()).toBe("$191.68");
+    const why = document.getElementById(row().getAttribute("aria-describedby")!)!;
+    expect(why.className).toContain("row-start-2");
+    expect(why.className).toContain("text-ink-2");
     const check = host.querySelector("[data-check-status]")!;
     expect(check.textContent).toBe("Check again");
-    // Its own row: not the status line's, and a phone's full 44px.
-    expect(check.parentElement?.parentElement?.className).toContain("row-start-3");
-    expect(check.className).toContain("h-11");
-    expect(check.previousElementSibling?.textContent).toBe("Dismiss");
+    // Its own row, at the words' edge: the main thing first, the other way after it.
+    const own = check.parentElement?.parentElement;
+    expect(own?.className).toContain("row-start-3");
+    expect(own?.className).toContain("col-start-2");
+    expect(own?.className).not.toContain("justify-end");
+    expect(check.className).toContain("auni-touch-target");
+    expect(check.nextElementSibling?.textContent).toBe("Dismiss");
   });
 });

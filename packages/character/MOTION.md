@@ -1052,7 +1052,7 @@ Size is the rendered CSS px of the `<Auni>` box. A size change re-renders at onc
 | Shut line: low, sag kept, wide (*round 2*) | 0.28, 1, 1.2 | same | 0.36, 0.7, 1.25 | 0.44, 0.45, 1.35 |
 | Brow | tapered, tip 4 | tapered, tip 6 | even stroke 24, raised 10 | *round 4:* a straight square-ended line 3 px long and 1.3 px thick along its slant, raised 16; only in thinking, working, sorry |
 | Brow to eye, two brows apart, fade (*round 2*; *round 4*: fade 0.55 at L0, a whole pixel to the eye at L3 so thinking's line keeps a pixel of head above it) | 1 px, 1 px, 0.55 | same | 1.5 px, 1.5 px, 0.75 | 1 px, 2 px, 0.75 |
-| Marks | 3, stroke 9 | 3, stroke 12 | *in the app:* one tick (M2) of three whole pixels on the outward diagonal, on the pixel grid, a pixel clear of Auni (1.6), deeper colour, 24 units in (*round 4* drew two, which blur into a "v" at 20 px) | *round 4:* two parallel ticks, a pixel apart, 30 units in |
+| Marks | 3, stroke 9 | 3, stroke 12 | *move-sheet-2 r3:* none, the halo says it (1.6); drawn `unlit` (21), L3's two ticks, 24 units in | two parallel ticks of three steps on the outward diagonal, each step two pixels side by side, on the pixel grid, a pixel apart and two clear of Auni (1.6), deeper colour, 30 units in |
 | Floor shadow | yes | yes | no | no |
 | Gaze reach, eyes and face (*round 2*) | ×1 | ×1.15 | ×2.3 | ×2.6 |
 | Micro-saccades | yes | yes | no | no |
@@ -1527,8 +1527,12 @@ turn mark), 16 and 24 (rows, the tab). Every change is marked *In the app* where
    toward where it looks (up and left) × the size's gesture, its first one 1.8 to 3.6 s in.
 8. **Nods as an answer streams, still working** (7.1): `streamed()` nods in working as in idle
    (the app keeps working until the answer is done), at P 1 under 32 px, a pixel's nod at 20.
-9. **One tick at 20 to 31 px** (1.6, 9): two strokes blurred into a "v"; 16 px keeps round 4's
-   two parallel ticks.
+9. **Marks at 20 px** (1.6, 9). *Receipts:* two parallel ticks, each step two pixels side by
+   side, as engine round 5 draws them at 16: a tick of single pixels touching at their corners
+   was a stray dash off the head at 20 px (one tick) or blurred into a "v" (two). *Move-sheet-2
+   r3,* judged later beside a line of text at chat size: none from 20 to 31 px, where even those
+   read as a speck and waiting's halo says it; receipts' ticks are what an unlit Auni (the
+   terminal, 21) draws there.
 10. **Listening reads the words** (5): a caret below Auni is looked at with the eyes at least 0.6
     down, so the first keystroke drops the eyes toward the box (T1's saccade, within 120 ms) and
     the caret's travel moves them 2 to 3 px at 72 px; a caret's own height said too little (under

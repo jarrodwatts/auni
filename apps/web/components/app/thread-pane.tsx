@@ -17,6 +17,7 @@ import { failurePlace } from "@/components/app/thread-failure";
 import { ChatLoadFailure, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
 import { AuniScope, useAuniReport } from "@/components/brand/director";
 import { TurnBody } from "@/components/conversation/turn-body";
+import { answersNothing, useHeldOffers } from "@/components/cards/app-wishes";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
 import { SpareKey } from "@/components/first-run/spare-key";
@@ -240,10 +241,16 @@ function Conversing({
   // The latest answer wears the chat's one Auni (an answer that ended before its words is drawn
   // on its own, below the turns, and wears it then). What core posted outside any turn (a move's
   // receipt, money arriving) is no answer of Auni's: the Auni stays where it is, never let go.
+  // Nor is one that shows nothing, its only card drawn in a receipt above it (app-wishes.ts).
+  const held = useHeldOffers();
   const newestAnswer = failedBeforeWords
     ? null
-    : (turns.findLast(({ role, metadata }) => role === "assistant" && !metadata?.posted)?.id ??
-      null);
+    : (turns.findLast(
+        (message) =>
+          message.role === "assistant" &&
+          !message.metadata?.posted &&
+          !answersNothing(message, held),
+      )?.id ?? null);
   // Sending takes the reader to the end, once the words are on the page and again once what
   // became of them is (a failure told under them): the follow can lose a send whose words and
   // failure land in one frame, leaving both under the dock.
@@ -425,7 +432,7 @@ function Conversing({
             <ConversationScrollButton
               moving={money?.status === "now" ? money : null}
               onReadOn={readOn}
-              style={{ bottom: "calc(1rem + var(--money-dock, 0px))" }}
+              style={{ bottom: "calc(0.5rem + var(--money-dock, 0px))" }}
             />
           </Conversation>
 

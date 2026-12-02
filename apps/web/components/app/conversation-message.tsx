@@ -30,6 +30,7 @@ import {
 import type { AskAgentHandler } from "@/components/cards/ask-agent";
 import { doneTitle } from "@/components/cards/ask-face";
 import {
+  looksAtMoney,
   toolAppId,
   toolInputDetail,
   toolStepStatus,
@@ -168,8 +169,11 @@ export function ConversationMessage({
   const { createdAt, failed, fires, stopped, workedMs } = message.metadata ?? {};
   // Watches wait while whether they are a routine's is still being read.
   const watches = landed ? transcript.watches : [];
-  // An answer whose only look was at the owner's money opens with how it is split (TakesSplit).
-  const reading = !live && text.length > 0 && onlyReadMoney(timeline);
+  // An answer to the owner (their words, or a watch of theirs firing) whose only look was at
+  // their money opens with how it is split (TakesSplit). One core started about a move (held,
+  // landed) is about that move, which its receipt shows: its look stays in its step.
+  const asked = message.metadata?.origin === "human" || fires !== undefined;
+  const reading = !live && text.length > 0 && asked && onlyReadMoney(timeline);
 
   const activities = timeline.map(({ cards: made, key, madeCards, offset, part }): TurnActivity => {
     const cards = shown(made);
@@ -204,6 +208,7 @@ export function ConversationMessage({
         found: done ? toolResult(toolName, part.output) : null,
         sites: done ? stepSites(toolName, part.input, part.output) : [],
         reads: taskOf(toolName) === "read",
+        own: looksAtMoney(toolName),
       },
     };
   });
@@ -258,10 +263,11 @@ export function ConversationMessage({
                       />
                     </div>
                   ) : null}
-                  {/* What Auni now keeps sits on the words' edge at every width: a small thing
-                      the words made, never the answer's whole width. */}
+                  {/* What Auni now keeps sits on the cards' edge (on a phone, out under Auni with
+                      the receipts, so the answer keeps one edge for its words and one for what
+                      they made): a small thing the words made, never the answer's whole width. */}
                   {threadId && watches.length > 0 ? (
-                    <div className="min-w-0">
+                    <div className={CARD_CLASS_NAME}>
                       <WatchingLine
                         threadId={threadId}
                         automationIds={watches}

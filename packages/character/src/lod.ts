@@ -53,7 +53,7 @@ export interface Detail {
    * grid: a slanted line of a pixel and a bit reads as a speck of dust at 1x (scene.ts).
    */
   readonly pixelMarks: boolean;
-  /** How many pixels wide each step of a tick is: two at 16 px, so it reads as one stroke. */
+  /** How many pixels wide each step of a tick is: two under 32 px, so it reads as one stroke. */
   readonly tickWidth: number;
   /**
    * Each brow a crisp line one pixel thick and three long, square-ended, keeping its slant: a
@@ -186,10 +186,13 @@ const L2: Detail = {
   browsApart: 1.5,
   // None: a tick of three pixels beside a 20 px Auni reads as a speck of dust, not a mark. Here
   // the glow says it (waiting's light, the hold's gathering); 16 px, with no glow, keeps its ticks.
+  // Drawn unlit (scene.ts), two ticks of two pixels a step, as at 16 px: single pixels read as a
+  // stray dash off the head here, and two strokes of them blurred into a "v".
   marks: [],
   markStroke: 22,
   markIn: 24,
   pixelMarks: true,
+  tickWidth: 2,
   squintReach: 1.9,
   browSlant: 1.25,
   gesture: 2,

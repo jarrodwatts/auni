@@ -9,8 +9,9 @@ import { EventMark } from "./event-mark";
 /**
  * Something a venue did to a position, as core leaves it in the thread it touched: a stop or a
  * limit order of Auni's filling, the venue acting by itself, or a market paying out. A quiet row
- * in the thread: what happened, what it locked in as a gain or a loss, and why one tap away. The
- * venue acting by itself (a liquidation, a trade made outside Auni) is worth a look.
+ * in the thread: what happened, what it locked in as a gain or a loss (its sign says which), and
+ * one tap away that in words and why. The venue acting by itself (a liquidation, a trade made
+ * outside Auni) is worth a look.
  */
 export function VenueEventCard({ card }: { readonly card: VenueEventCardWire }) {
   const pnl = card.pnlUsd ? dollarsToBaseUnits(card.pnlUsd) : null;
@@ -27,7 +28,14 @@ export function VenueEventCard({ card }: { readonly card: VenueEventCardWire }) 
             </span>
           ) : null
         }
-        more={<p className="text-ui text-pretty text-ink-2">{card.detail}</p>}
+        more={
+          <div className="flex flex-col text-ui text-pretty text-ink-2">
+            {pnl !== null ? (
+              <p className="text-ink">{pnl < 0n ? "Loss locked in" : "Gain locked in"}</p>
+            ) : null}
+            <p>{card.detail}</p>
+          </div>
+        }
       />
     </div>
   );

@@ -22,7 +22,7 @@ export function coinArt(symbol: string): string | null {
  * it would show anyway.
  */
 const NAMED: Readonly<Record<string, string>> = {
-  "tether gold": "/brand/tokens/xaut0.png",
+  "tether gold": "/brand/tokens/xaut.png",
   "kintsu staked monad": "/brand/tokens/smon.png",
   kintsu: "/brand/protocols/kintsu.png",
 };

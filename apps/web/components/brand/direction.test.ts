@@ -50,6 +50,11 @@ describe("the director's rules", () => {
   it("waits on the owner while a card waits, looking toward it", () => {
     expect(direct([{ kind: "card", at: dock }])).toEqual({ mood: "waiting", lookAt: dock });
     expect(direct([{ kind: "card" }])).toEqual({ mood: "waiting" });
+    // A move held in the thread (no place to look) never takes it from the card docked.
+    expect(direct([{ kind: "card" }, { kind: "card", at: dock }])).toEqual({
+      mood: "waiting",
+      lookAt: dock,
+    });
   });
 
   it("listens while the owner types, its eyes on the caret, over a card waiting", () => {

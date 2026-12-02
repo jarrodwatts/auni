@@ -1,11 +1,19 @@
 /* The words end cleanly at the box (or a sheet docked on it: `--money-dock`, the room it takes
    over the window's foot), never a half-faded line under it, which read as a ghost of the words
-   above it. Only while the reader is away from the end does the foot ease out, clear under the
-   jump control and into the words above it. At the header's edge, once there are words scrolled
-   above it, they ease out over 24px (`--auni-transcript-top`, which the scroll itself draws on:
-   none at the very top, all of it 24px down), so a bubble half under the header reads as going
-   on above it, never as cut in two. */
+   above it. While the reader is away from the end, the foot gives the jump control a band of its
+   own above the box: the words end over it with a short soft edge, so the control never sits on
+   a row and no card is washed out under it (receipts-2 council: the control sat on a receipt and
+   a bubble, and a 72px fade washed out a card's Check again). At the header's edge, once there
+   are words scrolled above it, they ease out over 24px (`--auni-transcript-top`, which the scroll
+   itself draws on: none at the very top, all of it 24px down), so a bubble half under the header
+   reads as going on above it, never as cut in two. */
 @property --auni-transcript-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --auni-transcript-band {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;
@@ -19,16 +27,20 @@
 
 .auni-transcript {
   --auni-transcript-fade: 0px;
+  --auni-transcript-band: 0px;
+  --auni-transcript-foot: calc(100% - var(--money-dock, 0px) - var(--auni-transcript-band));
   --auni-transcript-mask: linear-gradient(
     to bottom,
     transparent 0,
     #000 var(--auni-transcript-top),
-    #000 calc(100% - var(--money-dock, 0px) - var(--auni-transcript-fade)),
-    transparent calc(100% - var(--money-dock, 0px))
+    #000 calc(var(--auni-transcript-foot) - var(--auni-transcript-fade)),
+    transparent var(--auni-transcript-foot)
   );
   -webkit-mask-image: var(--auni-transcript-mask);
   mask-image: var(--auni-transcript-mask);
-  transition: --auni-transcript-fade 200ms ease-out;
+  transition:
+    --auni-transcript-fade 200ms ease-out,
+    --auni-transcript-band 200ms ease-out;
 }
 /* Where the scroll can't draw it, the header's edge stays a clean cut. */
 @supports (animation-timeline: scroll()) {
@@ -40,5 +52,7 @@
 }
 [role="log"]:has(> [data-slot="conversation-scroll-button"][data-at-bottom="false"])
   > .auni-transcript {
-  --auni-transcript-fade: 72px;
+  /* The control's 36px and 8px either side of it. */
+  --auni-transcript-band: 52px;
+  --auni-transcript-fade: 16px;
 }

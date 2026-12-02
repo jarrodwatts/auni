@@ -17,8 +17,12 @@ describe("an address in a money sheet", () => {
     const root = createRoot(host);
     act(() => root.render(<AddressBlock address={address} />));
     const groups = [...host.querySelectorAll("[data-group]")].map((group) => group.textContent);
-    expect(groups[0]).toBe("0x5c3e");
-    expect(groups.slice(1).every((group) => group?.length === 4)).toBe(true);
+    // `0x` hangs before the groups, quieter, so every group is four and the columns align
+    // (receipts-2 council: "0x3dFf" made the first line's gaps tighter than the second's).
+    expect(host.querySelector("[data-prefix]")?.textContent).toBe("0x");
+    expect(host.querySelector("[data-prefix]")?.className).toContain("text-ink-3");
+    expect(groups[0]).toBe("5c3e");
+    expect(groups.every((group) => group?.length === 4)).toBe(true);
     expect(host.textContent).toBe(address);
     expect(host.querySelector("b, strong")).toBeNull();
     act(() => root.unmount());
@@ -32,7 +36,7 @@ describe("an address in a money sheet", () => {
     const root = createRoot(host);
     const lines = (address: string) => {
       act(() => root.render(<AddressBlock address={address} />));
-      return [...host.querySelectorAll("[data-address] > span")].map((line) => ({
+      return [...host.querySelectorAll("[data-address] > [data-line]")].map((line) => ({
         groups: line.querySelectorAll("[data-group]").length,
         justified: line.className.includes("justify-between"),
       }));

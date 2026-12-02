@@ -216,4 +216,25 @@ describe("holdingViews", () => {
       ["Gold Token", "0.0003 GLDT"],
     ]);
   });
+
+  // Its feeds had no picture of XAUt0 the web could show, so Tether Gold wore a "T" in the take's
+  // row, its chat's header and its receipt (receipts-2 council): Auni ships the art of what the
+  // list calls it. Never by a token's own symbol, which anyone can copy.
+  it("draws a token no feed has a picture of as the art Auni ships for what its list calls it", async () => {
+    const gold: Holding = {
+      ...wallet("monad", "XAUt0", "3.00"),
+      instrument: TETHER_GOLD,
+      quantity: "0.000775",
+      decimals: 6,
+    };
+    const copy: Holding = {
+      ...wallet("monad", "XAUt", "1.00"),
+      instrument: GOLD_TOKEN.replace("901d7", "901d8"),
+    };
+    const views = await holdingViews([gold, copy], Date.now(), []);
+    expect(views.map(({ name, logoUrl }) => [name, logoUrl])).toEqual([
+      ["Tether Gold", "/brand/tokens/xaut.png"],
+      ["XAUt", null],
+    ]);
+  });
 });

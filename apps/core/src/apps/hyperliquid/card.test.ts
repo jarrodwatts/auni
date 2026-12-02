@@ -393,7 +393,7 @@ describe("the faces of cash into and out of Hyperliquid", () => {
       ],
       finePrint: "What your open positions hold as margin stays with them.",
       receipt: {
-        title: "Brought cash back from Hyperliquid",
+        title: "Brought back from Hyperliquid",
         detail: "$499 to your wallet on Arbitrum, after Hyperliquid's $1 fee",
         amount: null,
       },

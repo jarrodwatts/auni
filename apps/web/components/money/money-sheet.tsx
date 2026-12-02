@@ -69,13 +69,14 @@ export function MoneySheetBody({
 
 /**
  * An address whole: every character in groups of four, as every address money goes to is
- * (`addressGroups`), in two lines, `0x` and all in one ink. Lines of as many groups are set to one
- * width, so the block is a clean rectangle whatever the `0x` adds to the first; a shorter last
- * line (Solana's eleven groups break six over five) sits centred under a hero, or at the start
- * inside a field:
+ * (`addressGroups`), in two lines of as many groups, set in the same columns. An EVM address's
+ * `0x` says only what kind it is: it hangs before the first line at 45% ink, outside the block,
+ * as a hanging quote does, so both lines are five groups of four with the same gaps and the
+ * block is centred on its groups. A shorter last line (Solana's eleven groups break six over
+ * five) sits centred under a hero, or at the start inside a field, where the `0x` takes its room:
  *
- *    0x3dFf BD72 50bf F2cD 4F57          AuniDemo 1111 1111 1111 1111 1111
- *    8a31  5cfA  55e8  31c0  cFF3             1111 1111 1111 1111 1111
+ *   0x 3dFf BD72 50bf F2cD 4F57          AuniDemo 1111 1111 1111 1111 1111
+ *      8a31 5cfA 55e8 31c0 cFF3               1111 1111 1111 1111 1111
  *
  * The groups are spaced, not split by spaces, so a copy of it is the address itself.
  */
@@ -88,21 +89,28 @@ export function AddressBlock({
   readonly align?: "center" | "start";
   readonly className?: string;
 }) {
-  const groups = addressGroups(address);
+  const hex = address.startsWith("0x");
+  const groups = addressGroups(hex ? address.slice(2) : address);
   const half = Math.ceil(groups.length / 2);
   const lines = [groups.slice(0, half), groups.slice(half)];
   return (
     <p
       data-address=""
       className={cn(
-        "grid w-fit font-mono text-ui text-ink select-all",
-        align === "center" && "mx-auto",
+        "relative grid w-fit font-mono text-ui text-ink select-all",
+        align === "center" ? "mx-auto" : hex && "ms-[2.6ch]",
         className,
       )}
     >
+      {hex ? (
+        <span data-prefix="" className="absolute end-full top-0 pe-[0.6ch] text-ink-3">
+          0x
+        </span>
+      ) : null}
       {lines.map((line, row) => (
         <span
           key={row}
+          data-line=""
           className={cn(
             "flex gap-x-[0.6ch] whitespace-nowrap",
             line.length === half

@@ -12,18 +12,17 @@ import { cn } from "@/lib/utils";
  * chevrons, each a mark column, a name and a figure, every figure on the list's one edge. A row
  * that opens does so in place, into a wash card (the card is what says it's open): it keeps its
  * marks and its place in the list, a take's second line comes in (the way to its chat under its
- * name, what it made under its worth), and what it holds hangs under its name, each thing with
- * its share of the take as a bar:
+ * name, what it made under its worth), and what it holds hangs under its name, its split one bar
+ * over the lines in their order:
  *
  *   (nv/t)  AI buildout                 $2,932.30      shut
  *
  *  +--------------------------------------------+
  *  | (nv/t)  AI buildout          $2,932.30     |      open
  *  |         Open chat       +$232.30 (8.6%)    |
+ *  |         ================== ========        |
  *  |         (nv) Nvidia          $1,984.62     |
- *  |              ==================-------     |
  *  |         (t)  Tesla             $947.68     |
- *  |              =========----------------     |
  *  +--------------------------------------------+
  *
  * Every mark stands 12px in from the row's edge, so a 32px logo is concentric with the open
@@ -201,7 +200,6 @@ export function Line({
   name,
   sub,
   value,
-  share,
   quiet = false,
   onClick,
 }: {
@@ -210,14 +208,13 @@ export function Line({
   readonly sub?: ReactNode;
   /** A sum ("$1,984.62"), its cents set as a list's are. */
   readonly value?: string;
-  /** Its share of what the row holds, 0 to 1, as a bar under its name (`Share`). */
-  readonly share?: number;
   /** Words that lead somewhere rather than name a thing: "2 small balances". */
   readonly quiet?: boolean;
   readonly onClick?: () => void;
 }) {
-  const words = (
+  const body = (
     <>
+      <span className="flex size-6 flex-none items-center justify-center">{mark}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span
           className={cn(
@@ -234,19 +231,6 @@ export function Line({
       )}
     </>
   );
-  const body = (
-    <>
-      <span className="flex size-6 flex-none items-center justify-center">{mark}</span>
-      {share === undefined ? (
-        words
-      ) : (
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="flex min-w-0 items-center gap-3">{words}</span>
-          <Share share={share} />
-        </span>
-      )}
-    </>
-  );
   return onClick ? (
     <button type="button" onClick={onClick} className={cn(LINE, PRESSES)}>
       {body}
@@ -257,25 +241,30 @@ export function Line({
 }
 
 /**
- * A line's share of what its row holds: a soft bar under its name, filled as far as its share on
- * a faint track from the name's edge to the figure's. Each sits under the thing it measures, so
- * there is no key to read, and every track is as long, so the fills compare as the split.
- *
- *   (nv) Nvidia                $1,984.62
- *        ====================--------
- *   (t)  Tesla                   $947.68
- *        ==========------------------
+ * How what an opened row holds splits, as one thin bar under its second line, from the names' edge
+ * to the figures': a segment each, in the order its lines go under it (the largest first), the
+ * first in ink and each after it lighter. The lines, each with its logo and worth, say which is
+ * which by their order; a bar of its own under each read as unfilled progress (council,
+ * 2026-12-02).
  */
-function Share({ share }: { readonly share: number }) {
+export function SplitBar({ values }: { readonly values: readonly bigint[] }) {
+  const total = values.reduce((all, value) => all + value, 0n);
+  if (values.length < 2 || total <= 0n) return null;
   return (
-    <span aria-hidden className="flex h-[3px] overflow-hidden rounded-full bg-ink/[0.07]">
-      <span
-        className="min-w-[3px] rounded-full bg-ink-3"
-        style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
-      />
+    <span aria-hidden className="mt-2 mb-1 flex h-1 gap-0.5">
+      {values.map((value, index) => (
+        <span
+          key={index}
+          className={cn("min-w-1 rounded-full", SPLIT_INK[Math.min(index, SPLIT_INK.length - 1)])}
+          style={{ flexGrow: Number((value * 1000n) / total) }}
+        />
+      ))}
     </span>
   );
 }
+
+/** Each segment's ink, the largest darkest; past the fourth, the lightest. */
+const SPLIT_INK = ["bg-ink", "bg-ink/30", "bg-ink/15", "bg-ink/10"] as const;
 
 /** A line inside an opened row: as tall as a touch, its content on the row's own edges. */
 const LINE =

@@ -12,16 +12,16 @@ import type { Take } from "@/lib/data/takes";
 import { formatUsdcBalance } from "@/lib/money";
 
 import { sameFigure, takeNames } from "./money-groups";
-import { FoldingRow, Line, LogoStack, MARK, ROW_LINK } from "./money-rows";
+import { FoldingRow, Line, LogoStack, MARK, ROW_LINK, SplitBar } from "./money-rows";
 import { TakeChange } from "./take-change";
 
 /**
  * Each take as a row of Money's list, as plain as Cash's: its logos, its name (`takeNames`) and
  * what it's worth (its day is the sidebar's to say, the account's period the chart's). A row opens
  * in place, where it stands in the list, to the same shape for every take: the way to its chat
- * under its name and what it made under its worth, then what it holds (each thing and its share,
- * for a take of several). A take linked to (from its chat) opens as the page does, brought into
- * view.
+ * under its name and what it made under its worth, then what it holds (its split as one bar over
+ * each thing, for a take of several). A take linked to (from its chat) opens as the page does,
+ * brought into view.
  */
 export function TakeRows({
   takes,
@@ -81,7 +81,6 @@ function TakeRow({
     scroller.scrollTop += Math.min(box.top - view.top - 16, box.bottom - view.bottom + 16);
   }, [initiallyOpen]);
   const several = take.holdings.length > 1;
-  const worth = take.holdings.reduce((all, { value }) => all + BigInt(value.baseUnits), 0n);
   const [only] = take.holdings;
   return (
     <div ref={row} className="scroll-mt-4">
@@ -103,15 +102,12 @@ function TakeRow({
         }}
       >
         {several ? (
-          take.holdings.map((holding) => (
-            <Holding
-              key={holding.id}
-              holding={holding}
-              share={
-                worth > 0n ? Number((BigInt(holding.value.baseUnits) * 1000n) / worth) / 1000 : 0
-              }
-            />
-          ))
+          <>
+            <SplitBar values={take.holdings.map(({ value }) => BigInt(value.baseUnits))} />
+            {take.holdings.map((holding) => (
+              <Holding key={holding.id} holding={holding} />
+            ))}
+          </>
         ) : only && named.sub ? (
           // A take named by its title says what its one holding is.
           <Line mark={<AssetLogo holding={only} size={24} />} name={only.name} />
@@ -140,17 +136,10 @@ function unsaid(holding: Take["holdings"][number]): string | undefined {
 }
 
 /**
- * One of a take's several holdings, largest first: its logo, its name and worth, its share of the
- * take as a bar under them, and how much of it there is one hover or tap away (or a keyboard's
- * focus).
+ * One of a take's several holdings, in the split's order: its logo, its name and worth, and how
+ * much of it there is one hover or tap away (or a keyboard's focus).
  */
-function Holding({
-  holding,
-  share,
-}: {
-  readonly holding: Take["holdings"][number];
-  readonly share: number;
-}) {
+function Holding({ holding }: { readonly holding: Take["holdings"][number] }) {
   const detail = unsaid(holding);
   const line = (
     <Line
@@ -162,7 +151,6 @@ function Holding({
         </>
       }
       value={formatUsdcBalance(BigInt(holding.value.baseUnits))}
-      share={share}
     />
   );
   return detail ? (

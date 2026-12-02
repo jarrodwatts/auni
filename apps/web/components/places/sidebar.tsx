@@ -6,6 +6,7 @@ import { Inbox, LayoutGrid, Plus, Search, Settings2 } from "lucide-react";
 import { useRef, type PointerEvent, type Ref } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
+import { useThreads } from "@/components/app/use-threads";
 import { useStartNew } from "@/components/app/use-start-conversation";
 import { Wordmark } from "@/components/brand/wordmark";
 import { useMoney } from "@/components/money/money-provider";
@@ -103,6 +104,7 @@ export function Sidebar({
   const startNew = useStartNew();
   const route = usePlaceRoute();
   const { portfolio } = useMoney();
+  const { loaded } = useThreads();
   const { openSettings } = useAppDialogs();
   const { openSearch } = useSearch();
   const { needsYou, waitingCount } = usePlaces();
@@ -202,15 +204,19 @@ export function Sidebar({
           </span>
           Settings
         </button>
-        {/* The total, except while Money itself shows it: one number once. */}
+        {/* The total, except while Money itself shows it: one number once. It comes with the
+            list above it, fading in as the rows do, never on its own before them; set solid
+            (its half-size cents would otherwise deepen the row), so nothing moves as it lands. */}
         <NavRow
           href="/app"
           active={onMoney}
           icon={<PortfolioMark size={16} />}
           title="Money"
           end={
-            portfolio && !onMoney ? (
-              <ListMoney value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))} />
+            portfolio && loaded && !onMoney ? (
+              <span className="animate-in leading-none duration-300 fade-in-0 motion-reduce:animate-none">
+                <ListMoney value={formatUsdcBalance(BigInt(portfolio.totalUsd.baseUnits))} />
+              </span>
             ) : null
           }
           className="font-medium text-ink"

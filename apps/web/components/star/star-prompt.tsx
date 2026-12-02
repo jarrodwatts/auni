@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
 
 // Asks the owner for a star on Auni's GitHub: once a move of theirs has landed (core's
 // `starPrompt`), at most once a browser session, after 30 seconds without input in a focused
-// window, and never again once they answer, on any device. The ask stands at the foot of the
-// Apps page, apart from its apps (StarAsk), never a banner over a page: it waits there from then
-// until it's answered or the tab closes. Star, Dismiss and opening GitHub all answer, and core
+// window, and never again once they answer, on any device. The ask is the Apps page's last row,
+// under its apps (StarAsk), never a banner over a page: it waits there from then until it's
+// answered or the tab closes. Star, Dismiss and opening GitHub all answer, and core
 // keeps the answer. Core stars Auni in place with the owner's own GitHub CLI; when it can't,
 // GitHub opens in a new tab.
 
@@ -124,12 +124,12 @@ export function dismissStar(): void {
 }
 
 /**
- * The ask, at the foot of the Apps page and centred there, where what passes stands (a toast
- * rises to the same place), so it never reads as one more section of the owner's apps: one
- * quiet wash pill holding the ask itself, Star on GitHub with GitHub's mark, and its close (a
- * maintainer's request never weighs what an owner's own task does). The ask comes once, so
- * closing it is the answer "no", read out as Dismiss. Starred, Auni is glad beside the thanks
- * for a moment, and then the whole line goes.
+ * The ask, the Apps page's last row, under its apps and on their left edge: part of the page,
+ * neither a banner floating over it nor a passing note. One quiet wash pill holds the ask itself,
+ * Star on GitHub with GitHub's mark, and its close (a maintainer's request never weighs what an
+ * owner's own task does). The ask comes once, so closing it is the answer "no", read out as
+ * Dismiss. Starred, Auni is glad beside the thanks in the same place for a moment, and then the
+ * whole line goes.
  *
  *   ( (gh) Star on GitHub  (x) )          then          (o) Thanks for the star
  */
@@ -141,7 +141,7 @@ export function StarAsk({ className }: { readonly className?: string }) {
       aria-label="Star Auni"
       aria-live="polite"
       data-star-ask={ask}
-      className={cn("flex min-w-0 justify-center", className)}
+      className={cn("flex min-w-0", className)}
     >
       {ask === "thanks" ? (
         <p className="auni-star-thanks flex h-11 items-center gap-2.5 text-body text-ink-2 sm:h-10 sm:text-ui">

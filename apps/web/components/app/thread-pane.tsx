@@ -42,6 +42,7 @@ import {
   visibleThreadMessages,
 } from "@/lib/conversation";
 import { useSustained } from "@/lib/use-sustained";
+import { cn } from "@/lib/utils";
 import type { StickToBottomContext } from "use-stick-to-bottom";
 
 /**
@@ -102,6 +103,16 @@ function Conversing({
   } | null>(null);
 
   const initialLaunch = launch?.thread?.id === threadId ? launch : null;
+  // A chat opened before its messages are here shows only Auni, thinking, where they will be
+  // (TimelineSkeleton): its box waits unseen, since a box that looks ready while it can't send
+  // asks the owner whether to type, and the words and the box fade in together as the messages
+  // land. Only the first read: a chat read again later keeps its box.
+  const [firstRead, setFirstRead] = useState<"waiting" | "landing" | "here">(
+    historyReady || initialLaunch ? "here" : "waiting",
+  );
+  if (firstRead === "waiting" && historyReady) setFirstRead("landing");
+  const landing =
+    firstRead === "landing" && "animate-in fade-in-0 duration-300 motion-reduce:animate-none";
   const persistedVisibleMessages = visibleThreadMessages(messages);
   const visibleMessages =
     persistedVisibleMessages.length > 0
@@ -304,7 +315,7 @@ function Conversing({
             resize={smoothFollow ? "smooth" : "instant"}
           >
             <ConversationContent
-              className={TRANSCRIPT_COLUMN_CLASS_NAME}
+              className={cn(TRANSCRIPT_COLUMN_CLASS_NAME, landing)}
               data-timeline-loading={!historyReady || undefined}
               onReadOn={readOn}
             >
@@ -412,7 +423,9 @@ function Conversing({
             />
           </Conversation>
 
-          <div className={COMPOSER_DOCK_CLASS_NAME}>
+          <div
+            className={cn(COMPOSER_DOCK_CLASS_NAME, firstRead === "waiting" && "invisible", landing)}
+          >
             <ChatComposer
               threadId={threadId}
               // A card docked on the box is the thing to decide: the box is only words and Send.

@@ -389,8 +389,8 @@ const PAIRS: readonly (readonly [string, readonly string[], number])[] = [
   ...["auni", "danger"].map((ink) => [ink, ["paper", "sheet", "wash"], 4.5] as const),
   // An icon at rest, and the focus ring, on every surface; an off switch's track too.
   ["ink-3", SURFACES, 3],
-  // Paper words on what's filled: the main action (ink), the hold's light (cobalt), a step's
-  // failed mark (red).
+  // Paper words on what's filled: the main action (ink), the hold's light (cobalt), a
+  // destructive confirm and a step's failed mark (red).
   ["paper", ["ink", "auni", "danger"], 4.5],
   // A logo's plate, or a QR code's tile, and what's printed on it.
   ["plate-ink", ["plate", "code-plate"], 4.5],

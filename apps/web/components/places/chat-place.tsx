@@ -8,6 +8,7 @@ import { useThread, useThreads } from "@/components/app/use-threads";
 import { NotFoundView } from "@/components/feedback/not-found-view";
 import { useThreadState } from "@/components/portfolio/use-portfolio";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Thread } from "@/lib/data/views";
 
 import { ChatMenu, useTidyChat } from "./chat-menu";
@@ -28,10 +29,14 @@ export const CHAT_PLACEHOLDER = "Ask Auni";
  * open beside the chat on a screen with room for them, kept open or shut on this device; a
  * popover or a phone's sheet otherwise. Mod+Shift+B shows or hides them.
  *
- * The chat's row comes with its messages (useThread), so the bar has its name as soon as the
- * conversation shows; before that the bar holds nothing, while Auni thinks in the middle
- * (TimelineSkeleton). It's missing only once the chats are read, and not being read again,
- * without it.
+ * The bar is whole from the first frame, so only the conversation loads: its name as soon as
+ * either read knows it (the chats' list, which the sidebar has read already, or the chat's own
+ * messages, useThread), a quiet wash bar of a name's length until then, and the details' toggle.
+ * Auni thinks in the middle meanwhile (TimelineSkeleton). It's missing only once the chats are
+ * read, and not being read again, without it.
+ *
+ *   (<)  Solana                (=)      known
+ *   (<)  ▭▭▭▭▭▭▭               (=)      not yet: 120px of wash
  */
 export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   const { loaded, loading } = useThreads();
@@ -41,15 +46,14 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
   const mode = useDetailsMode(canvas);
   const [kept, setKept] = useStoredFlag("auni:details-open", false);
   const [asked, setAsked] = useState(false);
-  // Every chat has details: at least which AI answers in it.
-  const details = thread !== undefined;
-  const open = details && (mode === "inline" ? kept : asked);
+  // Every chat has details, at least which AI answers in it, so their toggle is there from the
+  // first frame; they say they're loading until the chat's row comes.
+  const open = mode === "inline" ? kept : asked;
   const setOpen = mode === "inline" ? setKept : setAsked;
   const inline = mode === "inline" && open;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!details) return;
       if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.altKey) return;
       if (event.key.toLocaleLowerCase() !== "b") return;
       event.preventDefault();
@@ -57,7 +61,7 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [details, open, setOpen]);
+  }, [open, setOpen]);
 
   if (!thread && loaded && !loading) return <MissingPlace />;
 
@@ -70,9 +74,9 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
         // Every chat's bar names it, the same on every chat: which one this is is never left to
         // its first words, which scroll away.
         icon={take ? <HoldsMarks holds={take.holds} /> : null}
-        title={thread ? <TitleMenu thread={thread} /> : null}
+        title={thread ? <TitleMenu thread={thread} /> : <TitleToCome />}
         actions={thread?.archived ? <Restore thread={thread} /> : null}
-        details={details ? { open, onToggle: () => setOpen(!open) } : undefined}
+        details={{ open, onToggle: () => setOpen(!open) }}
       />
       {/* The card floats beside the chat, so the chat and anything over it keep clear of it. */}
       <div
@@ -81,9 +85,9 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
       >
         <PlaceConversation threadId={threadId} placeholder={CHAT_PLACEHOLDER} />
       </div>
-      {thread && mode && details ? (
+      {mode ? (
         <DetailsCard mode={mode} open={open} onOpenChange={setOpen} title="Details">
-          <ThreadInspectorPane threadId={thread.id} />
+          <ThreadInspectorPane threadId={threadId} />
         </DetailsCard>
       ) : null}
     </section>
@@ -116,6 +120,11 @@ function TitleMenu({ thread }: { readonly thread: Thread }) {
       }
     />
   );
+}
+
+/** Where the chat's name will stand, while neither read has brought it: a name's length of wash. */
+function TitleToCome() {
+  return <Skeleton aria-hidden className="h-2.5 w-30" />;
 }
 
 /**

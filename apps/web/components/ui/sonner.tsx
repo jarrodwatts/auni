@@ -17,24 +17,26 @@ import { useMediaQuery } from "@/lib/use-viewport";
  * tall, centred over the column the owner reads (a chat's messages, else the page), in one place
  * at every width: rising from the foot, 12px over what stands there (useFoot), where Undo is
  * under the thumb and the eye already is: the box and any card docked on it in a chat, the tab
- * bar on a phone, else the page's own foot. Never over a card's hold.
+ * bar on a phone, else the page's own foot. Never over a card's hold, and never on it: over a
+ * docked sheet it rests 12px above the sheet's top.
  *
  *   computer: 12px over the box                 phone: 12px over the tab bar, or the box
  *   +-----------------------------------+       +----------------------+
  *   | New take                          |       | Chats                |
- *   |                                   |       |  ...                 |
+ *   |                                   |       |  ...  (fades away)   |
  *   |  ( (o) Chat archived  ( Undo ) )  |       | ((o) Chat archived (Undo))
  *   |  ( Ask Auni                 (^) ) |       | ( tabs ........ ) (+)
  *
+ * It rests on paper: whatever scrolls behind its row (a chat's words, a list's rows) fades out
+ * across the column for as long as it shows (sonner.css), so its words never run into the page's.
  * It closes after five seconds unless it's pointed at, or swiped back down. No close button: it
  * goes by itself, or by its action.
  *
- * Auni leads it at 24px, its face what the words say: glad, once, for something done; at work
- * for something under way. A failure is its words and its fix alone: it mostly shows in a chat,
- * beside the chat's own Auni, which is the one face there. No other mark stands before the
- * words (a status icon is not Halo's). An action sits at its end as an ink pill nested inside
- * the toast's own curve, 44px to tap on a phone: on a failure it's the fix ("Try again"), and a
- * failure says "Try again" only as that pill.
+ * Every toast is one shape: Auni at 24px, its face what the words say (glad, once, for something
+ * done; at work for something under way; sorry for something that didn't happen), the words, and
+ * at most one action at its end as an ink pill nested inside the toast's own curve, 44px to tap
+ * on a phone: on a failure it's the fix ("Try again"), and a failure says "Try again" only as
+ * that pill. No other mark stands before the words (a status icon is not Halo's).
  */
 const Toaster = ({ ...props }: ToasterProps) => {
   const phone = useMediaQuery(PHONE);
@@ -57,6 +59,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       icons={{
         success: <Auni mood="glad" size={24} />,
         loading: <Auni mood="working" size={24} />,
+        error: <Auni mood="sorry" size={24} />,
       }}
       style={
         {

@@ -64,11 +64,14 @@
   --y: translateY(12px);
 }
 
-/* Where it stands across: centred over the column the owner reads, the same at every width. That
-   column is a chat's messages when a chat is open (`--auni-column`; the details beside them
-   don't count), else the page, the shell's <main> (`--auni-main`). Without anchor positioning,
-   the window's centre, as Sonner places it. Up and down, the toaster's offsets (sonner.tsx). */
-[data-slot="conversation-content"] {
+/* Where it stands across: centred over the column the owner reads, the same at every width. In
+   an open chat that is its transcript (`--auni-column`: the scroller, whose words stand in its
+   middle, the answer's Auni in their margin; the details beside it don't count), else the page,
+   the shell's <main> (`--auni-main`). The toaster's row is as wide as that, and the pill stands
+   in its middle, so the veil under it (below) covers all of it, margin and all. Without anchor
+   positioning, a row of --width in the window's centre, as Sonner places it. Up and down, the
+   toaster's offsets (sonner.tsx). */
+[role="log"]:has([data-slot="conversation-content"]) {
   anchor-name: --auni-column;
 }
 
@@ -76,7 +79,8 @@
   @media (min-width: 601px) {
     .auni-toaster[data-sonner-toaster][data-x-position="center"] {
       position-anchor: --auni-main;
-      left: calc(anchor(center, 50%) - var(--width) / 2);
+      left: anchor(left, calc(50% - var(--width) / 2));
+      width: anchor-size(width, var(--width));
       transform: none;
     }
 
@@ -87,11 +91,57 @@
   }
 }
 
-/* The pill sits in the middle of the toaster's row at every width, as wide as its words. */
+/* The pill sits in the middle of the toaster's row at every width, as wide as its words, and no
+   wider than --width. */
 .auni-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
   left: 0;
   right: 0;
+  max-width: min(100%, var(--width));
   margin-inline: auto;
+}
+
+/* A toast rests on paper. Behind its row, across the whole column, the page fades to paper for
+   as long as it shows: a chat's words, a list's rows, a chip, never run into its words or stand
+   half covered beside it. The veil reaches from 2px over what the toast stands on (so that
+   thing's own edge and shadow stay whole) to 24px over the toast, fading in over those 24px
+   and over its last 8px below. It is paper on paper where nothing scrolls behind, so it is only
+   seen doing its job. It takes no pointer. (A mask's fade, as the pages' tops have: no colour.)
+
+        words words words words          <- the page, as it was
+        words wo~~~~~~~~~~~~~~~~~        <- fading, 24px
+        ((o) Couldn't pin this  (Try again))
+        ~~~~~~~~~~~~~~~~~~~~~~~~~        <- 8px, then 2px clear
+        ( the sheet, the box or the tab bar )
+*/
+.auni-toaster[data-sonner-toaster]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -10px;
+  height: calc(var(--front-toast-height, 48px) + 10px + 24px);
+  background: var(--paper);
+  mask-image: linear-gradient(
+    to top,
+    transparent,
+    var(--paper) 8px,
+    var(--paper) calc(100% - 24px),
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms var(--motion-standard);
+}
+
+.auni-toaster[data-sonner-toaster]:has(
+    [data-sonner-toast][data-mounted="true"]:not([data-removed="true"])
+  )::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auni-toaster[data-sonner-toaster]::before {
+    transition: none;
+  }
 }
 
 /* On a phone (Sonner's 600px) the row is the window less its 16px gutters. The words stay 14px,
@@ -101,16 +151,25 @@
     width: auto;
   }
 
+  /* The row keeps the window's 16px gutters; its veil runs to the window's edges. */
+  .auni-toaster[data-sonner-toaster]::before {
+    inset-inline: -16px;
+  }
+
   .auni-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
     width: fit-content;
     max-width: 100%;
   }
 }
 
-/* Before the words only Auni stands (sonner.tsx): glad for done, at work for under way. Any
-   other kind is its words alone, never a status badge. */
+/* Before the words only Auni stands (sonner.tsx): glad for done, at work for under way, sorry
+   for what didn't happen. Any other kind is its words alone, never a status badge. */
 .auni-toaster
-  [data-sonner-toast][data-styled="true"]:not([data-type="success"], [data-type="loading"])
+  [data-sonner-toast][data-styled="true"]:not(
+    [data-type="success"],
+    [data-type="loading"],
+    [data-type="error"]
+  )
   [data-icon] {
   display: none;
 }
@@ -203,6 +262,11 @@
 }
 
 /* Auni before the words, as far from the round end as from the top. */
-.auni-toaster [data-sonner-toast][data-styled="true"]:is([data-type="success"], [data-type="loading"]) {
+.auni-toaster
+  [data-sonner-toast][data-styled="true"]:is(
+    [data-type="success"],
+    [data-type="loading"],
+    [data-type="error"]
+  ) {
   padding-left: 12px;
 }

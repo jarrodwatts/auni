@@ -113,7 +113,7 @@ network on purpose, as a later `-H` wins.
   `light-dark(light, dark)`: `paper`, `sheet` (what floats), `wash` (fields, the composer,
   groups), `raised`, `ink` with `ink-2` (secondary) and `ink-3` (icons), `hairline`, `hover`;
   Auni's cobalt (`auni`) only for the mascot, the hold's light, focus, selection and links;
-  `danger` only for a failure or red words that take something away. Gains and losses are ink with a sign:
+  `danger` only for a failure or a destructive confirm. Gains and losses are ink with a sign:
   no green, amber, tints or gradients. Type is Geist, Geist Mono for addresses and keys only
   (`app/fonts.ts`), on Halo's scale (`text-caption` 12 to `text-money-hero` 64; a control
   `text-body sm:text-ui`), 300 to 600, never bold. Corners `rounded-inner`, `-field`, `-stage`,
@@ -123,13 +123,13 @@ network on purpose, as a later `-H` wins.
   colour, size, radius, shadow or weight written in, a retired name, and a pair under AA.
   Motion (`lib/motion.ts`): what the owner can grab rides `springTo` (`settle`, `quick`).
 - Primitives (`components/ui/`), every button a pill: `Button` (`primary` ink, `secondary` wash,
-  `ghost`, `destructive` red words, `link` cobalt; `xs` to `lg`, 44px to touch),
-  `Input`/`inputClass`, `Badge`, `Card`, `Row`/`Rows`, `Section`, `Tooltip`,
+  `ghost`, `destructive` red words, `danger` a red pill, `link` cobalt; `xs` to `lg`, 44px to
+  touch), `Input`/`inputClass`, `Badge`, `Card`, `Row`/`Rows`, `Section`, `Tooltip`,
   `DropdownMenu`, `Dialog` (a paper sheet; `DialogFooter` equal halves or one full width; a
   confirm opens focused on its question), `AuniSheet`, `ConfirmDialog`, `Switch`, `ChoicePills`,
   `Skeleton`, `Empty`, `CopyLine`, `Address` (fours; `shortAddress` in lists only), `Money`
-  (half-size cents), the toaster (`sonner.tsx`: one pill clear of the tab bar or box, Auni
-  leading it; a failure's Try again is its action). Auni is `<Auni mood size />` (`components/brand/auni.tsx`,
+  (half-size cents), the toaster (`sonner.tsx`: one pill on paper clear of the tab bar or box,
+  Auni leading it; a failure's Try again is its action). Auni is `<Auni mood size />` (`components/brand/auni.tsx`,
   the engine `packages/character`); a live one wears `useAuni()`, the director's mood, which the
   turn, dock, hold and box report (`director.tsx`, rules `direction.ts`); never on money; then
   `Wordmark`, the owner's `OwnerInitial`, and `NoMark` (a lettered disc)/`AppMark` for a logo

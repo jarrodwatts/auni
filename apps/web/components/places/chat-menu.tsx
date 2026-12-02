@@ -27,6 +27,24 @@ import { usePlaceRoute } from "./use-places";
 /** Core keeps a title to this many characters. */
 export const MAX_TITLE_CHARS = 160;
 
+/** The most of a chat's name a question about it quotes: two lines of a confirm's title. */
+const QUOTED_CHARS = 44;
+
+/**
+ * A chat's name as a question about it says it, so what it asks about is plain inside the sheet
+ * whatever is behind it: in quotes, and a long one cut at its last whole word with an ellipsis
+ * inside them, so the question keeps its closing quote and its question mark.
+ *
+ *   Delete “Solana”?        Delete “Tell me each Friday how my takes did and…”?
+ */
+export function quotedTitle(title: string): string {
+  const name = title.trim().replace(/\s+/gu, " ");
+  if (name.length <= QUOTED_CHARS) return `“${name}”`;
+  const cut = name.slice(0, QUOTED_CHARS + 1);
+  const words = cut.slice(0, Math.max(cut.lastIndexOf(" "), 0)) || name.slice(0, QUOTED_CHARS);
+  return `“${words.replace(/[\s,.;:!?…-]+$/u, "")}…”`;
+}
+
 /** What keeps a chat from being archived or deleted just now, and why; null when nothing does. */
 export function heldBy(thread: Thread): { archive: boolean; delete: boolean; why: string } | null {
   if (thread.waiting)
@@ -139,7 +157,7 @@ export function ChatMenu({
         onOpenChange={(next) => (next ? setAsking("rename") : close())}
       />
       <ConfirmDialog
-        title="Delete this chat?"
+        title={`Delete ${quotedTitle(thread.title)}?`}
         body="Money and past moves stay."
         verb="Delete"
         open={asking === "delete"}

@@ -8,7 +8,7 @@ import { modelName } from "@/components/app/model-picker";
 import { BrainMark } from "@/components/brains/brain-mark";
 import { BrainRow } from "@/components/brains/brain-row";
 import { hasMark } from "@/components/integrations/integration-mark";
-import { Group, SettingsSection } from "@/components/page/page";
+import { Group, LANDING, SettingsSection } from "@/components/page/page";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import {
@@ -19,8 +19,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CoreApiError } from "@/lib/core";
 import { useBrains, useSetPreferredBrain } from "@/lib/data/brains";
+import { cn } from "@/lib/utils";
 
-import { Refusal, Setting, SettingsGroup, SETTINGS_BUTTON, useJumpTarget } from "./settings-layout";
+import { Refusal, Setting, SettingsGroup, useJumpTarget } from "./settings-layout";
 
 /**
  * Your AI: the AI Auni thinks with on the owner's own login, a row each, its logo and its name
@@ -29,7 +30,7 @@ import { Refusal, Setting, SettingsGroup, SETTINGS_BUTTON, useJumpTarget } from 
  * ready from here as first run does, and, with more than one, which Auni asks first.
  *
  *   [ (logo) Claude Code                ]
- *   [ Model for new takes  ( Opus v )   ]   the model by the one name the composer says
+ *   [ Model for new takes        Opus v ]   the model by the one name the composer says
  */
 export function AiPane() {
   const me = useMe();
@@ -139,19 +140,22 @@ function login(row: { readonly signedInAs?: string | undefined; readonly login: 
 }
 
 /**
- * The model new takes start on, where the AI offers more than one, as a row that names what it
- * sets, its menu at its end. A search for the model lands here.
+ * The model new takes start on, where the AI offers more than one: a row that names what it
+ * sets, its value at its end as every row's is, the whole row opening the menu. A search for the
+ * model lands here.
  */
 function ModelRow({ brain }: { readonly brain: Extract<BrainRowWire, { state: "ready" }> }) {
+  const { ref, lit } = useJumpTarget<HTMLDivElement>("setting-model");
   return (
-    <Setting
+    <div
+      ref={ref}
       id="setting-model"
-      inline
-      label="Model for new takes"
-      tip="A chat's own picker changes it for that chat"
+      tabIndex={-1}
+      data-landing={lit || undefined}
+      className={cn("scroll-my-24 outline-none", LANDING)}
     >
       <Model brain={brain} />
-    </Setting>
+    </div>
   );
 }
 
@@ -174,11 +178,16 @@ function Model({ brain: row }: { readonly brain: Extract<BrainRowWire, { state: 
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={update.isPending}
-        aria-label={`Model for new takes: ${modelName(row, current)}`}
-        className={SETTINGS_BUTTON}
+        className="flex min-h-13 w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover disabled:opacity-40"
       >
-        {modelName(row, current)}
-        <ChevronDown aria-hidden className="text-ink-2" />
+        <span className="min-w-0 flex-1 truncate text-body font-medium text-ink sm:text-ui">
+          Model for new takes
+          <span className="sr-only">. A chat&apos;s own picker changes it for that chat</span>
+        </span>
+        <span className="flex flex-none items-center gap-2 text-body text-ink-2 sm:text-ui">
+          {modelName(row, current)}
+          <ChevronDown aria-hidden className="size-4 text-ink-3" />
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {models.map((model) => (

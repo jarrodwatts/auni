@@ -18,7 +18,7 @@ import { NetworkMark } from "./network-mark";
 // and the addresses as rows. Each sits inside an `.auni-portal`, whose data attributes set
 // its states (portal.css).
 
-/** A nod, as money for a card lands short: the card's coin hops and squashes from its foot. */
+/** A nod, as money for a card lands short: the amount still to come hops and squashes from its foot. */
 export const NOD: Keyframe[] = [
   { transform: "none" },
   { offset: 0.3, transform: "translateY(-6px) scale(0.97, 1.04)" },
@@ -73,7 +73,8 @@ const LANDED = { kind: "move", moment: "landed" } as const;
 
 /**
  * Auni as its place's director has it (Add money's own scope): once it has come in, the money
- * having really landed, glad, the hop once, then here. Taken back as it goes (Add more).
+ * having really landed, glad, the hop once, then content while the sheet says so. Taken back as
+ * it goes.
  */
 function LandedAuni() {
   const report = useAuniReporter();

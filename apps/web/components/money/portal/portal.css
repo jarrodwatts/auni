@@ -128,9 +128,10 @@
 }
 
 /*
- * With the bar gone, Auni sits as far below the sheet's top as Add more's words sit above its
- * foot (half of that quiet pill's height less half its words', then the footer's padding), and
- * the amount right under it: the receipt is framed evenly.
+ * With the bar gone, Auni comes in under the sheet's top with room for what glad does there: its
+ * joy marks reach about 5px above its 72px box and its hop lifts it about 7px more, so its
+ * drawing starts a little lower than Done ends above the foot (the footer's 20px and 24px), and
+ * the amount sits right under it.
  */
 .auni-portal-body,
 .auni-portal-swap {
@@ -138,12 +139,12 @@
 }
 
 .auni-portal[data-landed] .auni-portal-body {
-  padding-top: 36px;
+  padding-top: 24px;
 }
 
 @media (min-width: 640px) {
   .auni-portal[data-landed] .auni-portal-body {
-    padding-top: 38px;
+    padding-top: 28px;
   }
 }
 

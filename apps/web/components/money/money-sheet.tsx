@@ -118,11 +118,34 @@ export function AddressBlock({
 }
 
 /**
- * What an amount is in, as its caption close under it: the coin and its network's mark, side by
- * side, the network tucked over the coin's edge (a badge on the coin's corner was too small to
- * read at 10px), then the words ("USDC on Base").
- * Add money for a card, money landed and Withdraw's review all name their money this one way. A
- * coin Auni has no art for is its network's mark alone.
+ * A coin and its network's mark, side by side, the network tucked over the coin's edge (a badge
+ * on the coin's corner was too small to read at 10px). A coin Auni has no art for is its
+ * network's mark alone.
+ */
+export function CoinMarks({
+  coin,
+  network,
+}: {
+  /** The coin's logo, or null to show the network's mark alone. */
+  readonly coin: string | null;
+  readonly network: Pick<DepositNetwork, "key" | "logo">;
+}) {
+  return (
+    <span aria-hidden className="flex flex-none items-center">
+      {coin ? <Image alt="" height={20} src={coin} width={20} className="rounded-full" /> : null}
+      <NetworkMark
+        network={network}
+        size={20}
+        className={coin ? "-ms-1 outline-2 outline-sheet" : undefined}
+      />
+    </span>
+  );
+}
+
+/**
+ * What an amount is in, as its caption close under it: its `CoinMarks`, then the words ("USDC on
+ * Base"). Money landed and Withdraw's review name their money this one way; money for a card
+ * puts the same marks in its title, over the amount, as a card's head is drawn.
  */
 export function CoinCaption({
   coin,
@@ -130,7 +153,6 @@ export function CoinCaption({
   className,
   children,
 }: {
-  /** The coin's logo, or null to show the network's mark alone. */
   readonly coin: string | null;
   readonly network: Pick<DepositNetwork, "key" | "logo">;
   readonly className?: string;
@@ -143,14 +165,7 @@ export function CoinCaption({
         className,
       )}
     >
-      <span aria-hidden className="flex flex-none items-center">
-        {coin ? <Image alt="" height={20} src={coin} width={20} className="rounded-full" /> : null}
-        <NetworkMark
-          network={network}
-          size={20}
-          className={coin ? "-ms-1 outline-2 outline-sheet" : undefined}
-        />
-      </span>
+      <CoinMarks coin={coin} network={network} />
       {children}
     </p>
   );

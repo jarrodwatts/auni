@@ -6,13 +6,9 @@ import { createPortal } from "react-dom";
 
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
 import { InfoTip } from "@/components/first-run/stage";
-import { depositAddresses, networkNames } from "@/components/money/portal/deposit-addresses";
-import { NetworkMark } from "@/components/money/portal/network-mark";
-import { useMe } from "@/components/personalization/use-me";
 import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { revealWalletKeys } from "@/lib/data/me";
-import { depositNetworks } from "@/lib/data/portfolio";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
@@ -34,21 +30,21 @@ const ABOUT =
  * Hands over the wallet's keys, so the money is the owner's whatever happens to Auni: a pane of
  * Settings, Wallet's own step (its bar's Back returns there), so the keys swap in for the wallet
  * in the one sheet, never a second sheet over it. Its content keeps a money sheet's inset (Add
- * money's, Withdraw's), so the three read as one family. Under the title, which wallet the key
- * signs for, as its networks' marks; then the warning, with how long it shows (and a copy stays)
- * one tap away; then the key alone on its stage, as one string, in two lines of eight groups
- * (four lines of four where a phone is too narrow for that). The minute it shows runs down in the
- * bar's end, opposite Back, as Halo's board draws it, so the title stays centred and Copy runs
- * the sheet's width as every sheet's one action does:
+ * money's, Withdraw's), so the three read as one family. Under the title, the warning, with how
+ * long it shows (and a copy stays) one tap away; then the key alone on its stage, as one string,
+ * in two lines of eight groups (four lines of four where a phone is too narrow for that). The
+ * minute it shows runs down in the bar's end, opposite Back, as Halo's board draws it, so the
+ * title stays centred and Copy runs the sheet's width as every sheet's one action does. Which
+ * wallet it is goes without saying: it's the wallet's own step, and the wallet lists what it
+ * holds; with two keys, the pills name each:
  *
  *    (<)               Private key                 (42s)
- *                      (M)(B)(A)+6                         which wallet it signs for
  *        Anyone with this can take your money. (i)
  *    +----------------------------------------------+
- *    |  8ae2 9511 764d eab2 3e7c 0f01 3e5c eac5     |     hidden, each character a small block
- *    |  b7d8 b937 df20 f1ef 8990 83d7 5d4a 8a08     |     in its place: ▪▪▪▪ ▪▪▪▪ ▪▪▪▪ ...
+ *    |  8ae2 9511 764d eab2 3e7c 0f01 3e5c eac5     |     hidden, each character a block in
+ *    |  b7d8 b937 df20 f1ef 8990 83d7 5d4a 8a08     |     its place: ▪▪▪▪ ▪▪▪▪ ▪▪▪▪ ...
  *    +----------------------------------------------+
- *    [              Copy private key               ]     Show, while it's hidden
+ *    [                    Copy                     ]     Show, while it's hidden
  *
  * Core shows a key only to a request that proves the owner is there, so someone at a browser
  * paired long ago, say an unlocked laptop, can't read it off this button alone: Show asks for it
@@ -61,7 +57,6 @@ export function WalletKeysPane() {
   const [pairAgain, setPairAgain] = useState(false);
   const [keys, setKeys] = useState<WalletKeys | null>(null);
   const reveal = useKeyReveal(keys);
-  const { wallets } = useMe();
 
   const show = async () => {
     if (keys) return reveal.show();
@@ -80,25 +75,14 @@ export function WalletKeysPane() {
     }
   };
 
-  // Which networks the key in view signs for, as marks over it; with two keys, the pills say it.
-  const signsFor =
-    reveal.list.length > 1
-      ? null
-      : (depositAddresses(depositNetworks(wallets)).find(({ networks }) =>
-          networks.some(({ key }) => (key === "solana") === (reveal.key.id === "solana")),
-        )?.networks ?? null);
-
   return (
     // A money sheet's inset on a phone (Settings pads 12px there, Add money and Withdraw 20), and
     // clear of the sheet's foot, where its scroll fades the last 24px.
     <div className="flex flex-col items-center gap-4 max-sm:px-2 max-sm:pb-2">
-      <div className="flex flex-col items-center gap-2.5">
-        {signsFor ? <SignsFor networks={signsFor} /> : null}
-        <p className="flex items-center justify-center gap-1 text-center text-body text-ink-2 sm:text-ui">
-          Anyone with this can take your money.
-          <InfoTip tip={MINUTE} label="How long it shows" />
-        </p>
-      </div>
+      <p className="flex items-center justify-center gap-1 text-center text-body text-ink-2 sm:text-ui">
+        Anyone with this can take your money.
+        <InfoTip tip={MINUTE} label="How long it shows" />
+      </p>
       <p className="sr-only">{ABOUT}</p>
       {reveal.list.length > 1 ? <KeyPills reveal={reveal} /> : null}
       <KeyStage value={reveal.key.value} shown={reveal.shown} />
@@ -139,41 +123,6 @@ function InBarEnd({ children }: { readonly children: ReactNode }) {
       <span hidden ref={find} />
       {slot ? createPortal(children, slot) : null}
     </>
-  );
-}
-
-/** How many networks' marks show over a key before the rest are a count. */
-const MARKS_SHOWN = 3;
-
-/**
- * Which wallet a key signs for, at a glance, under the title: its networks' marks, each tucked
- * under the last (the first three, Monad leading the EVM key's, then a count of the rest), as
- * Your wallet draws each address; named for a screen reader. Off the key's stage, which holds the
- * key alone.
- */
-function SignsFor({ networks }: { readonly networks: ReturnType<typeof depositNetworks> }) {
-  const shown = networks.length > MARKS_SHOWN + 1 ? networks.slice(0, MARKS_SHOWN) : networks;
-  const more = networks.length - shown.length;
-  return (
-    <span role="img" aria-label={`For ${networkNames(networks)}`} className="flex justify-center">
-      {shown.map((network, index) => (
-        <NetworkMark
-          key={network.key}
-          network={network}
-          size={24}
-          coin
-          className={index > 0 ? "-ms-1.5 outline-2 outline-sheet" : undefined}
-        />
-      ))}
-      {more > 0 ? (
-        <span
-          aria-hidden
-          className="-ms-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-plate px-1 text-caption font-medium text-plate-ink/60 tabular-nums ring-1 ring-mark-line outline-2 outline-sheet ring-inset"
-        >
-          +{more}
-        </span>
-      ) : null}
-    </span>
   );
 }
 
@@ -310,7 +259,8 @@ function KeyAction({
           }}
         >
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-          {copied ? "Copied" : reveal.list.length > 1 ? "Copy this key" : "Copy private key"}
+          {/* The title, or the picked pill, already names what's copied. */}
+          {copied ? "Copied" : "Copy"}
         </Button>
       ) : (
         <Button
@@ -448,7 +398,8 @@ function KeyGroups({ value, shown }: { readonly value: string; readonly shown: b
 
 /**
  * Four characters kept back: a group's own width (4ch) and line, with a small block where each
- * character stands, as tall as a digit, in a light tint of the ink.
+ * character stands, as tall as a digit, in 30% ink: plainly characters held back, never the
+ * pale bars of something still loading.
  */
 function HiddenGroup() {
   return (
@@ -456,7 +407,7 @@ function HiddenGroup() {
       aria-hidden
       viewBox="0 0 34 20"
       preserveAspectRatio="none"
-      className="block h-5 w-[4ch] fill-ink/14"
+      className="block h-5 w-[4ch] fill-ink/30"
     >
       {Array.from({ length: GROUP }, (_, at) => (
         <rect key={at} x={at * 8.5 + 1.25} y="5" width="6" height="10" rx="1.5" />

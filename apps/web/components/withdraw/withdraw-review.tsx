@@ -125,7 +125,9 @@ export function WithdrawReview({
         </div>
 
         <div className="flex flex-col items-center gap-1.5 rounded-stage bg-wash px-5 py-4 text-center">
-          <span className="text-caption font-medium text-ink-2">{place}</span>
+          {/* What to check hardest before holding, so it reads before the address: a label's
+              weight at a control's size, not a caption's. */}
+          <span className="text-body font-medium text-ink-2 sm:text-ui">{place}</span>
           <AddressBlock address={review.address} />
           {review.lookalike ? (
             <p role="alert" className="mt-2 text-body text-pretty text-danger sm:text-ui">

@@ -1,7 +1,7 @@
 import { detailFor } from "./lod.ts";
 import type { Vec } from "./math.ts";
 import { marksAt, moodPose, type Mood } from "./moods.ts";
-import { BROWS, MARKS, type Brow, type MarkSet } from "./rig.ts";
+import { BROWS, browMoved, GAZE, MARKS, type Brow, type MarkSet } from "./rig.ts";
 
 /**
  * One frame of Auni: every number a renderer needs, and nothing about how it is drawn. The
@@ -16,6 +16,8 @@ export interface Pose {
   readonly leanTop: number;
   readonly bodyX: number;
   readonly bodyY: number;
+  /** How far off the floor a reaction has lifted it (units): the floor shadow shrinks with it. */
+  readonly air: number;
   /** The face's slide on the head, and its roll (degrees). */
   readonly faceX: number;
   readonly faceY: number;
@@ -89,30 +91,39 @@ export function settledPose(mood: Mood, intensity = 1, size = 96): Pose {
     pose.marks === set
       ? MARKS[set].lines.map(() => ({ from: 0, to: marksAt(intensity), drift: 0 }))
       : hiddenMarks(set);
-  const eye = (offset: Vec, size: number): EyePose => ({
+  const eye = (offset: Vec, size: number, width: number): EyePose => ({
     dx: offset[0],
     dy: offset[1],
     size,
-    width: pose.width,
+    width,
     close: pose.smile > 0 ? 1 : 1 - pose.open,
     smile: pose.smile,
     squint: pose.squint,
     sag: pose.sag,
   });
+  // The face and the body follow the gaze as they do when it settles live (gaze, 5).
+  const [gx, gy] = pose.gaze;
+  const lean = pose.lean + pose.leanGaze * gx;
+  const lift = 2.5 * gy;
+  const raised = (brow: Brow): Brow => browMoved(brow, 0, lift);
   return {
     squash: pose.squash,
-    lean: pose.lean,
-    leanTop: pose.lean,
+    lean,
+    leanTop: lean + pose.twist,
     bodyX: 0,
     bodyY: pose.bodyY,
-    faceX: pose.face[0],
-    faceY: pose.face[1],
+    air: 0,
+    faceX: pose.face[0] + GAZE.head[0] * gx,
+    faceY: pose.face[1] + GAZE.head[1] * gy,
     roll: pose.face[2],
     gaze: pose.gaze,
-    eyes: [eye(pose.eyeL, pose.size[0]), eye(pose.eyeR, pose.size[1])],
-    browL: { ...pose.browL, draw: keepsBrow(mood, size) ? pose.browLDraw : 0, thick: 1 },
-    browR: { ...BROWS.sorryR, draw: pose.browRDraw, thick: 1 },
-    curl: [pose.curl * 0.25, pose.curl * 0.35, pose.curl * 0.4],
+    eyes: [
+      eye(pose.eyeL, pose.size[0], pose.width[0]),
+      eye(pose.eyeR, pose.size[1], pose.width[1]),
+    ],
+    browL: { ...raised(pose.browL), draw: keepsBrow(mood, size) ? pose.browLDraw : 0, thick: 1 },
+    browR: { ...raised(BROWS.sorryR), draw: pose.browRDraw, thick: 1 },
+    curl: pose.curl,
     blush: pose.blush,
     glow: pose.glow,
     light: 0,

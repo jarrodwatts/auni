@@ -10,7 +10,7 @@ import {
   type MountedAuni,
   type Reaction,
 } from "../src/index.ts";
-import { freshUi, playTurn, TURN_LENGTH, type TurnUi, type Variant } from "./turn.ts";
+import { freshUi, pillWords, playTurn, TURN_LENGTH, type TurnUi, type Variant } from "./turn.ts";
 
 const $ = <T extends HTMLElement | SVGSVGElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -179,24 +179,27 @@ function holdable(
   pill: HTMLElement,
   fill: HTMLElement,
   text: HTMLElement,
-  rest: string,
+  words: { rest: string; armed: string; doing: string },
   onCommit: () => void,
 ): void {
   let p = 0;
   let pressed = false;
+  let sending = false;
   let last = 0;
   const frame = (time: number) => {
+    if (sending) return;
     const dt = last ? time - last : 16;
     last = time;
     p = pressed ? Math.min(1, p + dt / 500) : Math.max(0, p - dt / 300);
     fill.style.width = `${p * 100}%`;
-    text.textContent = pressed && p >= 1 ? "Let go to allow" : rest;
+    text.textContent = pressed && p >= 1 ? words.armed : words.rest;
     const box = pill.getBoundingClientRect();
     for (const mounted of all) mounted.hold(p, box);
     if (pressed || p > 0) requestAnimationFrame(frame);
     else last = 0;
   };
   pill.addEventListener("pointerdown", (event) => {
+    if (sending) return;
     pressed = true;
     pill.setPointerCapture(event.pointerId);
     last = 0;
@@ -207,20 +210,33 @@ function holdable(
     pressed = false;
     const full = p >= 1;
     for (const mounted of all) mounted.character.release();
-    if (full) {
-      p = 0;
-      onCommit();
-    }
+    if (!full) return;
+    // Sent: the pill stays full of light and says so until the move lands.
+    sending = true;
+    p = 0;
+    last = 0;
+    fill.style.width = "100%";
+    text.textContent = words.doing;
+    later(SENDING, () => {
+      sending = false;
+      fill.style.width = "0%";
+      text.textContent = words.rest;
+      for (const mounted of all) mounted.hold(0);
+    });
+    onCommit();
   };
   pill.addEventListener("pointerup", up);
   pill.addEventListener("pointercancel", up);
 }
 
+/** How long a held move takes to land here. */
+const SENDING = 900;
 const commit = () => {
   setMood("working", { task: "do" });
-  later(900, () => setMood("glad"));
+  later(SENDING, () => setMood("glad"));
 };
-holdable($("pill"), $("fill"), $("pillText"), "Hold to buy", () => {
+const BUY = { rest: "Hold to buy", armed: "Let go to buy", doing: "Buying" };
+holdable($("pill"), $("fill"), $("pillText"), BUY, () => {
   stopTurn();
   ui.card = false;
   ui.done = "Bought Nvidia and Tesla";
@@ -228,7 +244,13 @@ holdable($("pill"), $("fill"), $("pillText"), "Hold to buy", () => {
   render();
   commit();
 });
-holdable($("pill2"), $("fill2"), $("pillText2"), "Hold to allow", commit);
+holdable(
+  $("pill2"),
+  $("fill2"),
+  $("pillText2"),
+  { rest: "Hold to allow", armed: "Let go to allow", doing: "Allowing" },
+  commit,
+);
 $("decline").addEventListener("click", () => {
   stopTurn();
   ui.card = false;
@@ -247,7 +269,7 @@ function render(): void {
   $("lineText").textContent = ui.line;
   $("card").hidden = !ui.card;
   if (playing) $("fill").style.width = `${ui.fill * 100}%`;
-  $("pillText").textContent = ui.fill >= 1 && ui.pressed ? "Let go to buy" : "Hold to buy";
+  $("pillText").textContent = pillWords(ui);
   $("done").hidden = !ui.done;
   $("done").textContent = ui.done;
   const box = $("box");

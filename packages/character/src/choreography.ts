@@ -313,9 +313,10 @@ function glad(auni: Character): void {
   at(110, () => {
     auni.groups.eyes = to;
     auni.toBody(to);
-    auni.toCurl(to);
     auni.toGaze(to);
   });
+  // The curl keeps its perk up through the takeoff and lets it go past the top of the hop.
+  at(300, () => auni.toCurl(to));
   at(260, () => auni.marksOn("joy", auni.now));
   at(1000, () => (auni.glowCap = 0.2));
   at(1400, () => auni.marksOff("joy", auni.now));
@@ -333,7 +334,9 @@ function sorry(auni: Character): void {
   at(180, () => auni.toBrow(to));
   at(200, () => auni.browRDraw.schedule(auni.now, 1, 200, outCubic));
   at(220, () => auni.toGaze(to, "drift", 380));
-  at(250, () => (auni.toBody(to), auni.toCurl(to), auni.toEyes(to)));
+  at(250, () => (auni.toBody(to), auni.toEyes(to)));
+  // The curl goes limp only once the body has sunk: a small, late drop of its tip.
+  at(560, () => auni.toCurl(to));
   at(620, () => auni.react("shake", 0.7));
   at(1300, () => auni.habits.start(to, auni.now));
 }
@@ -357,7 +360,10 @@ function away(auni: Character): void {
   at(600, () => auni.habits.start(to, auni.now));
 }
 
-/** T16: dozing off, about 5 s: drowsy, nodding off (one dip, caught), then asleep. */
+/**
+ * T16: dozing off, about 5 s: drowsy; nodding off, with one try to stay awake (the lids come
+ * back up, the brow with them, and lose) before the head dips and catches itself; then asleep.
+ */
 function doze(auni: Character): void {
   const at = (ms: number, run: () => void) => auni.cue(ms, run);
   const to: Mood = "asleep";
@@ -365,12 +371,36 @@ function doze(auni: Character): void {
   auni.drive(s.open, [
     [0, NaN],
     [1200, 0.55, inOutSine],
-    [2600, 0.55],
+    [1650, 0.55],
+    [1900, 0.86, outQuad],
+    [2050, 0.86],
+    [2450, 0.5, inOutSine],
+    [2600, 0.5],
     [2900, 0.38, inOutSine],
     [3150, 0.65, outQuad],
     [3600, 0.65],
     [4300, 0, inOutSine],
   ]);
+  at(1650, () =>
+    auni.play(
+      act(
+        "stayAwake",
+        800,
+        (t, o) =>
+          (o.browY =
+            -3 *
+            curve(
+              [
+                [0, 0],
+                [250, 1, outQuad],
+                [400, 1],
+                [800, 0, inOutSine],
+              ],
+              t,
+            )),
+      ),
+    ),
+  );
   auni.drive(s.sag, [
     [0, NaN],
     [3600, 4],

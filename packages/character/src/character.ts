@@ -16,7 +16,7 @@ import { marksAt, moodPose, POSES, type Mood, type MoodPose } from "./moods.ts";
 import { settledPose, keepsBrow, type BrowPose, type Pose } from "./pose.ts";
 import { Noise, Random } from "./random.ts";
 import { commit, glowPulse, reaction, relief, type Reaction } from "./reactions.ts";
-import { BROWS, CURL_SHARE, MARKS, type Brow, type MarkSet } from "./rig.ts";
+import { BROWS, CURL_SHARE, GAZE, MARKS, type Brow, type MarkSet } from "./rig.ts";
 import { SPRINGS, STEP, Spring, type SpringSpec } from "./spring.ts";
 import { Drive, Tween } from "./timeline.ts";
 
@@ -57,6 +57,12 @@ export interface Offsets {
   curl: number;
   glow: number;
   blush: number;
+  /**
+   * Not a channel: the gravity (units/s²) the body is falling under, mid-hop. The curl's inertia
+   * leaves it out, so the curl answers the takeoff and the landing and not the fall between: a
+   * curl that floated up in free fall lay flat on the head like a beret as Auni landed.
+   */
+  fall: number;
 }
 
 export type OffsetKey = keyof Offsets;
@@ -83,6 +89,7 @@ const OFFSET_KEYS: readonly OffsetKey[] = [
   "curl",
   "glow",
   "blush",
+  "fall",
 ];
 
 const zero = (into?: Offsets): Offsets => {
@@ -149,6 +156,9 @@ export interface CharacterOptions {
 type Group = "body" | "curl" | "eyes" | "brow" | "light";
 
 const STEP_MS = STEP * 1000;
+/** How far each of the curl's joints may bend (degrees, either way), and all three together. */
+const CURL_LIMITS = [12, 14, 22] as const;
+const CURL_TOTAL = [-18, 30] as const;
 /** Soft limits on the curl: each bend, and all three together. */
 const soft = (value: number, low: number, high: number) => {
   const knee = 0.7;
@@ -231,7 +241,8 @@ export class Character {
     eyeRy: new Spring(0, SPRINGS.face),
     sizeL: new Spring(1, SPRINGS.face),
     sizeR: new Spring(1, SPRINGS.face),
-    width: new Spring(1, SPRINGS.face),
+    widthL: new Spring(1, SPRINGS.face),
+    widthR: new Spring(1, SPRINGS.face),
     open: new Spring(1, SPRINGS.face),
     squint: new Spring(0, SPRINGS.face),
     sag: new Spring(4, SPRINGS.face),
@@ -488,7 +499,7 @@ export class Character {
       this.s.bodyY.value += layer.bodyY;
       this.s.squash.value += layer.squash;
       this.s.lean.value += layer.lean;
-      this.s.leanTop.value += layer.lean;
+      this.s.leanTop.value += layer.leanTop;
       this.s.faceX.value += layer.faceX;
       this.s.faceY.value += layer.faceY;
       this.s.sizeL.value += layer.size;
@@ -586,12 +597,12 @@ export class Character {
     const lean = body.lean + body.leanGaze * this.bodyGaze[0] + 0.6 * slump;
     s.squash.target = body.squash + 0.008 * slump;
     s.lean.target = lean;
-    s.leanTop.target = lean;
+    s.leanTop.target = lean + body.twist;
     s.bodyY.target = body.bodyY;
     s.bodyX.target = 0;
     const eyes = this.poseOf(this.groups.eyes);
-    s.faceX.target = eyes.face[0] + 9 * this.headGaze[0];
-    s.faceY.target = eyes.face[1] + 6 * this.headGaze[1];
+    s.faceX.target = eyes.face[0] + GAZE.head[0] * this.headGaze[0];
+    s.faceY.target = eyes.face[1] + GAZE.head[1] * this.headGaze[1];
     s.roll.target = eyes.face[2];
     s.eyeLx.target = eyes.eyeL[0];
     s.eyeLy.target = eyes.eyeL[1];
@@ -599,7 +610,8 @@ export class Character {
     s.eyeRy.target = eyes.eyeR[1];
     s.sizeL.target = eyes.size[0];
     s.sizeR.target = eyes.size[1];
-    s.width.target = eyes.width;
+    s.widthL.target = eyes.width[0];
+    s.widthR.target = eyes.width[1];
     s.open.target = eyes.open * (this.habits.drowsy ? 0.8 : 1);
     s.squint.target = eyes.squint;
     s.sag.target = eyes.sag;
@@ -951,7 +963,10 @@ export class Character {
     return {
       bodyY: (below ? 7 : 5) * ps + hold.ready.value,
       squash: 0.02 * ps,
-      lean: 4 * ps * side,
+      // It leans toward the pill with the fill, the base planted and the crown leading: 3.5° at
+      // the top moves the crown a pixel and a half at 24 px.
+      lean: 1.5 * ps * side,
+      leanTop: 3.5 * ps * side,
       faceX: 4 * ps * (cx / length),
       faceY: 4 * ps,
       size: 0.12 * ps,
@@ -999,7 +1014,7 @@ export class Character {
     const vy = (body.y - prev.y) / STEP;
     const vlean = (body.lean - prev.lean) / STEP;
     const dvx = vx - prev.vx;
-    const dvy = vy - prev.vy;
+    const dvy = vy - prev.vy - this.o.fall * STEP;
     const leanAccel = (vlean - prev.vlean) / STEP;
     this.#prev = { x: body.x, y: body.y, vx, vy, lean: body.lean, vlean };
 
@@ -1011,12 +1026,12 @@ export class Character {
         spring.use([SPRINGS.curl1, SPRINGS.curl2, SPRINGS.curl3][index]!, stiff),
       );
     }
-    const rest = pose.curl + this.o.curl + this.habits.sway + body.layer.curl;
+    const swing = this.o.curl + this.habits.sway + body.layer.curl;
     // Inertia from the body's change in speed, and each segment lagging its parent's swing.
-    const inertia = -0.09 * dvy - 0.05 * dvx;
+    const inertia = -0.06 * dvy - 0.05 * dvx;
     let parentAccel = leanAccel;
     this.curl.forEach((spring, index) => {
-      spring.target = rest * CURL_SHARE[index]!;
+      spring.target = pose.curl[index]! + swing * CURL_SHARE[index]!;
       spring.velocity += inertia;
       const before = spring.velocity;
       spring.step(STEP, clamp(-0.6 * parentAccel, -20000, 20000));
@@ -1033,7 +1048,7 @@ export class Character {
     for (const spring of Object.values(this.s)) spring.at(spring.target);
     for (const spring of [...this.browL, ...this.browR]) spring.at(spring.target);
     const pose = this.poseOf(this.mood);
-    this.curl.forEach((spring, index) => spring.at(pose.curl * CURL_SHARE[index]!));
+    this.curl.forEach((spring, index) => spring.at(pose.curl[index]!));
     const smile = pose.smile;
     this.smile.snap(smile);
     this.routeClose.snap(smile);
@@ -1084,7 +1099,7 @@ export class Character {
       dx: index === 0 ? s.eyeLx.value : s.eyeRx.value,
       dy: index === 0 ? s.eyeLy.value : s.eyeRy.value,
       size: (index === 0 ? s.sizeL.value : s.sizeR.value) + o.size + layer.size,
-      width: s.width.value,
+      width: index === 0 ? s.widthL.value : s.widthR.value,
       close: 1 - clamp(open * (1 - o.close) * (index === 1 ? 1 - o.closeR : 1)),
       smile: Math.max(0, smile + (index === 0 ? o.smileL : o.smileR)),
       squint: clamp(s.squint.value + (index === 0 ? o.squintL : 0)),
@@ -1103,9 +1118,11 @@ export class Character {
         thick: 1 + o.browThick,
       };
     };
-    const chain = this.curl.map((spring) => soft(spring.value, -14, 14));
+    const chain = this.curl.map((spring, index) =>
+      soft(spring.value, -CURL_LIMITS[index]!, CURL_LIMITS[index]!),
+    );
     const total = chain[0]! + chain[1]! + chain[2]!;
-    const fit = total === 0 ? 1 : soft(total, -16, 28) / total;
+    const fit = total === 0 ? 1 : soft(total, CURL_TOTAL[0], CURL_TOTAL[1]) / total;
     const marks = (set: MarkSet) =>
       this.marks[set].map((mark) => ({
         from: mark.from.at(now),
@@ -1117,9 +1134,10 @@ export class Character {
     return {
       squash,
       lean: body.lean,
-      leanTop: s.leanTop.value + o.lean + layer.lean,
+      leanTop: s.leanTop.value + o.lean + layer.leanTop,
       bodyX: body.x,
       bodyY: body.y,
+      air: Math.max(0, -o.bodyY),
       faceX: s.faceX.value + o.faceX + layer.faceX,
       faceY: s.faceY.value + o.faceY + layer.faceY,
       roll: s.roll.value + o.roll,

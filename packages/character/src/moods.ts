@@ -1,5 +1,5 @@
 import { clamp, lerp, mixVec, smoothstep, type Vec } from "./math.ts";
-import { BROWS, browMoved, type Brow, type MarkSet } from "./rig.ts";
+import { BROWS, browMoved, CURL_SHARE, type Brow, type MarkSet } from "./rig.ts";
 
 /**
  * Auni's moods: each says what the agent is really doing. There is no mood for a gain or a
@@ -53,13 +53,16 @@ export interface MoodPose {
   /** Degrees, plus `leanGaze` × the gaze's x. */
   readonly lean: number;
   readonly leanGaze: number;
+  /** Degrees the top leans past the base: a shoulder turned with the face. */
+  readonly twist: number;
   readonly bodyY: number;
   /** The face's slide on the head (x, y) and its roll (degrees). */
   readonly face: readonly [x: number, y: number, roll: number];
   readonly eyeL: Vec;
   readonly eyeR: Vec;
   readonly size: Vec;
-  readonly width: number;
+  /** Each eye × its width only: foreshortened, as on a turned head. */
+  readonly width: Vec;
   readonly open: number;
   readonly squint: number;
   readonly smile: number;
@@ -69,7 +72,12 @@ export interface MoodPose {
   readonly browL: Brow;
   readonly browLDraw: number;
   readonly browRDraw: number;
-  readonly curl: number;
+  /**
+   * The curl's three joints, root to tip, in degrees (+ droops). A lift is shared over the
+   * chain (CURL_SHARE); a droop lives mostly in the tip, so the curl hooks and the overhang and
+   * the notch under it stay, as the sad art's do.
+   */
+  readonly curl: Curl;
   readonly curlStiff: number;
   readonly blush: number;
   readonly glow: number;
@@ -78,16 +86,27 @@ export interface MoodPose {
   readonly heavy: boolean;
 }
 
+/** The curl's joints, root to tip. */
+type Curl = readonly [root: number, middle: number, tip: number];
+
+/** A lift of the whole curl (− raises its tip), shared over the chain as a swing is. */
+const lift = (degrees: number): Curl => [
+  CURL_SHARE[0] * degrees,
+  CURL_SHARE[1] * degrees,
+  CURL_SHARE[2] * degrees,
+];
+
 const IDLE: MoodPose = {
   squash: 0,
   lean: 0,
   leanGaze: 0,
+  twist: 0,
   bodyY: 0,
   face: [0, 0, 0],
   eyeL: [0, 0],
   eyeR: [0, 0],
   size: [1, 1],
-  width: 1,
+  width: [1, 1],
   open: 1,
   squint: 0,
   smile: 0,
@@ -96,7 +115,7 @@ const IDLE: MoodPose = {
   browL: BROWS.idle,
   browLDraw: 1,
   browRDraw: 0,
-  curl: 0,
+  curl: [0, 0, 0],
   curlStiff: 1,
   blush: 1,
   glow: 0,
@@ -113,25 +132,27 @@ export const POSES: Record<Mood, MoodPose> = {
     leanGaze: 2.5,
     bodyY: -3,
     size: [1.05, 1.05],
-    // Without a caret to watch, it looks down at the box it sits over.
-    gaze: [0, 0.45],
+    // Without a caret to watch, it looks down at the box it sits over: far enough that its eyes
+    // sit a pixel lower than idle's at 24 px.
+    gaze: [0, 0.55],
     browL: browMoved(BROWS.idle, 0, -5, -3),
-    curl: -3,
+    curl: lift(-3),
     curlStiff: 1.15,
-    glow: 0.25,
+    glow: 0.32,
   },
   thinking: {
     ...IDLE,
     squash: -0.008,
-    lean: 3,
+    // The art's tilt, a little less, so it doesn't carry the eyes back from where they look.
+    lean: 2,
     bodyY: -3,
     eyeL: [4, -1],
     eyeR: [-1, -3],
     size: [1, 0.95],
     open: 0.94,
-    gaze: [-0.45, -0.55],
+    gaze: [-0.5, -0.58],
     browL: BROWS.thinking,
-    curl: 4,
+    curl: [0, 0.5, 4],
     curlStiff: 0.9,
     blush: 0.85,
     glow: 0.12,
@@ -148,7 +169,7 @@ export const POSES: Record<Mood, MoodPose> = {
     squint: 0.2,
     gaze: [-0.5, -0.2],
     browL: BROWS.working,
-    curl: -4,
+    curl: lift(-4),
     curlStiff: 1.2,
     blush: 0.8,
     glow: 0.2,
@@ -164,7 +185,7 @@ export const POSES: Record<Mood, MoodPose> = {
     size: [1.07, 1.07],
     gaze: [0, 0.25],
     browL: browMoved(BROWS.idle, 0, -2),
-    curl: -8,
+    curl: lift(-8),
     curlStiff: 1.25,
     blush: 1.05,
     glow: 0.55,
@@ -179,8 +200,8 @@ export const POSES: Record<Mood, MoodPose> = {
     eyeR: [5, 3],
     smile: 1,
     browLDraw: 0,
-    curl: -4,
-    curlStiff: 0.8,
+    curl: lift(-4),
+    curlStiff: 1.1,
     blush: 1.35,
     glow: 0.5,
     marks: "joy",
@@ -196,9 +217,10 @@ export const POSES: Record<Mood, MoodPose> = {
     gaze: [-0.25, 0.45],
     browL: BROWS.sorryL,
     browRDraw: 1,
-    curl: 14,
+    curl: [0, 1, 8],
     curlStiff: 0.7,
-    blush: 0.6,
+    // The sad art keeps idle's warm cheek: sorry is not cold.
+    blush: 0.9,
     heavy: true,
   },
   asleep: {
@@ -210,7 +232,7 @@ export const POSES: Record<Mood, MoodPose> = {
     open: 0,
     sag: 8,
     browL: BROWS.asleep,
-    curl: 22,
+    curl: [0.5, 1.5, 12],
     curlStiff: 0.55,
     blush: 0.7,
     heavy: true,
@@ -224,7 +246,7 @@ export const POSES: Record<Mood, MoodPose> = {
     squint: 0.25,
     gaze: [0, 0.05],
     browL: browMoved(BROWS.idle, 0, 3, 4),
-    curl: 4,
+    curl: [0, 0.5, 4],
     curlStiff: 0.9,
     blush: 1.15,
     glow: 0.1,
@@ -232,13 +254,18 @@ export const POSES: Record<Mood, MoodPose> = {
   away: {
     ...IDLE,
     squash: -0.01,
-    lean: 5,
-    face: [44, -4, -4],
-    width: 0.72,
+    // A turned head: the face goes round toward the curl side, the near eye narrows a little,
+    // the far one by a third more, the two closer together; the shoulder and the curl go with it.
+    lean: 3,
+    twist: 4,
+    face: [40, -4, -4],
+    eyeL: [9, 0],
+    eyeR: [-11, 0],
+    width: [0.85, 0.57],
     open: 0,
     sag: -3,
-    browL: browMoved(BROWS.idle, 0, -6),
-    curl: -6,
+    browL: browMoved(BROWS.idle, 4, -6),
+    curl: lift(-6),
     curlStiff: 1.1,
     blush: 1.25,
   },
@@ -261,7 +288,7 @@ export function moodPose(mood: Mood, intensity = 1): MoodPose {
   const pose = POSES[mood];
   const i = clamp(intensity);
   if (i === 1) return pose;
-  const mix = (key: "squash" | "lean" | "leanGaze" | "bodyY" | "width" | "open" | "sag") =>
+  const mix = (key: "squash" | "lean" | "leanGaze" | "twist" | "bodyY" | "open" | "sag") =>
     lerp(IDLE[key], pose[key], i);
   const smiles = pose.smile > 0 && i >= 0.5;
   return {
@@ -269,12 +296,13 @@ export function moodPose(mood: Mood, intensity = 1): MoodPose {
     squash: mix("squash"),
     lean: mix("lean"),
     leanGaze: mix("leanGaze"),
+    twist: mix("twist"),
     bodyY: mix("bodyY"),
     face: [pose.face[0] * i, pose.face[1] * i, pose.face[2] * i],
     eyeL: mixVec(IDLE.eyeL, pose.eyeL, i),
     eyeR: mixVec(IDLE.eyeR, pose.eyeR, i),
     size: mixVec(IDLE.size, pose.size, i),
-    width: mix("width"),
+    width: mixVec(IDLE.width, pose.width, i),
     open: mix("open"),
     squint: pose.smile > 0 && !smiles ? i : lerp(IDLE.squint, pose.squint, i),
     smile: smiles ? 1 : 0,
@@ -283,7 +311,7 @@ export function moodPose(mood: Mood, intensity = 1): MoodPose {
     browL: mixBrow(IDLE.browL, pose.browL, i),
     // A brow is there or not: glad's leaves only while it smiles.
     browLDraw: pose.smile > 0 ? (smiles ? 0 : 1) : pose.browLDraw,
-    curl: lerp(IDLE.curl, pose.curl, i),
+    curl: [pose.curl[0] * i, pose.curl[1] * i, pose.curl[2] * i],
     curlStiff: lerp(IDLE.curlStiff, pose.curlStiff, i),
     blush: lerp(IDLE.blush, pose.blush, i),
     glow: lerp(IDLE.glow, pose.glow, i),
@@ -308,13 +336,18 @@ export interface BlinkHabit {
   readonly slow?: { readonly close: number; readonly closed: number; readonly open: number };
 }
 
-export interface BreathHabit {
-  /** Seconds a breath takes. */
+interface BreathHabit {
+  /** Seconds a breath takes, drawn evenly (not favouring the short end): no beat to count. */
   readonly length: Range;
   /** How far it squashes. */
   readonly depth: number;
-  /** Shares of a breath: in, out, and rest. In is always slower than out. */
+  /**
+   * Shares of a breath: in, out, and rest, each breath drawn a little either side (in ±0.04,
+   * out ±0.03, the rest what is left). In is always slower than out.
+   */
   readonly split: readonly [inhale: number, exhale: number, rest: number];
+  /** Now and then a breath ends in stillness: its chance, and how long (seconds). */
+  readonly still: { readonly chance: number; readonly length: Range };
   /** A deeper breath every so many: × depth, × length. */
   readonly deeper?: { readonly every: Range; readonly depth: number; readonly length: number };
 }
@@ -333,12 +366,20 @@ export interface Habits {
 }
 
 const DEEPER = { every: [5, 9], depth: 1.5, length: 1.25 } as const;
+const STILL = { chance: 0.2, length: [0.6, 1.6] } as const;
+const STILL_RARELY = { chance: 0.1, length: [0.4, 1] } as const;
 const SWAY = { degrees: 0.8, period: 6.5 } as const;
 
 export const HABITS: Record<Mood, Habits> = {
   idle: {
     blink: { every: [2.8, 6], double: 0.18, triple: 0.02 },
-    breath: { length: [3.4, 4.4], depth: 0.012, split: [0.56, 0.36, 0.08], deeper: DEEPER },
+    breath: {
+      length: [3, 5.2],
+      depth: 0.012,
+      split: [0.56, 0.36, 0.08],
+      still: STILL,
+      deeper: DEEPER,
+    },
     sway: SWAY,
     glances: [3.5, 8],
     fidgets: true,
@@ -346,7 +387,7 @@ export const HABITS: Record<Mood, Habits> = {
   },
   listening: {
     blink: { every: [3.5, 7], double: 0.12 },
-    breath: { length: [3, 3.6], depth: 0.01, split: [0.55, 0.38, 0.07] },
+    breath: { length: [2.8, 4.2], depth: 0.01, split: [0.55, 0.38, 0.07], still: STILL_RARELY },
     sway: SWAY,
     glances: null,
     fidgets: false,
@@ -354,7 +395,7 @@ export const HABITS: Record<Mood, Habits> = {
   },
   thinking: {
     blink: { every: [3, 6], double: 0.1, long: { chance: 0.25, closed: 140 } },
-    breath: { length: [4, 4.8], depth: 0.01, split: [0.6, 0.34, 0.06] },
+    breath: { length: [3.6, 5.2], depth: 0.01, split: [0.6, 0.34, 0.06], still: STILL },
     sway: null,
     glances: null,
     fidgets: false,
@@ -362,7 +403,7 @@ export const HABITS: Record<Mood, Habits> = {
   },
   working: {
     blink: { every: [2.5, 5], double: 0.15 },
-    breath: { length: [3, 3.8], depth: 0.009, split: [0.55, 0.38, 0.07] },
+    breath: { length: [2.8, 4.2], depth: 0.009, split: [0.55, 0.38, 0.07], still: STILL_RARELY },
     sway: { degrees: 0.6, period: 2.2 },
     glances: null,
     fidgets: false,
@@ -370,7 +411,7 @@ export const HABITS: Record<Mood, Habits> = {
   },
   waiting: {
     blink: { every: [3, 6], double: 0.2 },
-    breath: { length: [3.2, 4], depth: 0.011, split: [0.56, 0.36, 0.08] },
+    breath: { length: [3, 4.6], depth: 0.011, split: [0.56, 0.36, 0.08], still: STILL_RARELY },
     sway: SWAY,
     glances: null,
     fidgets: false,
@@ -378,7 +419,7 @@ export const HABITS: Record<Mood, Habits> = {
   },
   glad: {
     blink: null,
-    breath: { length: [3, 3.6], depth: 0.014, split: [0.55, 0.38, 0.07] },
+    breath: { length: [2.8, 4], depth: 0.014, split: [0.55, 0.38, 0.07], still: STILL_RARELY },
     sway: null,
     glances: null,
     fidgets: false,
@@ -386,7 +427,7 @@ export const HABITS: Record<Mood, Habits> = {
   },
   sorry: {
     blink: { every: [4, 7], double: 0.08, long: { chance: 0.3, closed: 200, open: 180 } },
-    breath: { length: [4.4, 5.2], depth: 0.012, split: [0.58, 0.34, 0.08] },
+    breath: { length: [4, 5.6], depth: 0.012, split: [0.58, 0.34, 0.08], still: STILL },
     sway: null,
     glances: null,
     fidgets: false,
@@ -394,7 +435,7 @@ export const HABITS: Record<Mood, Habits> = {
   },
   asleep: {
     blink: null,
-    breath: { length: [4.8, 6.2], depth: 0.026, split: [0.5, 0.35, 0.15] },
+    breath: { length: [4.6, 6.6], depth: 0.026, split: [0.5, 0.35, 0.15], still: STILL },
     sway: { degrees: 0.4, period: 9 },
     glances: null,
     fidgets: false,
@@ -402,7 +443,13 @@ export const HABITS: Record<Mood, Habits> = {
   },
   content: {
     blink: { every: [4, 8], double: 0.25, slow: { close: 110, closed: 90, open: 220 } },
-    breath: { length: [4, 4.8], depth: 0.013, split: [0.58, 0.36, 0.06], deeper: DEEPER },
+    breath: {
+      length: [3.6, 5.4],
+      depth: 0.013,
+      split: [0.58, 0.36, 0.06],
+      still: STILL,
+      deeper: DEEPER,
+    },
     sway: SWAY,
     glances: [6, 12],
     fidgets: true,
@@ -410,7 +457,7 @@ export const HABITS: Record<Mood, Habits> = {
   },
   away: {
     blink: null,
-    breath: { length: [3.2, 4], depth: 0.01, split: [0.56, 0.36, 0.08] },
+    breath: { length: [3, 4.6], depth: 0.01, split: [0.56, 0.36, 0.08], still: STILL_RARELY },
     sway: SWAY,
     glances: null,
     fidgets: false,

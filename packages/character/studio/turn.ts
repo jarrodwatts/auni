@@ -26,8 +26,14 @@ export interface TurnUi {
   /** The hold pill's fill, 0..1. */
   fill: number;
   pressed: boolean;
+  /** Let go at full: the move is on its way, and the pill, full of light, says so. */
+  sending: boolean;
   done: string;
 }
+
+/** What the pill says: held, let go to buy at full, and buying once let go. */
+export const pillWords = (ui: TurnUi): string =>
+  ui.sending ? "Buying" : ui.pressed && ui.fill >= 1 ? "Let go to buy" : "Hold to buy";
 
 export const freshUi = (): TurnUi => ({
   line: "",
@@ -36,6 +42,7 @@ export const freshUi = (): TurnUi => ({
   card: false,
   fill: 0,
   pressed: false,
+  sending: false,
   done: "",
 });
 
@@ -169,6 +176,7 @@ function turnBeats(variant: Variant, size: number): readonly Beat[] {
         at: 14_300,
         run: (aunis, ui) => {
           ui.pressed = false;
+          ui.sending = true;
           ui.line = "Buying Nvidia and Tesla";
           all((a) => (a.release(), a.lookAt(null), a.setMood("working", { task: "do" })))(aunis);
         },
@@ -177,6 +185,7 @@ function turnBeats(variant: Variant, size: number): readonly Beat[] {
         at: 15_200,
         run: (aunis, ui) => {
           ui.card = false;
+          ui.sending = false;
           ui.done = "Bought Nvidia and Tesla";
           ui.line = "Done. Nvidia carries most, Tesla is the long shot.";
           all((a) => a.setMood("glad"))(aunis);

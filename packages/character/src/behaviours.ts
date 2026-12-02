@@ -1,6 +1,15 @@
 import type { Character } from "./character.ts";
-import { clamp, curve, inOutSine, inQuad, outCubic, outQuad, type Vec } from "./math.ts";
-import { HABITS, type BlinkHabit, type BreathHabit, type Mood, type Range } from "./moods.ts";
+import {
+  clamp,
+  curve,
+  inOutSine,
+  inQuad,
+  outCubic,
+  outQuad,
+  smoothstep,
+  type Vec,
+} from "./math.ts";
+import { HABITS, type BlinkHabit, type Mood, type Range } from "./moods.ts";
 import { act } from "./reactions.ts";
 import { Tween } from "./timeline.ts";
 
@@ -15,7 +24,8 @@ interface Breath {
   readonly start: number;
   readonly length: number;
   readonly depth: number;
-  readonly split: BreathHabit["split"];
+  /** Its shares breathing in and out; what is left of it is still. */
+  readonly split: readonly [inhale: number, exhale: number];
 }
 
 /** A mood's own loop: what its eyes and body do by themselves while it lasts. */
@@ -226,9 +236,13 @@ export class Behaviours {
 
   #nextBreath(now: number): Breath {
     const auni = this.#auni;
+    const rng = auni.rng;
     const habit = HABITS[this.mood].breath;
-    let length = auni.rng.range(habit.length[0], habit.length[1]) * 1000;
-    let depth = habit.depth * auni.rng.uniform(0.85, 1.15);
+    let length = rng.uniform(habit.length[0], habit.length[1]) * 1000;
+    let depth = habit.depth * rng.uniform(0.8, 1.2);
+    // Each breath its own shape: in a little longer or shorter, out the same, the rest between.
+    const inhale = habit.split[0] + rng.uniform(-0.04, 0.04);
+    const exhale = habit.split[1] + rng.uniform(-0.03, 0.03);
     if (this.drowsy) length = auni.rng.range(4.4, 5) * 1000;
     this.#breaths += 1;
     if (habit.deeper && this.#breaths >= this.#nextDeeper) {
@@ -243,7 +257,18 @@ export class Behaviours {
       depth = this.#deepen.from + (depth - this.#deepen.from) * Math.min(1, this.#deepen.count / 3);
       if (this.#deepen.count >= 3) this.#deepen = null;
     }
-    return { start: now, length, depth: depth * this.#deeperNext, split: habit.split };
+    // Now and then it stays still a moment after breathing out.
+    const still = rng.chance(habit.still.chance)
+      ? rng.uniform(habit.still.length[0], habit.still.length[1]) * 1000
+      : 0;
+    const active = length;
+    length += still;
+    return {
+      start: now,
+      length,
+      depth: depth * this.#deeperNext,
+      split: [(inhale * active) / length, (exhale * active) / length],
+    };
   }
 
   #deeperNext = 1;
@@ -272,7 +297,7 @@ export class Behaviours {
       t < inEnd
         ? inOutSine(t / inEnd)
         : t < outEnd
-          ? 1 - outQuad((t - inEnd) / (outEnd - inEnd))
+          ? 1 - smoothstep(0, 1, (t - inEnd) / (outEnd - inEnd))
           : 0;
     const scale = this.#auni.detail.breathing;
     const amount = breath.depth * b * scale;
@@ -498,11 +523,12 @@ class Listening implements Script {
   }
 }
 
+/** Where a thinking Auni's eyes wander: always up and to the left, so it reads at 24 px. */
 const PONDER: readonly Vec[] = [
-  [-0.45, -0.55],
-  [-0.15, -0.7],
-  [-0.65, -0.35],
-  [0.3, -0.55],
+  [-0.5, -0.58],
+  [-0.4, -0.75],
+  [-0.7, -0.55],
+  [-0.6, -0.7],
 ];
 
 /** Thinking: the eyes wander slow and high, the brow knits, a "hmm" tilt. */
@@ -530,7 +556,7 @@ class Ponder implements Script {
       if (index === this.#last) index = (index + 1) % PONDER.length;
       this.#last = index;
       const point = PONDER[index]!;
-      const to: Vec = [point[0] + rng.uniform(-0.08, 0.08), point[1] + rng.uniform(-0.08, 0.08)];
+      const to: Vec = [point[0] + rng.uniform(-0.05, 0.05), point[1] + rng.uniform(-0.05, 0.05)];
       auni.want(
         "script",
         rng.chance(0.6) ? { to, how: "drift", ms: rng.uniform(500, 800) } : { to, how: "jump" },
@@ -579,36 +605,48 @@ class Ponder implements Script {
   }
 }
 
-/** Working on a page or a filing: the eyes read in lines, saccade by saccade. */
+/** Reading's lines, in gaze units: where a line starts and ends across, and the step down. */
+const LINE = { from: -0.55, to: 0.55, first: -0.2, down: 0.18 } as const;
+
+/**
+ * Working on a page or a filing: the eyes read in lines you can see. Each line is two or three
+ * quick jumps across with a fixation after each, a pause at its end, then one sweep back to the
+ * next line's start with a nod of the head. The face follows each jump (gaze, 5), so the head
+ * turns across the line in steps and comes back with the sweep. The same at every size: the
+ * jumps are big enough to read as steps at 24 px (a pixel each), and few enough not to flicker.
+ */
 class Reading implements Script {
   readonly #auni: Character;
   #at: number;
   #lines = 0;
   #line = 0;
-  #y = -0.2;
-  #x = -0.5;
-  #steps = 0;
-  #phase: "line" | "rest" = "line";
+  #y: number = LINE.first;
+  #x: number = LINE.from;
+  #jumps = 0;
+  #phase: "read" | "return" | "rest" = "read";
 
   constructor(auni: Character, now: number) {
     this.#auni = auni;
-    this.#at = now;
     this.#page();
-    auni.want("script", { to: [-0.5, -0.2], how: "jump" });
-    this.#at = now + auni.rng.uniform(170, 260);
+    auni.want("script", { to: [LINE.from, LINE.first], how: "jump" });
+    this.#at = now + this.#fixation();
+  }
+
+  #fixation(): number {
+    return this.#auni.rng.uniform(200, 300);
   }
 
   #page(): void {
     const rng = this.#auni.rng;
     this.#lines = 3 + Math.floor(rng.next() * 3);
     this.#line = 0;
-    this.#y = -0.2;
+    this.#y = LINE.first;
     this.#startLine();
   }
 
   #startLine(): void {
-    this.#x = -0.5;
-    this.#steps = 3 + Math.floor(this.#auni.rng.next() * 2);
+    this.#x = LINE.from;
+    this.#jumps = this.#auni.rng.chance(0.5) ? 2 : 3;
   }
 
   tick(now: number): void {
@@ -616,28 +654,23 @@ class Reading implements Script {
     const auni = this.#auni;
     const rng = auni.rng;
     if (this.#phase === "rest") {
-      this.#phase = "line";
-      auni.want("script", { to: [-0.5, this.#y], how: "jump" });
-      this.#at = now + rng.uniform(170, 260);
+      this.#phase = "read";
+      auni.want("script", { to: [LINE.from, this.#y], how: "jump" });
+      this.#at = now + 60 + this.#fixation();
       return;
     }
-    // Small Aunis read in smooth sweeps; saccades would only flicker.
-    if (auni.detail.sweeps && this.#steps > 0) {
-      const ms = rng.uniform(600, 800);
-      auni.want("script", { to: [0.5, this.#y], how: "drift", ms });
-      this.#steps = 0;
-      this.#at = now + ms;
-      return;
-    }
-    if (this.#steps > 0) {
-      this.#steps -= 1;
+    if (this.#phase === "read") {
+      // A jump across, and a fixation; after the last, a pause at the line's end.
+      const step = (LINE.to - LINE.from) / this.#jumps;
+      this.#jumps -= 1;
       this.#x =
-        this.#steps === 0
-          ? 0.5 + rng.uniform(-0.04, 0.04)
-          : Math.min(0.5, this.#x + rng.uniform(0.25, 0.35));
-      const ms = rng.uniform(45, 60);
+        this.#jumps === 0
+          ? LINE.to + rng.uniform(-0.04, 0.04)
+          : this.#x + step * rng.uniform(0.85, 1.15);
+      const ms = rng.uniform(50, 70);
       auni.want("script", { to: [this.#x, this.#y], how: "jump", ms });
-      this.#at = now + ms + rng.uniform(170, 260);
+      this.#at = now + ms + (this.#jumps === 0 ? rng.uniform(380, 520) : this.#fixation());
+      if (this.#jumps === 0) this.#phase = "return";
       return;
     }
     this.#line += 1;
@@ -647,33 +680,31 @@ class Reading implements Script {
       auni.want("script", { to: [0.1, 0.1], how: "jump" });
       this.#phase = "rest";
       this.#page();
-      this.#at = now + rng.uniform(300, 600);
+      this.#at = now + rng.uniform(400, 700);
       return;
     }
-    // The return sweep, with a nod of the face, down to the next line.
-    this.#y += 0.16;
+    // The return sweep down to the next line, the head nodding and turning back with it.
+    this.#y += LINE.down;
     this.#startLine();
-    auni.want("script", { to: [-0.5, this.#y], how: "jump", ms: auni.detail.sweeps ? 120 : 90 });
+    this.#phase = "read";
+    auni.want("script", { to: [LINE.from, this.#y], how: "jump", ms: 110 });
     auni.play(
-      act(
-        "lineNod",
-        300,
-        (t, o) =>
-          (o.faceY =
-            2 *
-            curve(
-              [
-                [0, 0],
-                [60, 1, outQuad],
-                [140, 1],
-                [300, 0, inOutSine],
-              ],
-              t,
-            )),
-      ),
+      act("lineNod", 380, (t, o) => {
+        const k = curve(
+          [
+            [0, 0],
+            [70, 1, outQuad],
+            [160, 1],
+            [380, 0, inOutSine],
+          ],
+          t,
+        );
+        o.faceY = 4 * k;
+        o.roll = -1.5 * k;
+      }),
     );
     auni.habits.lineReturned();
-    this.#at = now + 90 + rng.uniform(170, 260);
+    this.#at = now + 110 + this.#fixation();
   }
 }
 

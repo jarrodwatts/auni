@@ -1,7 +1,10 @@
 // Records Auni: every transition and idle loop as an MP4, the reference turn, labelled
-// filmstrips, and a still contact sheet of every mood at 96, 48, 24 and 16 px in light and dark.
-// It drives the engine on a manual clock at exactly 60 fps (seed 7), so a recording is the same
-// every time, and has headless Chrome (scripts/browser.ts) draw each frame.
+// filmstrips, a still contact sheet of every mood at 96, 48, 24 and 16 px in light and dark, and
+// 30 s of idle breathing for three seeds (breath.png). It drives the engine on a manual clock at
+// exactly 60 fps (seed 7), so a recording is the same every time, and has headless Chrome
+// (scripts/browser.ts) draw each frame. Then the pixel checks, in checks.txt: every frame of every
+// clip at 24 and 16 px at 1x, for specks (pictured in specks/), and how many pixels the two
+// closest moods' 1x cells differ in.
 //
 //   node packages/character/scripts/record.ts <out-folder> [clip-name-filter] [--no-video]
 import { spawnSync } from "node:child_process";
@@ -14,11 +17,12 @@ import { Character, type CharacterOptions } from "../src/character.ts";
 import { MOODS, type Mood } from "../src/moods.ts";
 import { PALETTES, type PaletteName } from "../src/palette.ts";
 import { settledPose, type Pose } from "../src/pose.ts";
-import { scene } from "../src/scene.ts";
+import { landmarks, scene } from "../src/scene.ts";
 import { markup } from "../src/svg.ts";
 import {
   freshUi,
   layout,
+  pillWords,
   playTurn,
   TURN_LENGTH,
   type TurnUi,
@@ -82,7 +86,109 @@ window.paint = async (spec) => {
   });
   return c.toDataURL("image/png").slice(22);
 };
+// Each drawing at 1x on white, as its ink: 1 where a pixel is as dark as the eyes, brows and
+// marks, and never the body (whose darkest rim is far lighter).
+window.ink = async (svgs, size) => {
+  const c = document.createElement("canvas"); c.width = size; c.height = size;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  const out = [];
+  for (const svg of svgs) {
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    await img.decode();
+    g.fillStyle = "#fff"; g.fillRect(0, 0, size, size); g.drawImage(img, 0, 0, size, size);
+    const data = g.getImageData(0, 0, size, size).data;
+    let mask = "";
+    // Ink: as dark as the eyes and brows, and not the blue of the marks.
+    for (let i = 0; i < data.length; i += 4)
+      mask += 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2] < 100 && data[i + 2] - data[i] < 150 ? "1" : "0";
+    out.push(mask);
+  }
+  return out;
+};
+// Each drawing at 1x on white, as its colours.
+window.cells = async (svgs, size) => {
+  const c = document.createElement("canvas"); c.width = size; c.height = size;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  const out = [];
+  for (const svg of svgs) {
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    await img.decode();
+    g.fillStyle = "#fff"; g.fillRect(0, 0, size, size); g.drawImage(img, 0, 0, size, size);
+    out.push(Array.from(g.getImageData(0, 0, size, size).data));
+  }
+  return out;
+};
 </script>`;
+
+/** The SVG a tiny Auni draws at 1x, its box `size` px with room around it for the marks. */
+const at1x = (pose: Pose, size: number, pad = 0.25) => svgOf(pose, size, "light", "x", 1, pad).svg;
+
+/** What the pixel checks found, written out with the recording. */
+const findings: string[] = [];
+
+/**
+ * Specks: an ink dot of a pixel or two, alone, that is all that is left of something leaving
+ * (it lingers two frames or more, then nothing is there) or that flashes for one frame. At 1x,
+ * frame by frame, for one Auni's drawings.
+ */
+async function specks(
+  page: Page,
+  svgs: readonly string[],
+  size: number,
+): Promise<{ frame: number; text: string }[]> {
+  const masks = await page.evaluate<string[]>(`window.ink(${JSON.stringify(svgs)}, ${size})`);
+  const at = (frame: number, x: number, y: number) =>
+    frame >= 0 && frame < masks.length && x >= 0 && y >= 0 && x < size && y < size
+      ? masks[frame]![y * size + x] === "1"
+      : false;
+  /** Whether any ink is within `reach` pixels of these pixels in `frame`. */
+  const near = (frame: number, pixels: readonly [number, number][], reach = 1) =>
+    pixels.some(([x, y]) => {
+      for (let dy = -reach; dy <= reach; dy++)
+        for (let dx = -reach; dx <= reach; dx++) if (at(frame, x + dx, y + dy)) return true;
+      return false;
+    });
+  const found: { frame: number; text: string }[] = [];
+  masks.forEach((mask, frame) => {
+    const seen = new Set<number>();
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] !== "1" || seen.has(i)) continue;
+      // One blob of ink, its pixels touching on any side or corner.
+      const blob: [number, number][] = [];
+      const stack = [i];
+      seen.add(i);
+      while (stack.length > 0) {
+        const j = stack.pop()!;
+        const x = j % size;
+        const y = Math.floor(j / size);
+        blob.push([x, y]);
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const k = (y + dy) * size + x + dx;
+            if (at(frame, x + dx, y + dy) && !seen.has(k)) {
+              seen.add(k);
+              stack.push(k);
+            }
+          }
+      }
+      if (blob.length > 2) continue;
+      if (frame < 1 || frame + 3 >= masks.length) continue;
+      const before = near(frame - 1, blob);
+      const after = near(frame + 1, blob);
+      const flash = !before && !after;
+      // A dot that lingers, then nothing there (nor where it might have moved to).
+      const tail = before && after && !near(frame + 2, blob, 2) && !near(frame + 3, blob, 2);
+      if (flash || tail)
+        found.push({
+          frame,
+          text: `${size / 1.5} px, frame ${frame}: a ${blob.length}-pixel dot at ${blob[0]!.join(",")}`,
+        });
+    }
+  });
+  return found;
+}
 
 async function paint(page: Page, picture: Picture): Promise<Buffer> {
   const data = await page.evaluate<string>(`window.paint(${JSON.stringify(picture)})`);
@@ -95,9 +201,10 @@ function svgOf(
   size: number,
   palette: PaletteName,
   id: string,
+  dpr = 2,
   pad = 0.25,
 ): { svg: string; scale: number } {
-  const tree = scene(pose, { size, palette: PALETTES[palette], id });
+  const tree = scene(pose, { size, palette: PALETTES[palette], id, dpr });
   const [x, y, w, h] = tree.attrs.viewBox!.split(" ").map(Number) as [
     number,
     number,
@@ -128,7 +235,8 @@ function auniItem(
   id: string,
   pixels?: number,
 ): Item {
-  const { svg, scale } = svgOf(pose, size, palette, id);
+  // Drawn at 1x, it snaps to that grid; otherwise to a 2x screen's.
+  const { svg, scale } = svgOf(pose, size, palette, id, pixels ? 1 : 2);
   const w = size * zoom * scale;
   return { kind: "svg", svg, x: cx - w / 2, y: cy - w / 2, w, h: w, pixels };
 }
@@ -284,7 +392,8 @@ const CLIPS: Clip[] = [
       [0, (a) => a.lookAt(DOCK)],
       [CHANGE, to("glad", (a) => a.lookAt(null))],
     ],
-    strip: [0, 40, 110, 180, 263, 340, 417, 500, 700, 1100, 2700, 3200],
+    // The crouch, takeoff, the top of the hop and its hang, landing, the curl's swing after, back.
+    strip: [0, 40, 110, 180, 283, 319, 420, 492, 640, 1100, 2700, 3200],
   },
   {
     ...transition("t14-waiting-idle", "T14 declined: waiting to idle", "waiting", "idle", 2200),
@@ -299,7 +408,8 @@ const CLIPS: Clip[] = [
   },
   {
     ...transition("t16-idle-asleep", "T16 dozing off", "idle", "asleep", 6000),
-    strip: [0, 300, 700, 1200, 2000, 2700, 3000, 3600, 4000, 4500, 5200, 5600],
+    // Drowsy, the try to stay awake (1650 to 2450), the dip and the catch, then asleep.
+    strip: [0, 300, 700, 1200, 1650, 1950, 2450, 2900, 3150, 3600, 4300, 5600],
   },
   {
     ...transition("t17-asleep-idle", "T17 waking up", "asleep", "idle", 2400, undefined, 3000),
@@ -356,7 +466,24 @@ const CLIPS: Clip[] = [
       [2200, (a) => a.setMood("glad")],
     ],
     fill: (ms) => (ms < 200 ? 0 : Math.min(1, (ms - 200) / 500)),
-    strip: [-300, -150, 0, 100, 200, 300, 450, 900, 1000, 1100, 1300, 2300],
+    // Empty, a quarter, a half, full, held, let go (sending), landed.
+    strip: [-300, 25, 150, 400, 700, 900, 1000, 1300, 2300],
+  },
+  {
+    name: "hold-commit-dark",
+    label: "The hold on dark: leans in, lights up, commit, then landed",
+    start: "waiting",
+    warm: 2500,
+    length: 3200,
+    events: [
+      [0, (a) => a.lookAt(DOCK)],
+      [1200, (a) => (a.release(), a.lookAt(null), a.setMood("working", { task: "do" }))],
+      [2200, (a) => a.setMood("glad")],
+    ],
+    fill: (ms) => (ms < 200 ? 0 : Math.min(1, (ms - 200) / 500)),
+    // Empty, a quarter, a half, full, held, let go (sending), landed.
+    strip: [-300, 25, 150, 400, 700, 900, 1000, 1300, 2300],
+    palette: "dark",
   },
   {
     name: "hold-relief",
@@ -462,6 +589,7 @@ async function recordClip(page: Page, clip: Clip): Promise<void> {
   );
   const count = Math.round(clip.length / FRAME);
   const events = [...clip.events].sort((a, b) => a[0] - b[0]);
+  const tiny: [string[], string[]] = [[], []];
   let next = 0;
   for (let f = 0; f < count; f++) {
     const ms = f * FRAME;
@@ -471,6 +599,8 @@ async function recordClip(page: Page, clip: Clip): Promise<void> {
     }
     if (clip.fill) for (const auni of all) auni.hold(clip.fill(ms), PILL);
     if (f > 0) step(all, FRAME);
+    tiny[0].push(at1x(small[1]!.pose(), 24));
+    tiny[1].push(at1x(small[2]!.pose(), 16));
     for (const at of wanted)
       if (Math.abs(ms - at) < FRAME / 2 && !strip.has(at))
         strip.set(
@@ -560,6 +690,45 @@ async function recordClip(page: Page, clip: Clip): Promise<void> {
   }
   if (VIDEO) encode(frames, join(OUT, `${clip.name}.mp4`));
   rmSync(frames, { recursive: true, force: true });
+  for (const [index, size] of [24, 16].entries()) {
+    const svgs = tiny[index as 0 | 1];
+    for (const { frame, text } of await specks(page, svgs, size * 1.5)) {
+      findings.push(`${clip.name}: ${text}`);
+      // The frames around it, at 1x blown up, so it can be seen.
+      const zoom = 8;
+      const box = size * 1.5 * zoom;
+      const around = [-3, -2, -1, 0, 1, 2, 3].filter((k) => svgs[frame + k]);
+      mkdirSync(join(OUT, "specks"), { recursive: true });
+      writeFileSync(
+        join(OUT, "specks", `${clip.name}-${size}px-f${frame}.png`),
+        await paint(page, {
+          w: around.length * (box + 10),
+          h: box + 30,
+          bg: "#FFFFFF",
+          items: around.flatMap((k, i): Item[] => [
+            {
+              kind: "svg",
+              svg: svgs[frame + k]!,
+              x: i * (box + 10),
+              y: 0,
+              w: box,
+              h: box,
+              pixels: zoom,
+            },
+            {
+              kind: "text",
+              text: `f${frame + k}`,
+              x: i * (box + 10) + box / 2,
+              y: box + 22,
+              font: FONT(16, 400),
+              color: INK.light,
+              align: "center",
+            },
+          ]),
+        }),
+      );
+    }
+  }
   await filmstrip(
     page,
     clip,
@@ -700,11 +869,11 @@ async function recordTurn(page: Page, variant: Variant): Promise<void> {
         });
       items.push({
         kind: "text",
-        text: ui.fill >= 1 ? "Let go to buy" : "Hold to buy",
+        text: pillWords(ui),
         x: x + pill.width,
         y: y + pill.height + 8,
         font: FONT(22),
-        color: "#FFFFFF",
+        color: PAPER[palette],
         align: "center",
       });
     }
@@ -972,6 +1141,89 @@ async function contactSheet(page: Page): Promise<void> {
     join(OUT, "stills.png"),
     await paint(page, { w: W, h: 1400, bg: "#FFFFFF", items }),
   );
+  // No two moods may share a cell at 1x: how many pixels the closest two differ in.
+  for (const size of [24, 16]) {
+    const cells = await page.evaluate<number[][]>(
+      `window.cells(${JSON.stringify(MOODS.map((mood) => at1x(settledPose(mood, 1, size), size, 0)))}, ${size})`,
+    );
+    let closest = { a: "", b: "", pixels: Infinity };
+    for (let i = 0; i < MOODS.length; i++)
+      for (let j = i + 1; j < MOODS.length; j++) {
+        let pixels = 0;
+        for (let k = 0; k < cells[i]!.length; k += 4) {
+          const delta =
+            Math.abs(cells[i]![k]! - cells[j]![k]!) +
+            Math.abs(cells[i]![k + 1]! - cells[j]![k + 1]!) +
+            Math.abs(cells[i]![k + 2]! - cells[j]![k + 2]!);
+          if (delta > 48) pixels += 1;
+        }
+        if (pixels < closest.pixels) closest = { a: MOODS[i]!, b: MOODS[j]!, pixels };
+      }
+    findings.push(
+      `${size} px at 1x: the closest two moods, ${closest.a} and ${closest.b}, differ in ${closest.pixels} pixels`,
+    );
+  }
+}
+
+/**
+ * Thirty seconds of idle breathing for three seeds: the crown's height over time, at 96 px. No
+ * beat to count: breaths of different lengths and shapes, and a still moment now and then.
+ */
+async function breathChart(page: Page): Promise<void> {
+  const W = 1400;
+  const row = 150;
+  const seconds = 30;
+  const lines: string[] = [];
+  [7, 8, 9].forEach((seed, index) => {
+    const auni = new Character({ seed, mood: "idle", size: 96 });
+    for (let t = 0; t < 2000; t += FRAME) auni.advance(FRAME);
+    const ys: number[] = [];
+    for (let t = 0; t < seconds * 1000; t += FRAME) {
+      auni.advance(FRAME);
+      ys.push(landmarks(auni.pose(), 96).top[1]);
+    }
+    const mid = ys.reduce((sum, y) => sum + y, 0) / ys.length;
+    const top = 60 + index * row + row / 2;
+    // Units to chart px: 1 px at 96 (5 units) is 20 px here.
+    const points = ys
+      .map(
+        (y, i) =>
+          `${((i / ys.length) * (W - 120) + 100).toFixed(1)},${(top + (y - mid) * 4).toFixed(1)}`,
+      )
+      .join(" ");
+    lines.push(
+      `<text x="20" y="${top + 5}" font-family="sans-serif" font-size="16" fill="#555">seed ${seed}</text>`,
+      `<line x1="100" x2="${W - 20}" y1="${top}" y2="${top}" stroke="#ddd"/>`,
+      `<polyline points="${points}" fill="none" stroke="#2E60FE" stroke-width="2"/>`,
+    );
+  });
+  for (let s = 0; s <= seconds; s += 5) {
+    const x = (s / seconds) * (W - 120) + 100;
+    lines.push(
+      `<text x="${x}" y="${60 + 3 * row + 10}" font-family="sans-serif" font-size="14" fill="#888" text-anchor="middle">${s} s</text>`,
+    );
+  }
+  const H = 60 + 3 * row + 30;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${lines.join("")}</svg>`;
+  writeFileSync(
+    join(OUT, "breath.png"),
+    await paint(page, {
+      w: W,
+      h: H,
+      bg: "#FFFFFF",
+      items: [
+        {
+          kind: "text",
+          text: "Idle breathing, 30 s, three seeds: the crown's height at 96 px (20 chart px = 1 px)",
+          x: 20,
+          y: 34,
+          font: FONT(20),
+          color: INK.light,
+        },
+        { kind: "svg", svg, x: 0, y: 0, w: W, h: H },
+      ],
+    }),
+  );
 }
 
 // ------------------------------------------------------------------------------------- run
@@ -986,6 +1238,10 @@ try {
     await contactSheet(browser.page);
     console.log("stills.png");
   }
+  if (want("breath")) {
+    await breathChart(browser.page);
+    console.log("breath.png");
+  }
   for (const clip of CLIPS) {
     if (!want(clip.name)) continue;
     const started = Date.now();
@@ -997,6 +1253,16 @@ try {
     await recordTurn(browser.page, variant);
     console.log(`turn-${variant}`);
   }
+  const specked = findings.filter((line) => line.includes("dot at"));
+  const report = [
+    ...findings.filter((line) => !line.includes("dot at")),
+    specked.length === 0
+      ? "Specks at 24 and 16 px, every clip, frame by frame at 1x: none"
+      : `Specks at 24 and 16 px (${specked.length}):`,
+    ...specked,
+  ];
+  writeFileSync(join(OUT, "checks.txt"), `${report.join("\n")}\n`);
+  console.log(report.join("\n"));
 } finally {
   await browser.close();
 }

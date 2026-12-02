@@ -6,7 +6,10 @@ import type { Vec } from "./math.ts";
  * section 1.
  */
 
-/** The body's outline, without the curl: the traced drop, the head rounded off under the curl. */
+/**
+ * The body's outline, without the curl: the traced drop, the head rounded off under the curl.
+ * Under the curl's lobe it comes in as the art's does (424, 214), so the notch is as deep.
+ */
 // prettier-ignore
 export const BODY_POINTS: readonly Vec[] = [
   [305, 104.5], [277.9, 108.6], [251.6, 116.3], [226.9, 128.1], [204.5, 143.9], [184.4, 162.6],
@@ -15,23 +18,27 @@ export const BODY_POINTS: readonly Vec[] = [
   [187.2, 464.8], [212.5, 475.4], [238.6, 483.7], [265.4, 489.6], [292.6, 493.2], [320, 495],
   [347.4, 494.3], [374.7, 491.5], [401.5, 485.9], [427.3, 476.5], [450.6, 462.2], [469.5, 442.4],
   [483.2, 418.6], [490.7, 392.3], [493, 365], [489.7, 337.8], [482.1, 311.5], [470.9, 286.4],
-  [456, 263.3], [439.8, 241.2], [428, 210], [410, 172], [382, 140], [346, 116],
+  [456, 263.3], [440, 241.2], [433, 230.5], [427.5, 222], [421.5, 209], [408, 178], [382, 140],
+  [346, 116],
 ];
 
-/** The curl: the swept lock that overhangs to the right, rooted on the head. */
+/**
+ * The curl: the swept lock that overhangs to the right, rooted on the head. Its underside is the
+ * art's edge (measured on auni-mascot-color.png): along the head, then a round lobe under the
+ * tip, lowest near x 450, meeting the body in the notch at (422, 208).
+ */
 // prettier-ignore
 export const CURL_POINTS: readonly Vec[] = [
   [279, 109], [305, 104.5], [332.4, 104.5], [359.7, 107.5], [386.6, 112.8], [412.8, 121.1],
-  [437, 133.9], [455.5, 153.9], [464.5, 179.6], [461.6, 206.6], [438.6, 214.4], [421, 209],
-  [399, 196], [375, 180], [348, 160], [318, 139], [290, 126],
+  [437, 133.9], [455.5, 153.9], [464.5, 179.6], [463, 204], [457, 214], [449, 217.6],
+  [439, 216], [430, 212.5], [422.5, 208.5], [411, 199.5], [398, 188.5], [383, 175],
+  [366, 161.5], [346, 148.5], [322, 137], [298, 129.5],
 ];
 
 /** Squash and lean pivot here. */
 export const FOOT: Vec = [300, 494];
 /** The face's roll pivots here. */
 export const FACE_CENTRE: Vec = [297, 267];
-/** The curl chain's pivot. */
-export const CURL_ROOT: Vec = [292, 118];
 /** Where the glow is centred. */
 export const GLOW_CENTRE: Vec = [299, 320];
 /** The body's height above the foot, for a lean whose top lags its base. */
@@ -41,8 +48,29 @@ export const BODY_HEIGHT = 390;
 export const curlReach = (x: number): number => Math.min(1, Math.max(0, (x - 322) / 145));
 /** Where each of the curl's three segments starts along it. */
 export const CURL_SEGMENTS = [0, 0.33, 0.66] as const;
-/** How a mood's curl angle is shared over the segments, root to tip. */
-export const CURL_SHARE = [0.25, 0.35, 0.4] as const;
+/**
+ * Each segment's joint: a segment turns about its own joint, carrying the ones beyond it, as a
+ * real chain does. The root's is on the crown; the others sit on the curl's underside, where it
+ * lies on the head, the tip's in the notch itself. So a droop of the tip swings the overhang down
+ * about the notch: the curl hooks, and the overhang and the notch under it stay, as in the sad
+ * art. (Joints on the curl's centreline swung the lobe left into the notch: a hanging ear.)
+ */
+export const CURL_JOINTS: readonly [Vec, Vec, Vec] = [
+  [292, 118],
+  [378, 171],
+  [422, 207],
+];
+/**
+ * The curl sits on the head and turns with it: when the face slides across (a turned head, a
+ * glance), the curl's far end slides this much of the way with it, its root staying put. The
+ * celebrating art, its face turned left, draws its curl shorter on the right the same way.
+ */
+export const CURL_TURN = 0.3;
+/**
+ * How a swing of the curl (a kick, the hold's tension, its sway) is shared over the joints, root
+ * to tip: it moves the tip as far as the same angle about the root alone would.
+ */
+export const CURL_SHARE = [0.6, 0.5, 0.5] as const;
 
 /** One eye at rest, as the art draws it. */
 export interface EyeRest {
@@ -56,6 +84,12 @@ export const EYES: readonly [EyeRest, EyeRest] = [
   { centre: [247, 273], a: 16.5, b: 27 },
   { centre: [346, 260], a: 16, b: 26 },
 ];
+/**
+ * How far a gaze of 1 moves things, in art units: the eyes inside the face, and the face after
+ * them (60% of the eyes'). The far eye goes a little further, as it would round a head.
+ */
+export const GAZE = { eyes: [16, 10], head: [9.6, 6], far: 6 } as const;
+
 /** Each eye's top leans left, as the art's. */
 export const EYE_TILT = -9;
 /** The circle's Bézier constant. */
@@ -133,27 +167,24 @@ export const MARKS = {
 export type MarkSet = keyof typeof MARKS;
 
 /**
- * The dark crease where the curl folds over the head, as a cubic crescent: start, then two
- * curves of three points each. It rides the curl.
+ * The crease: the curl's shadow on the head, falling from its edge and fading toward the
+ * forehead, thin by the root and wide by the notch, as the art's. It is the curl's own outline,
+ * turned down about its root by each of these angles and laid under it: what peeks out below the
+ * curl is a band that grows with the distance from the root. Stacked, they hold 0.9 for the first
+ * few degrees and fall to nothing by 14°, about 30 units out by the notch (measured on the art):
+ * a soft shadow with no blur.
  */
-// prettier-ignore
-export const CREASE: readonly Vec[] = [
-  [282, 127],
-  [330, 138], [385, 175], [422, 210],
-  [384, 186], [331, 149], [282, 127],
-];
-
-/** The soft shadow the curl casts on the head, just under the crease. */
-// prettier-ignore
-export const OCCLUSION: readonly Vec[] = [
-  [282, 127],
-  [330, 138], [385, 175], [422, 210],
-  [392, 214], [334, 176], [282, 127],
-];
-/** The occlusion fades along this line. */
-export const OCCLUSION_FADE: readonly [Vec, Vec] = [
-  [352, 166],
-  [336, 192],
+export const CREASE_SHADOW: readonly (readonly [degrees: number, opacity: number])[] = [
+  [3.6, 0.33],
+  [4.8, 0.375],
+  [6, 0.34],
+  [7.2, 0.28],
+  [8.4, 0.23],
+  [9.6, 0.19],
+  [10.8, 0.15],
+  [12, 0.11],
+  [13.2, 0.08],
+  [14.4, 0.04],
 ];
 /** The curl's colour runs along this line, root to tip. */
 export const CURL_FADE: readonly [Vec, Vec] = [

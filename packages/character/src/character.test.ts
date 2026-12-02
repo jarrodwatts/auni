@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { Character } from "./character.ts";
 import type { Vec } from "./math.ts";
 import { MOODS, type Mood } from "./moods.ts";
-import type { Pose } from "./pose.ts";
+import { settledPose, type Pose } from "./pose.ts";
 import type { Reaction } from "./reactions.ts";
 import { PALETTES } from "./palette.ts";
+import { unitsPerPx } from "./lod.ts";
 import { landmarks, scene, type SvgNode } from "./scene.ts";
 import { poseToSvg } from "./svg.ts";
 
@@ -155,19 +156,40 @@ describe("timing (the bible, 13.4)", () => {
     expect(open * FRAME).toBeLessThanOrEqual(240);
   });
 
-  it("hops 35 units high, its apex at 263 ms", () => {
+  it("hops 45 units high, its apex at 283 ms, and hangs there a moment", () => {
     const auni = settled("idle");
     auni.react("hop");
     let apex = { at: 0, y: 0 };
     let takeoff = 0;
+    let hang = 0;
     for (let at = FRAME; at < 700; at += FRAME) {
       auni.advance(FRAME);
       if (at <= 115) takeoff = Math.max(takeoff, auni.o.bodyY);
       if (auni.o.bodyY < apex.y) apex = { at, y: auni.o.bodyY };
+      if (auni.o.bodyY < -40) hang += FRAME;
     }
-    expect(takeoff - apex.y).toBeGreaterThan(34);
-    expect(takeoff - apex.y).toBeLessThan(36);
-    expect(Math.abs(apex.at - 263)).toBeLessThanOrEqual(17);
+    expect(takeoff - apex.y).toBeGreaterThan(44);
+    expect(takeoff - apex.y).toBeLessThan(46);
+    expect(Math.abs(apex.at - 283)).toBeLessThanOrEqual(17);
+    expect(hang).toBeGreaterThanOrEqual(100);
+  });
+
+  it("lands the body first, the curl's swing after, and lets it rebound only a little", () => {
+    const auni = settled("waiting");
+    auni.setMood("glad");
+    const frames: { air: number; curl: number }[] = [];
+    play(auni, 1600, (pose) => frames.push({ air: pose.air, curl: pose.curl[2] }));
+    const takeoff = frames.findIndex((frame) => frame.air > 1);
+    const contact = frames.findIndex((frame, index) => index > takeoff && frame.air === 0);
+    // The tip's droop peaks some frames after the body touches down...
+    let peak = contact;
+    for (let index = contact; index < contact + 30; index++)
+      if (frames[index]!.curl > frames[peak]!.curl) peak = index;
+    expect(peak - contact).toBeGreaterThanOrEqual(3);
+    // ...and swings back past its rest by a few degrees at most: never flat on the head.
+    const rest = auni.poseOf("glad").curl[2];
+    const rebound = Math.min(...frames.slice(peak).map((frame) => frame.curl));
+    expect(rest - rebound).toBeLessThan(4);
   });
 
   it("goes from happy arcs to open eyes through shut ones", () => {
@@ -208,6 +230,78 @@ describe("timing (the bible, 13.4)", () => {
   });
 });
 
+describe("poses you can read at 24 px (the bible, 5 and 9)", () => {
+  const px = (units: number, size: number) => units / unitsPerPx(size);
+
+  it("looks at the caret while listening, and up and to the left while thinking", () => {
+    const size = 24;
+    const idle = landmarks(settledPose("idle", 1, size), size).eyes;
+    const listening = new Character({ seed: 7, mood: "listening", size });
+    listening.lookAt({ x: -60, y: 160 });
+    play(listening, 1500);
+    const toward = landmarks(listening.pose(), size).eyes;
+    for (const [index, eye] of toward.entries()) {
+      const moved = [eye[0] - idle[index]![0], eye[1] - idle[index]![1]];
+      // Toward the caret (down and to the left), by a pixel or more.
+      expect(
+        px((-60 * moved[0]! + 160 * moved[1]!) / Math.hypot(60, 160), size),
+      ).toBeGreaterThanOrEqual(1);
+    }
+    const mean = (eyes: readonly Vec[], axis: 0 | 1) => (eyes[0]![axis] + eyes[1]![axis]) / 2;
+    const rest = idle;
+    const thinking = landmarks(settledPose("thinking", 1, size), size).eyes;
+    expect(px(mean(rest, 0) - mean(thinking, 0), size)).toBeGreaterThanOrEqual(1);
+    expect(px(mean(rest, 1) - mean(thinking, 1), size)).toBeGreaterThanOrEqual(1);
+    // And wherever its pondering takes the eyes, they stay up and to the left.
+    const ponder = settled("thinking", { size });
+    play(ponder, 12_000, (pose, at) => {
+      if (at < 1000) return;
+      const eyes = landmarks(pose, size).eyes;
+      expect(px(mean(rest, 0) - mean(eyes, 0), size)).toBeGreaterThan(0.75);
+      expect(px(mean(rest, 1) - mean(eyes, 1), size)).toBeGreaterThan(0.75);
+    });
+  });
+
+  it("reads in sweeps you can see: 3 px at 96 and 1.5 at 24", () => {
+    for (const [size, least] of [
+      [96, 3],
+      [24, 1.5],
+    ] as const) {
+      const auni = settled("working", { size });
+      let low = Infinity;
+      let high = -Infinity;
+      play(auni, 6000, (pose) => {
+        const [left] = landmarks(pose, size).eyes;
+        low = Math.min(low, left![0]);
+        high = Math.max(high, left![0]);
+      });
+      expect(px(high - low, size)).toBeGreaterThanOrEqual(least);
+    }
+  });
+
+  it("leans toward the pill with the fill, crown first and base planted", () => {
+    const size = 24;
+    const pill = { left: 30, top: 20, width: 80, height: 24 };
+    const auni = settled("waiting", { size });
+    const rest = landmarks(auni.pose(), size);
+    const crowns: number[] = [];
+    for (const fill of [0.25, 0.5, 1]) {
+      play(auni, 400, () => auni.hold(fill, pill));
+      const now = landmarks(auni.pose(), size);
+      crowns.push(px(now.top[0] - rest.top[0], size));
+      expect(Math.abs(px(now.bottom[0] - rest.bottom[0], size))).toBeLessThan(0.5);
+    }
+    expect(crowns[1]!).toBeGreaterThan(crowns[0]! + 0.2);
+    expect(crowns[2]!).toBeGreaterThan(crowns[1]! + 0.2);
+    expect(crowns[2]!).toBeGreaterThanOrEqual(1);
+    // Let go early, and it unwinds.
+    auni.hold(0.6, pill);
+    auni.release();
+    play(auni, 1200, () => auni.hold(0, pill));
+    expect(Math.abs(px(landmarks(auni.pose(), size).top[0] - rest.top[0], size))).toBeLessThan(0.5);
+  });
+});
+
 describe("irregularity (the bible, 13.5)", () => {
   it("never blinks or breathes like a machine over a minute of idle", () => {
     const auni = new Character({ seed: 7, mood: "idle" });
@@ -228,6 +322,25 @@ describe("irregularity (the bible, 13.5)", () => {
         100 - 2 * FRAME,
       );
     expect(Math.max(...breaths) - Math.min(...breaths)).toBeGreaterThanOrEqual(400);
+  });
+
+  it("breathes with no beat to count, whatever the seed", () => {
+    for (const seed of [7, 8, 9]) {
+      const auni = new Character({ seed, mood: "idle" });
+      const lengths: number[] = [];
+      let last = -1;
+      play(auni, 30_000, () => {
+        const length = auni.habits.breathLength;
+        if (length !== last) lengths.push(length);
+        last = length;
+      });
+      const mean = lengths.reduce((sum, length) => sum + length, 0) / lengths.length;
+      const spread = Math.sqrt(
+        lengths.reduce((sum, length) => sum + (length - mean) ** 2, 0) / lengths.length,
+      );
+      expect(spread / mean).toBeGreaterThanOrEqual(0.12);
+      expect(Math.max(...lengths) - Math.min(...lengths)).toBeGreaterThanOrEqual(1200);
+    }
   });
 
   it("never glances at the same place twice running", () => {

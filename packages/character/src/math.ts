@@ -96,8 +96,6 @@ export function smoothPath(points: readonly Vec[], closed: boolean): string {
 /** A 2-D affine transform [a, b, c, d, e, f], as SVG's matrix(). */
 export type Matrix = readonly [number, number, number, number, number, number];
 
-export const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
-
 /** `outer` after `inner`: a point goes through `inner` first. */
 export function compose(outer: Matrix, inner: Matrix): Matrix {
   const [a, b, c, d, e, f] = outer;

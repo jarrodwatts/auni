@@ -151,7 +151,7 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
           body: true,
           eyes: true,
           beats: [
-            [0, (a) => a.curl.forEach((spring) => (spring.velocity += 40 * p))],
+            [0, (a) => a.kickCurl(5 * p)],
             [150, letGo("squash", "bodyY", "bodyX", "lean", "browP2")],
           ],
         },
@@ -304,22 +304,27 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
 }
 
 /**
- * The hop: a crouch, a ballistic arc, and a landing that wobbles. Its height grows with power,
- * its airtime with the root of it (the bible, 7.2).
+ * The hop: a crouch, a ballistic arc with a moment's hang at the top, and a landing that
+ * wobbles. 45 units high at full power (9 px at 96, so it reads as a jump, not a stretch); its
+ * height grows with power, its airtime with the root of it (the bible, 7.2).
  */
 function hop(p: number, auni: Character): Act {
   const detail = auni.detail;
   const scale = p * detail.hop;
-  const v = 460 * Math.sqrt(scale);
-  const air = ((2 * v) / 3000) * 1000;
-  const apex = 110 + air / 2;
-  const land = 110 + air;
+  const gravity = 3000;
+  const height = 45 * scale;
+  const v = Math.sqrt(2 * gravity * height);
+  const rise = (v / gravity) * 1000;
+  const hang = 36 * Math.sqrt(scale);
+  const apex = 110 + rise;
+  const land = apex + hang + rise;
   const kicks = detail.squashKicks;
   const squash = k([
     [0, 0],
     [110, 0.06 * p, outQuad],
     [160, -0.07 * p, outQuad],
     [apex, -0.02 * p, inOutSine],
+    [apex + hang, -0.02 * p],
     [land, -0.03 * p],
     [land + 40, 0.07 * p, outQuad],
   ]);
@@ -333,16 +338,21 @@ function hop(p: number, auni: Character): Act {
     [110, 0.15, outQuad],
     [260, 0, inOutSine],
   ]);
+  /** Units above the crouch at `ms` into the flight. */
+  const flight = (ms: number) => {
+    const s = Math.min(ms, rise) / 1000;
+    const up = v * s - (gravity / 2) * s * s;
+    if (ms <= rise + hang) return up;
+    const fall = (ms - rise - hang) / 1000;
+    return height - (gravity / 2) * fall * fall;
+  };
   return act(
     "hop",
     land + 700,
     (t, o) => {
       o.squash = squash(t) * kicks;
-      if (t < 110) o.bodyY = crouch(t);
-      else {
-        const s = Math.min(t, land) - 110;
-        o.bodyY = 3 * p - (v * s) / 1000 + 1500 * (s / 1000) ** 2;
-      }
+      o.bodyY = t < 110 ? crouch(t) : 3 * p - flight(Math.min(t, land) - 110);
+      o.fall = t > 110 && t < land ? gravity : 0;
       if (!smiling) o.close = p * lids(t);
     },
     {

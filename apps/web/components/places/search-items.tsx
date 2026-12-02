@@ -2,9 +2,9 @@
 
 import { APP_LISTINGS, type ThreadId } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useDeferredValue, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useDeferredValue, useMemo, type MouseEvent, type ReactNode } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { AssetLogo } from "@/components/brand/marks";
@@ -41,8 +41,6 @@ export type SearchItem = {
     }
   | {
       readonly run: () => void;
-      /** It shows more of its group, in place: the palette stays open. */
-      readonly unfolds?: true;
     }
 );
 
@@ -55,20 +53,26 @@ const LIMIT = 5;
 /** How many of each group an empty search offers. */
 const FIRST = 3;
 
-/** `text` with the first word that starts with what was typed set in 600, the match marked. */
+/**
+ * `text` as a typed search shows it: in ink at 60%, the letters of the first word that starts
+ * with what was typed in ink, all at 400, the same on every row, so what was found is marked by
+ * ink alone, never by weight (2026-12-02 shell council: a 600 match read as a launcher's, and an
+ * exact one, all bold, outweighed the rest). A row found by something its name doesn't say is
+ * all at 60%. Nothing typed, it is plain.
+ */
 export function highlight(text: string, needle: string): ReactNode {
   if (!needle) return text;
   const escaped = needle.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
   const match = new RegExp(`(^|[^\\p{L}\\p{N}])(${escaped})`, "iu").exec(text);
-  if (!match) return text;
+  if (!match) return <span className="text-ink-2">{text}</span>;
   const at = match.index + (match[1]?.length ?? 0);
   const end = at + (match[2]?.length ?? 0);
   return (
-    <>
+    <span className="text-ink-2">
       {text.slice(0, at)}
-      <mark className="bg-transparent font-semibold text-ink">{text.slice(at, end)}</mark>
+      <mark className="bg-transparent text-ink">{text.slice(at, end)}</mark>
       {text.slice(end)}
-    </>
+    </span>
   );
 }
 
@@ -109,9 +113,9 @@ function best<T>(
  * Typed: what Needs you, Takes, Chats, the places and actions that answer to it, Apps, Settings
  * and Holdings, in that order, each best match first, so Enter opens a chat before a page; words
  * said In messages only when nothing else answers. Ask Auni is the panel's own, always last.
- * A setting named exactly what was typed ("AI") stands alone, the narrower ones it also finds
- * ("Which AI goes first") folded under it, one press away, so a word as broad as "ai" never
- * lists more settings than chats (2026-12-02 shell council).
+ * Each group holds a few at most (LIMIT, three for the narrower kinds), every one shown: the
+ * sheet scrolls past its height, and nothing folds behind a press (2026-12-02 shell council: a
+ * "2 more" fold cost a tap for rows there was room for).
  */
 export function useSearchGroups(query: string, withdraw: () => void): readonly SearchGroup[] {
   const needle = query.trim();
@@ -122,8 +126,6 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
   const { openSettings } = useAppDialogs();
   const recent = useRecentPlaces();
   const pathname = usePathname();
-  // The words whose folded settings the owner opened: new words fold them again.
-  const [unfolded, setUnfolded] = useState<string | null>(null);
 
   return useMemo(() => {
     // A chat by its name alone, typed or not: the palette finds and opens, and what a card
@@ -237,25 +239,12 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
         })),
         { limit: 3, least: 2 },
       );
-      const items = found.map((setting): SearchItem => ({
+      return found.map((setting): SearchItem => ({
         key: `setting:${setting.target}`,
         mark: <SettingMark setting={setting} />,
         title: highlight(setting.title, needle),
         run: () => openSettings(setting.section),
       }));
-      const [first, ...narrower] = items;
-      const exact = found[0] && matchScore(needle, [found[0].title]) === 5;
-      if (!first || !exact || narrower.length === 0 || unfolded === needle) return items;
-      return [
-        first,
-        {
-          key: "settings:more",
-          mark: <ChevronDown aria-hidden strokeWidth={1.75} />,
-          title: <span className="text-ink-2">{narrower.length} more</span>,
-          run: () => setUnfolded(needle),
-          unfolds: true,
-        },
-      ];
     };
 
     const groups = [
@@ -306,7 +295,7 @@ export function useSearchGroups(query: string, withdraw: () => void): readonly S
     ].filter(({ items }) => items.length > 0);
     const words = messages(groups.reduce((sum, { items }) => sum + items.length, 0));
     return words.length > 0 ? [...groups, { label: "In messages", items: words }] : groups;
-  }, [actions, needle, openSettings, pathname, places, portfolio, recent, said, unfolded]);
+  }, [actions, needle, openSettings, pathname, places, portfolio, recent, said]);
 }
 
 function useWordsSaid(query: string): readonly ThreadSearchResult[] {

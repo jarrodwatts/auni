@@ -75,11 +75,13 @@ export function placeTitle({ thread, take, waiting }: ChatPlace): string {
 const NAMES_A_SUM = /\$\s?\d/u;
 
 /**
- * An estimate as a list says it, after its "~": to the dollar from $10 up ("~$192", never
- * "~$191.68"), as cents would claim a precision an estimate hasn't (2026-12-02 shell council);
- * under $10, where a dollar is most of it, to the cent. Words that aren't a sum stay as they are.
+ * A sum as a list of what waits says it, exact or after an estimate's "~": to the dollar from
+ * $10 up ("$24", "~$192", "$2,700", never "$24.30" or "~$191.68"), so every figure in the column
+ * is one form and their dollars end on one edge; the cents are the sheet's (2026-12-02 shell
+ * council). Under $10, where a dollar is most of it, to the cent. Words that aren't a sum stay
+ * as they are.
  */
-export function roughly(figure: string): string {
+export function toTheDollar(figure: string): string {
   const dollars = Number(figure.replace(/[$,\s]/gu, ""));
   if (!figure.trim().startsWith("$") || !Number.isFinite(dollars) || Math.abs(dollars) < 10)
     return figure;

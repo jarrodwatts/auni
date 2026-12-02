@@ -51,10 +51,12 @@ export function sidebarWidthFor(stored: string | null, viewport: number): number
 }
 
 /**
- * The sidebar's glyph: a soft window and its narrow left pane, filled while the sidebar shows
- * (its hide), drawn as a line while it is hidden (its show), so the glyph says the state.
+ * The sidebar's glyph, its hide and its show alike: a soft window and its narrow left pane, drawn
+ * as lines of 1.5px, the weight of the search glyph beside it, so the sidebar's head is one
+ * weight and one ink (2026-12-02 shell council: a filled pane beside an outline read as two
+ * kinds of thing). Its name says which way it goes.
  */
-export function SidebarGlyph({ shown }: { readonly shown: boolean }) {
+export function SidebarGlyph() {
   return (
     <svg aria-hidden viewBox="0 0 20 20" fill="none" className="size-5">
       <rect
@@ -66,14 +68,7 @@ export function SidebarGlyph({ shown }: { readonly shown: boolean }) {
         stroke="currentColor"
         strokeWidth={1.5}
       />
-      {shown ? (
-        <path
-          d="M2.25 7a3.25 3.25 0 0 1 3.25-3.25H8v12.5H5.5A3.25 3.25 0 0 1 2.25 13Z"
-          fill="currentColor"
-        />
-      ) : (
-        <path d="M8 4v12" stroke="currentColor" strokeWidth={1.5} />
-      )}
+      <path d="M7.75 4v12" stroke="currentColor" strokeWidth={1.5} />
     </svg>
   );
 }
@@ -151,9 +146,9 @@ export function Sidebar({
               aria-expanded={open}
               aria-keyshortcuts="Meta+B Control+B"
               onClick={onHide}
-              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink [&_svg]:size-5")}
+              className={cn(ICON_BUTTON_CLASS_NAME, "size-10 text-ink-2 [&_svg]:size-5")}
             >
-              <SidebarGlyph shown />
+              <SidebarGlyph />
             </button>
           </Hint>
         </div>

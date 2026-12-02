@@ -1,7 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useStartConversation } from "@/components/app/use-start-conversation";
 import { cn } from "@/lib/utils";
@@ -198,8 +198,6 @@ const ROW_CLASS_NAME =
 const MARK_CLASS_NAME =
   "flex size-5 flex-none items-center justify-center text-ink-2 [&>svg]:size-5";
 
-const preventFocus = (event: MouseEvent) => event.preventDefault();
-
 function Option({
   id,
   item,
@@ -241,8 +239,6 @@ function Option({
     onPointerMove: active ? undefined : onPoint,
     className: ROW_CLASS_NAME,
   } as const;
-  // A fold opens under the pointer with the field keeping its focus, so the arrows go on.
-  const keepFocus = "unfolds" in item && item.unfolds ? preventFocus : undefined;
   return "href" in item ? (
     <PlaceLink
       {...shared}
@@ -259,10 +255,8 @@ function Option({
     <button
       {...shared}
       type="button"
-      onMouseDown={keepFocus}
       onClick={() => {
-        // A fold opens where it is; anything else is somewhere to go.
-        if (!item.unfolds) onDone();
+        onDone();
         item.run();
       }}
     >

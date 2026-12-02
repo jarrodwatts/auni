@@ -56,6 +56,9 @@ export function ChatRow({
   const mood = rowMood(status);
   const canArchive = variant === "side" && !thread.archived && !heldBy(thread)?.archive;
   const page = variant === "page";
+  // A phone's row: 56px beside a mark's square, else 44px (the touch floor), so a group of plain
+  // chats reads as one group under its label.
+  const pageRow = slot ? "min-h-14" : "min-h-11";
   const lit = active || thread.unread || place.waiting || !!take;
 
   useEffect(() => {
@@ -89,7 +92,7 @@ export function ChatRow({
       className={cn("group/item relative list-none", page && "[--mark-ring:var(--paper)]")}
     >
       {editing ? (
-        <div className={cn("flex items-center", page ? "min-h-12 px-2" : "h-9 px-3")}>
+        <div className={cn("flex items-center", page ? cn(pageRow, "px-2") : "h-9 px-3")}>
           <TitleField title={thread.title} onDone={finishEditing} />
         </div>
       ) : (
@@ -104,7 +107,7 @@ export function ChatRow({
             page
               ? cn(
                   "flex w-full items-center gap-3 rounded-field px-2 py-2.5 text-left text-body transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset group-data-menu/item:bg-hover",
-                  slot ? "min-h-14" : "min-h-12",
+                  pageRow,
                 )
               : cn(
                   SIDE_ROW_CLASS_NAME,

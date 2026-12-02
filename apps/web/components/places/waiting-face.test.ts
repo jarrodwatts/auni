@@ -11,7 +11,7 @@ import {
 } from "@/components/cards/dock/fixtures.test-data";
 import { sheetOf } from "@/components/cards/dock/sheet-model";
 
-import { roughly, waitingFace, waitingTitle } from "./waiting-face";
+import { toTheDollar, waitingFace, waitingTitle } from "./waiting-face";
 
 const SAYS = "Sell up to 310 shares, at least $191.68 back if all 310 sell";
 
@@ -99,11 +99,11 @@ describe("waitingTitle", () => {
 
 describe("an estimate in a list", () => {
   it("is to the dollar from $10 up, to the cent under it, and words stay words", () => {
-    expect(roughly("$191.68")).toBe("$192");
-    expect(roughly("$573.34")).toBe("$573");
-    expect(roughly("$24.73")).toBe("$25");
-    expect(roughly("$2,700.50")).toBe("$2,701");
-    expect(roughly("$4.40")).toBe("$4.40");
-    expect(roughly("Elfa key")).toBe("Elfa key");
+    expect(toTheDollar("$191.68")).toBe("$192");
+    expect(toTheDollar("$573.34")).toBe("$573");
+    expect(toTheDollar("$24.73")).toBe("$25");
+    expect(toTheDollar("$2,700.50")).toBe("$2,701");
+    expect(toTheDollar("$4.40")).toBe("$4.40");
+    expect(toTheDollar("Elfa key")).toBe("Elfa key");
   });
 });

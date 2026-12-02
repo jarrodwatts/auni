@@ -51,9 +51,17 @@ describe("highlight", () => {
   const html = (text: string, needle: string) =>
     renderToStaticMarkup(<span>{highlight(text, needle)}</span>);
 
-  it("bolds the first word that starts with what was typed, as T3's palette does", () => {
-    expect(html("Double down on AI", "ai")).toContain(">AI</mark>");
-    expect(html("Daily brief", "ai")).not.toContain("<mark");
+  // A 600 match read as a launcher's, and an exact one outweighed every other row (2026-12-02
+  // shell council): what was found is marked by ink alone, the rest of the name at 60%.
+  it("marks the first word that starts with what was typed in ink, never by weight", () => {
+    expect(html("Double down on AI", "ai")).toBe(
+      '<span><span class="text-ink-2">Double down on <mark class="bg-transparent text-ink">AI</mark></span></span>',
+    );
+    expect(html("AI", "ai")).toContain('<mark class="bg-transparent text-ink">AI</mark>');
+    expect(html("Daily brief", "ai")).toBe(
+      '<span><span class="text-ink-2">Daily brief</span></span>',
+    );
+    expect(html("Double down on AI", "ai")).not.toMatch(/font-(?:semibold|bold|medium)/u);
   });
 
   it("leaves the words alone with nothing typed", () => {

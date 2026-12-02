@@ -39,8 +39,8 @@ network on purpose, as a later `-H` wins.
 - A new take (`/app/new`): `components/app/conversation-welcome.tsx`, on first run's own stage
   (`TakeStage`: the box's top 5rem above the middle, at a phone's foot, Auni and the question
   over it), the chat's own box with Spending in it (sent with the first message as `actMode`
-  and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, a centred block
-  of rows, stepping aside while a sheet the box opened is up).
+  and `budgetUsd`), and the starting points core wrote (`starting-points.tsx`, rows under the
+  box's words, stepping aside while a sheet the box opened is up).
 - A chat's timeline (`components/conversation/`): each answer is its words, the latest with the
   chat's one Auni in its margin (`turn-mark.tsx`); while it runs, one line of
   the step under way. Once it ends, its steps fold behind the marks of where it went and how

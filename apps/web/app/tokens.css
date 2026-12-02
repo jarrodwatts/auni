@@ -75,7 +75,7 @@
   --shade: light-dark(#0e1014, #000000);
   --scrim: light-dark(rgb(14 16 20 / 18%), rgb(0 0 0 / 56%));
   /* What the shell's own sheets (search, More) lay over the page instead: the paper, frosted
-     (with a 12px blur behind it), so the page steps back without greying, and the sheet's one
+     (with an 8px blur behind it), so the page steps back without greying, and the sheet's one
      float shadow is what lifts it. */
   --frost: light-dark(rgb(255 255 255 / 70%), rgb(14 16 20 / 72%));
 

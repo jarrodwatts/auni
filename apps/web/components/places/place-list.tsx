@@ -21,9 +21,10 @@ const RECENT_CHATS = 10;
  * Every chat, in the one place it belongs: Takes while it holds something, Chats for the rest
  * (a pinned one leading its group), and the archived on a folded shelf at the foot. What waits on the owner is on
  * Needs you, not here: in the sidebar the one row over the list leading there; on a phone, the
- * tab bar's. In the sidebar each group is a label over its lines; `page` is a phone's
- * Chats, its rows on the paper, where the plain chats need no label of the page's own name.
- * Search is the palette's (search-palette.tsx).
+ * tab bar's. Each group is a label over its lines, the same in the sidebar and on a phone's
+ * Chats (`page`, its rows on the paper): without its label a phone's plain chats read as a list
+ * left unfinished after the takes (2026-12-02 shell council). Search is the palette's
+ * (search-palette.tsx).
  */
 export function PlaceList({ page = false }: { readonly page?: boolean }) {
   const route = usePlaceRoute();
@@ -79,7 +80,6 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
     ? others
     : others.filter((place, at) => at < RECENT_CHATS || isOpen(place));
   const hiddenChats = others.length - shownChats.length;
-  const chatsShown = page || chatsOpen;
 
   return (
     <div
@@ -104,16 +104,11 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
         <Section
           page={page}
           label="Chats"
-          // On a phone the page is called Chats: its plain chats wear no second "Chats" over
-          // them (2026-12-02 shell council), and they never fold away behind a label that isn't
-          // there. They stand on the page's edge, as the sidebar's stand on its own, and a whole
-          // group's gap under Takes sets them apart: with less, they read as more takes.
-          bare={page}
-          open={chatsShown}
+          open={chatsOpen}
           onToggle={() => setChatsOpen(!chatsOpen)}
         >
-          {chatsShown ? rows(shownChats) : null}
-          {chatsShown && (allChats ? others.length > RECENT_CHATS : hiddenChats > 0) ? (
+          {chatsOpen ? rows(shownChats) : null}
+          {chatsOpen && (allChats ? others.length > RECENT_CHATS : hiddenChats > 0) ? (
             <li className="list-none">
               <button
                 type="button"
@@ -158,7 +153,7 @@ export function PlaceList({ page = false }: { readonly page?: boolean }) {
 
 /** A quiet row of a phone's list: an archived chat, or "3 more". */
 const PAGE_QUIET_ROW =
-  "flex min-h-12 w-full items-center rounded-field px-2 py-2.5 text-left text-body text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset";
+  "flex min-h-11 w-full items-center rounded-field px-2 py-2.5 text-left text-body text-ink-2 transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset";
 
 /**
  * A group of the list: its label over its rows, on the sidebar's wash or a phone's paper. A group
@@ -167,7 +162,6 @@ const PAGE_QUIET_ROW =
 function Section({
   page,
   label,
-  bare = false,
   open,
   onToggle,
   className,
@@ -175,8 +169,6 @@ function Section({
 }: {
   readonly page: boolean;
   readonly label: string;
-  /** No label drawn: the group is named for a screen reader only. */
-  readonly bare?: boolean;
   readonly open?: boolean;
   readonly onToggle?: () => void;
   readonly className?: string;
@@ -184,13 +176,11 @@ function Section({
 }) {
   return (
     <ul aria-label={label} className={cn("flex flex-col", !page && "gap-px", className)}>
-      {bare ? null : (
-        <SectionHeader
-          label={label}
-          page={page}
-          {...(onToggle ? { open: open ?? true, onToggle } : {})}
-        />
-      )}
+      <SectionHeader
+        label={label}
+        page={page}
+        {...(onToggle ? { open: open ?? true, onToggle } : {})}
+      />
       {children}
     </ul>
   );

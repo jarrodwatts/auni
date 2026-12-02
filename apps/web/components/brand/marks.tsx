@@ -86,6 +86,30 @@ export function LogoImage({
   );
 }
 
+/**
+ * A mark of Auni's own where no logo stands (a way into Auni, an AI with no logo): its glyph in
+ * ink on a wash disc, round as every logo in a list is, and with no ring, which is a logo's, so
+ * a white one holds its edge (2026-12-02 shell council: a glyph on a hairline disc or tile beside
+ * the logos read as a placeholder).
+ */
+export function WashMark({
+  size,
+  children,
+}: {
+  readonly size: number;
+  readonly children: ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden
+      className="inline-flex flex-none items-center justify-center rounded-full bg-wash text-ink"
+      style={{ width: size, height: size }}
+    >
+      {children}
+    </span>
+  );
+}
+
 /** The letter a thing without a logo wears: the first letter or digit of its name. */
 function markLetter(name: string | null | undefined): string | null {
   const letter = name ? /[\p{L}\p{N}]/u.exec(name)?.[0] : undefined;

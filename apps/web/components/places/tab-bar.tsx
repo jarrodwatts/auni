@@ -21,8 +21,8 @@ import { VEIL_CLASS_NAME } from "./search-palette";
 import { usePlaceRoute, usePlaces } from "./use-places";
 
 /**
- * A tab: its glyph over its name, lit (`data-lit`) by a wash pill and ink words while it is where
- * the owner is (More on Apps, which it leads to).
+ * A tab: its glyph over its name, lit (`data-lit`) by a wash pill and ink words while it is what
+ * is open: where the owner is (More on Apps, which it leads to), or More while its sheet is.
  */
 const TAB =
   "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] self-stretch rounded-full text-caption font-medium text-ink-2 transition-[background-color,color,scale] duration-150 ease-standard focus-ring-inset active:scale-[0.96] data-lit:bg-wash data-lit:text-ink motion-reduce:active:scale-100 [-webkit-tap-highlight-color:transparent]";
@@ -38,15 +38,16 @@ const MORE_ROW =
  * wherever the owner is. Needs you is Auni, waiting on the owner while anything waits (how
  * many beside it), asleep while nothing does. More grows the bar itself upward into a sheet
  * that holds Apps and Settings over the tabs: one surface, never a second card floating over
- * the first. While it's open the page's own tab stays lit (opening More goes nowhere) and More
- * turns into the chevron that closes it. What scrolls runs under the bar. It steps aside in a
+ * the first. While it's open More carries the pill, as what is open, and turns into the chevron
+ * that closes it; closed, the pill goes back to the page's own tab (2026-12-02 shell council: the
+ * page's pill and More's ink both read as on). What scrolls runs under the bar. It steps aside in a
  * chat, which is a screen pushed over the lists, and while the owner types. On a new take New
  * take steps aside: the page is already what it opens.
  *
  *     ╭────────────────────────────────╮
  *     │  ⊞  Apps                       │   More open: the bar, grown
  *     │  ⚙  Settings                   │
- *     │ Chats (Money) Needs you ⌄More ●│
+ *     │ Chats Money Needs you (⌄More) ●│
  *     ╰────────────────────────────────╯
  */
 export function TabBar({
@@ -62,9 +63,10 @@ export function TabBar({
   const startNew = useStartNew();
   if (route.kind === "chat") return null;
   const moving = threads.some((thread) => moneyProgress(thread.moving)?.status === "now");
-  // Where the owner is, lit; More's sheet opening goes nowhere, so it lights nothing.
+  // Where the owner is, for a screen reader, and what is open, lit: the page's tab, or More while
+  // its sheet is open.
   const at = (here: boolean) => (here ? "page" : undefined);
-  const lit = (here: boolean) => (here ? "" : undefined);
+  const lit = (here: boolean) => (here && !moreOpen ? "" : undefined);
   const chats = route.kind === "chats" || route.kind === "new";
   const money = route.kind === "portfolio" || route.kind === "activity";
   const needsYou = route.kind === "needs-you";
@@ -129,9 +131,9 @@ export function TabBar({
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
               aria-current={at(apps)}
-              data-lit={lit(apps)}
+              data-lit={apps || moreOpen ? "" : undefined}
               onClick={() => onMoreChange(!moreOpen)}
-              className={cn(TAB, moreOpen && "text-ink")}
+              className={TAB}
             >
               {/* Open, More is the way to close it. */}
               {moreOpen ? (
@@ -161,12 +163,13 @@ export function TabBar({
 /**
  * Needs you's glyph: Auni itself, the director's mood for it, waiting on the owner while
  * anything waits and asleep while nothing does, so the tab says by its face whether it needs
- * them; how many wait is a small ink numeral, 12/16 at 500, seated against its top-right edge
- * where the curl ends, a pixel clear of it, so it reads as Auni's own count, not a footnote over
- * it (2026-12-02 shell council). No disc: a black disc beside the ink New take was a second focal
- * point. It never covers the face or the curl, and Auni stays centred over its word. Each time
- * the count changes it springs up once from a little smaller (`quick`), and Auni perks (a new
- * card is noticed, not announced).
+ * them; how many wait is a small ink numeral, 12/16 at 500, beside its right edge on the eyes'
+ * line, 3px clear of the body: Auni's own count, with room of its own, away from the curl above
+ * it and the waiting marks across from it (2026-12-02 shell council: seated on the curl's end,
+ * the count, the curl and the marks crowded each other at 24px). No disc: a black disc beside
+ * the ink New take was a second focal point. Auni stays centred over its word. Each time the
+ * count changes it springs up once from a little smaller (`quick`), and Auni perks (a new card
+ * is noticed, not announced).
  */
 function WaitingMark({ count }: { readonly count: number }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -186,7 +189,7 @@ function WaitingMark({ count }: { readonly count: number }) {
           <span
             ref={ref}
             aria-hidden
-            className="absolute start-[calc(100%-1px)] -top-1 text-caption font-medium text-ink tabular-nums"
+            className="absolute start-[calc(100%+1px)] top-0.5 text-caption font-medium text-ink tabular-nums"
           >
             {count}
           </span>

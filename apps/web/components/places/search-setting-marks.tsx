@@ -33,6 +33,8 @@ import {
 } from "lucide-react";
 
 import { BrainMark } from "@/components/brains/brain-mark";
+import { WashMark } from "@/components/brand/marks";
+import { hasMark } from "@/components/integrations/integration-mark";
 import { paneOf, type SettingsSearchItem } from "@/components/settings/settings-search";
 import { useYourBrain } from "@/lib/data/brains";
 
@@ -77,7 +79,9 @@ const GLYPHS: Readonly<Record<string, LucideIcon>> = {
 
 /**
  * A setting's glyph in search (see GLYPHS). Your AI is the owner's own AI's logo (Claude Code's,
- * Codex's), as the AI pane draws it, since that is what the setting picks.
+ * Codex's), as the AI pane draws it, since that is what the setting picks; an AI with no logo
+ * (the demo's) wears a round wash mark in its place, as every logo in the list is round
+ * (2026-12-02 shell council: the AI pane's square hairline tile was the one square among them).
  */
 export function SettingMark({ setting }: { readonly setting: SettingsSearchItem }) {
   if (setting.target === "setting-brains") return <YourAiMark />;
@@ -87,5 +91,10 @@ export function SettingMark({ setting }: { readonly setting: SettingsSearchItem 
 
 function YourAiMark() {
   const brain = useYourBrain();
-  return brain ? <BrainMark id={brain} size={20} /> : <Sparkles aria-hidden strokeWidth={1.75} />;
+  if (brain && hasMark(brain)) return <BrainMark id={brain} size={20} />;
+  return (
+    <WashMark size={20}>
+      <Sparkles className="size-3" strokeWidth={1.75} />
+    </WashMark>
+  );
 }

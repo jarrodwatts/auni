@@ -49,8 +49,8 @@ const lookOf = (element: Element): PaletteName =>
  * Auni, alive: the character engine (@auni/character) drawn in an `<svg>`, with the same API as
  * today's `<Auni>` (auni.tsx), which it is to replace. The server and the first paint draw the
  * mood settled and still; once mounted, the engine takes the element over on the page's one
- * shared clock (paused offscreen and in hidden tabs), and every change of `state` is a
- * transition, never a swap. `fill` is the owner's hold, 0 to 1: Auni leans in and its light rises
+ * shared clock (offscreen and in a hidden tab its time goes on unseen, and it comes back settled
+ * in the mood it is in now), and every change of `state` is a transition, never a swap. `fill` is the owner's hold, 0 to 1: Auni leans in and its light rises
  * with it; when `fill` goes back to undefined the hold is let go (at full, the yes is in). It
  * never appears on a money sheet, an amount, a chart or the keys, and never reacts to a gain or a
  * loss. With `label` it is a picture a screen reader names; without, it is decoration.

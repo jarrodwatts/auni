@@ -66,7 +66,8 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
         "nod",
         460,
         (t, o) => {
-          o.faceY = p * faceY(t);
+          // The face's travel grows at small sizes, as the gaze's does: "it heard you" shows at 24 px.
+          o.faceY = p * faceY(t) * detail.gesture;
           o.bodyY = p * 2.5 * dip(t);
           o.squash = p * 0.012 * dip(t) * detail.squashKicks;
           o.browY = p * brows(t);
@@ -117,10 +118,11 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
       );
     }
     case "flinch": {
+      // A quick cringe, let go at 110 ms so the body catches itself before it gives way (T15).
       const snap = k([
         [0, 0],
         [60, 1, outQuad],
-        [150, 1],
+        [110, 1],
       ]);
       const lids = k([
         [0, 0],
@@ -152,14 +154,15 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
           eyes: true,
           beats: [
             [0, (a) => a.kickCurl(5 * p)],
-            [150, letGo("squash", "bodyY", "bodyX", "lean", "browP2")],
+            [110, letGo("squash", "bodyY", "bodyX", "lean", "browP2")],
           ],
         },
       );
     }
     case "shake": {
+      const reach = 6 * p * detail.gesture;
       const wave = (t: number) =>
-        t <= 0 || t >= 600 ? 0 : 6 * p * Math.exp(-t / 220) * Math.sin((2 * Math.PI * t) / 300);
+        t <= 0 || t >= 600 ? 0 : reach * Math.exp(-t / 220) * Math.sin((2 * Math.PI * t) / 300);
       return act(
         "shake",
         640,
@@ -282,7 +285,7 @@ export function reaction(kind: Reaction, p: number, auni: Character): Act | null
         "lookAround",
         2500,
         (t, o) => {
-          o.faceX = head(t);
+          o.faceX = head(t) * detail.gesture;
           o.lean = lean(t);
           o.browY = brow(t);
         },
@@ -332,10 +335,12 @@ function hop(p: number, auni: Character): Act {
     [0, 0],
     [110, 3 * p, outQuad],
   ]);
+  // The crouch squeezes the eyes from below, the cheeks coming up: joy about to happen. (An upper
+  // lid coming down here read as suspicion just before it.)
   const smiling = auni.smile.goal > 0;
-  const lids = k([
+  const cheeks = k([
     [0, 0],
-    [110, 0.15, outQuad],
+    [110, 0.6, outQuad],
     [260, 0, inOutSine],
   ]);
   /** Units above the crouch at `ms` into the flight. */
@@ -353,7 +358,7 @@ function hop(p: number, auni: Character): Act {
       o.squash = squash(t) * kicks;
       o.bodyY = t < 110 ? crouch(t) : 3 * p - flight(Math.min(t, land) - 110);
       o.fall = t > 110 && t < land ? gravity : 0;
-      if (!smiling) o.close = p * lids(t);
+      if (!smiling) o.squint = p * cheeks(t);
     },
     {
       body: true,

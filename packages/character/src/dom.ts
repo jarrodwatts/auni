@@ -63,10 +63,15 @@ function patch(live: Live, node: SvgNode): void {
 const shapeOf = (node: SvgNode): string =>
   `${node.tag}(${(node.children ?? []).map(shapeOf).join(",")})`;
 
+/** How often an offscreen Auni catches up and redraws, unseen (ms). */
+const UNSEEN_EVERY = 250;
+
 /**
  * Draws `character` into `svg` and keeps it alive on the page's shared clock: one
- * requestAnimationFrame for every Auni, frozen while it is offscreen or the tab is hidden. Each
- * frame only the attributes that changed are set.
+ * requestAnimationFrame for every Auni. Offscreen, it costs next to nothing but its time goes on:
+ * every quarter second, and whenever its mood changes, it skips ahead (`Character.skip`) and
+ * redraws, settled, so it never comes back into view showing a mood it has left. Each frame only
+ * the attributes that changed are set.
  */
 export function mountAuni(
   svg: SVGSVGElement,
@@ -78,6 +83,9 @@ export function mountAuni(
   let palette: PaletteName = options.palette ?? "light";
   let follows = options.follows ?? false;
   let visible = true;
+  /** Time that passed offscreen, not yet caught up; and the mood last drawn. */
+  let unseen = 0;
+  let shown = character.mood;
   let pointer: { x: number; y: number } | null = null;
   let pointerMoved = false;
   let shape = "";
@@ -122,6 +130,7 @@ export function mountAuni(
   };
 
   const draw = () => {
+    shown = character.mood;
     const { view, nodes } = frame();
     const next = nodes.map(shapeOf).join("|");
     if (svg.getAttribute("viewBox") !== view) svg.setAttribute("viewBox", view);
@@ -136,17 +145,36 @@ export function mountAuni(
     nodes.forEach((node, index) => patch(lives[index]!, node));
   };
 
+  /** What passed unseen, caught up: the moods move on and it is drawn settled. */
+  const catchUp = () => {
+    if (unseen > 0) character.skip(unseen);
+    unseen = 0;
+    draw();
+  };
+
+  // A little ahead of the viewport, so it has caught up before it scrolls into view.
   const observer =
     typeof IntersectionObserver === "function"
-      ? new IntersectionObserver((entries) => {
-          for (const entry of entries) visible = entry.isIntersecting;
-        })
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const was = visible;
+              visible = entry.isIntersecting;
+              if (visible && !was) catchUp();
+            }
+          },
+          { rootMargin: "64px" },
+        )
       : null;
   observer?.observe(svg);
 
   const unsubscribe = (options.clock ?? pageClock()).subscribe({
     frame(ms) {
-      if (!visible) return;
+      if (!visible) {
+        unseen += ms;
+        if (unseen >= UNSEEN_EVERY || character.mood !== shown) catchUp();
+        return;
+      }
       if (pointerMoved && pointer) {
         pointerMoved = false;
         const at = centre();

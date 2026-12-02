@@ -12,7 +12,8 @@ reacts to one.
 
 Contents: 0 conventions, 1 the rig, 2 springs, 3 moods, 4 the behaviour scheduler, 5 gaze,
 6 transitions, 7 one-shot reactions, 8 the hold, 9 small sizes, 10 palettes, 11 reduced
-motion, 12 the reference turn, 13 acceptance checks, 14 what changes from the prototype.
+motion, 12 the reference turn, 13 acceptance checks, 14 what changes from the prototype, 15 and
+16 rounds 1 and 2, 17 round 3 (and 11.1, time unseen).
 
 ---
 
@@ -68,7 +69,8 @@ sorry (the sad art).
 |---|---|---|
 | Body box | x 105..493, y 104..495 (388 × 391) | layout |
 | `FOOT` | (300, 494) | squash and lean pivot |
-| `C` body centre | (299, 300) | glow centre is (299, 320) |
+| `C` body centre | (299, 300) | |
+| `G` glow centre | (299, 380) | the glow's copies scale about it (*round 3*, 10.1) |
 | `F` face centre | (297, 267) | `face.roll` pivot |
 | `R` curl root | (292, 118) | the curl chain's first joint |
 | `J2`, `J3` | (378, 171), (422, 207) | the curl's other joints, on its underside; `J3` is the notch |
@@ -134,7 +136,11 @@ Each segment has a bend angle `θᵢ` on its own spring (section 2, `curl1..3`).
   up. *Round 2:* **free fall is left out**: mid-hop, the gravity the body falls under (`fall`, set
   by the hop) is taken off `Δv_y`, so the curl answers the takeoff and the landing and not the
   fall between. A curl that floated up in free fall (0.09 then) lay flat on the head like a beret
-  just as Auni landed.
+  just as Auni landed. *Round 3:* **the curl feels its root, the crown,** not just the body's
+  offset: `Δv` is the crown's, `body.y − 376·squash`, the squash felt through a soft root (a
+  100 ms lag) that takes up what is quicker. So a deep breath's tip trails the crown by about
+  100 ms, while the jelly of a landing stays in the body (the tip's extreme still comes 6 frames
+  after contact).
 - **Turns with the face.** *Round 2:* the curl sits on the head, so when the face slides across
   (a turned head, a glance), the curl's far end slides `0.3 × face.x × d` with it, its root
   staying on the crown (`CURL_TURN`). The celebrating art, its face turned left, draws its curl
@@ -194,6 +200,12 @@ or startled. Now, with `u = close / 0.5`:
   (content) the eye is a flat-topped D cut across its upper half, and at 0.5 a half disc.
 - **Second half (0.5..1): the lower lid rises to meet it.** The half-shut D blends linearly into
   SHUT, so the slit thins into the shut line below the centre.
+- *Round 3:* **the cheek.** `squint` is the cheeks coming up under an open eye: B rises to
+  `(1 − 0.6·squint)` of its height and B's handles widen ×`(1 + 0.4·squint)`, a flat-bottomed
+  dome; the top stays. It is what a pleased eye does, so content and the hop's crouch use it;
+  the upper lid (`close`) is for blinks, drowsiness, the doze and the wake. An upper lid coming
+  down under idle's arched brow read as unimpressed (content) or suspicious (the crouch, just
+  before joy). Under 32 px the cheeks come up further (`squint reach`, section 9).
 
 **Blend:** `shape = mix(LIDDED(close), HAPPY, smile)`, every anchor, handle and the stroke mixed
 linearly, `LIDDED` as above. `close = 1 − open × blinkOpen`. Then translate to the centre (plus
@@ -264,6 +276,10 @@ hop, not with squash). Inner end is the end nearer the head.
   pops them.
 - *Round 2:* under 32 px the marks are deeper (`#2E60FE` light, `#9DB6FF` dark): two 1-px lines at
   `#5A8DFD` read as screen dust.
+- *Round 3:* **under 20 px each mark is a crisp line of one whole pixel by three,** upright or
+  level (whichever the mark is nearer: M1 upright, M3 level), its centre line through the middle
+  of a pixel and its ends on pixel edges, square-ended. The marks move with the body in whole
+  pixels there. Round 2's slanted lines of 1.3 px drew as 2 by 2 blue clusters at 1x: dust.
 
 ### 1.7 Channels: every pose number lives in one of these
 
@@ -300,6 +316,7 @@ hop, not with squash). Inner end is the end nearer the head.
 | `bodyTop` | 560 | 0.40 | 125.9 | 13.46 | 9.5% | the top's lag on a lean |
 | `heavy` | 560 | 0.15 | 125.9 | 19.07 | 0.6% | the body in sorry and asleep |
 | `squash` | 260 | 0.50 | 584.0 | 24.17 | 16% | squash (gives the jelly wobble) |
+| `sink` | 300 | 0.05 | 438.6 | 39.79 | 0 | squash in sorry and asleep: a body that gives way (*round 3*) |
 | `face` | 300 | 0.15 | 438.6 | 35.60 | 0.6% | eyes, roll, squint |
 | `gazeHead` | 420 | 0.20 | 223.8 | 23.94 | 1.5% | face slide after the eyes |
 | `brow` | 360 | 0.25 | 304.6 | 26.18 | 2.8% | brow shape |
@@ -333,19 +350,19 @@ moved 2 units up.
 
 | Channel | idle | listening | thinking | working | waiting | glad | sorry | asleep | content | away |
 |---|---|---|---|---|---|---|---|---|---|---|
-| squash | 0 | −0.015 | −0.008 | −0.010 | −0.030 | +0.030 | +0.025 | +0.045 | +0.012 | −0.010 |
+| squash | 0 | −0.015 | −0.008 | −0.010 | −0.030 | +0.030 | +0.033 | +0.045 | +0.012 | −0.010 |
 | lean ° | 0 | 2.5·gaze.x | +2 | +2 | −2 + 3·gaze.x | −2 | +2.5 | +3 | −1 | +3 |
 | twist ° | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | +4 |
-| body.y | 0 | −3 | −3 | 0 | −6 | 0 | +3 | +4 | 0 | 0 |
+| body.y | 0 | −3 | −3 | 0 | −6 | 0 | 0 | +4 | 0 | 0 |
 | face x, y, roll | 0,0,0 | from gaze | 0,0,0 | +6,+8,0 | 0,0,0 | −24,−6,+10 | −3,+5,0 | +2,+8,+2 | 0,+2,0 | +40,−4,−4 |
-| eyeL dx,dy | 0,0 | 0,0 | +4,−1 | −2,−1 | +5,+4 | 0,+1 | 0,0 | 0,0 | 0,0 | +9,0 |
-| eyeR dx,dy | 0,0 | 0,0 | −1,−3 | +2,+1 | +3,+1 | +5,+3 | 0,0 | 0,0 | 0,0 | −11,0 |
+| eyeL dx,dy | 0,0 | 0,0 | +4,−1 | −2,−1 | +5,+4 | 0,+1 | 0,0 | 0,0 | 0,0 | +9,−8 |
+| eyeR dx,dy | 0,0 | 0,0 | −1,−3 | +2,+1 | +3,+1 | +5,+3 | 0,0 | 0,0 | 0,0 | −11,−8 |
 | eye.size L / R | 1 / 1 | 1.05 / 1.05 | 1 / 0.95 | 1.05 / 1.05 | 1.07 / 1.07 | 1 / 1 | 0.97 / 0.97 | 1 / 1 | 1 / 1 | 1 / 1 |
-| eye.width L / R | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 0.85 / 0.57 |
-| eye.open | 1 | 1 | 0.94 | 0.94 | 1 | 1 | 0.88 | 0 | 0.72 | 0 |
-| squint / smile / sag | 0/0/4 | 0/0/4 | 0/0/4 | 0.2/0/4 | 0/0/4 | 0/1/4 | 0/0/4 | 0/0/8 | 0.25/0/4 | 0/0/−3 |
-| gaze | glances | lookAt (caret), else (0, 0.55) | (−0.5, −0.58), ponder script | read / do script | lookAt (dock) else (0, 0.25) | 0 | down script | 0 | (0, 0.05), slow glances | 0 |
-| brow L | idle | idle +(0,−5), c.y −3 more | thinking | working | idle +(0,−2) | draw 0 | sorry L | asleep | idle +(0,+3), c.y +4 more | idle +(4,−6) |
+| eye.width L / R | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 0.9 / 0.78 |
+| eye.open | 1 | 1 | 0.94 | 0.94 | 1 | 1 | 0.88 | 0 | 1 | 0 |
+| squint / smile / sag | 0/0/4 | 0/0/4 | 0/0/4 | 0.2/0/4 | 0/0/4 | 0/1/4 | 0/0/4 | 0/0/8 | 1/0/4 | 0/0/+2.5 |
+| gaze | glances | lookAt (caret), else (0, 0.55) | (−0.5, −0.58), ponder script | read script, from (−0.35, 0.05); do and still (0.2, 0.3) | lookAt (dock) else (0, 0.25) | 0 | down script | 0 | (0, 0.05), slow glances | 0 |
+| brow L | idle | idle +(0,−5), c.y −3 more | thinking | working | idle +(0,−2) | draw 0 | sorry L | asleep | idle +(0,+5), c.y +14 more | idle +(4,−6) |
 | brow R | off | off | off | off | off | off | sorry R, draw 1 | off | off | off |
 | curl (lift, or joints °) | 0 | lift −3 | 0, 0.5, 4 | lift −4 | lift −8 | lift −4 | 0, 1, 8 | 0.5, 1.5, 12 | 0, 0.5, 4 | lift −6 |
 | curl stiff | 1 | 1.15 | 0.9 | 1.2 | 1.25 | 1.1 | 0.7 | 0.55 | 0.9 | 1.1 |
@@ -374,9 +391,23 @@ curl sits where idle's does. Listening without a caret looks down at the box it 
 - **Listening looks lower without a caret (0.55, was 0.45) and its light is 0.32 (was 0.25)**, so
   at 24 px its eyes sit a pixel lower than idle's and its halo shows.
 - **Away is a turned head**, not just shut eyes: the face slides round toward the curl (+40),
-  the near eye narrows to 0.85 and the far one a third more (0.57), the two come 20 units closer
-  together, the shoulder turns with it (`twist` +4: the top leans 7°, the base 3°), and the curl
-  turns with the face (1.3).
+  the two eyes come 20 units closer together, the shoulder turns with it (`twist` +4: the top
+  leans 7°, the base 3°), and the curl turns with the face (1.3). *Round 3:* its lids are two
+  clean, slightly upturned lines (sag +2.5) of the normal stroke, 0.9 and 0.78 wide, set 8 units
+  high (asleep's sit low): the slide, the twist and the curl carry the turn. Round 2's far eye at
+  0.57 and sag −3 shrank to a 3 px squiggle, a glitch or a smirk.
+
+*Round 3:*
+- **Content is the cheeks coming up** (1.4): open eyes, `squint` 1, a flat-bottomed dome a
+  quarter shorter than idle's, under a relaxed brow (lower, its arch flattened by 14). Round 2's
+  upper lids at 0.72 under idle's arched brow read as skeptical, not "all caught up".
+- **Working looks down and to the right, at the work**: the page it reads is below and right
+  (3.2 `read`: lines from (−0.35, 0.05) to (0.7, …), 0.16 apart), and still it rests on (0.2, 0.3).
+  Thinking looks up and to the left, so the two never share a cell, even at 16 px. *The trade:*
+  the executing art's eyes look straight ahead; at 96 px working's settled eyes now sit about
+  1 px down and right of it, its brow and face slide still the art's.
+- **Sorry sinks with its foot planted**: squash +0.033 and no body.y (round 2's +3 moved the
+  foot), on the `sink` spring.
 
 ### 3.2 Each mood: what loops, and how it reads at 24 px
 
@@ -403,13 +434,15 @@ quick to read as pondering) and a saccade 40%; every 2.5–5 s the brow knits (p
 **working** (a step is running). The art's determined brow (outer end high, inner low), eyes a
 little narrowed, the face turned down-right toward the work, the curl perked. Two scripts:
 - **read** (fetching a page or filing): pages of 3–5 lines. *Round 2, steps you can see:* a line
-  starts at gaze (−0.55, y) and crosses in **2 or 3 quick jumps** (50–70 ms each, even steps
-  ±15%) with **200–300 ms fixations**, ending near +0.55; there it **pauses** 380–520 ms; then the
-  **return sweep**, one 110 ms saccade to (−0.55, y + 0.18), with a **nod and a turn of the head**
+  starts at gaze (−0.35, y) and crosses in **2 or 3 quick jumps** (50–70 ms each, even steps
+  ±15%) with **200–300 ms fixations**, ending near +0.7; there it **pauses** 380–520 ms; then the
+  **return sweep**, one 110 ms saccade to (−0.35, y + 0.16), with a **nod and a turn of the head**
   (`face.y` +4 and roll −1.5° in 70 ms, held to 160, back by 380 ms). The face follows each jump
   40 ms behind (5), so the head turns across the line in steps and comes back with the sweep.
-  The first line's y is −0.2. After the last line: a blink with chance 0.5, and a 400–700 ms rest
-  looking at (0.1, 0.1). The sweep travels 1.1 of gaze: about 5.6 px at 96 px and 3.4 at 24.
+  The first line's y is 0.05 (*round 3*, was −0.2 with lines from −0.55 to 0.55: the page is below
+  and to the right, where the work is). After the last line: a blink with chance 0.5, and a
+  400–700 ms rest looking at (0.1, 0.1). The sweep travels 1.05 of gaze: about 5.4 px at 96 px
+  and 3.3 at 24.
   Round 1's 3–4 small saccades of 0.25–0.35 moved the eyes under a pixel each and read as
   jitter, and small sizes swept smoothly; now every size reads in the same steps, a pixel or
   more each at 24 px, too few to flicker.
@@ -445,16 +478,17 @@ toward the curl, the curl hanging. No blinks, no glances, no light. Loops: deep 
 kick spread over the chain, 0.3), a settle (squash +0.008 and lean +0.6° over 2 s, 0.2; at most two
 stack, cleared on wake). No "z" letters. *24 px:* two ∪ lines, a squat body, the curl hanging.
 
-**content** (nothing waits: "All caught up"). Soft lids at 0.72 with a touch of squint (round 2:
-real lids, a flat-topped D, 1.4), warm blush, settled. Loops: slow blinks, slow glances (6–12 s), fidgets. Dozes like idle. *24 px:*
-reads as a calmer idle, its eyes lidded (shorter and flat on top); it is only used at 72 px.
+**content** (nothing waits: "All caught up"). *Round 3:* the cheeks up under open eyes (a
+flat-bottomed dome a quarter shorter than idle's, 1.4), a relaxed brow, warm blush, settled.
+Loops: slow blinks, slow glances (6–12 s), fidgets. Dozes like idle. *24 px:* eyes a pixel
+shorter than idle's, flat below; it is only used at 72 px.
 
 **away** (focus is in a private field). The head turns toward the curl side: the face slides
-round, the far eye narrower than the near and the two closer together, eyes squeezed shut, brow
-up, a little bashful blush, and the shoulder and the curl turning with it (round 2). Loops: breathing, the curl's
-sway, and every 6–10 s a brow twitch (up 2 units for 300 ms). The eyes never open in this mood.
-*24 px:* two short lines at the right of the face, the face off-centre, a pixel of body still
-beyond them.
+round, the two eyes closer together, shut as clean slightly upturned lids set high (round 3),
+brow up, a little bashful blush, and the shoulder and the curl turning with it (round 2). Loops:
+breathing, the curl's sway, and every 6–10 s a brow twitch (up 2 units for 300 ms). The eyes
+never open in this mood. *24 px:* two short lines high at the right of the face (asleep's sit
+low and centred), the face off-centre, a pixel of body still beyond them.
 
 ---
 
@@ -488,12 +522,28 @@ A double blink's second blink starts 120–160 ms after the first ends. No sched
 the transitions that list one, on 40% of saccades larger than 0.6, and at the end of a page in
 `read` (0.5).
 
+*Round 3, blinks keep out of the performance:*
+- **A mood change is the eyes' to act.** No blink of Auni's own habit (one due, a double's
+  second, a long saccade's, a page's end) starts in the first 600 ms of a transition; a
+  transition that lists one (T4, T16, T19) plays it itself. A habit blink still closing as the
+  mood changes turns back and opens (60–120 ms, from where the lids are). Round 2 let one fire
+  40 to 100 ms into T5, which says "no blink".
+- **On the way to happy, a blink under way is folded in** (1.4): the lids go on to shut from
+  where the blink has them, then into the arcs; never shut, half, open, half, shut, arc. T12 then
+  starts its route at once.
+- **No habit blink during a body reaction** (nod, hop, perk, flinch, shake, sigh, commit,
+  relief): it is due again 300 ms after.
+- **The next blink counts from the last of a double**, the gap the owner sees, so no two gaps in
+  a row are alike.
+
 ### 4.2 Saccades and glances
 
 - **Micro-saccades** while fixating anything for over 400 ms: every 0.5–1.4 s, a jump of
   0.03–0.07 in a random direction, 40 ms. Sizes ≥ 32 px only.
 - **Glances** (idle and content only, and never while a lookAt or the pointer is active):
-  idle every 3.5–8 s, content every 6–12 s. Kinds: small move of 0.15–0.35 (chance 0.55); a side
+  idle every 3.5–8 s, content every 6–12 s. *Round 3:* a glance due mid-breath waits for the
+  pause after the out-breath 0.6 of the time (40–200 ms into it), so the eyes move between
+  breaths as well as during them. Kinds: small move of 0.15–0.35 (chance 0.55); a side
   look to ±(0.5–0.8) held 0.8–1.8 s then back (0.30); an up-glance to gaze.y −0.5 held 0.6–1.2 s
   (0.15).
 - **Noticing:** in any awake mood, when the pointer comes within 1.5× Auni's size of its centre,
@@ -511,12 +561,21 @@ mood's, and its own shape: in `in ± 0.04`, out `out ± 0.03`, the rest what is 
 than out. *Round 2:* the out-breath was `outQuad`, which leaves the top at full speed: a kink at
 every breath's peak, which is what made the beat visible. Applied as: `squash −= A·b` (taller on
 the in-breath), `body.y −= 110·A·b`, and when glow > 0.3, glow `+= 0.04·b` (the light breathes
-too). The curl follows by inertia (1.3), lagging the breath by about 150 ms. The recorder draws
-30 s of idle breathing for three seeds (`breath.png`).
+too). The curl follows by inertia (1.3), its tip trailing the crown by about 100 ms on a deep
+breath (round 3: it feels the crown, not just the body's offset). The recorder draws 30 s of idle
+breathing for three seeds (`breath.png`), with ticks where each breath, gaze move and blink
+starts.
+
+*Round 3:* round 2's draws still gave two near-alike rises in a 9 s sample. Now **length and
+depth are drawn on their own**: the depth ±30% (was ±20%), and the length **answers the last
+one three times in four**, a long breath after a short (from the far 45% of the range) and a
+short after a long; otherwise drawn evenly. **A still moment follows a long breath only**, at
+twice the table's chance, so a short breath stays short. Any few seconds show a short breath and
+a long one.
 
 | Mood | T | A | in / out / rest | Still: chance, length | Deeper breath |
 |---|---|---|---|---|---|
-| idle | 3.0–5.2 s | 0.012 | 0.56 / 0.36 / 0.08 | 0.2, 0.6–1.6 s | every 5–9 breaths: ×1.5 A, ×1.25 T |
+| idle | 2.8–5.6 s (*round 3*, was 3.0–5.2) | 0.012 | 0.56 / 0.36 / 0.08 | 0.2, 0.6–1.6 s | every 5–9 breaths: ×1.5 A, ×1.25 T |
 | listening | 2.8–4.2 s | 0.010 | 0.55 / 0.38 / 0.07 | 0.1, 0.4–1.0 s | |
 | thinking | 3.6–5.2 s | 0.010 | 0.60 / 0.34 / 0.06 | 0.2, 0.6–1.6 s | |
 | working | 2.8–4.2 s | 0.009 | 0.55 / 0.38 / 0.07 | 0.1, 0.4–1.0 s | |
@@ -654,7 +713,7 @@ switches while the lids are shut (t60); the eyes open at t160 already looking up
 t120 brow.
 
 **T5 thinking → working** (the first tool call). t0–70 anticipation squash +0.01 (`outQuad`): "got
-it". t60 saccade down to the first line, (−0.5, −0.2). t70 body. t120 brow drops into its slant.
+it". t60 saccade down to the first line, (−0.35, 0.05) (*round 3*). t70 body. t120 brow drops into its slant.
 t150 squint and face slide. The curl flicks to −4° and overshoots on the chain. No blink. The
 script starts at t400.
 
@@ -684,7 +743,10 @@ streamed block that lands: a nod at P 0.5, at most one per 1200 ms and three per
 anticipation: the move is sending.
 
 **T12 working or waiting → glad** (the move landed). The hop at P 1 starts at t0.
+- t0–110 the crouch brings the cheeks up (7.2).
 - t40 eyes OPEN → SHUT (70 ms); t110 SHUT → HAPPY with the takeoff (180 ms, `outBack(1.3)`).
+  *Round 3:* if a blink is under way at t0, the route starts at once from where its lids are
+  (4.1).
 - t80 brow L shrinks away into its thickest point (200 ms, `inOutSine`).
 - t110 face slide and roll to glad (`face`, `gazeHead`).
 - *Round 2:* t300, past the top of the hop, the curl lets go of waiting's perk for glad's. With
@@ -706,14 +768,19 @@ its thickest point (220 ms, `outCubic`). Blush and glow on `light`.
 **T14 waiting → idle** (Declined, or the card went). If a hold happened, the relief beat (8.4)
 first; then the default, with the marks drawing off at t0.
 
-**T15 any → sorry** (the turn failed, a card was not sent).
-- t0 flinch (P 1, about 450 ms).
+**T15 any → sorry** (the turn failed, a card was not sent). *Round 3: the body says sorry with
+the face.*
+- t0 flinch (P 1, let go at 110 ms, 7.4): the crown drops about 4 px at 96.
+- t110–200 the body catches itself (the flinch let go on the old mood's springs).
+- t170 the body gives way: sorry's pose on `heavy` and `sink`, the crown sinking 3% of the
+  body's height (about 2.4 px at 96) by about t350, the foot planted (sorry has no body.y).
 - t180 brow L tilts to sorry; t200 brow R draws on from its inner end (200 ms, `outCubic`).
-- t220 gaze drifts down-left over 380 ms (`inOutSine`).
-- t250 body sinks on `heavy`.
-- *Round 2:* t560, once the body has sunk, the curl goes limp: a small, late drop of its tip
-  (`[0, 1, 8]` about the notch), so the overhang and the notch stay. Round 1 dropped the whole curl
-  at t250 with the body, +14° and overshooting to +18°, into a hanging ear.
+- t220 gaze drifts down-left over 380 ms (`inOutSine`). t250 eyes.
+- t270, a beat behind the crown, the curl goes limp: its tip hooks down about the notch
+  (`[0, 1, 8]`), the overhang and the notch kept, and is still sagging at t450 when the crown has
+  settled. Round 2 dropped it at t560, so from +300 to +900 neither the crown nor the tip moved
+  much and the face said sorry before the body did. (Round 1 dropped the whole curl at t250 into
+  a hanging ear; the joints on the underside keep this one a hook.)
 - t620 shake at P 0.7 (600 ms).
 - Glow to 0 and blush to 0.9 from t0. The first sigh 2.6–4.0 s in.
 
@@ -747,8 +814,8 @@ at intensity 0.5 until core is ready; then the default to idle.
 
 **T19 idle → content.** Default, with a slow blink at t150.
 
-**T20 listening → away** (focus enters a private field). t0 eyes close to the squeezed shut (sag
-−3) in 90 ms; t40 the face slides to (+44, −4) and rolls −4° (`gazeHead`), narrowing to 0.72;
+**T20 listening → away** (focus enters a private field). t0 eyes close to away's lids (sag
++2.5, round 3) in 90 ms; t40 the face slides to (+44, −4) and rolls −4° (`gazeHead`), narrowing to 0.72;
 t60 body leans +5°; t100 brow lifts; blush up. Settled by 600 ms. The eyes are shut before the
 face moves, so it never looks at the field.
 
@@ -772,7 +839,8 @@ timings. Nothing snaps back.
 
 ### 7.1 Nod (acknowledge)
 - 0–60 ms: `face.y` −2 (the head lifts first), `outQuad`.
-- 60–190 ms: `face.y` +8; from 90 ms `body.y` +2.5 and squash +0.012; brows +2; `eye.open` × 0.88;
+- 60–190 ms: `face.y` +8 (× the size's `gesture`, section 9: *round 3*, so the eyes move a pixel
+  or more at 24 px); from 90 ms `body.y` +2.5 and squash +0.012; brows +2; `eye.open` × 0.88;
   `inOutSine`.
 - 190–460 ms: released to `face` and `body`; a 1 to 2 unit rise past rest comes from the springs.
 - The curl droops 2–3° by inertia, then flicks back. Cooldown 700 ms.
@@ -780,8 +848,10 @@ timings. Nothing snaps back.
   listening.
 
 ### 7.2 Hop (the move landed)
-- 0–110 ms, **crouch:** squash to +0.06, `body.y` +3 (`outQuad`); eyes squeeze (smile already
-  rising, or `open` 0.85); the curl dips about +6° by the chain.
+- 0–110 ms, **crouch:** squash to +0.06, `body.y` +3 (`outQuad`); the eyes squeeze from below,
+  the cheeks coming up to `squint` 0.6 and back by 260 ms (*round 3*; an upper lid here read as
+  suspicion just before joy), unless the smile is already rising; the curl dips about +6° by the
+  chain.
 - 110 ms, **takeoff:** squash to −0.07 over 50 ms (`outQuad`); a ballistic rise under gravity
   3000 units/s². *Round 2:* **45 units high** (was 35: 7 px at 96 read as a stretch, not a jump),
   `v = √(2·3000·45) = 520` units/s, **apex at 283 ms**, then **a 36 ms hang** at the top before
@@ -809,13 +879,14 @@ timings. Nothing snaps back.
 ### 7.4 Flinch (failure)
 - 0–60 ms, no anticipation (the flinch is the reaction): squash +0.04, `body.y` +3, `body.x` −4,
   lean −2°; lids snap to 0.2 (`outQuad`); brow L's inner end (`p2`) up 6 units; brows 10% thicker.
-- 60–150 ms: held.
-- 150–450 ms: released on `body` and `face`; lids reopen over 220 ms (`outCubic`).
+- 60–110 ms: held (*round 3*, was 150: so the body catches itself before it gives way in T15).
+- 110–450 ms: released on `body` and `face`; lids reopen from 150 ms over 220 ms (`outCubic`).
 - The curl gets a kick of +5° (shared over the chain, 1.3): it whips down and swings back.
   *Round 2:* +40°/s on every segment threw the whole curl down. Cooldown 1500 ms.
 
 ### 7.5 Shake (a small "no, sorry")
-`face.x(t) = 6·P·e^(−t/220 ms)·sin(2π·t/300 ms)` for t in 0..600 ms. `body.x` takes 0.4× of it and
+`face.x(t) = 6·P·g·e^(−t/220 ms)·sin(2π·t/300 ms)` for t in 0..600 ms, `g` the size's `gesture`
+(section 9, *round 3*). `body.x` takes 0.4× of it and
 lean 1.2°·P× of its shape, both 30 ms late. The eyes ride the face. The curl gets the sideways
 kicks and wobbles until about 1000 ms. The gaze stays down.
 
@@ -835,7 +906,8 @@ kicks and wobbles until about 1000 ms. The gaze stays down.
 - Held 380 ms. 530–800 ms: eye R back through SHUT to OPEN; the rest back on its springs.
 
 ### 7.8 Look around (page not found)
-- t0 saccade left (gaze −0.85), the head 40 ms later (`face.x` −14, lean −2°); held 520 ms.
+- t0 saccade left (gaze −0.85), the head 40 ms later (`face.x` −14 × `gesture`, lean −2°); held
+  520 ms.
 - Saccade right (+0.85), the head after; held 600 ms.
 - A blink, then a saccade to the owner (0, 0); brow L up 4; lean +3°; held 800 ms.
 - About 2400 ms in all, then idle.
@@ -869,7 +941,7 @@ the `hold` spring (about 60 ms behind). All of these add to the mood (normally w
 | gaze | locked on the fill's leading edge: `x = pill.left + p·pill.width`, at the pill's middle | the eyes follow the cobalt as it fills |
 | brows | −6·pₛ, and `c.y` −3·pₛ more | raised, expectant |
 | curl | −8°·pₛ; stiffness × (1 + 0.6·pₛ) | tense |
-| glow | max(mood's, 0.55 + 0.45·p), radius × (1 + 0.05·p), core light × (1 + 0.2·p) | the one light rises with the fill, no lag; *round 2:* it brightens, it barely grows (10) |
+| glow | max(mood's, 0.55 + 0.45·p), core light × (1 + 0.2·p) | the one light rises with the fill, no lag; *round 3:* it brightens near Auni and does not spread (10.1) |
 | breathing | amplitude × (1 − pₛ) | holds its breath |
 | blinks | none once p > 0.05 | |
 | marks | 6·pₛ units in toward the head | |
@@ -910,6 +982,9 @@ Size is the rendered CSS px of the `<Auni>` box. A size change re-renders at onc
 
 | | L0: 64 px and up | L1: 32–63 | L2: 20–31 | L3: under 20 |
 |---|---|---|---|---|
+| Glow (*round 3*): copies, spread | 10, 0.10 (from 128 px: 18) | 7, 0.11 | 4, 0.14 | none: the core's first stop mixes toward white by 0.4·glow |
+| Crease copies (*round 3*) | 16 (from 128 px: 48) | 12 | none | none |
+| Squint reach, brow slant, gesture (*round 3*) | ×1, ×1, ×1 | ×1, ×1, ×1.25 | ×1.4, ×1.25, ×2 | ×1.6, ×1.6, ×2.5 |
 | viewBox | `60 40 480 480` | same | `100 100 400 400` | same |
 | Units per px at 96 / 48 / 24 / 16 | 5 | 10 | 16.7 | 25 |
 | Body | core, shade, blush, crease | same | core, blush | core only, 2 stops (section 10) |
@@ -922,8 +997,7 @@ Size is the rendered CSS px of the `<Auni>` box. A size change re-renders at onc
 | Shut line: low, sag kept, wide (*round 2*) | 0.28, 1, 1.2 | same | 0.36, 0.7, 1.25 | 0.44, 0.45, 1.35 |
 | Brow | tapered, tip 4 | tapered, tip 6 | even stroke 24, raised 10 | even stroke 32, raised 16; only in thinking, working, sorry |
 | Brow to eye, two brows apart, fade (*round 2*) | 1 px, 1 px, 0.4 | same | 1.5 px, 1.5 px, 0.75 | 1.5 px, 2 px, 0.75 |
-| Marks | 3, stroke 9 | 3, stroke 12 | M1 and M2, stroke 22, 24 units in toward the head, deeper colour, a pixel clear of the curl | M1 and M2, stroke 32, 30 units in, the same |
-| Glow halo | full | ×0.8 | ×0.7 | none: the core's first stop mixes toward white by 0.4·glow |
+| Marks | 3, stroke 9 | 3, stroke 12 | M1 and M2, stroke 22, 24 units in toward the head, deeper colour, a pixel clear of the curl | M1 and M3, each one pixel by three, upright or level, on the pixel grid (*round 3*), 30 units in |
 | Floor shadow | yes | yes | no | no |
 | Gaze reach, eyes and face (*round 2*) | ×1 | ×1.15 | ×2.3 | ×2.6 |
 | Micro-saccades | yes | yes | no | no |
@@ -965,9 +1039,17 @@ renderer is told the page's `devicePixelRatio`.
 
 What each mood keeps at L3 (16 px), so none turns to mush: idle (eyes, curl), listening (eyes off
 centre, low), thinking (eyes high-left, a short brow), working (the slanted brow, eyes stepping),
-waiting (wide eyes, two marks, the perk), glad (two domes, the hop), sorry (two brows, the curl's
-tip hooked), asleep (two low flat lines, squat), content (lidded eyes), away (two short lines,
-the face to the right, body beyond them).
+waiting (wide eyes, two crisp marks, the perk), glad (two domes, two crisp marks, the hop), sorry
+(two brows, the curl's tip hooked), asleep (two low flat lines, squat), content (eyes a pixel
+shorter, flat below), away (two short lines high on the right, body beyond them). *Round 3:*
+working at 16 px looks down and right under a brow falling steeply to the right; thinking up and
+left under one rising: `brow slant` makes a brow's slant 1.6 × as steep there.
+
+*Round 3, what grows at small sizes, and why:* a gaze's reach already did (round 2); now also a
+squint (content's eyes a pixel shorter at 24 px), a brow's slant (thinking's and working's
+brows a pixel apart at each end) and a gesture's travel: the nod's face drop and the shake (8 and
+6 units, about 1.5 px at 96 and under half a pixel at 24) go × 2 at L2 and × 2.5 at L3, so "it
+heard you" moves the eyes 1.2 px at 24 px. The calm caps hold (the shake leans 3° at most).
 
 ---
 
@@ -986,10 +1068,10 @@ filter pass. Gradients are in user space (art units).
 | Lower-left shade | radial at (160, 495), r 225: `#3A7EF9` α .60 → α 0 |
 | Blush (× the `blush` channel; above 1 the radius grows ×(1 + 0.25·(blush−1)), opacity capped at 1) | radial at (462, 405), r 165: `#FDE7DD` α 1 at 0, `#FAE5E4` α .85 at .35, `#E6E2F2` α .35 at .70, α 0 at 1 |
 | Curl | linear (290,118) → (462,190): `#5D80F8` 0, `#7B91F8` .45, `#A9AFF9` 1 |
-| Crease (*round 2*) | `#2A49D4`: the curl's own outline, turned down about its root by 3.6°, 4.8°, 6°, 7.2°, 8.4°, 9.6°, 10.8°, 12°, 13.2° and 14.4°, at α .33, .375, .34, .28, .23, .19, .15, .11, .08, .04, under the curl and clipped to the body. What peeks out below the curl is a shadow falling from its edge, about 0.9 dark for the first few degrees and gone by 14°: thin by the root and about 30 units wide by the notch, soft toward the forehead, as the art's (sampled along it and below it: within about 5 of 255 per channel at the edge, within 20 where it fades). Round 1 drew a sharp dark crescent on the curl and a hard-edged occlusion crescent under it: the "sharp diagonal seam". |
+| Crease (*round 3*) | `#2A49D4`: the curl's own outline, turned down about its root, laid under the curl and clipped to the body. The shadow is 0.92 dark to 2° below the curl's edge and falls smoothly (`smoothstep`) to nothing by 14.4°. It is drawn with `n` copies (section 9: 48 from 128 px, 16 at L0, 12 at L1) whose angles are where the shadow crosses each of `n` equal levels and whose opacities stack to those levels, so every step between neighbouring bands is the same, 0.92/n: 1.9% at hero sizes. Each copy's paint fades in from the curl's root, transparent at (296, 127) to full at (320, 137), with a stop of 0.35 at 0.4, so the crease starts just inside the crown and never hooks down from the silhouette. Round 2's ten copies stepped by up to 12% and showed as bands at hero size, and began at the silhouette. *Round 2:* What peeks out below the curl is a shadow falling from its edge, about 0.9 dark for the first few degrees and gone by 14°: thin by the root and about 30 units wide by the notch, soft toward the forehead, as the art's (sampled along it and below it: within about 5 of 255 per channel at the edge, within 20 where it fades). Round 1 drew a sharp dark crescent on the curl and a hard-edged occlusion crescent under it: the "sharp diagonal seam". |
 | Eyes, brows | `#0A142D` |
 | Marks | `#5A8DFD`; under 32 px `#2E60FE` (*round 2*) |
-| Glow (*round 2*) | circle at (299, 320), r 235 (× 1 + 0.04·glow, × 1 + 0.05·light): radial `#6F95FF` α .75 to .8, α .42 at .86, α .12 at .93, α 0 at 1; opacity = glow. Brightest right at the silhouette (about 0.83 out) and gone 40 units past it: a light that hugs Auni. Round 1's (α .22 at .6, growing × 1.12 and × 1.15 with the hold) was a broad haze that competed with the body's shading. |
+| Glow (*round 3*) | `#6F95FF`, drawn from Auni's own silhouette (the body and the curl as one path): `n` copies scaled about `G` (299, 380) by 1 + spread·u (section 9: spread 0.10 at L0, so about 20 units out at the sides, 27 above, 12 beneath), behind the body, leaning and squashing with it. The light falls as (1 − u)² from a peak of 0.7 × glow at the silhouette, in `n` equal steps (each copy's u where the fall crosses a level, its opacity what stacks to it), so no step shows as a band. The hold's light lifts the copies near Auni, up to × (1 + 0.35·(1 − u)), so the light brightens with the fill and does not spread. **The notch is a crevice the light doesn't reach:** the copies are masked out of the space between the curl's underside (from the lobe's lowest point back to the root) and the head's rim (from the crown to the rim point below the lobe, `BODY_POINTS[36]`), taken from the pose as drawn, and fade back in across its mouth over 22 units. Round 2's glow was a circle at (299, 320): it filled the notch with a pale wedge (a see-through second body) and drew a thick border, most of all beneath. |
 | Floor shadow | ellipse at (300, 506), rx 150·sx, ry 13: radial `#0E1014` α .10 → α 0 |
 | L3 body | radial at (350, 335), r 275: `#A9CFFB` 0 → `#3F81F9` 1; curl flat `#8A9AF8` |
 
@@ -1010,7 +1092,7 @@ The body stays light; the eyes stay dark on it. Only these change:
 | Curl tip | `#B3B8FB` |
 | Crease | `#2443C8` |
 | Marks | `#7C9DFF`; under 32 px `#9DB6FF` |
-| Glow | `#5E86FF`, the same stops, opacity = min(1, 1.25·glow) |
+| Glow | `#5E86FF`, peak × min(1, 1.1·glow) (round 3, was 1.25) |
 | Floor shadow | `#000000` α .35, rx × 0.9 |
 | L3 body | `#B0D3FB` 0 → `#4A88FA` 1 |
 
@@ -1036,6 +1118,19 @@ Under `prefers-reduced-motion: reduce` Auni holds still and crossfades.
 - **Doze and wake:** crossfades, on the same timers.
 - **Recorder and static renderer:** the pose → SVG renderer always draws the settled pose, so a
   server render matches what reduced motion shows.
+
+### 11.1 Time unseen (*round 3*)
+
+An Auni nobody can see keeps its time. Offscreen, the DOM renderer runs no physics, but every
+250 ms of hidden time, and whenever its mood changes, it **skips ahead** (`Character.skip`): each
+cue due in that time runs at its own moment (glad goes back to idle at +2600, a doze wakes), then
+it settles in the mood it is in now, the springs at their targets, every curve where it was
+headed (glad's marks already drawn off stay off), the reactions that played meanwhile gone, its
+habits begun afresh. It redraws, settled, so the drawing waiting offscreen is never stale; it is
+watched 64 px ahead of the viewport, so it has caught up before it scrolls into view. A hidden
+tab does the same on its return (`returned(ms)`), and then the doze rule (4.6). Round 2 froze an
+offscreen Auni: scrolled back to 6 s after Glad, it still showed glad's arcs and marks and only
+then played T13; in the app it could show "waiting" for a card already gone, or hop late.
 
 ---
 
@@ -1109,6 +1204,23 @@ The builder's tests and the judges' bar. Each is measurable.
      (`checks.txt`): no two moods share a cell.
 8. **Calm.** No hop within 4 s of another; no ping more often than 3.2 s; no mood reacts to a gain
    or loss (there is no such input).
+9. *Round 3:*
+   - **The notch stays open in the light.** In waiting, glad and at the hold's full, at 96 and
+     240 px in light and dark, the notch's pixels that are paper with no glow stay within 10 of
+     the paper (`checks.txt`, measured on the wedge the pose draws).
+   - **The crease steps 2% at most** from band to band at hero sizes, and starts inside the crown.
+   - **No blink of its own** starts between t0 and t600 of a transition that lists none, for 24
+     seeds and lead-ins each; a blink under way as glad starts never opens again before the arcs.
+   - **T15:** the crown sinks 3% of the body's height after the catch, settles by +350, the tip
+     still sagging at +450, the foot planted (`checks.txt` gives the numbers at 96 px).
+   - **The nod moves the eyes 1 px or more at 24 px**; content's eyes are a pixel shorter than
+     idle's at 24 px; away's two lids differ by under 30% at 96 px and sit higher than asleep's
+     at 96, 24 and 16 px; every mark at 16 px is a crisp line of one pixel by three.
+   - **At 1x, thinking and working are at least as far apart at 16 px as idle and content**
+     (`checks.txt` gives the closest pairs and these).
+   - **Time unseen:** offscreen for 6 s after Glad, the first frame back in view is idle.
+   - **Breaths:** `checks.txt` lists each seed's breath lengths over 30 s and how many gaze
+     moves fall in a pause between breaths.
 
 ---
 
@@ -1184,3 +1296,62 @@ with the places where the judges disagreed or a fix would have broken this bible
 *Also found while building:* a still pose (`settledPose`, what the server and reduced motion
 draw, and the contact sheet) left out the head's share of the gaze and the brows' lift that a
 live pose has once it settles; now the two match.
+
+---
+
+## 17. Round 3: what the council asked, and the choices
+
+Claude 8, GPT 8, Gemini 9. Every change is marked *Round 3* where it is made; this is the list,
+with the places where the judges disagreed or a fix would have broken this bible.
+
+1. **The glow hugs the real outline** (10.1, 9). It is Auni's own silhouette, body and curl as
+   one path, drawn again and again a little bigger about a centre below the body's (so it reaches
+   less beneath), each copy faint, in equal steps; the spread is about a third less; the hold
+   brightens the copies near Auni and does not spread. *Choice:* Claude asked for scaled copies,
+   and that alone still lights the notch: the rim's copies move straight into it. The notch is a
+   crevice the light doesn't reach, so the glow is masked out of the space between the curl's
+   underside and the rim, taken from the pose as drawn. A fixed round hole there (tried first)
+   missed waiting's notch, which the lifted curl opens wider. Still no blur: equal steps of
+   1.9% to 4% with copies a pixel or two apart read as one gradient.
+2. **Time goes on unseen** (11.1). Offscreen, an Auni skips ahead every quarter second and on a
+   mood change, and redraws settled; the first frame back in view is the mood it is in now.
+3. **Content and away read, at 96 and 24 px** (1.4, 3.1). Content is the cheeks coming up, a
+   flat-bottomed dome a quarter shorter, under a relaxed brow; the hop's crouch uses the same
+   squeeze. Away's lids are two clean lines of nearly one length, set high. *Choice:* "slightly
+   upturned" is read as a shallow ∪ (sag +2.5), a calm closed eye; asleep's deeper ∪ sits low
+   and wide, so position, not shape, tells them apart, as the judges asked.
+4. **Blinks keep out of the performance** (4.1): none of its own in a transition's first 600 ms,
+   one still closing turns back, one under way folds into the route to happy, none during a body
+   reaction. *Also found:* the next blink now counts from the last of a double, so the gaps the
+   owner sees never repeat.
+5. **T15's body says sorry** (6.2, 7.4, 2). The flinch is let go at 110 ms, the body catches
+   itself, then gives way on the new `sink` spring, the crown 3% lower, the foot planted (sorry's
+   sink is all squash now), and the curl's tip sags a beat behind. *Choice:* GPT asked for the
+   crown to sink over +170 to +320; it sinks from the catch at about +200 to about +350. Started
+   while the flinch's own drop is held, the sink merged into it and read as one movement, which is
+   why round 2's body seemed to stop at +300. The tip's sorry hook already sags further than the
+   crown; what it lacked was timing, so it now starts at +270 instead of +560.
+6. **The crease is one smooth shadow that starts inside the crown** (10.1). *Choice:* Claude
+   offered one gradient across the band instead of copies. SVG has no conic gradient, and a
+   linear or radial one cannot follow a band turned about the root (it is thin by the root and
+   wide by the notch), so the copies stay, as many as a size needs (48 from 128 px), each step
+   the same 1.9%; their paint fades in from the root.
+7. **Gestures grow with size** (9): the nod, the shake, a read line's nod and the look-around's
+   head go × 2 at L2 and × 2.5 at L3, as the gaze's reach does.
+8. **16 px** (1.6, 3.1, 9). The marks are crisp lines of a pixel by three on the pixel grid;
+   working looks down and right, and its brow falls more steeply. *Choice:* working's look moved
+   at every size, not only at 16 px: thinking looks up (pondering) and working looks down at the
+   work at any size, and a look that changed with size would make a second mood. *The trade:* the
+   executing art's eyes look straight ahead.
+9. **Breaths answer each other** (4.3, 4.2): length and depth drawn on their own, a long after a
+   short three times in four, a still moment only after a long one, glances often waiting for
+   the pause between two, and the curl feels the crown, so a deep breath's tip trails it.
+10. **The recorder shows the reaction, not a blink**: each clip has its own seed, its warm-up
+    runs a little longer where needed so its change never lands mid-blink, and a strip's frame
+    that lands on a blink of the habit's moves up to 50 ms off it (never onto a frame the strip
+    already shows), labelled with its real time. The turn's "let go" frame moved from 14.35 s to 14.5 s, past the commit's yes-blink.
+    `checks.txt` adds the notch, T15's sink, the nod at 24 px, the breaths and the closest pairs.
+11. **Gemini's two notes.** *Marks popping:* no frame pops (check 3 holds every frame); the strips
+    sampled 150 ms draws between their frames. *One eye shutting first in T19 and T20:* the same
+    curve closes both; away's far eye was narrower and its lid a squiggle, which a strip read as
+    one eye shut first. Round 3's lids, nearly one length, remove that look.

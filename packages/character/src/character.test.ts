@@ -230,6 +230,87 @@ describe("timing (the bible, 13.4)", () => {
   });
 });
 
+describe("blinks keep out of mood changes (the bible, 4.1)", () => {
+  /** Transitions that list a blink of their own: T4, T16 and T19. */
+  const LISTS = new Set(["idle>thinking", "idle>asleep", "idle>content"]);
+
+  it("starts no blink of its own in the first 600 ms of a transition", () => {
+    for (const [from, to] of CHANGES) {
+      if (LISTS.has(`${from}>${to}`)) continue;
+      // Many seeds and lead-ins, so blinks fall due all around the change.
+      for (let seed = 1; seed <= 24; seed++) {
+        const auni = new Character({ seed, mood: from });
+        play(auni, 1500 + seed * 97);
+        auni.setMood(to);
+        const start = auni.now;
+        const before = auni.habits.lastBlink;
+        play(auni, 600);
+        const blink = auni.habits.lastBlink;
+        if (blink !== before) expect(blink - start).toBeGreaterThanOrEqual(600);
+      }
+    }
+  });
+
+  it("takes a blink under way straight on to shut on the way to happy, never open again first", () => {
+    for (const lead of [0, 30, 60, 100, 160]) {
+      const auni = settled("waiting");
+      auni.habits.blink();
+      play(auni, lead);
+      auni.setMood("glad");
+      let most = 0;
+      play(auni, 400, (pose) => {
+        const eye = pose.eyes[0];
+        if (eye.smile > 0.05) return;
+        // Once the lids have come down this far, they never go back up before the arc.
+        expect(eye.close).toBeGreaterThanOrEqual(most - 0.02);
+        most = Math.max(most, eye.close);
+      });
+    }
+  });
+});
+
+describe("the body says sorry with the face (T15)", () => {
+  it("sinks the crown 3% by +320 ms, the foot planted, and the curl's tip sags after it", () => {
+    const auni = settled("working");
+    auni.setMood("sorry");
+    const crown: number[] = [];
+    const tip: number[] = [];
+    const foot: number[] = [];
+    play(auni, 1200, (pose) => {
+      const marks = landmarks(pose, 96);
+      crown.push(marks.top[1]);
+      tip.push(marks.curlTip[1] - marks.top[1]);
+      foot.push(marks.bottom[1]);
+    });
+    const frame = (ms: number) => Math.round(ms / FRAME) - 1;
+    // The body catches itself after the flinch, then gives way: 3% of its height (390 units).
+    const caught = Math.min(...crown.slice(frame(150), frame(260)));
+    expect(crown[frame(360)]! - caught).toBeGreaterThanOrEqual(0.03 * 390 * 0.85);
+    // The crown has settled by +350 (as it is before the shake at +620) while the tip is still on
+    // its way down at +450.
+    const settledCrown = crown[frame(600)]!;
+    expect(Math.abs(crown[frame(350)]! - settledCrown)).toBeLessThan(3);
+    expect(tip[frame(450)]! - tip[frame(350)]!).toBeGreaterThan(1.5);
+    // The foot stays planted.
+    for (const y of foot) expect(Math.abs(y - foot[0]!)).toBeLessThan(2);
+  });
+});
+
+describe("gestures you can see at 24 px (the bible, 7 and 9)", () => {
+  it("nods its eyes a pixel or more at 24 px", () => {
+    const size = 24;
+    const auni = settled("idle", { size });
+    // Hold the eyes open and still, so only the nod moves them.
+    const rest = landmarks(auni.pose(), size).eyes[0]![1];
+    auni.react("nod");
+    let most = 0;
+    play(auni, 460, (pose) => {
+      most = Math.max(most, landmarks(pose, size).eyes[0]![1] - rest);
+    });
+    expect(most / unitsPerPx(size)).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe("poses you can read at 24 px (the bible, 5 and 9)", () => {
   const px = (units: number, size: number) => units / unitsPerPx(size);
 

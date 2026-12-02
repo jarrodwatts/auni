@@ -9,15 +9,19 @@ import {
   smoothstep,
   type Vec,
 } from "./math.ts";
-import { HABITS, type BlinkHabit, type Mood, type Range } from "./moods.ts";
+import { HABITS, POSES, type BlinkHabit, type Mood, type Range } from "./moods.ts";
 import { act } from "./reactions.ts";
 import { Tween } from "./timeline.ts";
 
 interface Blink {
+  /** Its own habit's (a blink due, a double, a long saccade's), not one a performance asked for. */
+  readonly own: boolean;
   readonly start: number;
   readonly close: number;
   readonly closed: number;
   readonly open: number;
+  /** How open the eyes are as it starts to open (0 but for a blink turned back). */
+  readonly from?: number;
 }
 
 interface Breath {
@@ -49,6 +53,14 @@ export class Behaviours {
 
   /** No scheduled blink before this (an eye reaction just played). */
   eyesBusyUntil = 0;
+  /**
+   * No blink of Auni's own before this: a mood change is the eyes' to act, so none of its habits
+   * (a blink due, a double's second, a long saccade's) lands in the first 600 ms of one. A
+   * transition that lists a blink plays it itself.
+   */
+  #quietUntil = 0;
+  /** When the last blink began. */
+  lastBlink = -Infinity;
   #blink: Blink | null = null;
   #after: number[] = [];
   #nextBlink = Infinity;
@@ -58,6 +70,8 @@ export class Behaviours {
   #breath: Breath;
   #breaths = 0;
   #nextDeeper = 7;
+  /** Whether the last breath was from the short half of the range. */
+  #lastShort: boolean | null = null;
   #deepen: { from: number; count: number } | null = null;
   /** This step's breath: how much it stretches the body and lifts it, and lights the glow. */
   breath = { squash: 0, y: 0, glow: 0 };
@@ -68,6 +82,8 @@ export class Behaviours {
   sway = 0;
 
   #nextGlance = Infinity;
+  /** The glance due now already waited once for a pause between breaths. */
+  #glanceWaited = false;
   #glanceBack: number | null = null;
   #lastGlance: Vec = [0, 0];
   #lastNotice = -Infinity;
@@ -118,6 +134,31 @@ export class Behaviours {
     this.#nextFidget = Infinity;
   }
 
+  /** The mood is changing at `now`: no blink of Auni's own until 600 ms on. */
+  moodChanged(now: number): void {
+    this.#quietUntil = now + 600;
+    this.#after = [];
+    // A blink of its own still closing turns back and opens: the eyes are the new mood's.
+    const blink = this.#blink;
+    if (blink?.own && now - blink.start < blink.close) {
+      const from = this.blinkOpen(now);
+      this.#blink = {
+        own: true,
+        start: now,
+        close: 0,
+        closed: 0,
+        open: 60 + 60 * (1 - from),
+        from,
+      };
+    }
+  }
+
+  /** The blink under way, if any, stops here (the eyes are taken on from where they are). */
+  cancelBlink(): void {
+    this.#blink = null;
+    this.#after = [];
+  }
+
   /** The owner is here: no dozing, and a doze ends. */
   noticed(): void {
     this.drowsy = false;
@@ -132,11 +173,11 @@ export class Behaviours {
   /** Blink soon, if nothing stops it (a long saccade, a page read). */
   blinkSoon(): void {
     if (this.#blocked(this.#auni.now)) return;
-    this.blink();
+    this.blink(undefined, true);
   }
 
   /** Blinks now. */
-  blink(shape?: Partial<Omit<Blink, "start">>): void {
+  blink(shape?: Partial<Omit<Blink, "start" | "own">>, own = false): void {
     const now = this.#auni.now;
     if (
       this.#blink &&
@@ -146,7 +187,9 @@ export class Behaviours {
     const habit = HABITS[this.mood].blink;
     const slow = habit?.slow;
     const long = habit?.long && this.#auni.rng.chance(habit.long.chance) ? habit.long : null;
+    this.lastBlink = now;
     this.#blink = {
+      own,
       start: now,
       close: shape?.close ?? slow?.close ?? 65,
       closed: shape?.closed ?? slow?.closed ?? long?.closed ?? 35,
@@ -158,6 +201,11 @@ export class Behaviours {
     this.#auni.s.faceY.kickBy(1);
   }
 
+  /** A blink of its own habit's is under way (not one a transition or a reaction asked for). */
+  blinkingOfItsOwn(now: number): boolean {
+    return this.#blink !== null && this.#blink.own && this.blinkOpen(now) < 1;
+  }
+
   /** How open a blink leaves the eyes now, 1 to 0 and back: a curve, so a lid never overshoots. */
   blinkOpen(now: number): number {
     const blink = this.#blink;
@@ -166,8 +214,10 @@ export class Behaviours {
     if (t < 0) return 1;
     if (t < blink.close) return 1 - inQuad(t / blink.close);
     if (t < blink.close + blink.closed) return 0;
-    if (t < blink.close + blink.closed + blink.open)
-      return outCubic((t - blink.close - blink.closed) / blink.open);
+    if (t < blink.close + blink.closed + blink.open) {
+      const from = blink.from ?? 0;
+      return from + (1 - from) * outCubic((t - blink.close - blink.closed) / blink.open);
+    }
     return 1;
   }
 
@@ -175,7 +225,7 @@ export class Behaviours {
   lineReturned(): void {
     const now = this.#auni.now;
     if (this.#nextBlink - now < 0.3 * this.#interval && !this.#blocked(now)) {
-      this.blink();
+      this.blink(undefined, true);
       this.#scheduleBlink(now);
     }
   }
@@ -186,6 +236,7 @@ export class Behaviours {
     return (
       !habit ||
       now < this.eyesBusyUntil ||
+      now < this.#quietUntil ||
       auni.holding > 0.05 ||
       auni.smile.at(now) > 0.5 ||
       auni.routeClose.at(now) > 0.5 ||
@@ -214,14 +265,14 @@ export class Behaviours {
     if (blink && now >= end) this.#blink = null;
     if (!this.#blink && this.#after.length > 0 && this.#after[0]! <= now) {
       this.#after.shift();
-      if (!this.#blocked(now)) this.blink();
+      if (!this.#blocked(now)) this.blink(undefined, true);
     }
     if (!habit || now < this.#nextBlink) return;
     if (this.#blocked(now)) {
       this.#nextBlink = now + 300;
       return;
     }
-    this.blink();
+    this.blink(undefined, true);
     const rng = this.#auni.rng;
     const first = this.#blink!;
     const done = first.start + first.close + first.closed + first.open;
@@ -231,15 +282,23 @@ export class Behaviours {
       if (habit.triple && rng.chance(habit.triple / habit.double))
         this.#after.push(second + 220 + rng.uniform(120, 160));
     }
-    this.#scheduleBlink(now);
+    // The next one counts from the last blink of this one's group, the gap the owner sees.
+    this.#scheduleBlink(this.#after.at(-1) ?? now);
   }
 
   #nextBreath(now: number): Breath {
     const auni = this.#auni;
     const rng = auni.rng;
     const habit = HABITS[this.mood].breath;
-    let length = rng.uniform(habit.length[0], habit.length[1]) * 1000;
-    let depth = habit.depth * rng.uniform(0.8, 1.2);
+    // Its length: three times in four it answers the last one, a long breath after a short one
+    // and a short after a long (from the far 45% of the range), so any few seconds show both;
+    // otherwise drawn evenly. Its depth is drawn on its own, ±30%: a long breath may be shallow.
+    const [low, high] = habit.length;
+    const answer = this.#lastShort !== null && rng.chance(3 / 4);
+    const u = answer ? (this.#lastShort ? rng.uniform(0.55, 1) : rng.uniform(0, 0.45)) : rng.next();
+    this.#lastShort = u < 0.5;
+    let length = (low + (high - low) * u) * 1000;
+    let depth = habit.depth * rng.uniform(0.7, 1.3);
     // Each breath its own shape: in a little longer or shorter, out the same, the rest between.
     const inhale = habit.split[0] + rng.uniform(-0.04, 0.04);
     const exhale = habit.split[1] + rng.uniform(-0.03, 0.03);
@@ -257,10 +316,12 @@ export class Behaviours {
       depth = this.#deepen.from + (depth - this.#deepen.from) * Math.min(1, this.#deepen.count / 3);
       if (this.#deepen.count >= 3) this.#deepen = null;
     }
-    // Now and then it stays still a moment after breathing out.
-    const still = rng.chance(habit.still.chance)
-      ? rng.uniform(habit.still.length[0], habit.still.length[1]) * 1000
-      : 0;
+    // Now and then it stays still a moment after breathing out: after a long breath only (twice
+    // as often), so a short breath stays short and the two stay apart.
+    const still =
+      u >= 0.5 && rng.chance(2 * habit.still.chance)
+        ? rng.uniform(habit.still.length[0], habit.still.length[1]) * 1000
+        : 0;
     const active = length;
     length += still;
     return {
@@ -272,6 +333,13 @@ export class Behaviours {
   }
 
   #deeperNext = 1;
+
+  /** When the breath under way has gone out, and the pause after it begins (now, if it has). */
+  #pauseAt(now: number): number {
+    const breath = this.#breath;
+    const out = breath.start + (breath.split[0] + breath.split[1]) * breath.length;
+    return Math.max(now, out);
+  }
 
   /** How long the breath under way takes (ms). */
   get breathLength(): number {
@@ -324,6 +392,15 @@ export class Behaviours {
       auni.want("glance", null);
     }
     if (!habit || now < this.#nextGlance) return;
+    // Often a glance due mid-breath waits for the pause after it: eyes that move between
+    // breaths, as well as during them.
+    const pause = this.#pauseAt(now);
+    if (!this.#glanceWaited && pause > now && auni.rng.chance(0.6)) {
+      this.#glanceWaited = true;
+      this.#nextGlance = pause + auni.rng.uniform(40, 200);
+      return;
+    }
+    this.#glanceWaited = false;
     this.#nextGlance = now + seconds(auni, habit);
     if (busy || this.drowsy) return;
     const rng = auni.rng;
@@ -431,7 +508,7 @@ export class Behaviours {
         ),
       );
     } else if (kind === "blink") {
-      if (!this.#blocked(now)) this.blink({ close: 110, closed: 90, open: 220 });
+      if (!this.#blocked(now)) this.blink({ close: 110, closed: 90, open: 220 }, true);
     } else auni.kickCurl(-5);
   }
 
@@ -605,8 +682,14 @@ class Ponder implements Script {
   }
 }
 
-/** Reading's lines, in gaze units: where a line starts and ends across, and the step down. */
-const LINE = { from: -0.55, to: 0.55, first: -0.2, down: 0.18 } as const;
+/**
+ * Reading's lines, in gaze units: where a line starts and ends across, and the step down. The
+ * page is below and to the right, where the work is, so busy reading never reads as pondering
+ * (thinking looks up and to the left), even at 16 px.
+ */
+const LINE = { from: -0.35, to: 0.7, first: 0.05, down: 0.16 } as const;
+/** Where reading starts: the first line's start. */
+export const READ_FROM: Vec = [LINE.from, LINE.first];
 
 /**
  * Working on a page or a filing: the eyes read in lines you can see. Each line is two or three
@@ -699,7 +782,7 @@ class Reading implements Script {
           ],
           t,
         );
-        o.faceY = 4 * k;
+        o.faceY = 4 * k * auni.detail.gesture;
         o.roll = -1.5 * k;
       }),
     );
@@ -719,7 +802,7 @@ class Doing implements Script {
     this.#auni = auni;
     this.#next = now + auni.rng.uniform(300, 700);
     this.#up = now + auni.rng.range(5000, 10_000);
-    auni.want("script", { to: [0.2, 0.3], how: "auto" });
+    auni.want("script", { to: POSES.working.gaze, how: "auto" });
   }
 
   tick(now: number): void {
@@ -728,7 +811,7 @@ class Doing implements Script {
     if (this.#back !== null) {
       if (now < this.#back) return;
       this.#back = null;
-      auni.want("script", { to: [0.2, 0.3], how: "jump" });
+      auni.want("script", { to: POSES.working.gaze, how: "jump" });
     }
     if (now >= this.#up) {
       this.#up = now + rng.range(5000, 10_000);
@@ -740,8 +823,9 @@ class Doing implements Script {
       this.#next = now + rng.uniform(300, 700);
       const angle = rng.next() * Math.PI * 2;
       const reach = rng.uniform(0.08, 0.15);
+      const [x, y] = POSES.working.gaze;
       auni.want("script", {
-        to: [0.2 + Math.cos(angle) * reach, 0.3 + Math.sin(angle) * reach * 0.6],
+        to: [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach * 0.6],
         how: "jump",
       });
     }

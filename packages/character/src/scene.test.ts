@@ -82,17 +82,52 @@ describe("fidelity to the art (the bible, 13.1)", () => {
 
 describe("small sizes (the bible, 9 and 13.7)", () => {
   for (const size of [48, 32, 24, 20, 16])
-    it(`keeps every line at least 1.25 px at ${size} px`, () => {
-      const least = 1.25 * unitsPerPx(size);
+    it(`keeps every line at least 1.25 px at ${size} px (a mark on the pixel grid, exactly 1)`, () => {
+      const units = unitsPerPx(size);
       for (const mood of MOODS)
         walk(
           scene(settledPose(mood, 1, size), { size, palette: PALETTES.light, id: "a" }),
           (node) => {
             const width = Number(node.attrs["stroke-width"] ?? NaN);
-            if (width > 0) expect(width).toBeGreaterThanOrEqual(least - 0.01);
+            if (!(width > 0)) return;
+            if (node.tag === "line" && detailFor(size).pixelMarks)
+              expect(width).toBeCloseTo(units, 1);
+            else expect(width).toBeGreaterThanOrEqual(1.25 * units - 0.01);
           },
         );
     });
+
+  it("draws each mark at 16 px as a crisp line a pixel wide and three long, on the grid", () => {
+    const size = 16;
+    const units = unitsPerPx(size);
+    const [vx, vy] = detailFor(size).view;
+    for (const mood of ["waiting", "glad"] as const) {
+      const lines: SvgNode[] = [];
+      let shift: Vec = [0, 0];
+      walk(
+        scene(settledPose(mood, 1, size), { size, palette: PALETTES.light, id: "a" }),
+        (node) => {
+          const moved = node.attrs.transform?.match(/^translate\((\S+) (\S+)\)$/);
+          if (moved) shift = [Number(moved[1]), Number(moved[2])];
+          if (node.tag === "line" && Number(node.attrs["stroke-width"]) > 0) lines.push(node);
+        },
+      );
+      expect(lines).toHaveLength(2);
+      for (const line of lines) {
+        const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map((name) => Number(line.attrs[name]));
+        const px = (value: number, origin: number, offset: number) =>
+          (value + offset - origin) / units;
+        // Three pixels long, upright or level.
+        expect(Math.hypot(x2! - x1!, y2! - y1!) / units).toBeCloseTo(3, 1);
+        expect(x1 === x2 || y1 === y2).toBe(true);
+        // Its centre line through the middle of a pixel, its ends on pixel edges.
+        const across = x1 === x2 ? px(x1!, vx, shift[0]) : px(y1!, vy, shift[1]);
+        const end = x1 === x2 ? px(y1!, vy, shift[1]) : px(x1!, vx, shift[0]);
+        expect(Math.abs(across - Math.floor(across) - 0.5)).toBeLessThan(0.05);
+        expect(Math.abs(end - Math.round(end))).toBeLessThan(0.05);
+      }
+    }
+  });
 
   for (const size of [24, 16])
     it(`draws glad's arcs as two domes, a pixel apart, at ${size} px`, () => {
@@ -172,6 +207,66 @@ describe("lids (the bible, 1.4)", () => {
         height = top;
       }
     }
+  });
+});
+
+describe("the quiet moods (round 3)", () => {
+  const height = (eye: { T: Vec; B: Vec }) => Math.hypot(eye.T[0] - eye.B[0], eye.T[1] - eye.B[1]);
+
+  it("draws content's eyes as the cheeks coming up: a quarter shorter, the top where idle's is", () => {
+    const idle = eyeShapes(settledPose("idle"), 96);
+    const content = eyeShapes(settledPose("content"), 96);
+    for (const index of [0, 1]) {
+      const stroke = 9;
+      const ratio = (height(content[index]!) + stroke) / (height(idle[index]!) + stroke);
+      expect(ratio).toBeGreaterThan(0.7);
+      expect(ratio).toBeLessThan(0.8);
+      // The top stays (only the face's small settle moves it); the bottom comes up.
+      expect(Math.abs(content[index]!.T[1] - idle[index]!.T[1])).toBeLessThan(4);
+      expect(idle[index]!.B[1] - content[index]!.B[1]).toBeGreaterThan(8);
+    }
+    // At 24 px, still a pixel shorter.
+    const small = (mood: "idle" | "content") => eyeShapes(settledPose(mood, 1, 24), 24)[0]!;
+    expect((height(small("idle")) - height(small("content"))) / unitsPerPx(24)).toBeGreaterThan(1);
+  });
+
+  it("shuts away's eyes as two clean lids of nearly one length, set high", () => {
+    const [left, right] = eyeShapes(settledPose("away"), 96);
+    const length = (eye: { L: Vec; R: Vec }) =>
+      Math.hypot(eye.R[0] - eye.L[0], eye.R[1] - eye.L[1]) + 9;
+    const [a, b] = [length(left!), length(right!)];
+    expect(Math.min(a, b) / Math.max(a, b)).toBeGreaterThanOrEqual(0.7);
+    // Higher on the face than asleep's lids, at every size.
+    for (const size of [96, 24, 16]) {
+      const away = landmarks(settledPose("away", 1, size), size).eyes;
+      const asleep = landmarks(settledPose("asleep", 1, size), size).eyes;
+      expect(asleep[0]![1] - away[0]![1]).toBeGreaterThan(unitsPerPx(size));
+    }
+  });
+});
+
+describe("the crease (the bible, 10)", () => {
+  it("steps no more than 2% from band to band at hero sizes", () => {
+    const opacities: { degrees: number; opacity: number }[] = [];
+    walk(
+      scene(settledPose("idle", 1, 400), { size: 400, palette: PALETTES.light, id: "a" }),
+      (node) => {
+        const turned = node.attrs.transform?.match(/^rotate\((\S+) /);
+        if (node.attrs.fill === "url(#a-crease)" && turned)
+          opacities.push({ degrees: Number(turned[1]), opacity: Number(node.attrs.opacity) });
+      },
+    );
+    expect(opacities.length).toBeGreaterThanOrEqual(40);
+    opacities.sort((x, y) => x.degrees - y.degrees);
+    // The shadow between one copy's edge and the next: every wider copy over it.
+    const levels = opacities.map(
+      (_, index) =>
+        1 - opacities.slice(index).reduce((left, { opacity }) => left * (1 - opacity), 1),
+    );
+    levels.push(0);
+    for (let index = 1; index < levels.length; index++)
+      expect(levels[index - 1]! - levels[index]!).toBeLessThanOrEqual(0.02);
+    expect(levels[0]).toBeGreaterThan(0.85);
   });
 });
 

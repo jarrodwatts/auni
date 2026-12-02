@@ -39,8 +39,19 @@ export const CURL_POINTS: readonly Vec[] = [
 export const FOOT: Vec = [300, 494];
 /** The face's roll pivots here. */
 export const FACE_CENTRE: Vec = [297, 267];
-/** Where the glow is centred. */
-export const GLOW_CENTRE: Vec = [299, 320];
+/**
+ * The glow is Auni's own outline (body and curl) drawn a little bigger, again and again, about
+ * this point: below the body's centre, so the light reaches further above Auni than beneath it.
+ */
+export const GLOW_CENTRE: Vec = [299, 380];
+/**
+ * The notch under the curl is a crevice the light doesn't reach. It is the space between the
+ * curl's underside (from the lobe's lowest point, `lobe`, back to its root) and the head's rim
+ * (from the crown down to `rim`, the rim's point a little below the lobe): indices into
+ * CURL_POINTS and BODY_POINTS. The glow is gone in it, and fades back in across its mouth (the line from the
+ * lobe's lowest point to the rim) from `inside` units in to `outside` units out.
+ */
+export const NOTCH = { lobe: 11, rim: 36, inside: 0, outside: 22 } as const;
 /** The body's height above the foot, for a lean whose top lags its base. */
 export const BODY_HEIGHT = 390;
 
@@ -169,22 +180,21 @@ export type MarkSet = keyof typeof MARKS;
 /**
  * The crease: the curl's shadow on the head, falling from its edge and fading toward the
  * forehead, thin by the root and wide by the notch, as the art's. It is the curl's own outline,
- * turned down about its root by each of these angles and laid under it: what peeks out below the
- * curl is a band that grows with the distance from the root. Stacked, they hold 0.9 for the first
- * few degrees and fall to nothing by 14°, about 30 units out by the notch (measured on the art):
- * a soft shadow with no blur.
+ * turned down about its root and laid under it: what peeks out below the curl is a band that
+ * grows with the distance from the root. Its darkness by the angle below the curl's edge: `dark`
+ * up to `hold` degrees, falling smoothly to nothing by `gone` (about 30 units out by the notch,
+ * measured on the art). Drawn as copies turned a step further each, every step taking the same
+ * share of the darkness away, so no band stands out from the next (scene.ts).
  */
-export const CREASE_SHADOW: readonly (readonly [degrees: number, opacity: number])[] = [
-  [3.6, 0.33],
-  [4.8, 0.375],
-  [6, 0.34],
-  [7.2, 0.28],
-  [8.4, 0.23],
-  [9.6, 0.19],
-  [10.8, 0.15],
-  [12, 0.11],
-  [13.2, 0.08],
-  [14.4, 0.04],
+export const CREASE = { dark: 0.92, hold: 2, gone: 14.4 } as const;
+/**
+ * The crease starts just inside the crown, as the art's does: transparent at the curl's root
+ * (the first point), full by the second, along the curl's underside. Before round 3 it began at
+ * the silhouette and hooked down from it as a separate dark piece.
+ */
+export const CREASE_ROOT: readonly [Vec, Vec] = [
+  [296, 127],
+  [320, 137],
 ];
 /** The curl's colour runs along this line, root to tip. */
 export const CURL_FADE: readonly [Vec, Vec] = [

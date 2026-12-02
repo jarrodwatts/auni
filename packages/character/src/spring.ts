@@ -18,6 +18,8 @@ export const SPRINGS = {
   heavy: { duration: 560, bounce: 0.15 },
   /** Squash: the jelly wobble. */
   squash: { duration: 260, bounce: 0.5 },
+  /** Squash in sorry and asleep: a body that gives way, with no jelly in it. */
+  sink: { duration: 300, bounce: 0.05 },
   /** Eyes, the face's roll, squint. */
   face: { duration: 300, bounce: 0.15 },
   /** The face sliding on the head after the eyes. */

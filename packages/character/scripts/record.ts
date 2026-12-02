@@ -41,7 +41,19 @@ mkdirSync(OUT, { recursive: true });
 // ------------------------------------------------------------------------------- drawing frames
 
 type Item =
-  | { kind: "svg"; svg: string; x: number; y: number; w: number; h: number; pixels?: number }
+  | {
+      kind: "svg" | "img";
+      /** The SVG markup, or for an image its data URL. */
+      svg: string;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      pixels?: number;
+      alpha?: number;
+      /** Only this box of the canvas is drawn on: x, y, w, h. */
+      clip?: readonly number[];
+    }
   | {
       kind: "text";
       text: string;
@@ -66,14 +78,18 @@ window.paint = async (spec) => {
   const g = c.getContext("2d");
   g.fillStyle = spec.bg; g.fillRect(0, 0, spec.w, spec.h);
   const images = await Promise.all(spec.items.map(async (item) => {
-    if (item.kind !== "svg") return null;
+    if (item.kind !== "svg" && item.kind !== "img") return null;
     const img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(item.svg);
+    img.src = item.kind === "img" ? item.svg : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(item.svg);
     await img.decode();
     return img;
   }));
   spec.items.forEach((item, i) => {
-    if (item.kind === "svg") {
+    g.save();
+    if (item.clip) { g.beginPath(); g.rect(...item.clip); g.clip(); }
+    g.globalAlpha = item.alpha ?? 1;
+    if (item.kind === "img") g.drawImage(images[i], item.x, item.y, item.w, item.h);
+    else if (item.kind === "svg") {
       if (item.pixels) {
         // Drawn at its true size, then blown up pixel for pixel: what a 1x screen shows.
         const small = document.createElement("canvas"); small.width = item.w / item.pixels; small.height = item.h / item.pixels;
@@ -83,6 +99,7 @@ window.paint = async (spec) => {
     } else if (item.kind === "text") {
       g.font = item.font; g.fillStyle = item.color; g.textAlign = item.align || "left"; g.fillText(item.text, item.x, item.y);
     } else { g.fillStyle = item.color; g.beginPath(); g.roundRect(item.x, item.y, item.w, item.h, item.r); g.fill(); }
+    g.restore();
   });
   return c.toDataURL("image/png").slice(22);
 };
@@ -105,6 +122,33 @@ window.ink = async (svgs, size) => {
     out.push(mask);
   }
   return out;
+};
+// The notch: of the pixels in a triangle (px) that are paper in the first drawing, how far the
+// second drawing's furthest one is from paper (the largest channel difference).
+window.notch = async (bare, lit, size, tri, bg) => {
+  const draw = async (svg) => {
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    await img.decode();
+    const c = document.createElement("canvas"); c.width = size; c.height = size;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.fillStyle = bg; g.fillRect(0, 0, size, size); g.drawImage(img, 0, 0, size, size);
+    return g.getImageData(0, 0, size, size).data;
+  };
+  const [a, b] = [await draw(bare), await draw(lit)];
+  const paper = [parseInt(bg.slice(1, 3), 16), parseInt(bg.slice(3, 5), 16), parseInt(bg.slice(5, 7), 16)];
+  const side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  let worst = 0, count = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const pt = [x + 0.5, y + 0.5];
+    const s1 = side(tri[0], tri[1], pt), s2 = side(tri[1], tri[2], pt), s3 = side(tri[2], tri[0], pt);
+    if (!((s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0))) continue;
+    const i = (y * size + x) * 4;
+    if (Math.max(...[0, 1, 2].map((k) => Math.abs(a[i + k] - paper[k]))) > 10) continue;
+    count += 1;
+    worst = Math.max(worst, ...[0, 1, 2].map((k) => Math.abs(b[i + k] - paper[k])));
+  }
+  return [worst, count];
 };
 // Each drawing at 1x on white, as its colours.
 window.cells = async (svgs, size) => {
@@ -404,7 +448,9 @@ const CLIPS: Clip[] = [
   },
   {
     ...transition("t15-working-sorry", "T15 the turn failed: sorry", "working", "sorry", 4200),
-    strip: [0, 60, 150, 250, 400, 620, 800, 1000, 1300, 2000, 3000, 3800],
+    // The flinch, the catch, the crown sinking (+250) and settled (+350), the tip still sagging
+    // (+450), the shake, then sorry.
+    strip: [0, 60, 150, 250, 350, 450, 620, 800, 1000, 1300, 2000, 3800],
   },
   {
     ...transition("t16-idle-asleep", "T16 dozing off", "idle", "asleep", 6000),
@@ -562,9 +608,16 @@ interface Cast {
   readonly all: Character[];
 }
 
+/**
+ * Each clip its own seed, so its blinks fall at their own times: on one seed every reaction clip
+ * blinked about 300 ms in, and the judges saw the blink instead of the reaction.
+ */
+const seedOf = (name: string): number =>
+  ([...name].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 7) % 9973) + 1;
+
 function cast(clip: Clip, heroSize: number): Cast {
   const make = (size: number) =>
-    new Character({ seed: 7, mood: clip.start, size, ...clip.options });
+    new Character({ seed: seedOf(clip.name), mood: clip.start, size, ...clip.options });
   const hero = make(heroSize);
   const small = SMALL.map(make);
   return { hero, small, all: [hero, ...small] };
@@ -574,18 +627,33 @@ function step(aunis: readonly Character[], ms: number): void {
   for (const auni of aunis) auni.advance(ms);
 }
 
+/**
+ * How long a clip warms up: its own `warm`, or a little longer, so that when its change comes no
+ * Auni is in the middle of a blink of its own (a dry run, as every run is the same). The judges
+ * then see the reaction itself, not a blink that happened to fall on it.
+ */
+function warmFor(clip: Clip): number {
+  for (let extra = 0; extra < 2000; extra += 250) {
+    const { all } = cast(clip, 240);
+    for (let t = 0; t < clip.warm + extra; t += FRAME) step(all, FRAME);
+    for (const [at, run] of clip.events) if (at === 0) for (const auni of all) run(auni);
+    for (let t = 0; t < CHANGE; t += FRAME) step(all, FRAME);
+    if (!all.some((auni) => auni.habits.blinkingOfItsOwn(auni.now))) return clip.warm + extra;
+  }
+  return clip.warm;
+}
+
 async function recordClip(page: Page, clip: Clip): Promise<void> {
   const palette = clip.palette ?? "light";
   const HERO = 240;
   const { hero, small, all } = cast(clip, HERO);
   // Warm up: the mood's loops are running before the recording starts.
-  for (let t = 0; t < clip.warm; t += FRAME) step(all, FRAME);
+  for (let t = 0; t < warmFor(clip); t += FRAME) step(all, FRAME);
   const frames = mkdtempSync(join(tmpdir(), `auni-${clip.name}-`));
   const W = 720;
   const H = 820;
-  const strip = new Map<number, Pose[]>();
-  const wanted = (clip.strip ?? [0, 50, 100, 150, 200, 300, 450, 600, 900, 1400]).map(
-    (ms) => ms + CHANGE,
+  const shots = new Shots(
+    (clip.strip ?? [0, 50, 100, 150, 200, 300, 450, 600, 900, 1400]).map((ms) => ms + CHANGE),
   );
   const count = Math.round(clip.length / FRAME);
   const events = [...clip.events].sort((a, b) => a[0] - b[0]);
@@ -601,12 +669,7 @@ async function recordClip(page: Page, clip: Clip): Promise<void> {
     if (f > 0) step(all, FRAME);
     tiny[0].push(at1x(small[1]!.pose(), 24));
     tiny[1].push(at1x(small[2]!.pose(), 16));
-    for (const at of wanted)
-      if (Math.abs(ms - at) < FRAME / 2 && !strip.has(at))
-        strip.set(
-          at,
-          all.map((auni) => auni.pose()),
-        );
+    shots.offer(ms, all);
     if (!VIDEO) continue;
     const items: Item[] = [
       { kind: "text", text: clip.label, x: 28, y: 44, font: FONT(21), color: INK[palette] },
@@ -729,12 +792,48 @@ async function recordClip(page: Page, clip: Clip): Promise<void> {
       );
     }
   }
-  await filmstrip(
-    page,
-    clip,
-    [...strip.entries()].sort((a, b) => a[0] - b[0]),
-    palette,
-  );
+  await filmstrip(page, clip, shots.taken(), palette);
+}
+
+/**
+ * A filmstrip's frames: for each time wanted, that frame, or if an Auni is mid-blink there (a
+ * blink of its habit's, not one the moment asked for) the nearest frame within 50 ms where none
+ * is, so a strip shows the motion and not a blink that happened to fall on it. Each is labelled
+ * with the time it really is.
+ */
+class Shots {
+  readonly #wanted: readonly number[];
+  readonly #near = new Map<number, { ms: number; poses: Pose[]; blinking: boolean }[]>();
+
+  constructor(wanted: readonly number[]) {
+    this.#wanted = wanted;
+  }
+
+  offer(ms: number, aunis: readonly Character[]): void {
+    for (const at of this.#wanted) {
+      if (Math.abs(ms - at) > 50 + FRAME / 2) continue;
+      const blinking = aunis.some((auni) => auni.habits.blinkingOfItsOwn(auni.now));
+      const list = this.#near.get(at) ?? [];
+      list.push({ ms, poses: aunis.map((auni) => auni.pose()), blinking });
+      this.#near.set(at, list);
+    }
+  }
+
+  taken(): [number, Pose[]][] {
+    const used = new Set<number>();
+    return this.#wanted.flatMap((at): [number, Pose[]][] => {
+      const list = this.#near.get(at);
+      if (!list) return [];
+      const by = (a: { ms: number }, b: { ms: number }) =>
+        Math.abs(a.ms - at) - Math.abs(b.ms - at);
+      const exact = [...list].sort(by)[0]!;
+      // Never a frame another time already shows.
+      const open = list.filter((shot) => !shot.blinking && !used.has(shot.ms)).sort(by)[0];
+      const shot = exact.blinking && open ? open : exact;
+      used.add(shot.ms);
+      return [[Math.round(shot.ms), shot.poses]];
+    });
+  }
 }
 
 async function filmstrip(
@@ -788,18 +887,19 @@ async function recordTurn(page: Page, variant: Variant): Promise<void> {
   const { pill, composer } = layout(HERO);
   const cx = 340;
   const cy = 250;
-  const strip: [number, Pose[]][] = [];
-  const marks = [
-    0, 1200, 2450, 3200, 4700, 6000, 7700, 9500, 11_700, 13_600, 14_000, 14_350, 15_300, 15_600,
-    17_000, 18_200,
-  ];
+  const shots = new Shots(
+    [
+      0, 1200, 2450, 3200, 4700, 6000, 7700, 9500, 11_700, 13_600, 14_000, 14_500, 15_300, 15_600,
+      17_000, 18_200,
+    ]
+      .filter((at) => at < TURN_LENGTH[variant])
+      .map((at) => at + CHANGE),
+  );
   for (let f = 0; f < count; f++) {
     const ms = f * FRAME;
     playTurn(variant, HERO, all, ui, f === 0 ? -1 : ms - FRAME, ms + 0.001);
     if (f > 0) step(all, FRAME);
-    for (const at of marks)
-      if (Math.abs(ms - at) < FRAME / 2 && at < TURN_LENGTH[variant])
-        strip.push([at + CHANGE, all.map((a) => a.pose())]);
+    shots.offer(ms + CHANGE, all);
     if (!VIDEO) continue;
     const items: Item[] = [
       {
@@ -987,6 +1087,7 @@ async function recordTurn(page: Page, variant: Variant): Promise<void> {
       color: INK[palette],
     },
   ];
+  const strip = shots.taken();
   strip.forEach(([at, poses], i) => {
     const x = 20 + cell * i + cell / 2;
     items.push(auniItem(poses[0]!, 110, 1, x, 150, palette, `f${i}`));
@@ -995,7 +1096,7 @@ async function recordTurn(page: Page, variant: Variant): Promise<void> {
     items.push(auniItem(poses[4]!, 16, 2, x + 50, 280, palette, `k${i}`));
     items.push({
       kind: "text",
-      text: `${((at - CHANGE) / 1000).toFixed(1)} s`,
+      text: `${((at - CHANGE) / 1000).toFixed(2)} s`,
       x,
       y: 350,
       font: FONT(16, 400),
@@ -1146,7 +1247,7 @@ async function contactSheet(page: Page): Promise<void> {
     const cells = await page.evaluate<number[][]>(
       `window.cells(${JSON.stringify(MOODS.map((mood) => at1x(settledPose(mood, 1, size), size, 0)))}, ${size})`,
     );
-    let closest = { a: "", b: "", pixels: Infinity };
+    const pairs: { a: Mood; b: Mood; pixels: number }[] = [];
     for (let i = 0; i < MOODS.length; i++)
       for (let j = i + 1; j < MOODS.length; j++) {
         let pixels = 0;
@@ -1157,10 +1258,172 @@ async function contactSheet(page: Page): Promise<void> {
             Math.abs(cells[i]![k + 2]! - cells[j]![k + 2]!);
           if (delta > 48) pixels += 1;
         }
-        if (pixels < closest.pixels) closest = { a: MOODS[i]!, b: MOODS[j]!, pixels };
+        pairs.push({ a: MOODS[i]!, b: MOODS[j]!, pixels });
       }
+    pairs.sort((x, y) => x.pixels - y.pixels);
+    const pair = (a: Mood, b: Mood) =>
+      pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a))!.pixels;
     findings.push(
-      `${size} px at 1x: the closest two moods, ${closest.a} and ${closest.b}, differ in ${closest.pixels} pixels`,
+      `${size} px at 1x: the closest two moods, ${pairs[0]!.a} and ${pairs[0]!.b}, differ in ${pairs[0]!.pixels} pixels; ` +
+        `then ${pairs
+          .slice(1, 4)
+          .map((p) => `${p.a} and ${p.b} ${p.pixels}`)
+          .join(", ")}`,
+      `${size} px at 1x: idle and content ${pair("idle", "content")}, thinking and working ${pair("thinking", "working")}, ` +
+        `asleep and away ${pair("asleep", "away")}, idle and listening ${pair("idle", "listening")}`,
+    );
+  }
+}
+
+/**
+ * The notch under the curl stays open where the light is up: in waiting, glad and at the hold's
+ * full, the pixels of the notch that are paper with no glow stay within 10 of the paper.
+ */
+async function notchCheck(page: Page): Promise<void> {
+  const held = (pose: Pose): Pose => ({ ...pose, glow: 1, light: 1 });
+  const poses: [string, Pose][] = [
+    ["idle", settledPose("idle")],
+    ["waiting", settledPose("waiting")],
+    ["glad", settledPose("glad")],
+    ["the hold at full", held(settledPose("waiting"))],
+  ];
+  for (const palette of ["light", "dark"] as PaletteName[])
+    for (const size of [96, 240]) {
+      const parts: string[] = [];
+      for (const [name, pose] of poses) {
+        const bare = { ...pose, glow: 0, light: 0 };
+        const px = size * 1.5 * 2;
+        const svg = (p: Pose) => svgOf(p, size, palette, "n", 2).svg;
+        // The wedge between the curl's lobe and the rim below it, as this pose draws it.
+        const [vx, vy, vw] = [60 - 120, 40 - 120, 720];
+        const at = ([x, y]: readonly [number, number]) => [
+          ((x - vx) / vw) * px,
+          ((y - vy) / vw) * px,
+        ];
+        const tri = landmarks(pose, size).wedge.map(at);
+        const [worst, count] = await page.evaluate<[number, number]>(
+          `window.notch(${JSON.stringify(svg(bare))}, ${JSON.stringify(svg(pose))}, ${px}, ${JSON.stringify(tri)}, ${JSON.stringify(PAPER[palette])})`,
+        );
+        parts.push(`${name} ${worst} (${count} px)`);
+      }
+      findings.push(
+        `Notch, ${palette}, ${size} px at 2x: the furthest of its open pixels from the paper: ${parts.join(", ")}`,
+      );
+    }
+}
+
+/**
+ * The crown over the art: the art, idle drawn at the same scale, and the two over each other, so
+ * anyone can see the crease start inside the crown as the art's does, with no dark hook.
+ */
+async function crownOverlay(page: Page): Promise<void> {
+  // The art the rig is measured from, as main has it (the Halo branches draw Auni themselves).
+  const png = spawnSync(
+    "git",
+    ["show", "origin/main:apps/web/public/brand/auni-mascot-color.png"],
+    {
+      maxBuffer: 1 << 26,
+    },
+  );
+  if (png.status !== 0) throw new Error("No auni-mascot-color.png on origin/main to draw over");
+  const art = `data:image/png;base64,${png.stdout.toString("base64")}`;
+  const [vx, vy, vw] = [230, 60, 260];
+  const W = 600;
+  const scale = W / vw;
+  const tree = scene(settledPose("idle", 1, 300), { size: 300, palette: PALETTES.light, id: "o" });
+  const svg = markup(tree, {
+    xmlns: "http://www.w3.org/2000/svg",
+    viewBox: `${vx} ${vy} ${vw} ${vw}`,
+    width: String(W),
+    height: String(W),
+  });
+  const items: Item[] = [];
+  ["the art", "idle, drawn", "the two, half and half"].forEach((label, column) => {
+    const x = column * (W + 20);
+    const box = [x, 40, W, W];
+    if (column !== 1)
+      items.push({
+        kind: "img",
+        svg: art,
+        x: x - vx * scale,
+        y: 40 - vy * scale,
+        w: 600 * scale,
+        h: 600 * scale,
+        clip: box,
+      });
+    if (column !== 0)
+      items.push({
+        kind: "svg",
+        svg,
+        x,
+        y: 40,
+        w: W,
+        h: W,
+        clip: box,
+        alpha: column === 2 ? 0.5 : 1,
+      });
+    items.push({ kind: "text", text: label, x, y: 28, font: FONT(18, 400), color: INK2.dark });
+  });
+  writeFileSync(
+    join(OUT, "crown-overlay.png"),
+    await paint(page, { w: 3 * W + 40, h: W + 40, bg: "#0E1014", items }),
+  );
+}
+
+/** What the motion does, in numbers: T15's sink, the nod at 24 px, away's lids, the breaths. */
+function numbers(): void {
+  // T15 at 96 px: the crown sinks, then the curl's tip after it (units, + is down).
+  const sorry = new Character({ seed: 7, mood: "working", size: 96 });
+  for (let t = 0; t < 2000; t += FRAME) sorry.advance(FRAME);
+  const start = landmarks(sorry.pose(), 96);
+  sorry.setMood("sorry");
+  const marks: string[] = [];
+  for (let f = 1; f <= 30; f++) {
+    sorry.advance(FRAME);
+    const ms = Math.round(f * FRAME);
+    if (![100, 167, 200, 250, 300, 350, 400, 450, 500].some((at) => Math.abs(at - ms) < 9))
+      continue;
+    const now = landmarks(sorry.pose(), 96);
+    const crown = now.top[1] - start.top[1];
+    const tip = now.curlTip[1] - now.top[1] - (start.curlTip[1] - start.top[1]);
+    marks.push(`+${ms} crown ${(crown / 5).toFixed(1)} px, tip ${(tip / 5).toFixed(1)} px`);
+  }
+  findings.push(
+    `T15 at 96 px (the crown's sink, and the curl's tip below the crown): ${marks.join("; ")}`,
+  );
+  // The nod at 24 px: how far the eyes move.
+  const size = 24;
+  const nod = new Character({ seed: 7, mood: "idle", size });
+  for (let t = 0; t < 1500; t += FRAME) nod.advance(FRAME);
+  const rest = landmarks(nod.pose(), size).eyes[0]![1];
+  nod.react("nod");
+  let most = 0;
+  for (let t = 0; t < 460; t += FRAME) {
+    nod.advance(FRAME);
+    most = Math.max(most, landmarks(nod.pose(), size).eyes[0]![1] - rest);
+  }
+  findings.push(`The nod at 24 px moves the eyes ${(most / (400 / size)).toFixed(2)} px`);
+  // Breaths: three seeds, 30 s each, and the glances that fall in a pause between two.
+  for (const seed of [7, 8, 9]) {
+    const auni = new Character({ seed, mood: "idle", size: 96 });
+    for (let t = 0; t < 2000; t += FRAME) auni.advance(FRAME);
+    const lengths: number[] = [];
+    let last = -1;
+    let target = auni.motor.target;
+    let glances = 0;
+    let between = 0;
+    for (let t = 0; t < 30_000; t += FRAME) {
+      auni.advance(FRAME);
+      if (auni.habits.breathLength !== last) lengths.push(auni.habits.breathLength / 1000);
+      last = auni.habits.breathLength;
+      if (auni.motor.target !== target) {
+        target = auni.motor.target;
+        glances += 1;
+        if (auni.habits.breath.squash === 0) between += 1;
+      }
+    }
+    findings.push(
+      `Breaths, seed ${seed}, 30 s: ${lengths.map((l) => l.toFixed(1)).join(", ")} s; ${between} of ${glances} gaze moves in a pause between breaths`,
     );
   }
 }
@@ -1168,19 +1431,32 @@ async function contactSheet(page: Page): Promise<void> {
 /**
  * Thirty seconds of idle breathing for three seeds: the crown's height over time, at 96 px. No
  * beat to count: breaths of different lengths and shapes, and a still moment now and then.
+ * Under each line, a tick where a breath begins (grey), the gaze moves (blue) and a blink starts
+ * (black).
  */
 async function breathChart(page: Page): Promise<void> {
   const W = 1400;
-  const row = 150;
+  const row = 170;
   const seconds = 30;
   const lines: string[] = [];
   [7, 8, 9].forEach((seed, index) => {
     const auni = new Character({ seed, mood: "idle", size: 96 });
     for (let t = 0; t < 2000; t += FRAME) auni.advance(FRAME);
     const ys: number[] = [];
+    const ticks: { at: number; kind: "breath" | "gaze" | "blink" }[] = [];
+    let breath = auni.habits.breathLength;
+    let gaze = auni.motor.target;
+    let blink = auni.habits.lastBlink;
     for (let t = 0; t < seconds * 1000; t += FRAME) {
       auni.advance(FRAME);
       ys.push(landmarks(auni.pose(), 96).top[1]);
+      const at = ys.length - 1;
+      if (auni.habits.breathLength !== breath) ticks.push({ at, kind: "breath" });
+      if (auni.motor.target !== gaze) ticks.push({ at, kind: "gaze" });
+      if (auni.habits.lastBlink !== blink) ticks.push({ at, kind: "blink" });
+      breath = auni.habits.breathLength;
+      gaze = auni.motor.target;
+      blink = auni.habits.lastBlink;
     }
     const mid = ys.reduce((sum, y) => sum + y, 0) / ys.length;
     const top = 60 + index * row + row / 2;
@@ -1195,6 +1471,12 @@ async function breathChart(page: Page): Promise<void> {
       `<text x="20" y="${top + 5}" font-family="sans-serif" font-size="16" fill="#555">seed ${seed}</text>`,
       `<line x1="100" x2="${W - 20}" y1="${top}" y2="${top}" stroke="#ddd"/>`,
       `<polyline points="${points}" fill="none" stroke="#2E60FE" stroke-width="2"/>`,
+      ...ticks.map(({ at, kind }) => {
+        const x = ((at / ys.length) * (W - 120) + 100).toFixed(1);
+        const [y, colour] =
+          kind === "breath" ? [48, "#aaa"] : kind === "gaze" ? [56, "#2E60FE"] : [64, "#111"];
+        return `<line x1="${x}" x2="${x}" y1="${top + y}" y2="${top + y - 8}" stroke="${colour}" stroke-width="2"/>`;
+      }),
     );
   });
   for (let s = 0; s <= seconds; s += 5) {
@@ -1241,6 +1523,12 @@ try {
   if (want("breath")) {
     await breathChart(browser.page);
     console.log("breath.png");
+  }
+  if (want("checks")) {
+    await notchCheck(browser.page);
+    numbers();
+    await crownOverlay(browser.page);
+    console.log("crown-overlay.png");
   }
   for (const clip of CLIPS) {
     if (!want(clip.name)) continue;

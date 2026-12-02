@@ -16,7 +16,7 @@ export interface Palette {
   readonly blush: readonly Stop[];
   /** The curl, root to tip. */
   readonly curl: readonly Stop[];
-  /** The curl's shadow on the head (rig.ts, CREASE_SHADOW), × each band's opacity. */
+  /** The curl's shadow on the head (rig.ts, CREASE). */
   readonly crease: string;
   /** Eyes and brows. */
   readonly ink: string;
@@ -24,7 +24,7 @@ export interface Palette {
   /** The marks under 32 px: deeper, so two short lines at 1x read as marks and not dust. */
   readonly marksSmall: string;
   /** The glow, Auni's one light, and how strongly the glow channel lights it. */
-  readonly glow: readonly Stop[];
+  readonly glow: string;
   readonly glowGain: number;
   readonly floor: readonly Stop[];
   readonly floorWidth: number;
@@ -61,15 +61,9 @@ const LIGHT: Palette = {
   ink: "#0A142D",
   marks: "#5A8DFD",
   marksSmall: "#2E60FE",
-  // Brightest at the silhouette (about 0.83 of the way out) and gone 40 units past it: a light
-  // that hugs Auni, never a haze that competes with its shading.
-  glow: [
-    [0, "#6F95FF", 0.75],
-    [0.8, "#6F95FF", 0.75],
-    [0.86, "#6F95FF", 0.42],
-    [0.93, "#6F95FF", 0.12],
-    [1, "#6F95FF", 0],
-  ],
+  // Drawn from Auni's own outline (scene.ts): brightest at the silhouette and gone about 20 units
+  // past it, less beneath, and never in the notch under the curl.
+  glow: "#6F95FF",
   glowGain: 1,
   floor: [
     [0, "#0E1014", 0.1],
@@ -112,14 +106,8 @@ const DARK: Palette = {
   crease: "#2443C8",
   marks: "#7C9DFF",
   marksSmall: "#9DB6FF",
-  glow: [
-    [0, "#5E86FF", 0.75],
-    [0.8, "#5E86FF", 0.75],
-    [0.86, "#5E86FF", 0.42],
-    [0.93, "#5E86FF", 0.12],
-    [1, "#5E86FF", 0],
-  ],
-  glowGain: 1.25,
+  glow: "#5E86FF",
+  glowGain: 1.1,
   floor: [
     [0, "#000000", 0.35],
     [1, "#000000", 0],

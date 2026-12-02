@@ -167,7 +167,8 @@ export const POSES: Record<Mood, MoodPose> = {
     size: [1.05, 1.05],
     open: 0.94,
     squint: 0.2,
-    gaze: [-0.5, -0.2],
+    // On the work, below and to the right (reading runs its own lines: behaviours.ts).
+    gaze: [0.2, 0.3],
     browL: BROWS.working,
     curl: lift(-4),
     curlStiff: 1.2,
@@ -208,9 +209,9 @@ export const POSES: Record<Mood, MoodPose> = {
   },
   sorry: {
     ...IDLE,
-    squash: 0.025,
+    // Sunk with the foot planted: all of it in the squash, the crown down 3% of the body.
+    squash: 0.033,
     lean: 2.5,
-    bodyY: 3,
     face: [-3, 5, 0],
     size: [0.97, 0.97],
     open: 0.88,
@@ -242,10 +243,11 @@ export const POSES: Record<Mood, MoodPose> = {
     squash: 0.012,
     lean: -1,
     face: [0, 2, 0],
-    open: 0.72,
-    squint: 0.25,
+    // Pleased: the cheeks come up under open eyes (a flat-bottomed dome a quarter shorter than
+    // idle's), never an upper lid coming down (that is unimpressed), under a relaxed brow.
+    squint: 1,
     gaze: [0, 0.05],
-    browL: browMoved(BROWS.idle, 0, 3, 4),
+    browL: browMoved(BROWS.idle, 0, 5, 14),
     curl: [0, 0.5, 4],
     curlStiff: 0.9,
     blush: 1.15,
@@ -254,16 +256,18 @@ export const POSES: Record<Mood, MoodPose> = {
   away: {
     ...IDLE,
     squash: -0.01,
-    // A turned head: the face goes round toward the curl side, the near eye narrows a little,
-    // the far one by a third more, the two closer together; the shoulder and the curl go with it.
+    // A turned head: the face goes round toward the curl side, the two eyes closer together, the
+    // far one a little narrower; the shoulder and the curl go with it. The lids are clean, slightly
+    // upturned lines set high (asleep's sit low), both near full length: the slide, the twist and
+    // the curl carry the turn, not a squiggle of a far eye.
     lean: 3,
     twist: 4,
     face: [40, -4, -4],
-    eyeL: [9, 0],
-    eyeR: [-11, 0],
-    width: [0.85, 0.57],
+    eyeL: [9, -8],
+    eyeR: [-11, -8],
+    width: [0.9, 0.78],
     open: 0,
-    sag: -3,
+    sag: 2.5,
     browL: browMoved(BROWS.idle, 4, -6),
     curl: lift(-6),
     curlStiff: 1.1,
@@ -374,7 +378,7 @@ export const HABITS: Record<Mood, Habits> = {
   idle: {
     blink: { every: [2.8, 6], double: 0.18, triple: 0.02 },
     breath: {
-      length: [3, 5.2],
+      length: [2.8, 5.6],
       depth: 0.012,
       split: [0.56, 0.36, 0.08],
       still: STILL,

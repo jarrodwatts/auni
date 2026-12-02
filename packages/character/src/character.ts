@@ -1,4 +1,4 @@
-import { Behaviours } from "./behaviours.ts";
+import { Behaviours, READ_FROM } from "./behaviours.ts";
 import { choreograph } from "./choreography.ts";
 import { gazeAt, GazeMotor, type GazeWant } from "./gaze.ts";
 import { detailFor, type Detail } from "./lod.ts";
@@ -16,7 +16,16 @@ import { marksAt, moodPose, POSES, type Mood, type MoodPose } from "./moods.ts";
 import { settledPose, keepsBrow, type BrowPose, type Pose } from "./pose.ts";
 import { Noise, Random } from "./random.ts";
 import { commit, glowPulse, reaction, relief, type Reaction } from "./reactions.ts";
-import { BROWS, CURL_SHARE, GAZE, MARKS, type Brow, type MarkSet } from "./rig.ts";
+import {
+  BROWS,
+  CURL_JOINTS,
+  CURL_SHARE,
+  FOOT,
+  GAZE,
+  MARKS,
+  type Brow,
+  type MarkSet,
+} from "./rig.ts";
 import { SPRINGS, STEP, Spring, type SpringSpec } from "./spring.ts";
 import { Drive, Tween } from "./timeline.ts";
 
@@ -42,6 +51,8 @@ export interface Offsets {
   closeR: number;
   smileL: number;
   smileR: number;
+  /** Both cheeks up (a pleased squeeze, never an upper lid coming down). */
+  squint: number;
   squintL: number;
   /** Every brow point's y (negative is up). */
   browY: number;
@@ -80,6 +91,7 @@ const OFFSET_KEYS: readonly OffsetKey[] = [
   "closeR",
   "smileL",
   "smileR",
+  "squint",
   "squintL",
   "browY",
   "browInner",
@@ -292,6 +304,8 @@ export class Character {
   /** The body's motion last step, for the curl's inertia. */
   #prev = { x: 0, y: 0, vx: 0, vy: 0, lean: 0, vlean: 0 };
   #curlVelocity = [0, 0, 0];
+  /** The squash as the curl's root feels it (slow motion only). */
+  #squashFelt = 0;
 
   /** Where the owner's caret, or whatever it was asked to look at, is. */
   lookTarget: Vec | null = null;
@@ -356,6 +370,7 @@ export class Character {
     this.mood = next;
     this.since = this.now;
     this.#cues = this.#cues.filter((cue) => !cue.mood);
+    this.habits.moodChanged(this.now);
     this.glowCap = null;
     this.patience = 1;
     if (next !== "idle") this.#answerNods = { count: 0, last: -Infinity };
@@ -443,6 +458,7 @@ export class Character {
 
   /** The tab was hidden for `ms` and is back. */
   returned(ms: number): void {
+    this.skip(ms);
     if (ms > 300_000 && HABIT_DOZES(this.mood)) {
       this.snapTo("asleep");
       this.habits.dozed = true;
@@ -542,6 +558,27 @@ export class Character {
     }
   }
 
+  /**
+   * `ms` passed while nobody could see Auni (offscreen, or a hidden tab). Its moods move on as
+   * they would have (each cue due runs at its own time: glad goes back to idle, a doze wakes),
+   * and it is shown settled in the mood it is in now, the reactions that played meanwhile gone.
+   * Nothing it shows is stale: an Auni scrolled back to never shows "waiting" for a card that has
+   * gone, nor hops late.
+   */
+  skip(ms: number): void {
+    const end = this.#steps + Math.round(Math.max(0, ms) / STEP_MS);
+    if (end === this.#steps) return;
+    while (this.#cues.length > 0 && this.#cues[0]!.at <= end * STEP_MS) {
+      const cue = this.#cues.shift()!;
+      this.#steps = Math.max(this.#steps, Math.round(cue.at / STEP_MS));
+      this.now = this.#steps * STEP_MS;
+      cue.run();
+    }
+    this.#steps = end;
+    this.now = end * STEP_MS;
+    this.#rest(true);
+  }
+
   /** Runs `run` `ms` from now. Mood cues are dropped when the mood changes again. */
   cue(ms: number, run: () => void, mood = true): void {
     this.#cues.push({ at: this.now + ms, run, mood });
@@ -627,8 +664,10 @@ export class Character {
   /** Moves a part's group to `mood`, with what that switch means for its springs. */
   toBody(mood: Mood): void {
     this.groups.body = mood;
-    const spec: SpringSpec = POSES[mood].heavy ? SPRINGS.heavy : SPRINGS.body;
+    const heavy = POSES[mood].heavy;
+    const spec: SpringSpec = heavy ? SPRINGS.heavy : SPRINGS.body;
     for (const spring of [this.s.lean, this.s.bodyX, this.s.bodyY]) spring.use(spec);
+    this.s.squash.use(heavy ? SPRINGS.sink : SPRINGS.squash);
   }
 
   toCurl(mood: Mood): void {
@@ -662,14 +701,23 @@ export class Character {
   restGaze(mood: Mood): Vec {
     if (mood === "listening" && this.lookTarget) return this.lookTarget;
     if (mood === "idle" && this.lookTarget) return this.lookTarget;
-    if (mood === "working") return this.task === "do" ? [0.2, 0.3] : POSES.working.gaze;
+    if (mood === "working") return this.task === "do" ? POSES.working.gaze : READ_FROM;
     return this.poseOf(mood).gaze;
   }
 
-  /** The eyes toward the happy arc (1) or open (0), always through shut. */
+  /**
+   * The eyes toward the happy arc (1) or open (0), always through shut. A blink under way as the
+   * route to happy starts is folded into it: the lids go on to shut from where the blink has them,
+   * never open again first (shut, half, open, half, shut, arc read as a flutter).
+   */
   routeTo(smile: number, at: number): void {
     if (smile >= 1) {
-      this.routeClose.schedule(at, 1, 70, inQuad);
+      const shut = at <= this.now ? 1 - this.habits.blinkOpen(at) : 0;
+      if (shut > 0) {
+        this.habits.cancelBlink();
+        this.routeClose.snap(Math.max(this.routeClose.at(at), shut));
+      }
+      this.routeClose.schedule(at, 1, 70 * (1 - shut), inQuad);
       this.smile.schedule(at + 70, 1, 180, outBack(1.3));
     } else {
       this.smile.schedule(at, 0, 140, inOutSine);
@@ -743,7 +791,10 @@ export class Character {
       }
     }
     this.#lastStart.set(act.kind, start);
-    if (act.eyes) this.habits.eyesBusyUntil = Math.max(this.habits.eyesBusyUntil, start + 250);
+    // No blink of its habit's during a body reaction (it is the performance), nor within 250 ms
+    // of one that changes the eyes.
+    const busy = start + Math.max(act.eyes ? 250 : 0, act.body ? act.length : 0);
+    this.habits.eyesBusyUntil = Math.max(this.habits.eyesBusyUntil, busy);
     this.#acts.push({
       act,
       start,
@@ -1002,6 +1053,7 @@ export class Character {
     return {
       x: this.s.bodyX.value + this.o.bodyX,
       y: this.s.bodyY.value + this.o.bodyY - breath.y * layer.breath + layer.bodyY,
+      squash: this.s.squash.value + this.o.squash - breath.squash * layer.breath + layer.squash,
       lean: this.s.lean.value + this.o.lean + layer.lean,
       layer,
     };
@@ -1010,13 +1062,18 @@ export class Character {
   #curlTick(): void {
     const body = this.#bodyNow();
     const prev = this.#prev;
+    // The curl feels its root move: the body's offset, and the crown rising and falling with the
+    // squash, through a soft root that takes up what is quicker than about 100 ms. So a deep
+    // breath's tip trails the crown, while the jelly of an impact (a landing) stays in the body.
+    this.#squashFelt += (body.squash - this.#squashFelt) * (STEP / 0.1);
+    const rootY = body.y - CURL_ROOT_HEIGHT * this.#squashFelt;
     const vx = (body.x - prev.x) / STEP;
-    const vy = (body.y - prev.y) / STEP;
+    const vy = (rootY - prev.y) / STEP;
     const vlean = (body.lean - prev.lean) / STEP;
     const dvx = vx - prev.vx;
     const dvy = vy - prev.vy - this.o.fall * STEP;
     const leanAccel = (vlean - prev.vlean) / STEP;
-    this.#prev = { x: body.x, y: body.y, vx, vy, lean: body.lean, vlean };
+    this.#prev = { x: body.x, y: rootY, vx, vy, lean: body.lean, vlean };
 
     const pose = this.poseOf(this.groups.curl);
     const stiff = pose.curlStiff * body.layer.stiff;
@@ -1042,30 +1099,48 @@ export class Character {
 
   // ------------------------------------------------------------------------------------ the pose
 
-  /** Every spring at its target, every curve at its end: the mood, settled. */
-  settle(): void {
+  /**
+   * Every spring at its target: the mood, settled. Its curves (the eyes' route, the brows' and
+   * the marks' drawing) go to the mood's own values, or with `onward`, to wherever they were
+   * already headed: a skip ahead keeps what the choreography has under way (glad's marks drawing
+   * off at +1400 stay off).
+   */
+  settle(onward = false): void {
     this.#aim();
     for (const spring of Object.values(this.s)) spring.at(spring.target);
     for (const spring of [...this.browL, ...this.browR]) spring.at(spring.target);
     const pose = this.poseOf(this.mood);
     this.curl.forEach((spring, index) => spring.at(pose.curl[index]!));
-    const smile = pose.smile;
-    this.smile.snap(smile);
-    this.routeClose.snap(smile);
-    this.browLDraw.snap(this.browDrawFor(this.mood));
-    this.browRDraw.snap(pose.browRDraw);
-    for (const set of ["attention", "joy"] as const)
-      for (const mark of this.marks[set]) {
-        mark.from.snap(0);
-        mark.drift.snap(0);
-        mark.to.snap(pose.marks === set ? marksAt(this.intensity) : 0);
-      }
+    const curves: [Tween, number][] = [
+      [this.smile, pose.smile],
+      [this.routeClose, pose.smile],
+      [this.browLDraw, this.browDrawFor(this.mood)],
+      [this.browRDraw, pose.browRDraw],
+      ...(["attention", "joy"] as const).flatMap((set) =>
+        this.marks[set].flatMap((mark): [Tween, number][] => [
+          [mark.from, 0],
+          [mark.drift, 0],
+          [mark.to, pose.marks === set ? marksAt(this.intensity) : 0],
+        ]),
+      ),
+    ];
+    for (const [curve, value] of curves) curve.snap(onward ? curve.goal : value);
+    this.#micro[0].snap(0);
+    this.#micro[1].snap(0);
     const rest = this.restGaze(this.mood);
     this.motor.place(rest);
     this.headGaze = rest;
     this.bodyGaze = rest;
     this.want("rest", { to: rest, how: "follow" });
-    this.#prev = { x: 0, y: this.s.bodyY.value, vx: 0, vy: 0, lean: this.s.lean.value, vlean: 0 };
+    this.#squashFelt = this.s.squash.value;
+    this.#prev = {
+      x: 0,
+      y: this.s.bodyY.value - CURL_ROOT_HEIGHT * this.#squashFelt,
+      vx: 0,
+      vy: 0,
+      lean: this.s.lean.value,
+      vlean: 0,
+    };
   }
 
   /** Straight into `mood`, unseen (a tab hidden a long while). */
@@ -1073,13 +1148,21 @@ export class Character {
     this.mood = mood;
     this.since = this.now;
     this.#cues = this.#cues.filter((cue) => !cue.mood);
+    this.#rest();
+  }
+
+  /** Settled in the mood it is in, every part there, no act playing, its habits begun afresh. */
+  #rest(onward = false): void {
+    const mood = this.mood;
     this.#acts = [];
     this.#drives = [];
+    this.#lag = [];
     for (const group of Object.keys(this.groups) as Group[]) this.groups[group] = mood;
     this.toBody(mood);
     this.want("script", null);
     this.want("glance", null);
-    this.settle();
+    this.want("reaction", null);
+    this.settle(onward);
     this.habits.start(mood, this.now);
   }
 
@@ -1090,7 +1173,7 @@ export class Character {
     const body = this.#bodyNow();
     const layer = body.layer;
     const breath = this.habits.breath;
-    const squash = s.squash.value + o.squash - breath.squash * layer.breath + layer.squash;
+    const squash = body.squash;
     const blink = this.habits.blinkOpen(now);
     const routeClose = this.routeClose.at(now);
     const smile = this.smile.at(now);
@@ -1102,7 +1185,7 @@ export class Character {
       width: index === 0 ? s.widthL.value : s.widthR.value,
       close: 1 - clamp(open * (1 - o.close) * (index === 1 ? 1 - o.closeR : 1)),
       smile: Math.max(0, smile + (index === 0 ? o.smileL : o.smileR)),
-      squint: clamp(s.squint.value + (index === 0 ? o.squintL : 0)),
+      squint: clamp(s.squint.value + o.squint + (index === 0 ? o.squintL : 0)),
       sag: s.sag.value,
     });
     const brow = (springs: Spring[], draw: number, left: boolean): BrowPose => {
@@ -1183,6 +1266,9 @@ export class Character {
 }
 
 const HABIT_DOZES = (mood: Mood) => mood === "idle" || mood === "content";
+
+/** How far the curl's root sits above the foot, the squash's pivot (units). */
+const CURL_ROOT_HEIGHT = FOOT[1] - CURL_JOINTS[0][1];
 
 /** How soon a reaction may play again (ms), and the calm cap on hops. */
 const COOLDOWNS: Partial<Record<string, number>> = {

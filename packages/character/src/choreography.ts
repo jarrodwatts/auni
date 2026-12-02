@@ -197,10 +197,11 @@ export function choreograph(auni: Character, from: Mood, to: Mood, again: boolea
         [250, 0],
         [430, auni.poseOf(to).open, outCubic],
       ]);
+      const shut = auni.poseOf(from).sag;
       auni.drive(auni.s.sag, [
-        [0, -3],
-        [250, -3],
-        [430, 4, outCubic],
+        [0, shut],
+        [250, shut],
+        [430, auni.poseOf(to).sag, outCubic],
       ]);
       at(60, () => (auni.toBody(to), auni.toCurl(to)));
       at(200, () => auni.toBrow(to));
@@ -308,7 +309,11 @@ function glad(auni: Character): void {
   const to: Mood = "glad";
   auni.toLight(to);
   auni.react("hop", 1);
-  if (auni.poseOf(to).smile > 0) auni.routeTo(1, auni.now + 40);
+  // The eyes close into the arcs from t40, or at once if a blink already has them on the way.
+  if (auni.poseOf(to).smile > 0) {
+    if (auni.habits.blinkOpen(auni.now) < 1) auni.routeTo(1, auni.now);
+    else at(40, () => auni.routeTo(1, auni.now));
+  }
   at(80, () => auni.toBrow(to, 200));
   at(110, () => {
     auni.groups.eyes = to;
@@ -325,18 +330,23 @@ function glad(auni: Character): void {
   at(2600, () => auni.setMood("idle"));
 }
 
-/** T15: the turn failed. A flinch, both brows, eyes down, the body sinks, one small shake. */
+/**
+ * T15: the turn failed. A flinch; the body catches itself, then gives way (the crown sinks 3%
+ * of its height from 170 to about 320 ms, the foot planted), and a beat behind it the curl's tip
+ * sags; both brows, eyes down, one small shake. The body says sorry along with the face.
+ */
 function sorry(auni: Character): void {
   const at = (ms: number, run: () => void) => auni.cue(ms, run);
   const to: Mood = "sorry";
   auni.toLight(to);
   auni.react("flinch", 1);
+  at(170, () => auni.toBody(to));
   at(180, () => auni.toBrow(to));
   at(200, () => auni.browRDraw.schedule(auni.now, 1, 200, outCubic));
   at(220, () => auni.toGaze(to, "drift", 380));
-  at(250, () => (auni.toBody(to), auni.toEyes(to)));
-  // The curl goes limp only once the body has sunk: a small, late drop of its tip.
-  at(560, () => auni.toCurl(to));
+  at(250, () => auni.toEyes(to));
+  // The curl goes limp a beat behind the crown: its tip hooks down about the notch.
+  at(270, () => auni.toCurl(to));
   at(620, () => auni.react("shake", 0.7));
   at(1300, () => auni.habits.start(to, auni.now));
 }
@@ -352,7 +362,7 @@ function away(auni: Character): void {
   ]);
   auni.drive(auni.s.sag, [
     [0, NaN],
-    [90, -3, inQuad],
+    [90, auni.poseOf(to).sag, inQuad],
   ]);
   at(40, () => (auni.toEyes(to), auni.toGaze(to)));
   at(60, () => (auni.toBody(to), auni.toCurl(to)));

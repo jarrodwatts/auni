@@ -76,6 +76,44 @@ describe("mountAuni", () => {
     expect(svg.firstElementChild).not.toBe(first);
   });
 
+  it("keeps time offscreen, and comes back in the mood it is in now", async () => {
+    // The page's scrolling, by hand: the observer tells it when the svg leaves and comes back.
+    let report: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: typeof report) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { svg, clock, auni } = mounted();
+    const { poseToSvg } = await import("./svg.ts");
+    const drawn = () => {
+      const html = poseToSvg(auni.character.pose(), { size: 96, id: "t" });
+      return html.slice(html.indexOf(">") + 1, html.lastIndexOf("</svg>"));
+    };
+    report([{ isIntersecting: false }]);
+    auni.character.setMood("glad");
+    for (let frame = 0; frame < 360; frame++) clock.tick(1000 / 60);
+    // Six seconds on, glad has long since gone back to idle, and what waits offscreen shows it.
+    expect(auni.character.mood).toBe("idle");
+    const pose = auni.character.pose();
+    expect(pose.eyes[0].smile).toBe(0);
+    expect(pose.eyes[0].close).toBeLessThan(0.05);
+    for (const mark of pose.marks.joy) expect(mark.to - mark.from).toBe(0);
+    const html = (inner: string) => inner.replace(/<(\w+)([^<>]*)><\/\1>/g, "<$1$2/>");
+    expect(html(svg.innerHTML)).toBe(drawn());
+    // Back in view: the first frame it is seen is idle, carrying on from there.
+    report([{ isIntersecting: true }]);
+    expect(html(svg.innerHTML)).toBe(drawn());
+    expect(auni.character.mood).toBe("idle");
+    clock.tick(1000 / 60);
+    expect(auni.character.pose().eyes[0].smile).toBe(0);
+  });
+
   it("stops when destroyed", () => {
     const { svg, clock, auni } = mounted();
     auni.destroy();

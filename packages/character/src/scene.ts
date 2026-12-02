@@ -23,7 +23,8 @@ import type { BrowPose, EyePose, MarkPose, Pose } from "./pose.ts";
 import {
   BODY_HEIGHT,
   BODY_POINTS,
-  CREASE_SHADOW,
+  CREASE,
+  CREASE_ROOT,
   CURL_FADE,
   CURL_JOINTS,
   CURL_POINTS,
@@ -37,6 +38,7 @@ import {
   GLOW_CENTRE,
   KAPPA as K,
   MARKS,
+  NOTCH,
   curlReach,
   type EyeRest,
   type MarkSet,
@@ -197,7 +199,8 @@ function eyePath(
   const arcStroke = Math.max(detail.arc, minLine);
   const ao = Math.max(0.5, size.a - lidStroke / 2);
   const bo = Math.max(0.5, size.b - lidStroke / 2);
-  const sq = clamp(eye.squint);
+  // The cheeks come up under the eye: its bottom rises and flattens (further at small sizes).
+  const sq = clamp(eye.squint) * detail.squintReach;
   const bottom = bo * (1 - 0.6 * sq);
   const open: Shape = {
     L: [-ao, 0],
@@ -391,8 +394,20 @@ interface PlacedBrow {
   readonly width: number;
 }
 
+/** A brow with its slant (how much higher one end is than the other) made `k` times as steep. */
+function slanted(brow: BrowPose, k: number): BrowPose {
+  if (k === 1) return brow;
+  const mid = (brow.p0[1] + brow.p2[1]) / 2;
+  const p0: Vec = [brow.p0[0], mid + (brow.p0[1] - mid) * k];
+  const p2: Vec = [brow.p2[0], mid + (brow.p2[1] - mid) * k];
+  // The middle keeps its height over the line between the ends.
+  const t = clamp((brow.c[0] - brow.p0[0]) / (brow.p2[0] - brow.p0[0] || 1));
+  const shift = lerp(p0[1] - brow.p0[1], p2[1] - brow.p2[1], t);
+  return { ...brow, p0, p2, c: [brow.c[0], brow.c[1] + shift] };
+}
+
 function placeBrow(
-  brow: BrowPose,
+  pose: BrowPose,
   side: "L" | "R",
   detail: Detail,
   minLine: number,
@@ -400,6 +415,7 @@ function placeBrow(
   eye: EyeBox,
   gap: number,
 ): PlacedBrow {
+  const brow = slanted(pose, detail.browSlant);
   const { range, thin } = browRange(brow, side);
   const width =
     detail.browTip !== null
@@ -472,7 +488,8 @@ function distanceTo(points: readonly Vec[], p: Vec): number {
 /**
  * A mark's visible part, as a line, and its stroke (it grows from nothing as it starts). It
  * keeps a pixel clear of Auni (`outline`, in the marks' space): where the curl or the body comes
- * close, it moves out along itself.
+ * close, it moves out along itself. With a pixel `grid` (16 px), it is drawn as a crisp line one
+ * pixel wide and three long, upright or level (whichever it is nearer), on the grid.
  */
 function markNode(
   line: readonly [Vec, Vec],
@@ -482,22 +499,53 @@ function markNode(
   marksIn: number,
   outline: readonly Vec[],
   units: number,
+  grid: Vec | null,
 ): SvgNode {
-  const [inner, outer] = line;
-  const dx = outer[0] - inner[0];
-  const dy = outer[1] - inner[1];
-  const length = Math.hypot(dx, dy);
-  const ux = dx / length;
-  const uy = dy / length;
-  const stroke = Math.max(detail.markStroke, minLine);
+  let [inner, outer] = line;
+  const stroke = grid ? units : Math.max(detail.markStroke, minLine);
+  const along = (from: Vec, to: Vec): Vec => {
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    return [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
+  };
+  let [ux, uy] = along(inner, outer);
   let shift = mark.drift - detail.markIn - marksIn;
   const near = inner[0] + ux * shift;
   const room = distanceTo(outline, [near, inner[1] + uy * shift]) - stroke / 2 - units;
   if (room < 0) shift -= room;
-  const at = (t: number): Vec => [inner[0] + dx * t + ux * shift, inner[1] + dy * t + uy * shift];
+  inner = [inner[0] + ux * shift, inner[1] + uy * shift];
+  outer = [outer[0] + ux * shift, outer[1] + uy * shift];
+  if (grid) {
+    // Three pixels through its middle, upright or level, its centre line on a pixel's centre.
+    const level = Math.abs(ux) > Math.abs(uy);
+    const mid = mixVec(inner, outer, 0.5);
+    const cell = (value: number, origin: number) => Math.floor((value - origin) / units);
+    const across = level
+      ? grid[1] + (cell(mid[1], grid[1]) + 0.5) * units
+      : grid[0] + (cell(mid[0], grid[0]) + 0.5) * units;
+    const start = level
+      ? grid[0] + Math.round((mid[0] - grid[0]) / units - 1.5) * units
+      : grid[1] + Math.round((mid[1] - grid[1]) / units - 1.5) * units;
+    const ends: [Vec, Vec] = level
+      ? [
+          [start, across],
+          [start + 3 * units, across],
+        ]
+      : [
+          [across, start],
+          [across, start + 3 * units],
+        ];
+    // Its inner end is the one nearer the head, as before.
+    const first = Math.hypot(ends[0][0] - inner[0], ends[0][1] - inner[1]);
+    const second = Math.hypot(ends[1][0] - inner[0], ends[1][1] - inner[1]);
+    [inner, outer] = first <= second ? ends : [ends[1], ends[0]];
+    [ux, uy] = along(inner, outer);
+  }
+  const dx = outer[0] - inner[0];
+  const dy = outer[1] - inner[1];
+  const at = (t: number): Vec => [inner[0] + dx * t, inner[1] + dy * t];
   const a = at(clamp(mark.from));
   const b = at(clamp(mark.to));
-  const visible = Math.max(0, mark.to - mark.from) * length;
+  const visible = Math.max(0, mark.to - mark.from) * Math.hypot(dx, dy);
   const width = visible <= 0.01 ? 0 : stroke * Math.min(1, visible / stroke);
   return node("line", {
     x1: num(a[0]),
@@ -517,7 +565,68 @@ const curlFor = memo((key) => {
   const [lag = 0, chain = 1, shift = 0, ...angles] = key.split("|").map(Number);
   const on = (point: Vec) => bend(lag, curlBend(angles, chain, shift, point));
   const points = CURL_POINTS.map(on);
-  return { points, curl: smoothPath(points, true), curlFade: CURL_FADE.map(on) };
+  return {
+    points,
+    curl: smoothPath(points, true),
+    curlFade: CURL_FADE.map(on),
+    silhouette: silhouetteFor(outlinePoints(String(lag)), points),
+  };
+});
+
+/** The whole numbers from `from` down to `to`, both in. */
+const range = (from: number, to: number): number[] =>
+  Array.from({ length: from - to + 1 }, (_, index) => from - index);
+
+/** Twice the signed area of a closed outline: its sign says which way round it runs. */
+const winding = (points: readonly Vec[]): number =>
+  points.reduce((sum, [x, y], index) => {
+    const [x2, y2] = points[(index + 1) % points.length]!;
+    return sum + x * y2 - x2 * y;
+  }, 0);
+/** The curl runs round the other way from the body; turned, the two fill as one (nonzero). */
+const CURL_TURNED = Math.sign(winding(CURL_POINTS)) !== Math.sign(winding(BODY_POINTS));
+
+/** Auni's whole silhouette, body and curl as one shape: what the glow is drawn from. */
+const silhouetteFor = (body: readonly Vec[], curl: readonly Vec[]): string =>
+  smoothPath(body, true) + smoothPath(CURL_TURNED ? [...curl].reverse() : curl, true);
+
+/** The glow's peak, at the silhouette, at full glow; the hold adds up to `HALO_LIFT` × it near Auni. */
+const HALO_PEAK = 0.7;
+const HALO_LIFT = 0.35;
+
+/**
+ * The glow's copies of the outline, smallest first: how far out each reaches (0 at the
+ * silhouette, 1 at the edge) and the light's level (× its peak) just inside and just outside its
+ * edge. The light falls as (1 − u)², soft and fastest near Auni, in equal steps, so no step
+ * stands out as a band.
+ */
+const haloRings = memo((key) => {
+  const count = Number(key);
+  return Array.from({ length: count }, (_, index) => {
+    const inside = (count - index) / count;
+    const outside = (count - index - 1) / count;
+    // Where the fall crosses halfway between the two levels: (1 − u)² = level.
+    return { u: 1 - Math.sqrt((inside + outside) / 2), inside, outside };
+  });
+});
+
+/** The `t` at which smoothstep(0, 1, t) is `y`. */
+const unsmooth = (y: number): number => 0.5 - Math.sin(Math.asin(1 - 2 * y) / 3);
+
+/**
+ * The crease's turned copies: each one's angle and opacity, so that stacked under the curl the
+ * shadow is `CREASE.dark` up to `CREASE.hold` degrees below its edge and falls smoothly to nothing
+ * by `CREASE.gone`, every step between neighbouring bands the same, `dark / count`.
+ */
+const creaseSteps = memo((key) => {
+  const count = Number(key);
+  const { dark, hold, gone } = CREASE;
+  // Inside copy i's band (and under every wider copy) the shadow is dark × (count − i) / count.
+  const level = (index: number) => (dark * (count - index)) / count;
+  return Array.from({ length: count }, (_, index) => ({
+    degrees: hold + (gone - hold) * unsmooth((index + 0.5) / count),
+    opacity: 1 - (1 - level(index)) / (1 - level(index + 1)),
+  }));
 });
 
 /** A palette's gradient stops, built once. */
@@ -527,7 +636,17 @@ const stopsFor = memo((name) => {
     shade: stops(palette.shade),
     blush: stops(palette.blush),
     curl: stops(palette.curl),
-    glow: stops(palette.glow),
+    // Across the notch's mouth: no light inside, all of it outside (a mask's luminance).
+    mouth: stops([
+      [0, "#000000"],
+      [1, "#FFFFFF"],
+    ]),
+    // The crease fades in from the curl's root, so it starts just inside the crown.
+    crease: stops([
+      [0, palette.crease, 0],
+      [0.4, palette.crease, 0.35],
+      [1, palette.crease, 1],
+    ]),
     floor: stops(palette.floor),
   };
 });
@@ -679,7 +798,7 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
 
   const ref = (name: string) => `url(#${id}-${name})`;
   const light = clamp(pose.light);
-  const glowLift = detail.halo === 0 ? 0.4 * clamp(pose.glow) : 0;
+  const glowLift = detail.halo === null ? 0.4 * clamp(pose.glow) : 0;
   const coreStops = coreStopsFor(
     `${palette.name}|${detail.level}|${Math.round(0.2 * light * 100) / 100}|${Math.round(glowLift * 100) / 100}`,
   );
@@ -713,26 +832,107 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
       ),
     );
   }
-  if (detail.halo > 0) defs.push(node("radialGradient", { id: `${id}-glow` }, shared.glow));
+  const halo = detail.halo;
+  const glowNodes: SvgNode[] = [];
+  if (halo) {
+    // The glow is Auni's own silhouette drawn a little bigger again and again about the glow's
+    // centre, each copy faint, so the light hugs the real outline and reaches less beneath it.
+    // It is masked out of the notch under the curl, a crevice the light doesn't reach, taken
+    // from the curl and the rim as they are now (a lifted curl opens it wider).
+    const rim = outlinePoints(turn);
+    const lobe = curl.points[NOTCH.lobe]!;
+    const foot = rim[NOTCH.rim]!;
+    const along: Vec = [foot[0] - lobe[0], foot[1] - lobe[1]];
+    const length = Math.hypot(...along) || 1;
+    // The mouth's normal, pointing out of the notch (away from the crown).
+    const out: Vec = [along[1] / length, -along[0] / length];
+    const mid = mixVec(lobe, foot, 0.5);
+    const outward = (point: Vec, by: number): Vec => [
+      point[0] + out[0] * by,
+      point[1] + out[1] * by,
+    ];
+    const notch = [
+      ...curl.points.slice(NOTCH.lobe),
+      ...[0, ...range(rim.length - 1, NOTCH.rim)].map((index) => rim[index]!),
+      outward(foot, NOTCH.outside),
+      outward(lobe, NOTCH.outside),
+    ];
+    const [from, to] = [outward(mid, -NOTCH.inside), outward(mid, NOTCH.outside)];
+    defs.push(
+      node("path", { id: `${id}-whole`, d: curl.silhouette }),
+      node(
+        "linearGradient",
+        {
+          id: `${id}-mouth`,
+          gradientUnits: "userSpaceOnUse",
+          x1: num(from[0]),
+          y1: num(from[1]),
+          x2: num(to[0]),
+          y2: num(to[1]),
+        },
+        shared.mouth,
+      ),
+      node(
+        "mask",
+        {
+          id: `${id}-notch`,
+          maskUnits: "userSpaceOnUse",
+          x: "-200",
+          y: "-200",
+          width: "1000",
+          height: "1000",
+        },
+        [
+          node("rect", { x: "-200", y: "-200", width: "1000", height: "1000", fill: "#FFFFFF" }),
+          node("path", { d: `M${notch.map(pt).join("L")}Z`, fill: ref("mouth") }),
+        ],
+      ),
+    );
+    // How bright: the glow sets the peak, and the hold's light lifts the copies near Auni more
+    // than the far ones, so the light brightens with the fill and does not spread.
+    const peak = HALO_PEAK * Math.min(1, palette.glowGain * clamp(pose.glow, 0, 1.2));
+    const rings = haloRings(String(halo.rings));
+    const copies: SvgNode[] = [];
+    const level = (index: number) => {
+      const ring = rings[index];
+      if (!ring) return 0;
+      return Math.min(0.96, peak * ring.inside * (1 + HALO_LIFT * light * (1 - ring.u)));
+    };
+    rings.forEach((ring, index) => {
+      const scale = 1 + halo.spread * ring.u;
+      const opacity = 1 - (1 - level(index)) / (1 - level(index + 1));
+      copies.push(
+        node("use", {
+          href: `#${id}-whole`,
+          transform: matrixAttr(scaling(scale, scale, GLOW_CENTRE)),
+          opacity: num(Math.max(0, opacity), 3),
+        }),
+      );
+    });
+    glowNodes.push(node("g", { fill: palette.glow, mask: ref("notch") }, copies));
+  }
   if (detail.floor) defs.push(node("radialGradient", { id: `${id}-floor` }, shared.floor));
   const clipped = detail.level <= 1 || detail.blush;
   if (clipped) defs.push(node("clipPath", { id: `${id}-clip` }, [node("path", { d: outline })]));
-
-  const children: SvgNode[] = [node("defs", {}, defs)];
-  if (detail.halo > 0) {
-    // The light hugs the silhouette: it brightens with the glow and the hold, and barely grows.
-    const grow = (1 + 0.04 * clamp(pose.glow)) * (1 + 0.05 * light) * detail.halo;
-    children.push(
-      node("ellipse", {
-        cx: num(GLOW_CENTRE[0] + pose.bodyX),
-        cy: num(GLOW_CENTRE[1] + pose.bodyY),
-        rx: num(235 * grow),
-        ry: num(235 * grow),
-        fill: ref("glow"),
-        opacity: num(Math.min(1, palette.glowGain * clamp(pose.glow, 0, 1.2)), 3),
-      }),
+  if (detail.shading) {
+    const [from, to] = CREASE_ROOT.map((point) => bend(lag, point)) as [Vec, Vec];
+    defs.push(
+      node(
+        "linearGradient",
+        {
+          id: `${id}-crease`,
+          gradientUnits: "userSpaceOnUse",
+          x1: num(from[0]),
+          y1: num(from[1]),
+          x2: num(to[0]),
+          y2: num(to[1]),
+        },
+        shared.crease,
+      ),
     );
   }
+
+  const children: SvgNode[] = [node("defs", {}, defs)];
   if (detail.floor) {
     // The shadow keeps to the floor: smaller and fainter the higher Auni is off it.
     const height = clamp(pose.air / 45);
@@ -765,22 +965,24 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
     );
   }
   if (detail.shading) {
-    // The crease: the curl's shadow on the head, its own outline turned down about its root.
+    // The crease: the curl's shadow on the head, its own outline turned down about its root, a
+    // step further each copy, and faded in from the root.
     const [rx, ry] = bend(lag, CURL_JOINTS[0]);
-    for (const [degrees, opacity] of CREASE_SHADOW)
+    for (const { degrees, opacity } of creaseSteps(String(detail.crease)))
       inBody.push(
         node("use", {
           href: `#${id}-lock`,
-          transform: `rotate(${degrees} ${num(rx)} ${num(ry)})`,
-          fill: palette.crease,
-          opacity: num(opacity, 3),
+          transform: `rotate(${num(degrees, 2)} ${num(rx)} ${num(ry)})`,
+          fill: ref("crease"),
+          opacity: num(opacity, 4),
         }),
       );
   }
   // The face goes behind the head's rim when it slides there (32 px and up).
   if (detail.level <= 1) inBody.push(faceGroup);
 
-  const bodyChildren: SvgNode[] = [node("path", { d: outline, fill: ref("core") })];
+  // The glow, behind the body: it leans and squashes with it.
+  const bodyChildren: SvgNode[] = [...glowNodes, node("path", { d: outline, fill: ref("core") })];
   if (clipped) bodyChildren.push(node("g", { "clip-path": ref("clip") }, inBody));
   if (detail.level > 1) bodyChildren.push(faceGroup);
   bodyChildren.push(
@@ -791,22 +993,34 @@ export function scene(pose: Pose, { size, palette, id, dpr = 2 }: SceneOptions):
   );
   children.push(node("g", { transform: matrixAttr(body) }, bodyChildren));
 
-  // The marks keep clear of the curl and the body, as drawn (in the marks' space).
-  const toMarks = compose(translation(-pose.bodyX, -pose.bodyY), body);
+  // The marks keep clear of the curl and the body, as drawn (in the marks' space). On the pixel
+  // grid they move with the body in whole pixels.
+  const [markX, markY] = detail.pixelMarks
+    ? [Math.round(pose.bodyX / units) * units, Math.round(pose.bodyY / units) * units]
+    : [pose.bodyX, pose.bodyY];
+  const toMarks = compose(translation(-markX, -markY), body);
   const around = [...curl.points, ...outlinePoints(turn)].map((p) => apply(toMarks, p));
+  const grid: Vec | null = detail.pixelMarks ? [detail.view[0], detail.view[1]] : null;
   const markGroup = (set: MarkSet) =>
-    MARKS[set].lines
-      .slice(0, detail.marks)
-      .map((line, index) =>
-        markNode(line, pose.marks[set][index]!, detail, minLine, pose.marksIn, around, units),
-      );
+    detail.marks.map((index) =>
+      markNode(
+        MARKS[set].lines[index]!,
+        pose.marks[set][index]!,
+        detail,
+        minLine,
+        pose.marksIn,
+        around,
+        units,
+        grid,
+      ),
+    );
   children.push(
     node(
       "g",
       {
-        transform: `translate(${num(pose.bodyX)} ${num(pose.bodyY)})`,
+        transform: `translate(${num(markX)} ${num(markY)})`,
         stroke: detail.level >= 2 ? palette.marksSmall : palette.marks,
-        "stroke-linecap": "round",
+        "stroke-linecap": detail.pixelMarks ? "butt" : "round",
       },
       [...markGroup("attention"), ...markGroup("joy")],
     ),
@@ -848,5 +1062,12 @@ export function landmarks(pose: Pose, size: number) {
     notch: Math.min(
       ...CURL_POINTS.slice(10, 13).map((point) => distanceTo(outline, onCurl(point))),
     ),
+    // The notch's open wedge, as drawn: where the lobe meets the head, the lobe's lowest point,
+    // and the rim below it.
+    wedge: [
+      apply(body, onCurl(CURL_POINTS[14]!)),
+      apply(body, onCurl(CURL_POINTS[NOTCH.lobe]!)),
+      apply(body, outline[37]!),
+    ] as [Vec, Vec, Vec],
   };
 }

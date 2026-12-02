@@ -44,12 +44,28 @@ export interface Detail {
   readonly browsApart: number;
   /** Moods that keep a brow at all (null: every mood). */
   readonly browMoods: readonly string[] | null;
-  /** How many marks of a set, their stroke, and how far in toward the head they move. */
-  readonly marks: number;
+  /** Which marks of a set are drawn, their stroke, and how far in toward the head they move. */
+  readonly marks: readonly number[];
   readonly markStroke: number;
   readonly markIn: number;
-  /** The glow halo, × its size (0: none; the core's centre lightens instead). */
-  readonly halo: number;
+  /**
+   * Each mark a crisp line of one whole pixel by three, upright or level, on the pixel grid: at
+   * 16 px a slanted line of a pixel and a bit reads as a speck of dust.
+   */
+  readonly pixelMarks: boolean;
+  /** How far the cheeks come up for a squint, ×: a pleased eye still reads a pixel shorter. */
+  readonly squintReach: number;
+  /** How steep a brow's slant is, ×: thinking's rises and working's falls a pixel or more. */
+  readonly browSlant: number;
+  /** How far a gesture moves the face (a nod, a shake, a line's nod), ×, as the gaze reach. */
+  readonly gesture: number;
+  /**
+   * The glow: how many copies of the outline it is drawn with, and how far the biggest reaches
+   * (× the outline's size about the glow's centre). Null: none, the core's centre lightens instead.
+   */
+  readonly halo: { readonly rings: number; readonly spread: number } | null;
+  /** How many turned copies of the curl draw the crease (more where its bands would show). */
+  readonly crease: number;
   readonly floor: boolean;
   /** How far a gaze moves the eyes and the face after them, ×. */
   readonly gazeTravel: number;
@@ -81,10 +97,15 @@ const L0: Detail = {
   browFade: 0.4,
   browsApart: 1,
   browMoods: null,
-  marks: 3,
+  marks: [0, 1, 2],
   markStroke: 9,
   markIn: 0,
-  halo: 1,
+  pixelMarks: false,
+  squintReach: 1,
+  browSlant: 1,
+  gesture: 1,
+  halo: { rings: 10, spread: 0.1 },
+  crease: 16,
   floor: true,
   gazeTravel: 1,
   microSaccades: true,
@@ -94,7 +115,19 @@ const L0: Detail = {
   sway: 1,
 };
 
-const L1: Detail = { ...L0, level: 1, browTip: 6, markStroke: 12, halo: 0.8, gazeTravel: 1.15 };
+/** A hero: big enough that each step of the glow and the crease would show as a band. */
+const HERO: Detail = { ...L0, halo: { rings: 18, spread: 0.1 }, crease: 48 };
+
+const L1: Detail = {
+  ...L0,
+  level: 1,
+  browTip: 6,
+  markStroke: 12,
+  halo: { rings: 7, spread: 0.11 },
+  crease: 12,
+  gazeTravel: 1.15,
+  gesture: 1.25,
+};
 
 const L2: Detail = {
   ...L1,
@@ -114,10 +147,14 @@ const L2: Detail = {
   browGap: 1.5,
   browFade: 0.75,
   browsApart: 1.5,
-  marks: 2,
+  marks: [0, 1],
   markStroke: 22,
   markIn: 24,
-  halo: 0.7,
+  squintReach: 1.4,
+  browSlant: 1.25,
+  gesture: 2,
+  halo: { rings: 4, spread: 0.14 },
+  crease: 0,
   floor: false,
   gazeTravel: 2.3,
   microSaccades: false,
@@ -144,9 +181,15 @@ const L3: Detail = {
   browRaise: 16,
   browsApart: 2,
   browMoods: ["thinking", "working", "sorry"],
+  // The steep mark and the level one, each one pixel by three.
+  marks: [0, 2],
   markStroke: 32,
   markIn: 30,
-  halo: 0,
+  pixelMarks: true,
+  squintReach: 1.6,
+  browSlant: 1.6,
+  gesture: 2.5,
+  halo: null,
   gazeTravel: 2.6,
   breathing: 0,
   hop: 0.4,
@@ -156,6 +199,7 @@ const L3: Detail = {
 
 /** The detail for a box `size` CSS px across. */
 export function detailFor(size: number): Detail {
+  if (size >= 128) return HERO;
   if (size >= 64) return L0;
   if (size >= 32) return L1;
   if (size >= 20) return L2;

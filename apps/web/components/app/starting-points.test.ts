@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { requestComposerFocus } from "./composer";
 import { BESIDE_WORDS, pickStartingPoint, saysItAll, seenOn, taken } from "./starting-points";
+import { clockTime } from "@/lib/dates";
 
 vi.mock("./composer", () => ({ requestComposerFocus: vi.fn() }));
 
@@ -82,7 +83,9 @@ describe("picking a starting point", () => {
 
 describe("where a starting point's claim came from", () => {
   const at = "2026-11-26T02:05:00.000Z";
-  const clock = new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  // As every time of day is written, in the zone the test runs in, whatever its locale: "2:05 am"
+  // (a US runner's own format, "2:05 AM", failed CI on #34).
+  const clock = clockTime(at);
 
   it("names the outside source and when it was read, before the owner sends it", () => {
     const market = { app: "polymarket", label: "Will the Fed cut in December?", link: null };

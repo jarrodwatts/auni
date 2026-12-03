@@ -49,9 +49,27 @@ function coreAnswers(...posts: (() => Promise<unknown>)[]) {
   core.request.mockImplementation((path: string, init: RequestInit) => {
     if (path.endsWith("/stop")) return Promise.resolve(undefined);
     if (init.method === "GET")
-      return Promise.resolve({ messages: core.history, running: core.running });
+      return Promise.resolve({
+        thread: row(path.split("/")[1]!),
+        messages: core.history,
+        running: core.running,
+      });
     return (posts.shift() ?? accepted)();
   });
+}
+
+/** The thread's own row, as a history read brings it. */
+function row(id: string) {
+  const at = new Date(0).toISOString();
+  return {
+    id,
+    title: "Buy $30 of gold",
+    status: core.running ? "running" : "idle",
+    archivedAt: null,
+    waiting: null,
+    lastActivityAt: at,
+    createdAt: at,
+  };
 }
 
 const accepted = () => Promise.resolve({ turnId: PROMPT });
@@ -156,6 +174,14 @@ describe("a sent message", () => {
     await vi.waitFor(() => expect(textOf(thread, STORED)).toBe("yes, stored"));
     expect(reads(thread)).toBe(before + 1);
     expect(session.read().messages.map(({ id }) => id)).toEqual([STORED, PROMPT]);
+  });
+
+  it("keeps the thread's own row its history read brought, for a chat opened before the list", async () => {
+    const thread = newThread();
+    const session = threadSession(thread);
+    expect(session.read().thread).toBeNull();
+    await session.resync();
+    expect(session.read().thread).toMatchObject({ id: thread, title: "Buy $30 of gold" });
   });
 
   it("is never posted when Stop came while the stream was opening", async () => {

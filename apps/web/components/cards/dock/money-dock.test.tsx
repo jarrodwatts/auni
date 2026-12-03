@@ -103,17 +103,31 @@ afterEach(() => {
   host.remove();
 });
 
-// The newer cards' reads finished first, and the dock kept the first read in front once the
-// older one's came in, so the sheet offered a different move from the one Needs you named, and
-// the next forward was the next read rather than the next made (codex on #29).
+// Cards' reads finish in any order, and the dock once kept the first read in front once another
+// came in, so the sheet offered a different move from the one Needs you named, and the next
+// forward was the next read rather than the one made before it (codex on #29).
 describe("several cards waiting in one chat", () => {
-  it("keeps the oldest in front, however their reads finish, and brings the next made forward", async () => {
+  it("keeps the newest in front, however their reads finish, and brings the one before forward", async () => {
     show([BUY, SELL, CLOSE]);
-    await answer(SELL);
-    await answer(CLOSE);
-    expect(front()).toEqual([SELL.id]);
     await answer(BUY);
-    expect(front()).toEqual([BUY.id]);
+    await answer(SELL);
+    expect(front()).toEqual([SELL.id]);
+    await answer(CLOSE);
+    expect(front()).toEqual([CLOSE.id]);
+    // Each behind shows as its edge, a step further back, whose one line is the button that
+    // brings it forward: no chevron on it reads as opening the sheet in front (council r3).
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-sheet][data-edge]")]
+        .map((sheet) => sheet.dataset.edge)
+        .sort(),
+    ).toEqual(["1", "2"]);
+    const edges = [...host.querySelectorAll<HTMLButtonElement>('[data-part="waiting"]')].filter(
+      (line) => line.getAttribute("aria-hidden") !== "true",
+    );
+    expect(edges.map((line) => line.getAttribute("aria-label"))).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^Bring forward: /u)]),
+    );
+    for (const line of edges) expect(line.querySelector("svg.lucide-chevron-down")).toBeNull();
     const decline = [...host.querySelectorAll<HTMLButtonElement>('[data-part="decline"]')].find(
       (button) => !button.closest("[inert]"),
     )!;
@@ -142,7 +156,7 @@ describe("a withdrawal waiting in the dock", () => {
     await answer(SEND);
     await reviewed({});
     await until(() => host.querySelector(`[data-sheet="${SEND.id}"]`) !== null);
-    expect(host.textContent).toContain("Your exchange takes USDC on Base?");
+    expect(host.textContent).toContain("Your exchange must take USDC on Base.");
     // Read again, as a focus or a live update does, it now looks like an address used before.
     await act(async () => {
       void client.invalidateQueries({ queryKey: ["withdrawal", SEND.actionReference] });

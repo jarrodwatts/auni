@@ -36,7 +36,8 @@ const docked = (front = true, onDecline = () => undefined) => {
       card={SECRET}
       model={sheetOf(SECRET)}
       front={front}
-      edge={false}
+      edge={0}
+      docked={null}
       linked={false}
       onMotion={() => undefined}
       onDecline={onDecline}
@@ -60,11 +61,19 @@ describe("a secret's sheet", () => {
     expect(html).not.toMatch(/mascot/iu);
   });
 
-  it("keeps why, and where to get a key, one tap away", () => {
+  it("has where to get a key in its head, and why for a screen reader", () => {
     const html = sheet();
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toMatch(/<div id="[^"]+" hidden=""[^>]*><p>I could show you/u);
-    expect(html).toContain('href="https://elfa.ai/keys"');
+    expect(html).toMatch(/Paste your Elfa key<\/span><a href="https:\/\/elfa\.ai\/keys"/u);
+    const why = /aria-describedby="([^"]+)"/u.exec(html)?.[1];
+    expect(html).toContain(`<p id="${why}" class="sr-only">I could show you`);
+  });
+
+  it("folds to its own head: the same logo and words, a whole pill", () => {
+    const html = sheet();
+    const heads = html.match(/<span class="min-w-0 flex-1 truncate">Paste your Elfa key<\/span>/gu);
+    // Open, folded, and its row for when it waits behind another card: one head, three times.
+    expect(heads).toHaveLength(3);
+    expect(html).toMatch(/<button[^>]*class="[^"]*rounded-full bg-sheet[^"]*shadow-float/u);
   });
 
   it("can't be typed into from behind the front", () => {
@@ -72,27 +81,24 @@ describe("a secret's sheet", () => {
   });
 });
 
-// Escape declined the sheet even while its details were open, where it should shut them: the
-// innermost thing first (2026-12-01 review).
+// Nothing in a secret's sheet opens any more (why is its reply's, where to get a key is in its
+// head), so Escape is the sheet's own: it declines, once.
 describe("Escape on a secret's sheet", () => {
-  it("shuts open details first, and declines only once they are shut", () => {
+  it("declines it, once", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
     const decline = vi.fn();
     act(() => root.render(docked(true, decline)));
-    const face = host.querySelector<HTMLButtonElement>("[aria-expanded]")!;
     const escape = () =>
       act(() => {
-        face.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
-        );
+        host
+          .querySelector("section")!
+          .dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+          );
       });
-    act(() => face.click());
-    expect(face.getAttribute("aria-expanded")).toBe("true");
     escape();
-    expect(face.getAttribute("aria-expanded")).toBe("false");
-    expect(decline).not.toHaveBeenCalled();
     escape();
     expect(decline).toHaveBeenCalledTimes(1);
     act(() => root.unmount());

@@ -1,5 +1,6 @@
 import { getAddress, isAddress, zeroAddress } from "viem";
 
+import { shortAddress } from "@/components/ui/address";
 import { depositNetworks, type DepositNetwork } from "@/lib/data/portfolio";
 
 /** One address and every network it receives on. */
@@ -49,12 +50,6 @@ export function networkNamed(
   name: string,
 ): DepositNetwork["key"] | null {
   return networks.find(({ networkName }) => networkName === name)?.key ?? null;
-}
-
-/** The ends people check an address by: "0x5aAe…eAed", "9WzD…AWWM". */
-export function shortAddress(address: string): string {
-  const head = address.startsWith("0x") ? 6 : 4;
-  return `${address.slice(0, head)}…${address.slice(-4)}`;
 }
 
 /**

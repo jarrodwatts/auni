@@ -97,6 +97,8 @@ export class SheetMotion implements DockedSheet {
   private readonly dark: HTMLElement;
   private readonly declineDark: HTMLElement;
   private readonly bar: HTMLElement;
+  /** The ink the bar settles back to once the move is sent. */
+  private readonly settled: HTMLElement;
   private readonly status: HTMLElement;
   private readonly unit: HTMLElement;
   private readonly spin: SVGElement;
@@ -128,13 +130,14 @@ export class SheetMotion implements DockedSheet {
     this.dark = part(root, "dark");
     this.declineDark = part(root, "decline-dark");
     this.bar = part(root, "bar");
+    this.settled = part(root, "settled");
     this.status = part(root, "status");
     this.unit = part(root, "unit");
     this.spin = part<SVGElement>(root, "spin");
     this.pill = new PillMotion(
       this.hold,
       part(root, "fill"),
-      part(root, "fill-label"),
+      part(root, "bloom"),
       this.dark,
       reducedMotion,
     );
@@ -161,21 +164,7 @@ export class SheetMotion implements DockedSheet {
   }
 
   // ------------------------------------------------------------------ press and fill
-
-  /** The press, arming `armMs` after `startTime` (see PillMotion). */
-  pressDown(armMs: number, startTime: number): void {
-    this.pill.pressDown(armMs, startTime);
-  }
-
-  /** Let go before arming, slid off or cancelled: the press lifts and the fill drains back. */
-  release(startTime?: number): void {
-    this.pill.release(startTime);
-  }
-
-  /** A screen reader's first activation: the pill fills in 200ms and waits for a second. */
-  assistFill(): void {
-    this.pill.assistFill();
-  }
+  // The press and its fill are the pill's own (`pill`, PillMotion), which the hold drives.
 
   /** Decline's own press: down while held, up on release. */
   declineDown(down: boolean): void {
@@ -204,7 +193,9 @@ export class SheetMotion implements DockedSheet {
    * thrown back to either end (direction.md 7.2).
    */
   measureDetails(): void {
-    const height = Math.round(this.details.offsetHeight + 14);
+    // Its stage 16px under the words and 16px over the pill: at rest the words stand 24px over
+    // the pill, so the sheet grows by the stage and 8px more.
+    const height = Math.round(this.details.offsetHeight + 8);
     if (height === this.detailsHeight) return;
     const now = this.review.halt();
     this.detailsHeight = height;
@@ -259,6 +250,7 @@ export class SheetMotion implements DockedSheet {
    */
   flight(): void {
     delete this.hold.dataset.pressed;
+    delete this.hold.dataset.armed;
     const rowWidth = this.acts.offsetWidth;
     const pillWidth = this.hold.offsetWidth;
     const height = this.acts.offsetHeight;
@@ -291,6 +283,7 @@ export class SheetMotion implements DockedSheet {
     this.status.style.transformOrigin = origin;
     delete this.bar.dataset.off;
     delete this.unit.dataset.off;
+    opaque(this.settled, 0);
     const pressed = this.press.state();
     this.barPress = new Channel(pressed.value, [
       { el: this.bar, style: (s) => ({ transform: `scale(${s})` }) },
@@ -343,7 +336,10 @@ export class SheetMotion implements DockedSheet {
   /**
    * The done mark: the spinner stops where it is, its arc runs on round until the ring closes,
    * and the stroke carries on into the tick (or the cross). The word changes on the frame the ring
-   * closes. Returns how long the mark takes.
+   * closes (`MARK_WORD_MS`). A tick also lets Auni's light go out: the bar fades back to ink as
+   * the tick draws, from that frame, so the move under way ("Buying") is cobalt to its last frame
+   * and only "Bought" is ink (2026-12-03 council: the bar went ink a beat before its word
+   * changed). Returns how long the mark takes.
    */
   drawMark(kind: "check" | "cross", word: StatusWord): number {
     const ring = this.unit.querySelector<SVGPathElement>('[data-stroke="ring"]');
@@ -358,6 +354,7 @@ export class SheetMotion implements DockedSheet {
     const was = this.words().find((each) => each.style.visibility === "visible");
     const next = this.words().find((each) => each.dataset.word === word);
     this.setWord(word);
+    if (kind === "check") void fade(this.settled, 1, this.reduced ? 0 : TICK_MS, RING_MS);
     if (this.reduced || typeof ring?.animate !== "function") return 0;
     animate(ring, [{ strokeDashoffset: 75 }, { strokeDashoffset: 0 }], {
       duration: RING_MS,
@@ -419,8 +416,10 @@ export class SheetMotion implements DockedSheet {
     void fade(this.decline, 1, 150);
     if (!this.reduced) await wait(LOOKS_DONE.settle);
     this.fill.set(1);
+    delete this.hold.dataset.armed;
     opaque(this.hold, 1);
     opaque(this.bar, 0);
+    opaque(this.settled, 0);
     opaque(this.unit, 0);
     delete this.spin.dataset.spinning;
     this.fill.spring(0, "quick", { velocity: 0 });
@@ -433,9 +432,11 @@ export class SheetMotion implements DockedSheet {
     opaque(this.hold, 1);
     opaque(this.decline, 1);
     opaque(this.bar, 0);
+    opaque(this.settled, 0);
     opaque(this.unit, 0);
     opaque(this.dark, 0);
     delete this.hold.dataset.pressed;
+    delete this.hold.dataset.armed;
     this.resetMark();
   }
 

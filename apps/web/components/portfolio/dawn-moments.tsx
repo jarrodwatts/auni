@@ -45,17 +45,17 @@ export interface ChartMoment {
 
 /** A bead's color, by which way its moment went. */
 export const MOMENT_COLOR: Record<MomentTone, string> = {
-  positive: "var(--color-positive)",
-  negative: "var(--color-negative)",
-  neutral: "var(--color-faint)",
+  positive: "var(--color-ink)",
+  negative: "var(--color-danger)",
+  neutral: "var(--color-ink-3)",
   ink: "var(--color-ink)",
 };
 
 /** A note's second line, colored by what came of it. */
 export const NOTE_LINE_TONE: Record<MomentNote["lineTone"], string> = {
-  positive: "text-positive",
-  negative: "text-negative",
-  faint: "text-faint",
+  positive: "text-ink",
+  negative: "text-ink",
+  faint: "text-ink-3",
 };
 
 /** Time to cross from a bead to its card before a hover card closes. */
@@ -191,7 +191,7 @@ export function MomentTrigger({
           onPointerLeave={(event) => {
             if (event.pointerType === "mouse") cards.hideSoon();
           }}
-          className="z-50 w-[288px] max-w-[calc(100vw-24px)] origin-(--radix-popover-content-transform-origin) rounded-card bg-popover px-3.5 pt-3 pb-3.5 text-left text-ink border border-border shadow-popup outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none"
+          className="z-50 w-[288px] max-w-[calc(100vw-24px)] origin-(--radix-popover-content-transform-origin) rounded-stage bg-sheet px-3.5 pt-3 pb-3.5 text-left text-ink border border-hairline shadow-float outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none"
         >
           {moment.detail}
         </Popover.Content>
@@ -243,7 +243,7 @@ export function Moments({
             key={moment.key}
             moment={moment}
             cards={cards}
-            className="group absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-[7px] focus-visible:outline-ring"
+            className="group absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-[7px] focus-visible:outline-auni"
             style={{ left: x, top: y }}
           >
             {big ? (
@@ -261,7 +261,7 @@ export function Moments({
               )}
               style={{
                 background: color,
-                boxShadow: `0 0 0 ${big ? 1.6 : 1.3}px var(--background)`,
+                boxShadow: `0 0 0 ${big ? 1.6 : 1.3}px var(--paper)`,
               }}
             />
           </MomentTrigger>

@@ -1,6 +1,6 @@
 import type { ValueRange } from "@auni/shared";
 
-import { shortDate } from "@/lib/dates";
+import { clockTime, shortDate } from "@/lib/dates";
 
 /** How far back a chart looks. Only periods the history actually covers are offered. */
 export type ChartRange = ValueRange;
@@ -55,12 +55,10 @@ function coversRange(from: number, range: ChartRange): boolean {
   return Date.now() - from >= RANGE_DAYS[range] * 0.9 * DAY_MS;
 }
 
-const TIME = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-
 /** "Oct 21", or "Oct 21, 7:45 PM" within a day. */
 function dayLabel(observedAt: string, intraday: boolean): string {
   const day = shortDate(observedAt);
-  return intraday ? `${day}, ${TIME.format(new Date(observedAt))}` : day;
+  return intraday ? `${day}, ${clockTime(observedAt)}` : day;
 }
 
 /**

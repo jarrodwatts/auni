@@ -1,10 +1,6 @@
 /* The owner's long words, folded: they fade out over their last 1.75rem (T3's user message). The
    mask's colour only says where the words show; any opaque one does. */
 .auni-folded-words {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    var(--foreground) calc(100% - 1.75rem),
-    transparent
-  );
-  mask-image: linear-gradient(to bottom, var(--foreground) calc(100% - 1.75rem), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--ink) calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to bottom, var(--ink) calc(100% - 1.75rem), transparent);
 }

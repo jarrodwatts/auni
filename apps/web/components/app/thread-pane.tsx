@@ -2,19 +2,22 @@
 
 import type { MessageId, ThreadId } from "@auni/shared";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { requestComposerFocus } from "@/components/app/composer";
-import { COMPOSER_DOCK_CLASS_NAME } from "@/components/app/composer-shell";
+import { COMPOSER_DOCK_CLASS_NAME, ComposerStandin } from "@/components/app/composer-shell";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
 import { TRANSCRIPT_COLUMN_CLASS_NAME } from "@/components/app/conversation-history-preview";
-import { ConversationMessage } from "@/components/app/conversation-message";
+import { ConversationMessage, type MessageFailure } from "@/components/app/conversation-message";
 import { DayRule, dayLabel } from "@/components/app/day-rule";
 import { EmptyThread } from "@/components/app/empty-thread";
 import { ChatComposer } from "@/components/app/composer-controls";
 import { useThreads } from "@/components/app/use-threads";
-import { dismissable, failsOnTheBox } from "@/components/app/thread-failure";
-import { ThreadFailureNotice } from "@/components/app/thread-failure-notice";
+import { failurePlace } from "@/components/app/thread-failure";
+import { ChatLoadFailure, ThreadFailureNotice } from "@/components/app/thread-failure-notice";
+import { AuniScope, useAuniReport } from "@/components/brand/director";
+import { TurnBody } from "@/components/conversation/turn-body";
+import { answersNothing, useHeldOffers } from "@/components/cards/app-wishes";
 import { useThreadTranscript } from "@/components/app/use-thread-transcript";
 import { BrainNeeded, useNoBrainYet } from "@/components/first-run/brain-needed";
 import { SpareKey } from "@/components/first-run/spare-key";
@@ -40,13 +43,30 @@ import {
   visibleThreadMessages,
 } from "@/lib/conversation";
 import { useSustained } from "@/lib/use-sustained";
+import { cn } from "@/lib/utils";
 import type { StickToBottomContext } from "use-stick-to-bottom";
 
 /**
  * A place's one conversation, split by day: the transcript and the reply
- * box. The place around it draws the header and the money.
+ * box. The place around it draws the header and the money. It is one of Auni's places (an
+ * AuniScope): what happens in it (the turn, a card, the hold, the owner typing) is its Auni's
+ * mood, worn by the chat's one Auni (ThreadMarks), in the latest answer's margin.
  */
 export function ThreadPane({
+  threadId,
+  placeholder,
+}: {
+  readonly threadId: ThreadId;
+  readonly placeholder: string;
+}) {
+  return (
+    <AuniScope id={`thread:${threadId}`}>
+      <Conversing threadId={threadId} placeholder={placeholder} />
+    </AuniScope>
+  );
+}
+
+function Conversing({
   threadId,
   placeholder,
 }: {
@@ -84,6 +104,17 @@ export function ThreadPane({
   } | null>(null);
 
   const initialLaunch = launch?.thread?.id === threadId ? launch : null;
+  // A chat opened before its messages are here holds its frame: Auni, thinking, where the words
+  // will be (TimelineSkeleton), and the box's still copy in its place, with no words in it (a box
+  // that asks for words it can't send yet asks the owner whether to type). As the messages land
+  // the words fade in and the live box takes the copy's place, so only its words appear. Only
+  // the first read: a chat read again later keeps its box.
+  const [firstRead, setFirstRead] = useState<"waiting" | "landing" | "here">(
+    historyReady || initialLaunch ? "here" : "waiting",
+  );
+  if (firstRead === "waiting" && historyReady) setFirstRead("landing");
+  const landing =
+    firstRead === "landing" && "animate-in fade-in-0 duration-300 motion-reduce:animate-none";
   const persistedVisibleMessages = visibleThreadMessages(messages);
   const visibleMessages =
     persistedVisibleMessages.length > 0
@@ -108,11 +139,15 @@ export function ThreadPane({
     [sendTranscriptMessage],
   );
 
+  // The launch stage hands the chat over once its words are here, or once its turn has failed:
+  // the failure is told here (the stage has nowhere to say it), and Auni is sorry on its line.
+  // A chat that already shows more than the stage (its answer, or how it failed: its page came
+  // after its turn moved on) takes over at once, never under the stage's fading copy.
   useEffect(() => {
-    if (initialLaunch && messages.some(({ id }) => id === initialLaunch.messageId)) {
-      settleLaunch(threadId);
+    if (initialLaunch && (failure || messages.some(({ id }) => id === initialLaunch.messageId))) {
+      settleLaunch(threadId, failure !== null || messages.at(-1)?.id !== initialLaunch.messageId);
     }
-  }, [initialLaunch, messages, settleLaunch, threadId]);
+  }, [failure, initialLaunch, messages, settleLaunch, threadId]);
 
   const busy = status === "submitted" || status === "streaming";
   // With no AI to think with, a message's answer can only ask for one: it's drawn so from the send.
@@ -190,17 +225,41 @@ export function ThreadPane({
       );
   };
   const openQuestion = question?.id === closedQuestionId ? null : question;
-  // With no AI to think, the ask for one is the way on, not a Try again. Words that didn't, or
-  // may not have, reached Auni are told on the box they came from, over any question they
-  // answered (BoxLead); anything else pins over the top of the chat, where the owner can put it
-  // away.
+  // With no AI to think, the ask for one is the way on, not a Try again. Anything else is told
+  // where it happened: words that didn't reach Auni on the box they went back to (over any
+  // question they answered, BoxLead), words that may not have under their own bubble, a turn
+  // that stopped at the end of its answer, and a chat that couldn't be read as the chat itself.
   const shownFailure = failure && !trailingMessage?.metadata?.noBrain ? failure : null;
-  const boxFailure = shownFailure && failsOnTheBox(shownFailure) ? shownFailure : null;
-  // Put away, it stays away for this failure only: the next one, after the next message, shows.
-  const failureKey = shownFailure ? `${shownFailure.message}:${trailingMessage?.id ?? ""}` : null;
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const bannerFailure =
-    shownFailure && !boxFailure && failureKey !== dismissed ? shownFailure : null;
+  const place = shownFailure ? failurePlace(shownFailure) : null;
+  const told: MessageFailure | null = shownFailure
+    ? { failure: shownFailure, onRetry: () => void retry() }
+    : null;
+  const boxFailure = place === "box" ? shownFailure : null;
+  // A turn that stopped before saying anything has no answer to end: it ends on its own.
+  const failedBeforeWords = place === "turn" && trailingMessage?.role === "user";
+  // Anything told as failed, wherever it's told, is Auni's to be sorry for: the chat's one Auni
+  // comes to where it is told (TurnMark), even to words under their own bubble.
+  useAuniReport(shownFailure ? { kind: "failed" } : null);
+  // The latest answer wears the chat's one Auni (an answer that ended before its words is drawn
+  // on its own, below the turns, and wears it then). What core posted outside any turn (a move's
+  // receipt, money arriving) is no answer of Auni's: the Auni stays where it is, never let go.
+  // Nor is one that shows nothing, its only card drawn in a receipt above it (app-wishes.ts).
+  const held = useHeldOffers();
+  const newestAnswer = failedBeforeWords
+    ? null
+    : (turns.findLast(
+        (message) =>
+          message.role === "assistant" &&
+          !message.metadata?.posted &&
+          !answersNothing(message, held),
+      )?.id ?? null);
+  // Sending takes the reader to the end, once the words are on the page and again once what
+  // became of them is (a failure told under them): the follow can lose a send whose words and
+  // failure land in one frame, leaving both under the dock.
+  const sent = trailingMessage?.role === "user" ? trailingMessage.id : null;
+  useLayoutEffect(() => {
+    if (sent) void conversation.current?.scrollToBottom("instant");
+  }, [sent, place]);
   const askAgent = useCallback(
     async (prompt: string) => {
       if (busy) return false;
@@ -217,8 +276,23 @@ export function ThreadPane({
   const writing =
     status === "streaming" && trailingMessage?.role === "assistant" ? trailingMessage : null;
   const dockCards = cardsToDock(turns, writing);
+  // The owner has said more since the last card was made, and Auni is on it (or that answer
+  // ended short): what it is doing now is the thing on screen, the cards one line each.
+  const lastAsk = turns.findLastIndex(({ role }) => role === "user");
+  const lastCard = turns.findLastIndex((turn) => cardsToDock([turn], null).length > 0);
+  const stepDown = (turnLive || place === "turn") && lastAsk > lastCard;
+  // The dock steps down for the answer to what the owner just said: that answer, and how it
+  // ended if it stopped short, is the thing on screen, so the end of the chat is, once the dock
+  // has its new room. The browser's own clamp of the scroll as the room shrinks would otherwise
+  // read as the reader scrolling away, and the answer would grow unfollowed under the dock. A
+  // turn Auni began itself keeps its start.
+  useLayoutEffect(() => {
+    if (stepDown && readFromStart === undefined)
+      void conversation.current?.scrollToBottom("instant");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only stepping down moves it
+  }, [stepDown, place]);
   const [pane, setPane] = useState<HTMLElement | null>(null);
-  const [moneyDocked, setMoneyDocked] = useState(false);
+  const [docked, setDocked] = useState<"move" | "ask" | null>(null);
   const dockThread = useCallback(
     () => ({
       viewport: conversation.current?.scrollRef.current ?? null,
@@ -244,37 +318,27 @@ export function ThreadPane({
 
   return (
     <DockBoardProvider>
-      <section ref={setPane} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <section ref={setPane} className="flex min-h-0 min-w-0 flex-1 flex-col" data-dock-pane="">
         <div className="relative flex min-h-0 flex-1 flex-col px-0 sm:px-5 sm:pb-4 lg:px-8 lg:pb-5">
-          {bannerFailure ? (
-            // T3's banner lane: pinned over the top of the chat, the words scrolling under it.
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 lg:px-8">
-              <div className="pointer-events-auto mx-auto w-full max-w-[46rem]">
-                <ThreadFailureNotice
-                  failure={bannerFailure}
-                  onDismiss={dismissable(bannerFailure) ? () => setDismissed(failureKey) : undefined}
-                  onRetry={() => void retry()}
-                />
-              </div>
-            </div>
-          ) : null}
           <Conversation
             contextRef={conversation}
             // Opening a thread lands on its end at once; only a live answer glides.
             resize={smoothFollow ? "smooth" : "instant"}
           >
             <ConversationContent
-              className={TRANSCRIPT_COLUMN_CLASS_NAME}
+              className={cn(TRANSCRIPT_COLUMN_CLASS_NAME, landing)}
               data-timeline-loading={!historyReady || undefined}
               onReadOn={readOn}
             >
               {/* The chat's shape while its messages first load, once the wait is real. */}
               {!historyReady ? <TimelineSkeleton /> : null}
-              {visibleMessages.length === 0 &&
-              historyReady &&
-              !busy &&
-              !answerToCome &&
-              thread?.state !== "running" ? (
+              {place === "chat" && told ? (
+                <ChatLoadFailure failure={told.failure} onRetry={told.onRetry} />
+              ) : visibleMessages.length === 0 &&
+                historyReady &&
+                !busy &&
+                !answerToCome &&
+                thread?.state !== "running" ? (
                 <EmptyThread />
               ) : null}
 
@@ -305,6 +369,15 @@ export function ThreadPane({
                     ) : (
                       <ConversationMessage
                         answering={answeredQuestion(turns, index)}
+                        failure={
+                          told &&
+                          message.id === trailingMessage?.id &&
+                          place === (message.role === "user" ? "bubble" : "turn")
+                            ? // With no answer of Auni's above to bring the chat's Auni down,
+                              // words that may not have reached it draw their own.
+                              { ...told, alone: newestAnswer === null }
+                            : null
+                        }
                         threadId={threadId}
                         isStreaming={
                           status === "streaming" &&
@@ -313,6 +386,7 @@ export function ThreadPane({
                         }
                         message={message}
                         pending={live}
+                        newest={message.id === newestAnswer}
                         onAskAgent={askAgent}
                         onEditMessage={
                           regenerable && !failure && message.id === regenerable.userMessageId
@@ -334,77 +408,94 @@ export function ThreadPane({
                   </div>
                 );
               })}
+              {failedBeforeWords && told ? (
+                <div className="pb-8">
+                  <TurnBody
+                    ending={<ThreadFailureNotice failure={told.failure} onRetry={told.onRetry} />}
+                    text=""
+                    turn={{ live: false, failed: true, newest: true }}
+                  />
+                </div>
+              ) : null}
               {/* Money in, Auni offers the spare key here, wherever the owner is talking to it. */}
               {historyReady && !turnLive ? <SpareKey /> : null}
-              {/* Room at the thread's foot for the whole dock, less the list's own 16px end: at
-                  the end of the thread its last turn sits clear above the sheet, however it ends
-                  and however tall the sheet grows, so opening its details pushes the thread up. */}
+              {/* Room at the thread's foot for the whole dock, less 32px of the last turn's own
+                  end: at the end of the thread its last turn's words stand 16px over the sheet,
+                  one block with it (Auni is on their first line, not in the gap), however it
+                  ends and however tall the sheet grows, so opening its details pushes the thread
+                  up. */}
               <div
                 aria-hidden
                 data-dock-room=""
-                className="h-[max(0px,calc(var(--money-dock,0px)-16px))] flex-none"
+                className="h-[max(0px,calc(var(--money-dock,0px)-32px))] flex-none"
               />
             </ConversationContent>
             <ConversationViewportFollow />
             <ConversationScrollButton
               moving={money?.status === "now" ? money : null}
               onReadOn={readOn}
-              style={{ bottom: "calc(1rem + var(--money-dock, 0px))" }}
+              style={{ bottom: "calc(0.5rem + var(--money-dock, 0px))" }}
             />
           </Conversation>
 
           <div className={COMPOSER_DOCK_CLASS_NAME}>
-            <ChatComposer
-              threadId={threadId}
-              // The box starts afresh with the returned or edited words under the cursor; the
-              // money sheet docked on it carries on.
-              resetKey={editing?.userMessageId ?? returnedDraft?.key ?? threadId}
-              // A waiting money card rises from behind the box's top edge (the money moment).
-              dock={
-                <MoneyDock
-                  cards={dockCards}
-                  threadId={threadId}
-                  pane={pane}
-                  thread={dockThread}
-                  linked={linkedCard}
-                  onDocked={setMoneyDocked}
-                />
-              }
-              // A linked card or open question gets the keyboard on arrival.
-              autoFocus={historyReady && !openQuestion && (!linkedCard || editing !== null)}
-              // With no AI to think with, a turn only asks for one: nothing is running to stop.
-              busy={busy && !brainless}
-              disabled={historyFailed}
-              draftKey={threadId}
-              initialMessage={editing?.text ?? returnedDraft?.text ?? ""}
-              lead={
-                openQuestion || boxFailure ? (
-                  <BoxLead
-                    failure={boxFailure}
-                    question={openQuestion}
-                    onRetry={() => void retry()}
-                    onCloseQuestion={({ id }) => {
-                      setClosedQuestionId(id);
-                      requestComposerFocus(threadId);
-                    }}
+            {firstRead === "waiting" ? (
+              <ComposerStandin />
+            ) : (
+              <ChatComposer
+                threadId={threadId}
+                // A card docked on the box is the thing to decide: the box is only words and Send.
+                quiet={docked !== null}
+                // The box starts afresh with the returned or edited words under the cursor; the
+                // money sheet docked on it carries on.
+                resetKey={editing?.userMessageId ?? returnedDraft?.key ?? threadId}
+                // A waiting money card rises from behind the box's top edge (the money moment).
+                dock={
+                  <MoneyDock
+                    cards={dockCards}
+                    threadId={threadId}
+                    pane={pane}
+                    thread={dockThread}
+                    linked={linkedCard}
+                    stepDown={stepDown}
+                    onDocked={setDocked}
                   />
-                ) : undefined
-              }
-              collapsible
-              onStop={() => void stop()}
-              onSubmit={async (content) => {
-                setEditing(null);
-                await submitMessage(content, crypto.randomUUID(), editingMessageId);
-              }}
-              placeholder={
-                openQuestion
-                  ? "Or say something else"
-                  : moneyDocked
-                    ? "Ask about this move"
-                    : placeholder
-              }
-              sendDisabled={!historyReady}
-            />
+                }
+                // A linked card or open question gets the keyboard on arrival.
+                autoFocus={historyReady && !openQuestion && (!linkedCard || editing !== null)}
+                // With no AI to think with, a turn only asks for one: nothing is running to stop.
+                busy={busy && !brainless}
+                disabled={historyFailed}
+                draftKey={threadId}
+                initialMessage={editing?.text ?? returnedDraft?.text ?? ""}
+                lead={
+                  openQuestion || boxFailure ? (
+                    <BoxLead
+                      failure={boxFailure}
+                      question={openQuestion}
+                      onRetry={() => void retry()}
+                      onCloseQuestion={({ id }) => {
+                        setClosedQuestionId(id);
+                        requestComposerFocus(threadId);
+                      }}
+                    />
+                  ) : undefined
+                }
+                onStop={() => void stop()}
+                onSubmit={async (content) => {
+                  setEditing(null);
+                  await submitMessage(content, crypto.randomUUID(), editingMessageId);
+                }}
+                placeholder={
+                  openQuestion
+                    ? "Or say something else"
+                    : docked === "move"
+                      ? "Ask about this move"
+                      : placeholder
+                }
+                sendDisabled={!historyReady}
+              />
+            )}
           </div>
         </div>
       </section>

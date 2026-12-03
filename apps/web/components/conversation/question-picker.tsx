@@ -88,12 +88,10 @@ export function QuestionPicker({
     <div role="group" aria-label={question.question}>
       <div className="flex items-start gap-2 ps-3 pe-1.5 pt-2 pb-1">
         <div className="min-w-0 flex-1 pt-0.5">
-          <p className="text-reading text-foreground/85" dir="auto">
+          <p className="text-body text-ink/85" dir="auto">
             {question.question}
           </p>
-          {question.multiple ? (
-            <p className="text-fine text-secondary-label">Pick any that fit</p>
-          ) : null}
+          {question.multiple ? <p className="text-caption text-ink-2">Pick any that fit</p> : null}
         </div>
         {question.multiple ? (
           <Button
@@ -129,8 +127,8 @@ export function QuestionPicker({
                 disabled={disabled || sent !== null}
                 onClick={() => choose(option.label)}
                 className={cn(
-                  "group/option flex w-full items-start gap-2.5 rounded-compact py-1.5 ps-2 pe-1 text-start transition-colors duration-150 focus-ring-inset",
-                  on ? "text-foreground" : "text-foreground/70 hover:bg-accent",
+                  "group/option flex w-full items-start gap-2.5 rounded-inner py-1.5 ps-2 pe-1 text-start transition-colors duration-150 focus-ring-inset",
+                  on ? "text-ink" : "text-ink/70 hover:bg-hover",
                   disabled || sent !== null ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                   sent !== null && on && "opacity-100",
                 )}
@@ -143,7 +141,7 @@ export function QuestionPicker({
                     {option.label}
                   </span>
                   {option.hint ? (
-                    <span className="text-fine text-secondary-label" dir="auto">
+                    <span className="text-caption text-ink-2" dir="auto">
                       {option.hint}
                     </span>
                   ) : null}
@@ -153,7 +151,7 @@ export function QuestionPicker({
                     aria-hidden
                     className="flex h-5 w-7 shrink-0 items-center justify-center pointer-coarse:hidden sm:w-6"
                   >
-                    <kbd className="flex h-5 min-w-5 items-center justify-center rounded-item bg-foreground/[0.07] px-1 font-sans text-caption font-medium text-muted-foreground">
+                    <kbd className="flex h-5 min-w-5 items-center justify-center rounded-inner bg-ink/[0.07] px-1 font-sans text-caption font-medium text-ink-2">
                       {index + 1}
                     </kbd>
                   </span>
@@ -173,10 +171,10 @@ function RadioMark({ on }: { readonly on: boolean }) {
     <span
       className={cn(
         "flex size-4.5 items-center justify-center rounded-full border sm:size-4",
-        on ? "border-primary bg-primary" : "border-foreground/55 bg-background",
+        on ? "border-auni bg-auni" : "border-ink/55 bg-paper",
       )}
     >
-      {on ? <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
+      {on ? <span className="size-1.5 rounded-full bg-paper" /> : null}
     </span>
   );
 }
@@ -186,10 +184,8 @@ function CheckMark({ on }: { readonly on: boolean }) {
   return (
     <span
       className={cn(
-        "flex size-4.5 items-center justify-center rounded-item border sm:size-4",
-        on
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-foreground/55 bg-background",
+        "flex size-4.5 items-center justify-center rounded-inner border sm:size-4",
+        on ? "border-auni bg-auni text-paper" : "border-ink/55 bg-paper",
       )}
     >
       {on ? <Check className="size-3" strokeWidth={2.5} /> : null}

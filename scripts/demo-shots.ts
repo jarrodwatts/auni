@@ -116,8 +116,9 @@ process.on("SIGHUP", () => interrupt.abort(129));
 async function withBrowser(
   look: (typeof LOOKS)[number],
   capture: (page: Page) => Promise<void>,
+  hosts: readonly string[] = [],
 ): Promise<void> {
-  const browser = await launch(undefined, interrupt.signal);
+  const browser = await launch(undefined, interrupt.signal, { hosts });
   try {
     const { page } = browser;
     await page.look(look);
@@ -185,26 +186,39 @@ interface Opener {
 
 /**
  * Takes `url` into `out` at each width, a window at a time across all of it: from its top down
- * for a page, from its end back up for a conversation, which opens at its latest message.
- * `first` opens the state the picture is of; if it can't, the run stops, so no picture of the
- * screen it was opened over is ever saved under that state's name. `only`
+ * for a page, from its end back up for a conversation, which opens at its latest message, and
+ * from wherever `first` left it ("here") down. `first` opens the state the picture is of; if it
+ * can't, the run stops, so no picture of the screen it was opened over is ever saved under that
+ * state's name. `only`
  * takes one width, for a state the other doesn't have (a phone's menu), and `once` one window,
- * for something open over the page (the page scrolling under it shows nothing new).
+ * for something open over the page (the page scrolling under it shows nothing new). `url` may
+ * be one for each width (a gate's phone, from another device).
  */
 async function take(
   page: Page,
   out: ShotFolder,
   name: string,
-  url: string,
-  from: "top" | "end",
+  url: string | ((size: ShotSize) => string),
+  start: "top" | "end" | "here",
   first?: Opener,
-  { only, once = false }: { only?: ShotSize; once?: boolean } = {},
+  {
+    only,
+    once = false,
+    fresh = false,
+  }: {
+    only?: ShotSize;
+    once?: boolean;
+    /** Opened as a link from elsewhere is: with nothing of Auni's behind it in the tab. */
+    fresh?: boolean;
+  } = {},
 ): Promise<void> {
+  const from = start === "end" ? "end" : "top";
   if (ONLY && !ONLY.test(name)) return;
   const screen = out.screen(name);
   for (const { name: size, width, height } of SHOT_WIDTHS.filter((w) => !only || w.name === only)) {
     await page.picture(width, height);
-    await page.open(url);
+    if (fresh) await page.open("about:blank");
+    await page.open(typeof url === "string" ? url : url(size));
     // A blinking caret would make two pictures of one screen differ.
     await page.evaluate(
       `document.head.append(Object.assign(document.createElement("style"), { textContent: "* { caret-color: transparent !important }" }))`,
@@ -213,8 +227,11 @@ async function take(
     await sleep(1_200);
     if (first) {
       const at = `${name} at ${size} width`;
-      if ((await page.evaluate<unknown>(first.does)) === false)
+      const opened = await page.evaluate<unknown>(first.does);
+      if (opened === false)
         throw new Error(`${at}: nothing on screen opens it (${first.does.trim().slice(0, 80)})`);
+      // An opener may say how it opened it.
+      if (typeof opened === "string") console.log(`${at}: ${opened}`);
       try {
         await page.until(first.shows, 5_000);
       } catch {
@@ -222,7 +239,7 @@ async function take(
       }
       await sleep(600);
     }
-    await page.evaluate(SCROLL(from, from));
+    if (start !== "here") await page.evaluate(SCROLL(from, from));
     await sleep(300);
     for (let part = 1; part <= 8; part += 1) {
       const file = screen.save(size, part, await page.picture(width, height));
@@ -254,6 +271,30 @@ const PRESS = (label: string) => `(() => {
 })()`;
 
 /**
+ * Opens the menu whose button's label starts with `menu`, in the dialog on top, and picks the
+ * item whose words start with `item`, and says whether it was there. A menu opens on a pointer
+ * going down, not a click.
+ */
+const PICK = (menu: string, item: string) => `(async () => {
+  const top = [...document.querySelectorAll('[role="dialog"]')].at(-1) ?? document;
+  const trigger = [...top.querySelectorAll('button[aria-haspopup="menu"]')].find((el) =>
+    (el.getAttribute("aria-label") ?? "").startsWith(${JSON.stringify(menu)}),
+  );
+  if (!trigger) return false;
+  trigger.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+  await new Promise((open) => setTimeout(open, 300));
+  const choice = [...document.querySelectorAll('[role="menuitem"]')].find((el) =>
+    (el.textContent ?? "").trim().startsWith(${JSON.stringify(item)}),
+  );
+  choice?.click();
+  // A pick by hand leaves no keyboard ring on the button focus returns to; these events, sent by
+  // no hand, would.
+  await new Promise((closed) => setTimeout(closed, 100));
+  document.activeElement?.blur();
+  return Boolean(choice);
+})()`;
+
+/**
  * Holds the docked sheet's pill as an owner does, past the moment its fill is full, and lets go:
  * the one act that allows a money move (the dock's hold.ts).
  */
@@ -276,6 +317,21 @@ const OPEN_RECEIPT: Opener = {
   return row !== null;
 })()`,
   shows: `document.querySelector('[role="dialog"]')`,
+};
+
+/**
+ * Frames Money for the README, one window at each width, from the top: the total, its week, its
+ * line and the take opened where it stands, what it holds, all above a phone's tab bar. A phone's
+ * picture scrolled to the list lost the hero, the page's strongest picture (council, 2026-12-02).
+ */
+const README_MONEY: Opener = {
+  does: `(() => {
+  const scroller = document.querySelector("[data-page-scroller]");
+  if (!scroller?.querySelector('[aria-label="Where your money is"] [aria-expanded="true"]')) return false;
+  scroller.scrollTop = 0;
+  return true;
+})()`,
+  shows: "true",
 };
 
 /**
@@ -305,6 +361,38 @@ const CORE_ANSWERS: Record<
   },
 };
 
+/**
+ * A gate on a phone, which is always another device: it reaches Auni at the machine's tailnet
+ * name, so the gate says where to run a command as it does there; a computer's picture is Auni's
+ * own (localhost). A handed-over Auni is reached at the machine it moved from.
+ */
+const PHONE_AT: Record<string, string> = { "gate-moved": "studio.tailnet-example.ts.net" };
+const PHONE_HOST = "evo-t1.tailnet-example.ts.net";
+const PHONE_HOSTS = [PHONE_HOST, ...Object.values(PHONE_AT)];
+
+/**
+ * `url` from another of the owner's devices at every width, at `host`: a gate whose way on is a
+ * command to run where Auni runs, which says where ("Run on evo-t1") whenever that isn't here, so
+ * a computer's picture says it as a phone's does.
+ */
+const fromAnother =
+  (url: string, host = PHONE_HOST) =>
+  (): string => {
+    const there = new URL(url);
+    there.hostname = host;
+    return there.href;
+  };
+
+/** `url` at each width: on a phone, at `host` (this machine, by its tailnet name). */
+const fromPhone =
+  (url: string, host = PHONE_HOST) =>
+  (size: ShotSize): string => {
+    if (size !== "phone") return url;
+    const there = new URL(url);
+    there.hostname = host;
+    return there.href;
+  };
+
 /** A page whose every request to core gets `answer`, or never reaches it. */
 const answerCore = (answer: (typeof CORE_ANSWERS)[string]) => `(() => {
   const real = globalThis.fetch;
@@ -320,6 +408,15 @@ const answerCore = (answer: (typeof CORE_ANSWERS)[string]) => `(() => {
     }));
   };
 })()`;
+
+/**
+ * The opening played out: Auni has woken for the owner (components/brand/opening.tsx), on the
+ * opening and on a start alike. Pictured sooner, it is caught asleep or mid-wake.
+ */
+const OPENED: Opener = {
+  does: "true",
+  shows: `document.querySelector("[data-opened]")`,
+};
 
 /** Opens the search palette, as its shortcut does. */
 const SEARCH: Opener = {
@@ -372,8 +469,9 @@ const OPEN_WORK: Opener = {
  * waits on `__auniShot`, which an opener sets before it sends: "hold" stops hearing core's live
  * stream at the first step that finishes, so what the page showed then stays (core answers as
  * ever, unheard); "fail" hears the turn through, and its end as a failure. The step's shine,
- * which pictures (taken with reduced motion) never show, is drawn standing still at one place,
- * so the picture shows it and two runs give one picture.
+ * which pictures (taken with reduced motion) never show, is drawn as work-log.css draws it,
+ * standing still with its band over the words' middle, so the picture shows it and two runs give
+ * one picture.
  */
 const LIVE_AS_TOLD = `(() => {
   const Real = globalThis.EventSource;
@@ -403,8 +501,8 @@ const LIVE_AS_TOLD = `(() => {
     document.head.append(Object.assign(document.createElement("style"), {
       textContent: \`.auni-shine {
         color: transparent;
-        background: linear-gradient(to right, transparent, var(--foreground), transparent) 2.5rem 0 / 4.5rem 100% no-repeat,
-          linear-gradient(var(--secondary-label), var(--secondary-label));
+        background: linear-gradient(to right, var(--ink-2) 0 38%, var(--ink-3) 50%, var(--ink-2) 62% 100%)
+          50% 0 / 300% 100% no-repeat;
         -webkit-background-clip: text;
         background-clip: text;
       }\`,
@@ -412,15 +510,45 @@ const LIVE_AS_TOLD = `(() => {
   );
 })()`;
 
-/** Asks the chat about SOL again, which has Auni look up live prices before it answers. */
-const askAboutSol = (shot: "hold" | "fail") => `(() => {
+/**
+ * Asks the chat about SOL again, which has Auni look up live prices before it answers. Asked
+ * again by an earlier picture already, the question is asked again in that one's place, as the
+ * app's own Ask again does (it replaces the words it asks again), so the chat holds its first
+ * answer and the one asked now, never a pile of the same question.
+ */
+const askAboutSol = (shot: "hold" | "fail") => `(async () => {
+  const asked = "What's the story with SOL this week?";
+  const asks = () => [...document.querySelectorAll("[data-owner-turn]")].filter((turn) => turn.textContent.includes(asked));
+  let how = "asked anew";
+  if (asks().length > 1) {
+    // The earlier picture's turn runs on in core, unheard: asked again only once it has ended,
+    // as an owner's Ask again is, so the answer that follows answers these words.
+    const thread = location.pathname.split("/").pop();
+    for (let waited = 0; waited < 30000; waited += 250) {
+      const { threads } = await fetch("/core/threads").then((answer) => answer.json());
+      if (threads.find(({ id }) => id === thread)?.state !== "running") break;
+      await new Promise((done) => setTimeout(done, 250));
+    }
+    how = "asked anew: the earlier one never became editable";
+    // The earlier picture's turn may still be answering: its Edit comes once it has.
+    for (let waited = 0; waited < 20000; waited += 250) {
+      const edit = asks().at(-1)?.querySelector('button[aria-label="Edit message"]');
+      if (edit) {
+        edit.click();
+        how = "asked in place of the earlier one, after " + waited + "ms";
+        await new Promise((done) => setTimeout(done, 400));
+        break;
+      }
+      await new Promise((done) => setTimeout(done, 250));
+    }
+  }
   globalThis.__auniShot = ${JSON.stringify(shot)};
   const box = document.querySelector("textarea");
   if (!box) return false;
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, "What's the story with SOL this week?");
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, asked);
   box.dispatchEvent(new Event("input", { bubbles: true }));
   box.form?.requestSubmit();
-  return true;
+  return how;
 })()`;
 
 /** A turn held at work on its first step. */
@@ -435,37 +563,106 @@ const TURN_FAILS: Opener = {
   shows: `[...document.querySelectorAll('[role="alert"]')].some((el) => el.textContent.includes("mid-answer"))`,
 };
 
-/** First run's dialog for a wallet the owner already has, from the chip under the box. */
+/** First run's step for a wallet the owner already has, from its starting point under the box. */
 const BRING_WALLET: Opener = {
-  does: PRESS("Bring an existing wallet"),
+  does: PRESS("Bring your wallet"),
   shows: `document.querySelector('[role="dialog"]')`,
 };
 
-/** The AI picker, open over the box from its chip. */
+/**
+ * The owner in the page's box (a new take's or a chat's), as a tap puts them there: its chips (Ask
+ * first, the AI) wait for words (composer.css `data-reveal`), or show always on Auto.
+ */
+const FOCUS_BOX = `document.querySelector('[data-slot="composer"] textarea')?.focus();
+  await new Promise((done) => setTimeout(done, 150));`;
+
+/**
+ * Which AI answers, opened from its chip in the box, a new take's or a chat's, a chat read to its
+ * end (the picture's own scroll can't reach the chat once a sheet is open).
+ */
 const AI_PICKER: Opener = {
-  does: `(() => {
-  const chip = document.querySelector('form [aria-label$="Change the AI."]');
-  chip?.click();
-  return chip !== null;
+  // The AI chip waits for words (composer.css), so with the box still empty it opens by its
+  // shortcut, Ctrl+Shift+M, as an owner can before typing; on Auto its chip shows.
+  does: `(async () => {
+  const thread = document.querySelector(".auni-transcript");
+  if (thread) thread.scrollTop = thread.scrollHeight;
+  await new Promise((done) => setTimeout(done, 300));
+  ${FOCUS_BOX}
+  const chip = [...document.querySelectorAll('[aria-label$="Change the AI."]')].find(
+    (el) => el.getClientRects().length > 0,
+  );
+  if (chip) chip.click();
+  else
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "M", ctrlKey: true, shiftKey: true, bubbles: true }),
+    );
+  return true;
 })()`,
   shows: `document.querySelector('[role="dialog"][aria-label="Choose the AI"]')`,
 };
 
-/** What a take may spend, open from its chip, and with `auto` showing Auto's budget. */
-const SPENDING = (auto: boolean): Opener => ({
+/** What a take may spend, open from the box's chip: on Ask first, Auto's budget to hold for. */
+const SPENDING_CHIP = `document.querySelector('[data-slot="composer"] [data-testid="autonomy-picker"]')`;
+const SPENDING_SHEET = `document.querySelector('[role="dialog"][aria-label="Spending"]')`;
+const SPENDING: Opener = {
   does: `(async () => {
-  const chip = document.querySelector('[data-slot="composer"] [data-testid="autonomy-picker"]');
+  ${FOCUS_BOX}
+  const chip = ${SPENDING_CHIP};
   chip?.click();
-  if (${auto}) {
-    await new Promise((done) => setTimeout(done, 200));
-    document.querySelector('[role="dialog"][aria-label="Spending"] [data-mode="within_limits"]')?.click();
-  }
   return chip !== null;
 })()`,
-  shows: auto
-    ? `document.querySelector('[role="dialog"][aria-label="Spending"] form')`
-    : `document.querySelector('[role="dialog"][aria-label="Spending"]')`,
-});
+  shows: SPENDING_SHEET,
+};
+
+/**
+ * Auto turned on as an owner does, by holding its sheet's pill past full once the pill has been
+ * there long enough for a press to count: the sheet gone, and the box's chip on Auto. Events made
+ * here aren't a pointer the browser saw, so the focus the sheet hands back to the chip would wear
+ * the keyboard's ring, which a real press never shows: it is let go.
+ */
+const AUTO_ON: Opener = {
+  does: `(async () => {
+  ${FOCUS_BOX}
+  const chip = ${SPENDING_CHIP};
+  chip?.click();
+  await new Promise((done) => setTimeout(done, 800));
+  const pill = document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]');
+  if (!pill) return false;
+  const box = pill.getBoundingClientRect();
+  const at = { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", button: 0, isPrimary: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+  pill.dispatchEvent(new PointerEvent("pointerdown", at));
+  await new Promise((done) => setTimeout(done, 700));
+  pill.dispatchEvent(new PointerEvent("pointerup", at));
+  await new Promise((done) => setTimeout(done, 300));
+  document.activeElement?.blur();
+  return true;
+})()`,
+  shows: `${SPENDING_CHIP}?.dataset.mode === "auto" && !${SPENDING_SHEET}`,
+};
+
+/**
+ * A chat on Auto, read to its end, its budget raised a step: what it has spent, and the hold that
+ * would grant it. The picture's own scroll to the end can't reach the chat once a sheet is open.
+ */
+const AUTO_RAISED: Opener = {
+  does: `(async () => {
+  const thread = document.querySelector(".auni-transcript");
+  if (thread) thread.scrollTop = thread.scrollHeight;
+  await new Promise((done) => setTimeout(done, 300));
+  const chip = ${SPENDING_CHIP};
+  chip?.click();
+  await new Promise((done) => setTimeout(done, 200));
+  const raise = document.querySelector('[role="dialog"][aria-label="Spending"] [aria-label="Raise the budget"]');
+  raise?.click();
+  return chip !== null && raise !== null;
+})()`,
+  // The pill's words as they are said: it also draws the words of its other moments, hidden.
+  shows: `(() => {
+  const pill = document.querySelector('[role="dialog"][aria-label="Spending"] [data-pill]')?.cloneNode(true);
+  pill?.querySelectorAll("[aria-hidden]").forEach((hidden) => hidden.remove());
+  return pill?.textContent?.startsWith("Hold to raise from") ?? false;
+})()`,
+};
 
 /**
  * A first take whose start is asked for twice and both answers are lost (neither reaches core
@@ -524,7 +721,9 @@ const SEND_UNCONFIRMED: Opener = {
 /**
  * Money landing while Add money is open: every read of what landed from here on carries one more
  * deposit, as if it had just been sent from an exchange, and the picture waits for the next read
- * (every 10 seconds while Add money watches) and the landing it plays.
+ * (every 10 seconds while Add money watches) and the landing it plays. It opens as the money
+ * lands, so the picture is of the landing itself (Auni glad, within GLAD_MS of it), not of
+ * whatever came after in the next 15 seconds.
  */
 const LAND = `new Promise((landed) => {
   const real = window.fetch;
@@ -535,7 +734,13 @@ const LAND = `new Promise((landed) => {
     body.deposits = [{ id: "shot-landed", symbol: "USDC", amount: "250", network: "Base", usdValue: "250", cash: "base" }, ...body.deposits];
     return new Response(JSON.stringify(body), { status: response.status, headers: response.headers });
   };
-  setTimeout(() => landed(true), 15_000);
+  let waited = 0;
+  const watch = setInterval(() => {
+    waited += 100;
+    if (!document.querySelector("[data-landed]") && waited < 15_000) return;
+    clearInterval(watch);
+    landed(waited < 15_000);
+  }, 100);
 })`;
 
 /**
@@ -605,21 +810,33 @@ const FROM_CHAT_MENU = (words: string) => `(async () => {
 
 /**
  * Toasts as a chat raises them, spread as a pointer over them spreads them: a pin that fails, and
- * an archive with its Undo. Neither reaches core (the archive is answered here, the pin refused),
- * so no later picture changes.
+ * an archive with its Undo, which leaves the chat. Neither reaches core (the archive is answered
+ * here, the pin refused), so no later picture changes. Every read of the chats on this page then
+ * says what the answer said, as core's would: the archived chat has left the list (the pin's
+ * failure reads it again).
  */
 const TOASTS: Opener = {
   does: `(async () => {
   const real = window.fetch;
+  const answered = new Map();
+  const json = (body, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
+    if (url.pathname === "/core/threads" && (init?.method ?? "GET") === "GET") {
+      const { threads, ...rest } = await (await real(input, init)).json();
+      return json({ ...rest, threads: threads.map((row) => ({ ...row, ...answered.get(row.id) })) });
+    }
     const id = /^\\/core\\/threads\\/([^/]+)$/u.exec(url.pathname)?.[1];
     if (!id || init?.method !== "PATCH") return real(input, init);
     const change = JSON.parse(init.body);
-    if ("pinned" in change) return new Response("{}", { status: 503, headers: { "content-type": "application/json" } });
+    if ("pinned" in change) return json({}, 503);
+    // Core's rows say when a chat was archived, not whether.
+    const { archived, ...rest } = change;
+    const archivedAt = archived === undefined ? {} : { archivedAt: archived ? new Date().toISOString() : null };
+    answered.set(id, { ...answered.get(id), ...rest, ...archivedAt });
     const { threads } = await (await real("/core/threads")).json();
-    const thread = { ...threads.find((row) => row.id === id), ...change };
-    return new Response(JSON.stringify({ thread }), { status: 200, headers: { "content-type": "application/json" } });
+    return json({ thread: { ...threads.find((row) => row.id === id), ...answered.get(id) } });
   };
   const done = (await ${FROM_CHAT_MENU("Pin")}) && (await ${FROM_CHAT_MENU("Archive")});
   document.querySelector("[data-sonner-toast]")?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
@@ -628,6 +845,25 @@ const TOASTS: Opener = {
   shows: `document.querySelectorAll("[data-sonner-toast]").length === 2 && document.querySelector('[data-sonner-toast][data-expanded="true"]')`,
 };
 
+/**
+ * The first chat, as core lists them, free to pin, archive and delete, whose title is more than
+ * its owner's first words (compared as title-echo.ts does): its id, or null.
+ */
+const TITLED_CHAT = `(async () => {
+  const plain = (words) => words.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+  const { threads } = await (await fetch("/core/threads")).json();
+  for (const { id, title, archivedAt, pinnedAt, waiting, status, moving } of threads) {
+    // Free to pin, archive and delete: nothing waiting on the owner, under way or landing.
+    const landing = moving && moving.done + moving.failed < moving.total;
+    if (archivedAt || pinnedAt || waiting || status === "running" || landing) continue;
+    const { messages } = await (await fetch("/core/threads/" + id + "/messages")).json();
+    const first = messages.find((message) => message.role === "user");
+    const words = (first?.parts ?? []).filter((part) => part.type === "text").map((part) => part.text).join(" ");
+    if (title && !plain(words).startsWith(plain(title))) return id;
+  }
+  return null;
+})()`;
+
 /** Delete from the chat's menu: the confirm, Cancel holding the focus. */
 const CONFIRM_DELETE: Opener = {
   does: FROM_CHAT_MENU("Delete"),
@@ -635,16 +871,18 @@ const CONFIRM_DELETE: Opener = {
 };
 
 /**
- * Every page from here on whose address says `shot-hold=<path>` never hears back from core's
- * `<path>`, so it shows what it draws while that first loads; others are untouched.
+ * Every page from here on whose address says `shot-hold=<path>,<path>...` never hears back from
+ * core's reads of those paths, so it shows what it draws while they first load; others are
+ * untouched.
  */
 const HOLD_CORE_READS = `(() => {
   const held = new URLSearchParams(location.search).get("shot-hold");
   if (!held) return;
+  const paths = new Set(held.split(",").map((path) => "/core/" + path));
   const real = globalThis.fetch;
   globalThis.fetch = (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
-    return url.pathname === "/core/" + held ? new Promise(() => {}) : real(input, init);
+    return paths.has(url.pathname) ? new Promise(() => {}) : real(input, init);
   };
 })()`;
 
@@ -656,16 +894,33 @@ const HOLD_CORE_READS = `(() => {
 async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
   await withDemo(look, [], async (page, { origin, href }) => {
     // A browser that isn't this one: unpaired, and then with the link this one already spent.
-    await withBrowser(look, async (stranger) => {
-      await take(stranger, out, "pairing-unpaired", `${origin}/app`, "top");
-      await take(stranger, out, "pairing-link-used", href, "top");
-    });
+    await withBrowser(
+      look,
+      async (stranger) => {
+        await take(stranger, out, "pairing-unpaired", fromAnother(`${origin}/app`), "top");
+        await take(stranger, out, "pairing-link-used", fromAnother(href), "top");
+      },
+      PHONE_HOSTS,
+    );
     // Auni can be still starting, its database down, or open only through Tailscale.
     for (const [name, answer] of Object.entries(CORE_ANSWERS)) {
-      await withBrowser(look, async (waiting) => {
-        await waiting.beforeEachPage(answerCore(answer));
-        await take(waiting, out, name, `${origin}/app`, "top");
-      });
+      await withBrowser(
+        look,
+        async (waiting) => {
+          await waiting.beforeEachPage(answerCore(answer));
+          await take(
+            waiting,
+            out,
+            name,
+            name === "gate-database"
+              ? fromAnother(`${origin}/app`)
+              : fromPhone(`${origin}/app`, PHONE_AT[name]),
+            "top",
+            name === "gate-opening" || name === "gate-starting" ? OPENED : undefined,
+          );
+        },
+        PHONE_HOSTS,
+      );
     }
     const core = <T>(path: string) =>
       page.evaluate<T>(`fetch("/core/${path}").then((response) => response.json())`);
@@ -674,7 +929,9 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     }>("threads");
 
     await take(page, out, "money", `${origin}/app`, "top");
-    // Money with its largest take opened up, and a move's receipt open over it.
+    // Money as a link to its largest take leaves it (one of one thing, which opens nothing: its
+    // row is its chat), then with the largest of several opened up, and a move's receipt open
+    // over it.
     const { takes } = await core<{ takes: { threadId: string; holdings: unknown[] }[] }>("takes");
     if (takes[0])
       await take(page, out, "money-take", `${origin}/app?take=${takes[0].threadId}`, "top");
@@ -700,8 +957,12 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const yours = apps.filter((app) => app.canSwitch);
     const holds = (app: (typeof yours)[number]) => Number(app.account?.usd ?? 0) > 0;
     const sheet = (id: string) => `${origin}/app/apps?app=${id}`;
+    // Turning an app off is the quiet words at its sheet's foot.
     const SWITCH: Opener = {
-      does: `document.querySelector('[data-testid="app-switch"]').click()`,
+      does: `(() => {
+        const off = document.querySelector('[data-testid="app-turn-off"]');
+        return off ? (off.click(), true) : false;
+      })()`,
       shows: `document.querySelector('[data-testid="app-switch-question"], [data-testid="app-switch-refused"]')`,
     };
     const stays = yours.find((app) => holds(app) && app.stays);
@@ -731,11 +992,11 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         "top",
       );
     await take(page, out, "new-chat", `${origin}/app/new`, "top");
-    // Its box's AI picker, and what the take may spend: Ask first, then Auto's budget.
+    // Its box's AI picker, and what the take may spend: Auto's budget, then Auto held on.
     const fresh = `${origin}/app/new`;
     await take(page, out, "new-chat-picker", fresh, "top", AI_PICKER, { once: true });
-    await take(page, out, "new-chat-spending", fresh, "top", SPENDING(false), { once: true });
-    await take(page, out, "new-chat-auto", fresh, "top", SPENDING(true), { once: true });
+    await take(page, out, "new-chat-spending", fresh, "top", SPENDING, { once: true });
+    await take(page, out, "new-chat-auto", fresh, "top", AUTO_ON, { once: true });
     // Settings: a phone's list of its panes, then each pane.
     await take(page, out, "settings", `${origin}/app?settings=open`, "top", undefined, {
       only: "phone",
@@ -760,13 +1021,16 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       threads.find((thread) => /long bitcoin/iu.test(thread.title ?? "")) ?? threads[0];
     await take(page, out, "search", `${origin}/app`, "top", SEARCH, { once: true });
     await take(page, out, "search-typed", `${origin}/app`, "top", SEARCH_TYPED, { once: true });
-    // A chat's box: its AI picker, and what a chat on Auto may still spend.
+    // A chat's box: its AI picker, and a chat on Auto offered a bigger budget.
     const chat = (thread: { id: string }) => `${origin}/app/chat/${thread.id}`;
     if (busiest)
       await take(page, out, "composer-picker", chat(busiest), "end", AI_PICKER, { once: true });
     const auto = threads.find((thread) => thread.actMode === "within_limits");
     if (auto)
-      await take(page, out, "composer-auto", chat(auto), "end", SPENDING(true), { once: true });
+      await take(page, out, "composer-auto", chat(auto), "end", AUTO_RAISED, { once: true });
+    // Details stay open on this device once opened: shut them, so every chat pictured after
+    // these opens as an owner's first does.
+    await page.evaluate(`localStorage.removeItem("auni:details-open")`);
     await take(page, out, "needs-you", `${origin}/app/needs-you`, "top");
     await take(page, out, "chats", `${origin}/app/chats`, "top", undefined, { only: "phone" });
     const more: Opener = {
@@ -777,22 +1041,34 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       only: "phone",
       once: true,
     });
-    await take(page, out, "page-not-found", `${origin}/app/nothing-here`, "top");
+    // A dead link, as one opened from outside Auni meets it: nothing of Auni's to go back to.
+    await take(page, out, "page-not-found", `${origin}/app/nothing-here`, "top", undefined, {
+      fresh: true,
+    });
     // The sidebar hidden, as its toggle leaves it on this device: shown again straight after.
     await take(page, out, "sidebar-hidden", `${origin}/app/new`, "top", HIDE_SIDEBAR, {
       only: "desktop",
       once: true,
     });
     await page.evaluate(`document.querySelector('[aria-label="Show sidebar"]')?.click()`);
-    // Toasts, a delete's confirm, and a chat and its list while they first load, in the chat the
-    // demo opens first.
+    // Toasts and a delete's confirm, from the menu in a chat's bar: the first chat whose title
+    // isn't only its owner's first words, since a bar holds such a title (and its menu) back
+    // while those words show.
+    const titled = await page.evaluate<string | null>(TITLED_CHAT);
+    if (titled) {
+      const chat = `${origin}/app/chat/${titled}`;
+      // Archived from its own menu, the chat is left for where the owner goes next: that page
+      // from its top.
+      await take(page, out, "toasts", chat, "top", TOASTS, { once: true });
+      await take(page, out, "confirm-delete", chat, "end", CONFIRM_DELETE, { once: true });
+    }
+    // A chat and its list while they first load, in the chat the demo opens first.
     const first = threads[0];
     if (first) {
       const chat = `${origin}/app/chat/${first.id}`;
-      await take(page, out, "toasts", chat, "end", TOASTS, { once: true });
-      await take(page, out, "confirm-delete", chat, "end", CONFIRM_DELETE, { once: true });
       await page.beforeEachPage(HOLD_CORE_READS);
-      await take(page, out, "first-load", `${chat}?shot-hold=threads`, "top", undefined, {
+      const held = `threads,threads/${first.id}/messages`;
+      await take(page, out, "first-load", `${chat}?shot-hold=${held}`, "top", undefined, {
         once: true,
       });
     }
@@ -822,16 +1098,16 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     const onTop = (words: string) =>
       `[...document.querySelectorAll('[role="dialog"]')].at(-1)?.textContent.includes(${JSON.stringify(words)})`;
     const wallet = `${origin}/app?settings=wallet`;
-    const KEYS = `(async () => { ${PRESS("Show your keys")}; await ${PAUSE(800)}; return true; })()`;
-    const SHOWN = `(async () => { await ${KEYS}; ${PRESS("Show keys")}; await ${PAUSE(1_500)}; return true; })()`;
+    const KEYS = `(async () => { ${PRESS("Private keys")}; await ${PAUSE(800)}; return true; })()`;
+    const SHOWN = `(async () => { await ${KEYS}; ${PRESS("Show")}; await ${PAUSE(1_500)}; return true; })()`;
     const shots: readonly [string, string, Opener | undefined][] = [
       ["add-money", `${origin}/app?fund=open`, undefined],
       [
         "add-money-solana",
         `${origin}/app?fund=open`,
         {
-          does: PRESS("Solana"),
-          shows: `document.querySelector('[role="dialog"] [data-networks="solana"][aria-checked="true"]')`,
+          does: PICK("Network to send on", "Solana"),
+          shows: `document.querySelector('[role="dialog"] [data-networks="solana"][aria-haspopup="menu"]')`,
         },
       ],
       ["add-money-for-a-card", `${origin}/app?fund=50-base`, undefined],
@@ -843,17 +1119,19 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
       [
         "add-money-landed",
         `${origin}/app?fund=open`,
-        { does: LAND, shows: `document.querySelector("[data-landed]")` },
+        { does: LAND, shows: `document.querySelector('[data-landed] [data-mood="glad"]')` },
       ],
       ["withdraw", `${origin}/app`, { does: PRESS("Withdraw"), shows: onTop("Withdraw") }],
       [
         "withdraw-over-limit",
         `${origin}/app`,
         {
+          // With an address in, so the amount is all that keeps Review off.
           does: `(async () => {
             ${PRESS("Withdraw")};
             await ${PAUSE(800)};
             ${FILL("amount", "6000")};
+            ${FILL("address", "0x8ba1f109551bD432803012645Ac136ddd64DBA72")};
             await ${PAUSE(300)};
             return true;
           })()`,
@@ -868,14 +1146,15 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
             ${PRESS("Withdraw")};
             await ${PAUSE(800)};
             ${FILL("amount", "120")};
-            ${PRESS("Monad")};
             ${FILL("address", "0x8ba1f109551bD432803012645Ac136ddd64DBA72")};
+            await ${PAUSE(300)};
+            await ${PICK("Network it's on", "Monad")};
             await ${PAUSE(300)};
             ${PRESS("Review")};
             await ${PAUSE(2_500)};
             return true;
           })()`,
-          shows: onTop("Check before you send"),
+          shows: onTop("Hold to withdraw"),
         },
       ],
       [
@@ -887,22 +1166,29 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
             ${PRESS("Withdraw")};
             await ${PAUSE(500)};
             ${FILL("amount", "20")};
-            ${PRESS("Monad")};
             ${FILL("address", "0x2222222222222222222222222222222222222222")};
+            await ${PAUSE(300)};
+            await ${PICK("Network it's on", "Monad")};
             await ${PAUSE(4_000)};
             return true;
           })()`,
-          shows: onTop("Your exchange on Base"),
+          // With an address in, the places are behind its (x): the field holds one control.
+          shows: `document.querySelector('[role="dialog"] [data-address]')`,
         },
       ],
-      ["wallet-keys", wallet, { does: KEYS, shows: onTop("Show your keys?") }],
-      ["wallet-keys-shown", wallet, { does: SHOWN, shows: onTop("Your keys") }],
+      ["wallet-keys", wallet, { does: KEYS, shows: onTop("Anyone with this can take") }],
+      // The key just shown, its minute full; then a few seconds on, the ring running down.
+      [
+        "wallet-keys-shown",
+        wallet,
+        { does: SHOWN, shows: `document.querySelector('[role="dialog"] [data-key-shown]')` },
+      ],
       [
         "wallet-keys-revealed",
         wallet,
         {
-          does: `(async () => { await ${SHOWN}; ${PRESS("Show the Monad")}; return true; })()`,
-          shows: onTop("Your keys"),
+          does: `(async () => { await ${SHOWN}; await ${PAUSE(6_000)}; return true; })()`,
+          shows: `document.querySelector('[role="dialog"] [data-key-shown]')`,
         },
       ],
     ];
@@ -930,7 +1216,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
     // chat-... picture); the owner holds it until it fills and lets go, it folds into its receipt,
     // and Money holds it as a take. Late, as it changes Money for every picture after it.
     const story = threads.find((thread) => /double down on ai/iu.test(thread.title ?? ""));
-    if (story && (!ONLY || ONLY.test("readme"))) {
+    if (story && (!ONLY || ONLY.test("readme-allowed") || ONLY.test("readme-money"))) {
       const chat = `${origin}/app/chat/${story.id}`;
       await page.open(chat);
       await page.until(`document.querySelector("[data-money-dock] [data-pill]")`, 10_000);
@@ -941,8 +1227,21 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         `document.querySelector("[data-receipt]")?.textContent.includes("Bought Nvidia and Tesla")`,
         60_000,
       );
-      await take(page, out, "readme-allowed", chat, "end");
-      await take(page, out, "readme-money", `${origin}/app?take=${story.id}`, "top");
+      // The README shows this one on a phone alone, as step 2 of three phone pictures: what
+      // the README shows is what is taken, with no desktop beside it to shrink the receipt.
+      await take(page, out, "readme-allowed", chat, "end", undefined, { only: "phone" });
+      // Money as a newcomer meets it and the README shows it, one window at each width.
+      await take(
+        page,
+        out,
+        "readme-money",
+        `${origin}/app?take=${story.id}`,
+        "here",
+        README_MONEY,
+        {
+          once: true,
+        },
+      );
     }
     // A turn at work ("Working for", the thought it began on, the step under way with its shine,
     // held there), and one that fails, with the banner it pins over the chat. Late, as each adds
@@ -966,12 +1265,15 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
 })()`,
         shows: `document.querySelector('[aria-label="Hide details"]')`,
       };
-      await take(page, out, "thread-details", chat, "top", details, {
+      // At the chat's end, where opening a chat lands: its latest answer, Auni by it, beside the
+      // details (from its top, an older answer looked like the last, with no Auni by it).
+      await take(page, out, "thread-details", chat, "end", details, {
         once: true,
       });
     }
-    // The ask for a star, once a page has sat idle half a minute (components/star). Last, as it
-    // clears the tab's note that it asked already from every page after it.
+    // The ask for a star, under the Apps page's apps once a page has sat idle half a minute
+    // (components/star). Last, as it clears the tab's note that it asked already from every page
+    // after it.
     if (!ONLY || ONLY.test("star-prompt")) {
       await page.beforeEachPage(
         `try { sessionStorage.removeItem("auni:star-prompt:asked") } catch {}`,
@@ -982,7 +1284,7 @@ async function shoot(look: ShotLook, out: ShotFolder): Promise<void> {
         "star-prompt",
         `${origin}/app/apps`,
         "top",
-        { does: PAUSE(31_000), shows: `document.querySelector("[data-sonner-toast]")` },
+        { does: PAUSE(31_000), shows: `document.querySelector("[data-star-ask]")` },
         { once: true },
       );
     }

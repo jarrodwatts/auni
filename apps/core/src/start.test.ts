@@ -22,7 +22,6 @@ vi.mock("./auth/owner.ts", () => ({
   lastPaired: vi.fn(async () => null),
   mintPairingCode: vi.fn(async () => "code"),
   pairingLink: vi.fn(() => "http://127.0.0.1:3000/app#pair=code"),
-  theOwner: vi.fn(async () => ({ welcomedAt: null })),
 }));
 vi.mock("./db/client.ts", () => ({
   closeDatabaseConnection: vi.fn(async () => {}),

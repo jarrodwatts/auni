@@ -7,8 +7,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * One of a private field's buttons: its main one, or a quiet one beside it. Busy, it keeps its
- * width and shows a spinner in place of its words.
+ * One of a private field's buttons: its main one (an ink pill), or a quiet one beside it (a wash
+ * pill), each 52px tall. A main one that can't be pressed yet (nothing pasted) waits as a wash
+ * pill with its words at 45% ink, as light as the sheet around it, never a grey slab heavier than
+ * anything that can be pressed; it turns ink the moment it can. Busy, it keeps its width and
+ * shows a spinner in place of its words.
  */
 export function FieldButton({
   busy = false,
@@ -26,7 +29,7 @@ export function FieldButton({
   readonly className?: string;
   readonly disabled?: boolean | undefined;
   readonly onClick: () => void;
-  readonly tone: "primary" | "quiet" | "outline";
+  readonly tone: "primary" | "quiet";
 }) {
   return (
     <button
@@ -35,15 +38,9 @@ export function FieldButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        buttonVariants({
-          variant: tone === "quiet" ? "secondary" : tone,
-          size: "lg",
-        }),
-        "font-semibold",
-        // A main button that can't be pressed yet waits pale, and darkens the moment it can.
+        buttonVariants({ variant: tone === "quiet" ? "secondary" : "primary", size: "lg" }),
         tone === "primary" &&
-          !busy &&
-          "disabled:bg-foreground/[0.06] disabled:text-muted-foreground disabled:opacity-100",
+          (busy ? "disabled:bg-ink disabled:text-paper" : "disabled:bg-wash disabled:text-ink-3"),
         busy && "disabled:opacity-100",
         className,
       )}

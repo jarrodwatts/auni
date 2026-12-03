@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BUY, LOSS, NEW_ADDRESS, SEND } from "./fixtures.test-data";
+import { BUY, CLOSE, LOSS, NEW_ADDRESS, SEND } from "./fixtures.test-data";
 import { MoveSheet, type AllowResult, type MoveSheetProps } from "./move-sheet";
 import type { Standing } from "./settle";
 import { sheetOf } from "./sheet-model";
@@ -34,7 +34,8 @@ function show(over: Partial<MoveSheetProps> = {}, key = "one") {
           model={sheetOf(BUY)}
           standing={waiting}
           front
-          edge={false}
+          edge={0}
+          docked={null}
           onMotion={() => undefined}
           onAllow={allow}
           onRetry={allow}
@@ -231,6 +232,42 @@ describe("no accidental allow", () => {
     expect(allow).not.toHaveBeenCalled();
   });
 
+  // "Let go to buy" is showing, and the owner changes their mind (council r2, hold-3-full): a
+  // full pill still lets them off, and Decline's place says how from the press's start (council
+  // r3, r4: a Decline faded mid-press read as a control gone dead): let go while it fills; once
+  // full, a mouse or a finger drags off, a key's hold lets go on Escape.
+  it("dragging off, or Escape, even once the pill is full", () => {
+    const declined = vi.fn();
+    show({ onDecline: declined });
+    const hold = () => pill().closest<HTMLElement>('[data-part="hold"]')!;
+    const says = (way: string) => host.querySelector(`[data-part="decline"] [data-says="${way}"]`);
+    // Said only to the eye: a screen reader's Decline stays Decline.
+    expect(says("let-go")?.textContent).toBe("Let go to cancel");
+    expect(says("drag-off")?.textContent).toBe("Drag off to cancel");
+    expect(says("drag-off")?.getAttribute("aria-hidden")).toBe("true");
+    expect(says("escape")?.textContent).toBe("Escape to cancel");
+    wait(600);
+    press();
+    expect(hold().dataset.pressed).toBe("pointer");
+    wait(700);
+    pointer("pointermove", { clientX: 400, clientY: 400 });
+    release();
+    wait(800);
+    // Held from the keyboard, Escape lets go of the press alone: the card still waits.
+    pill().focus();
+    key(pill(), "keydown", " ");
+    expect(hold().dataset.pressed).toBe("key");
+    wait(700);
+    key(pill(), "keydown", "Escape");
+    key(pill(), "keyup", " ");
+    wait(800);
+    expect(allow).not.toHaveBeenCalled();
+    expect(declined).not.toHaveBeenCalled();
+    // With no press under way, Escape declines as before.
+    key(pill(), "keydown", "Escape");
+    expect(declined).toHaveBeenCalledTimes(1);
+  });
+
   it("a card replaced or withdrawn by core mid-press, and a new card waits afresh", () => {
     show();
     wait(600);
@@ -289,8 +326,20 @@ describe("what the sheet shows", () => {
         ],
       },
     });
-    const value = [...host.querySelectorAll("dd")].find((dd) => dd.textContent?.includes(token));
+    const value = [...host.querySelectorAll('[data-part="details"] p')].find((line) =>
+      line.textContent?.includes(token),
+    );
     expect(value?.className).toContain("break-words");
+  });
+
+  // A close that takes the position's stops with it says so as a row of its details, as Halo's
+  // board draws it, never as a line of words to read (move-sheet-2 r1).
+  it("shows a close's stops going with it as a row of its details", () => {
+    show({ model: sheetOf(CLOSE) });
+    const rows = [...host.querySelectorAll('[data-part="details"] dl > div')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    );
+    expect(rows).toContainEqual(["Stop-loss, take-profit", "Cancel on close"]);
   });
 
   // A send showed only the address's ends at rest, which an address planted to look like it
@@ -302,8 +351,10 @@ describe("what the sheet shows", () => {
       const address = model.to[0]!;
       expect(top.textContent?.replace(/\s+/gu, "")).toContain(address);
       const groups = [...top.querySelectorAll("[data-group]")].map((group) => group.textContent);
-      expect(groups.join("")).toBe(address);
-      expect(groups.slice(1).every((group) => group?.length === 4)).toBe(true);
+      // An EVM address's 0x is set apart, before its groups of four.
+      const prefix = top.querySelector("[data-prefix]")?.textContent ?? "";
+      expect(prefix + groups.join("")).toBe(address);
+      expect(groups.every((group) => group?.length === 4)).toBe(true);
       expect(host.querySelector("section")?.getAttribute("aria-label")).toContain(address);
     }
     show({ model: sheetOf(BUY) });
@@ -315,9 +366,9 @@ describe("what the sheet shows", () => {
   it("asks at rest whether the other side takes the money on that network", () => {
     show({ model: sheetOf(SEND, NEW_ADDRESS) });
     const top = host.querySelector('[data-part="top"]')!;
-    expect(top.textContent).toContain("Your exchange takes USDC on Base? If not, it's lost.");
+    expect(top.textContent).toContain("Your exchange must take USDC on Base.");
     expect(host.querySelector("section")?.getAttribute("aria-label")).toContain(
-      "Your exchange takes USDC on Base?",
+      "Your exchange must take USDC on Base.",
     );
   });
 
@@ -347,7 +398,12 @@ describe("what a sheet says once it answers", () => {
       });
     }
   };
-  const failed: Standing = { kind: "failed", reason: "A network blip stopped it.", retry: true };
+  const failed: Standing = {
+    kind: "failed",
+    reason: "A network blip stopped it.",
+    brief: "network blip",
+    retry: true,
+  };
 
   // A slow retry drew "Not sent" again for the attempt still on its way, then offered Hold to
   // retry again, and a second request went (2026-12-01 review).
@@ -444,7 +500,7 @@ describe("what a sheet says once it answers", () => {
   // the classes themselves are what this can see.
   it("leaves where the fill starts to its motion alone", () => {
     show();
-    for (const part of ["fill", "fill-label"])
+    for (const part of ["fill", "bloom"])
       expect(host.querySelector(`[data-part="${part}"]`)?.className).not.toMatch(/translate/u);
   });
 });

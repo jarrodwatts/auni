@@ -53,7 +53,11 @@ const feedback = {
   },
 } as unknown as Extract<CardWire, { readonly kind: "feedback" }>;
 
-const text = (html: string) => html.replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ").trim();
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
 
 // Money in, a venue's own act and Auni's offer to pass something on sat in the old card frame,
 // headed and bordered like a move to allow (2026-12-01 review). They only report, so each is a
@@ -61,7 +65,9 @@ const text = (html: string) => html.replace(/<[^>]+>/gu, " ").replace(/\s+/gu, "
 describe("what only reports is a quiet row", () => {
   it("says money in by its coin and core's words, what moved one tap away", () => {
     const html = renderToStaticMarkup(<ArrivalCard card={arrival("in")} />);
-    expect(text(html)).toBe("$750 arrived");
+    // The coin that came and what happened, then its amount at the row's end, as every receipt
+    // says it: the row names the coin its mark shows.
+    expect(text(html)).toBe("USDC arrived $750");
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain("<section");
   });
@@ -71,10 +77,14 @@ describe("what only reports is a quiet row", () => {
     expect(text(html)).toBe("$40 left your wallet Wallet");
   });
 
-  it("says what a venue locked in as a loss, in its colour, and why one tap away", () => {
+  // Halo sets a loss in ink with its sign: red is only for something that failed.
+  it("says what a venue locked in as a loss, by its sign, and why one tap away", () => {
     const html = renderToStaticMarkup(<VenueEventCard card={stop} />);
-    expect(text(html)).toBe("Your stop-loss closed your ETH short −$76.51 realized loss");
-    expect(html).toContain("text-negative");
+    // The cents are set apart in a span of their own: read as one figure.
+    expect(text(html.replace(/<\/?span[^>]*>/gu, ""))).toBe(
+      "Your stop-loss closed your ETH short −$76.51 realized loss",
+    );
+    expect(html).not.toContain("text-danger");
     expect(html).not.toContain("It filled at");
   });
 
@@ -85,13 +95,15 @@ describe("what only reports is a quiet row", () => {
   });
 });
 
-// No card in the thread peeks over its edge any more: Auni is the one speaking above it.
+// No card in the thread peeks over its edge any more: Auni is the one speaking above it. Nor does
+// a card wear Auni at all, not even as a mark beside "Waiting": a card is money, and Halo keeps
+// the mascot off money (the council, 2026-12-02).
 it("draws no mascot on any card", () => {
   const files = readdirSync(import.meta.dirname, { recursive: true, encoding: "utf8" }).filter(
     (name) => /\.tsx?$/u.test(name) && !name.includes(".test."),
   );
   for (const name of files)
     expect(readFileSync(join(import.meta.dirname, name), "utf8"), name).not.toMatch(
-      /brand\/(?:mascot|edge-mascot)/u,
+      /brand\/(?:mascot|edge-mascot|auni)\b|<Auni\b/u,
     );
 });

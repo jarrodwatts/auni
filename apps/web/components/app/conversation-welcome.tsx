@@ -1,15 +1,12 @@
-// The hero's placement adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/
-// components/ChatView.tsx and chat/DraftHeroHeadline.tsx, commit 50a1a636). MIT License,
-// Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
-
-import type { ReactNode } from "react";
 
 import { ComposerStandin } from "@/components/app/composer-shell";
 import { useConversationLaunch } from "@/components/app/conversation-launch-context";
 import { StartingPoints } from "@/components/app/starting-points";
 import { NEW_TAKE_PLACEHOLDER, WelcomeComposer } from "@/components/app/welcome-composer";
+import { AuniScope } from "@/components/brand/director";
 import { FirstTake } from "@/components/first-run/first-take";
+import { TakeStage, takeQuestion } from "@/components/first-run/stage";
 import { useFirstRun } from "@/components/first-run/use-first-run";
 import { useMe } from "@/components/personalization/use-me";
 import { useArriving } from "@/components/places/arriving";
@@ -31,79 +28,32 @@ export function ConversationWelcome({ preview = false }: { readonly preview?: bo
   return <NewChat preview={preview} />;
 }
 
-/** A new take under the shell's header, as every place wears one; the hero fills the rest. */
+/**
+ * A new take under the shell's header, as every place wears one, though its name there is only
+ * for a screen reader: the question is the page's title, and saying "New take" over it said it
+ * twice. The rest is first run's own stage (TakeStage), the one place a take begins: Auni over
+ * the question reading along as the owner types, the one-line box (docked at a phone's foot),
+ * and the starting points, in the same order, with the same words: "What's your take?", with
+ * the owner's name once Auni knows it.
+ */
 function NewChat({ preview }: { readonly preview: boolean }) {
   const { name } = useMe();
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
-      <PlaceHeader root title="New take" preview={preview} />
-      <div className="min-h-0 flex-1">
-        <TakeHero
-          title={name ? `What's the take, ${name}?` : "What's the take?"}
-          preview={preview}
-          below={<StartingPoints />}
-        >
-          {preview ? (
-            <>
-              <ComposerStandin placeholder={NEW_TAKE_PLACEHOLDER} />
-              {/* The chip row's height, so the ideas stand where they will. */}
-              <div aria-hidden className="h-9 sm:h-8" />
-            </>
-          ) : (
-            <WelcomeComposer />
-          )}
-        </TakeHero>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Where a take begins, as T3 places its new thread: the box's top edge 5rem above the middle of
- * the page (near the foot on a short one), the question just above it and whatever follows just
- * under it, neither in its flow, so the box never moves as either changes.
- *
- *            What's the take, Sam?          question: absolute, 16px over the box
- *   +--------------------------------------+   <- 50% - 5rem
- *   | AI power demand keeps climbing       |
- *   +--------------------------------------+
- *     [evo-t1] | [$9,839]       [Ask first]
- *     (B) BTC fell 1.7% today. Why?            ideas: in flow under the box, the page scrolls
- */
-export function TakeHero({
-  title,
-  above,
-  preview = false,
-  children,
-  below,
-}: {
-  readonly title: string;
-  /** Over the question: Auni itself, on first run. */
-  readonly above?: ReactNode;
-  readonly preview?: boolean;
-  readonly children: ReactNode;
-  readonly below?: ReactNode;
-}) {
-  return (
-    // The preview takes no input at all: a tap on it would land on controls about to be
-    // replaced, and its back link could cancel the navigation it stands in for.
-    <section
-      className="relative h-full min-h-0 overflow-hidden bg-background"
-      inert={preview}
-      aria-busy={preview || undefined}
-    >
-      <div className="absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto px-3 before:flex-none before:basis-[max(0px,calc(50%-5rem))] sm:px-12 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]">
-        <div className="relative mx-auto w-full max-w-[46rem]">
-          <div className="absolute inset-x-0 bottom-full flex flex-col items-center pb-4">
-            {above}
-            <h1 className="text-center text-title font-normal text-foreground sm:text-hero">
-              {title}
-            </h1>
-          </div>
-          {children}
-          <div className="pt-4 pb-8">{below}</div>
+    // A place of Auni's own: it listens as the owner types, its eyes on the caret.
+    <AuniScope id="new">
+      <div className="flex h-full min-h-0 flex-col bg-paper">
+        <PlaceHeader root title={<span className="sr-only">New take</span>} preview={preview} />
+        <div className="min-h-0 flex-1">
+          <TakeStage
+            {...(preview ? { preview, mascot: "idle" as const } : {})}
+            question={takeQuestion(name)}
+            box={
+              preview ? <ComposerStandin placeholder={NEW_TAKE_PLACEHOLDER} /> : <WelcomeComposer />
+            }
+            points={<StartingPoints />}
+          />
         </div>
       </div>
-    </section>
+    </AuniScope>
   );
 }

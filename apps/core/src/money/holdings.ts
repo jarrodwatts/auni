@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import {
   appListing,
+  knownAsset,
   NETWORKS,
   type EvmChainKey,
   type holdingWireSchema,
@@ -96,7 +97,19 @@ export async function tokenArt(chain: string, address: string): Promise<string |
   // card would wait out again while the catalog can't be read: a failed read isn't cached.
   const coin = coinOf(key);
   if (coin) return coin.logoUrl;
-  return knownToken(key, await stockIndex())?.logoUrl ?? tokenLogo(`${chain}:${address}`);
+  const stocks = await stockIndex();
+  const known = knownToken(key, stocks);
+  if (known) return known.logoUrl;
+  return (await tokenLogo(`${chain}:${address}`)) ?? listedArt(await tokenCalled(key, stocks));
+}
+
+/**
+ * The art Auni ships for what a list that recognises a token calls it ("Tether Gold" for XAUt0),
+ * where no feed has a picture of it the web can show: by that list's name, never the token's own
+ * symbol, which any token can copy (`called` is null for a token no list recognises).
+ */
+function listedArt(called: string | null): string | null {
+  return called ? (knownAsset(called)?.logoUrl ?? null) : null;
 }
 
 function walletLogo(holding: Holding): Promise<string | null> {
@@ -218,7 +231,7 @@ async function view(holding: Holding, stocks: StockIndex): Promise<HoldingFace> 
     ...base,
     name: called ?? holding.symbol,
     detail: `${heldLabel(holding.quantity)} ${holding.symbol}`,
-    logoUrl,
+    logoUrl: logoUrl ?? listedArt(called),
   };
 }
 

@@ -32,19 +32,70 @@ const WRITTEN_IN: Readonly<Record<string, { readonly why: string; readonly colou
     colours: ["#000"],
   },
   "lib/qr.ts": {
-    why: "a canvas takes colours, not classes, and a camera reads a QR code as ink on white",
-    colours: ["#18181b", "#ffffff"],
+    why: "a canvas takes colours, not classes: a QR code is ink, drawn on nothing (its tile shows)",
+    colours: ["#0e1014", "#ffffff00"],
   },
   "app/layout.tsx": {
     why: "the browser's own bar reads no stylesheet: the light page's colour, written out",
-    colours: ["#fcfcfc"],
+    colours: ["#ffffff"],
   },
 };
 
-/** Whole drawings: every colour in them is the picture's own, the same in every look. */
-const DRAWINGS: readonly string[] = [
-  "components/brand/mascot-art.tsx",
-  "components/brand/vault-art.tsx",
+/** The colour names Halo retired, T3's and shadcn's, which no component may say. */
+const RETIRED: readonly string[] = [
+  "background",
+  "foreground",
+  "card",
+  "popover",
+  "popover-foreground",
+  "primary",
+  "primary-foreground",
+  "ring",
+  "link",
+  "working",
+  "secondary",
+  "secondary-foreground",
+  "muted",
+  "muted-foreground",
+  "secondary-label",
+  "icon-muted",
+  "icon",
+  "faint",
+  "ink-soft",
+  "accent",
+  "accent-foreground",
+  "destructive",
+  "destructive-surface",
+  "negative",
+  "positive",
+  "success",
+  "waiting",
+  "waiting-surface",
+  "waiting-mark",
+  "border",
+  "input",
+  "field",
+  "field-raised",
+  "field-edge",
+  "outline-hover",
+  "segment-track",
+  "segment",
+  "code-block",
+  "hairline-soft",
+  "sidebar",
+  "sidebar-border",
+  "sidebar-foreground",
+  "sidebar-muted-foreground",
+  "row-hover",
+  "row-active",
+  "row-ring",
+  "composer-edge",
+  "glass-edge",
+  "surface",
+  "floor",
+  "veil",
+  "glyph-plate",
+  "glyph-ink",
 ];
 
 /** Where colours live, and the looks apps bring, which may only give those tokens other values. */
@@ -97,7 +148,7 @@ const SEEN: readonly string[] = [
     filesUnder(join(WEB, dir), (name) => /\.(?:tsx?|css)$/u.test(name) && !name.includes(".test.")),
   ),
   ...filesUnder(APPS, (name) => name.endsWith(".tsx")),
-].filter((path) => ![...DRAWINGS, ...TOKENS].includes(relative(WEB, path)));
+].filter((path) => !TOKENS.includes(relative(WEB, path)));
 
 describe("colours", () => {
   it("come from a token, never written into a component", () => {
@@ -123,15 +174,24 @@ describe("colours", () => {
     }
   });
 
-  it("set words and icons in red with --negative, never the destructive fill", () => {
-    // `--destructive` is a fill dark enough for white words on it, so as words on the dark card it
-    // read 3.96:1 (2026-12-01 review). `--negative` is red words, AA on every surface.
-    const fillAsWords = SEEN.filter((path) =>
-      /(?<![\w-])(?:text-destructive\b|color:\s*var\(--(?:color-)?destructive\))/u.test(
-        code(readFileSync(path, "utf8")),
+  // T3's names (zinc greys, a blue primary, amber, green, a destructive fill beside a negative
+  // word) are gone: Halo has paper, wash, ink and its steps, Auni's cobalt, and one red. The
+  // markdown renderer still writes a few of shadcn's names, which tokens.css points at Halo's;
+  // Auni's own code says Halo's (2026-12-02, Halo).
+  it("are Halo's, never a retired name", () => {
+    const retired = new RegExp(
+      String.raw`(?<![\w-])(?:${PAINTS})-(?:${RETIRED.join("|")})(?![\w-])|var\(--(?:color-)?(?:${RETIRED.join("|")})\)`,
+      "gu",
+    );
+    const said = SEEN.flatMap((path) =>
+      (code(readFileSync(path, "utf8")).match(retired) ?? []).map(
+        (found) => `${relative(WEB, path)}: ${found}`,
       ),
-    ).map((path) => relative(WEB, path));
-    expect(fillAsWords, "use text-negative").toEqual([]);
+    );
+    expect(
+      said,
+      "use paper, sheet, wash, ink, ink-2, ink-3, hairline, hover, auni or danger",
+    ).toEqual([]);
   });
 
   it("are found however they are written", () => {
@@ -159,11 +219,12 @@ describe("colours", () => {
   });
 });
 
-// Type and shape come from the same file: a font size is one of the scale's steps (`text-caption`,
-// `text-card-money`) and a corner one of five radii or a pill (`rounded-item`, `rounded-compact`,
-// `rounded-control`, `rounded-card`, `rounded-sheet`, `rounded-full`), or the corner of what it
-// sits in (`rounded-[inherit]`). A size or a radius written in is the next screen that looks a
-// little different from the rest, so this fails one.
+// Type and shape come from the same file: a font size is one of Halo's steps (`text-caption`,
+// `text-money`), a corner one of four radii or a pill (`rounded-inner`, `rounded-field`,
+// `rounded-stage`, `rounded-sheet`, `rounded-full`) or the corner of what it sits in
+// (`rounded-[inherit]`), and a shadow the one float (`shadow-float`) or a knob's lift. A size, a
+// radius or a shadow written in is the next screen that looks a little different from the rest,
+// so this fails one. Halo's weights are 300 to 600: never bold.
 
 /** Each way a size or a corner gets written in instead of read from a token. */
 const OFF_SCALE: readonly RegExp[] = [
@@ -176,6 +237,11 @@ const OFF_SCALE: readonly RegExp[] = [
   // In a stylesheet: a size or a corner that isn't a token (a pill, 999px or 50%, is a shape).
   /font-size:(?!\s*(?:var\(--text-|inherit|calc\(var\())[^;]+/gu,
   /border-radius:(?!\s*(?:var\(--radius-|999px|9999px|50%|0[;\s]|inherit))[^;]+/gu,
+  // A shadow of its own: Tailwind's steps, or one written in.
+  /(?<![\w-])shadow-(?:2xs|xs|sm|md|lg|[2-9]?xl|\[[^\]]+\])(?![\w-])/gu,
+  // A weight Halo never sets: bold and up.
+  /(?<![\w-])font-(?:bold|extrabold|black|\[(?:[7-9]00|bold)\])(?![\w-])/gu,
+  /font-weight:\s*(?:bold|bolder|[7-9]00)\b/gu,
 ];
 
 function offScale(source: string): string[] {
@@ -194,7 +260,7 @@ describe("type and shape", () => {
   it("are found however they are written", () => {
     expect(
       offScale(
-        'className="text-[12.5px] sm:text-[40px] rounded-[14px] rounded-t-[22px] text-sm text-2xs text-3xs rounded-md rounded-tl-xl"',
+        'className="text-[12.5px] sm:text-[40px] rounded-[14px] rounded-t-[22px] text-sm text-2xs text-3xs rounded-md rounded-tl-xl shadow-lg shadow-[0_1px_2px_x] font-bold"',
       ),
     ).toEqual([
       "text-[12.5px]",
@@ -206,14 +272,18 @@ describe("type and shape", () => {
       "text-3xs",
       "rounded-md",
       "rounded-tl-xl",
+      "shadow-lg",
+      "shadow-[0_1px_2px_x]",
+      "font-bold",
     ]);
-    expect(offScale("a { font-size: 13px; border-radius: 18px; }")).toEqual([
+    expect(offScale("a { font-size: 13px; border-radius: 18px; font-weight: 700; }")).toEqual([
       "font-size: 13px",
       "border-radius: 18px",
+      "font-weight: 700",
     ]);
     expect(
       offScale(
-        'className="text-caption text-card-money rounded-control rounded-full rounded-[inherit] text-ink text-[color:var(--x)]" a { font-size: var(--text-ui); border-radius: 999px; }',
+        'className="text-caption text-money rounded-field rounded-full rounded-[inherit] text-ink text-[color:var(--x)] shadow-float shadow-none font-semibold" a { font-size: var(--text-ui); border-radius: 999px; font-weight: 600; }',
       ),
     ).toEqual([]);
   });
@@ -243,17 +313,17 @@ describe("the scale cn knows", () => {
   });
 
   it("keeps a size beside a colour", () => {
-    expect(cn("text-hero-money text-foreground", "mt-1")).toBe(
-      "text-hero-money text-foreground mt-1",
-    );
-    expect(cn("rounded-card", "rounded-sheet")).toBe("rounded-sheet");
+    expect(cn("text-money-hero text-ink-2", "mt-1")).toBe("text-money-hero text-ink-2 mt-1");
+    expect(cn("text-money text-money-hero")).toBe("text-money-hero");
+    expect(cn("rounded-field", "rounded-sheet")).toBe("rounded-sheet");
+    expect(cn("shadow-float", "shadow-none")).toBe("shadow-none");
   });
 });
 
 // Each pair of colours a screen sets one on the other, read in both looks. Words are AA (4.5:1);
-// a field's edge, the only thing that shows where to type, is 3:1 against its own fill and what
-// it sits on (WCAG 1.4.11). Light `--faint` read 4.24 on a muted fill and a field's edge 1.36 on
-// the page (2026-11-25 council), so a change of token now fails here first.
+// an icon at rest, the focus ring and a switch's track are 3:1 against what they sit on (WCAG
+// 1.4.11). Ink's steps are ink seen through, so each is laid over the surface it sits on before
+// it's read, as a screen shows it.
 
 const TOKENS_CSS = readFileSync(join(WEB, "app/tokens.css"), "utf8");
 
@@ -277,24 +347,23 @@ const over = (top: Rgba, under: Rgba): Rgba => ({
   alpha: 1,
 });
 
-/**
- * Each token in both looks, as `light-dark(light, dark)` declares it. A see-through one (a dark
- * fill at 3% white) is read as it shows on that look's page.
- */
-const LOOKS: Readonly<Record<string, { readonly light: Rgba; readonly dark: Rgba }>> = (() => {
-  const declared = [
+type Look = "light" | "dark";
+
+/** Each token in both looks, as `light-dark(light, dark)` declares it, see-through as declared. */
+const LOOKS: Readonly<Record<string, Readonly<Record<Look, Rgba>>>> = Object.fromEntries(
+  [
     ...TOKENS_CSS.matchAll(
-      new RegExp(String.raw`--([a-z-]+):\s*light-dark\((${COLOUR}),\s*(${COLOUR})\)`, "gu"),
+      new RegExp(String.raw`--([a-z0-9-]+):\s*light-dark\((${COLOUR}),\s*(${COLOUR})\)`, "gu"),
     ),
-  ].map(([, name, light, dark]) => [name!, { light: parse(light!), dark: parse(dark!) }] as const);
-  const page = Object.fromEntries(declared)["background"]!;
-  return Object.fromEntries(
-    declared.map(([name, looks]) => [
-      name,
-      { light: over(looks.light, page.light), dark: over(looks.dark, page.dark) },
-    ]),
-  );
-})();
+  ].map(([, name, light, dark]) => [name!, { light: parse(light!), dark: parse(dark!) }]),
+);
+
+/** `ink` as it shows on `surface` in `look`: the surface laid on the page, the ink laid on that. */
+function shown(ink: string, surface: string, look: Look): readonly [Rgba, Rgba] {
+  const page = LOOKS["paper"]![look];
+  const under = over(LOOKS[surface]![look], page);
+  return [over(LOOKS[ink]![look], under), under];
+}
 
 const luminance = ({ rgb }: Rgba) => {
   const [r, g, b] = rgb.map((c) => {
@@ -309,42 +378,22 @@ const contrast = (a: Rgba, b: Rgba) => {
   return (hi! + 0.05) / (lo! + 0.05);
 };
 
-/** What words and edges are set on. */
-const SURFACES = [
-  "background",
-  "sidebar",
-  "card",
-  "popover",
-  "muted",
-  "secondary",
-  "surface",
-  "floor",
-  "accent",
-];
+/** What words and marks are set on: the page, a floating sheet, the wash, and what's raised on it. */
+const SURFACES = ["paper", "sheet", "wash", "raised"];
 
 /** [what's set, what it's set on, the least it may read at]. */
 const PAIRS: readonly (readonly [string, readonly string[], number])[] = [
-  // The ink ramp, on every surface, the amber one too (a waiting card's notes).
-  ...["foreground", "ink", "ink-soft", "muted-foreground", "faint", "secondary-label"].map(
-    (ink) => [ink, [...SURFACES, "waiting-surface"], 4.5] as const,
-  ),
-  // Money's colours, a link, and Auni at work, on every surface; a Badge's gain and loss.
-  ...["positive", "negative", "link", "working"].map((ink) => [ink, SURFACES, 4.5] as const),
-  // Amber words, everywhere but the owner's own message, where nothing waits on them.
-  ["waiting", [...SURFACES.filter((on) => on !== "surface"), "waiting-surface"], 4.5],
-  ["negative", ["destructive-surface"], 4.5],
-  ["popover-foreground", ["popover"], 4.5],
-  ["accent-foreground", ["accent"], 4.5],
-  ["secondary-foreground", ["secondary"], 4.5],
-  ["sidebar-foreground", ["sidebar", "sidebar-sheet"], 4.5],
-  ["sidebar-muted-foreground", ["sidebar", "sidebar-sheet"], 4.5],
-  // Words on a filled button (primary or destructive), and a glyph on its plate.
-  ["paper", ["primary", "destructive"], 4.5],
-  ["glyph-ink", ["glyph-plate"], 4.5],
-  // A text field's edge, on its own fill and on what it sits on.
-  ["field-edge", ["field", "background", "sidebar", "card", "popover", "muted"], 3],
-  // The focus ring, on whatever the focused control sits on.
-  ["ring", [...SURFACES, "waiting-surface"], 3],
+  // Ink and its secondary step on every surface; a link in Auni's colour, and red words, on
+  // every surface but what's raised (a chosen segment, the open row), which carries ink alone.
+  ...["ink", "ink-2"].map((ink) => [ink, SURFACES, 4.5] as const),
+  ...["auni", "danger"].map((ink) => [ink, ["paper", "sheet", "wash"], 4.5] as const),
+  // An icon at rest, and the focus ring, on every surface; an off switch's track too.
+  ["ink-3", SURFACES, 3],
+  // Paper words on what's filled: the main action (ink), the hold's light (cobalt), a
+  // destructive confirm and a step's failed mark (red).
+  ["paper", ["ink", "auni", "danger"], 4.5],
+  // A logo's plate, or a QR code's tile, and what's printed on it.
+  ["plate-ink", ["plate", "code-plate"], 4.5],
 ];
 
 describe("contrast", () => {
@@ -352,7 +401,7 @@ describe("contrast", () => {
     const short = PAIRS.flatMap(([ink, on, least]) =>
       on.flatMap((surface) =>
         (["light", "dark"] as const).flatMap((look) => {
-          const ratio = contrast(LOOKS[ink]![look], LOOKS[surface]![look]);
+          const ratio = contrast(...shown(ink, surface, look));
           return ratio < least ? [`${look} ${ink} on ${surface}: ${ratio.toFixed(2)}`] : [];
         }),
       ),
@@ -360,11 +409,12 @@ describe("contrast", () => {
     expect(short, "darken (light) or lighten (dark) the token in app/tokens.css").toEqual([]);
   });
 
-  it("gives an off switch an edge that shows where it is", () => {
-    // Its grey track read 1.48:1 on a card in the light, 1.34:1 in the dark (2026-12-01 review),
-    // so the track alone can't show a switch that's off; its edge is a field's, 3:1 (above).
+  it("gives an off switch a track that shows where it is", () => {
+    // A track of the faint grey alone read 1.48:1 on a card (2026-12-01 review), so an off
+    // switch's track is ink-3, 3:1 on every surface (above), and on it is ink.
     const source = readFileSync(join(WEB, "components/ui/switch.tsx"), "utf8");
-    expect(source).toMatch(/data-\[state=unchecked\]:inset-ring-field-edge(?![\w/-])/u);
+    expect(source).toMatch(/data-\[state=unchecked\]:bg-ink-3(?![\w/-])/u);
+    expect(source).toMatch(/data-\[state=checked\]:bg-ink(?![\w/-])/u);
   });
 
   it("knows each token it checks", () => {
@@ -385,11 +435,12 @@ describe("the page", () => {
 
 describe("figures", () => {
   // Tabular figures on the body widened every hyphen in prose too: "stop - loss" (2026-11-25).
-  it("are tabular where a figure is, never on the body", () => {
+  // Halo's money stands alone in proportional figures; a column of figures is tabular.
+  it("are proportional in money, never tabular on the body", () => {
     const body = /\bbody\s*\{[^}]*\}/u.exec(code(TOKENS_CSS))?.[0] ?? "";
     expect(body).not.toContain("font-variant-numeric");
     expect(code(TOKENS_CSS)).toMatch(
-      /\[class\*="text-card-money"\],\s*\[class\*="text-hero-money"\],\s*\[class\*="text-total"\]\s*\{\s*font-variant-numeric: tabular-nums;/u,
+      /\[class\*="text-money"\]\s*\{\s*font-variant-numeric: proportional-nums;/u,
     );
   });
 
@@ -424,13 +475,11 @@ describe("focus", () => {
     );
   });
 
-  // The ring is blue, drawn inside a button; on a blue or red fill it vanished, so a keyboard
-  // couldn't see Send or Save was focused (2026-12-01 codex review). A filled one rings in paper.
-  it("shows on a filled button, in the colour of its words", () => {
+  // A ring drawn inside a filled button vanished on its fill (2026-12-01 codex review). Halo's
+  // ring stands 2px outside every pill, on the surface it sits on, so it shows on any fill.
+  it("stands outside a filled button, on the surface around it", () => {
     const button = readFileSync(join(WEB, "components/ui/button.tsx"), "utf8");
-    for (const fill of ["primary", "destructive"])
-      expect(new RegExp(`\\b${fill}:\\s*"[^"]*focus-visible:outline-paper`, "u").test(button), fill).toBe(
-        true,
-      );
+    expect(button).toMatch(/(?<![\w-])focus-ring(?![\w-])/u);
+    expect(button).not.toMatch(/focus-ring-inset|outline-offset-\[?-/u);
   });
 });

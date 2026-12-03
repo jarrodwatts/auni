@@ -148,8 +148,8 @@ describe("auni doctor", () => {
     expect(of(findings, "brain")).toEqual([
       "note brain: Auni asks Claude Code, then Codex, and thinks with the first that is ready. You can also pick a model right in any thread.",
       // Each made ready from the web app, on any device; the command stays for this machine.
-      "fix  brain: Claude Code: sign it in from Settings → Your AI, on any of your devices (or run `claude auth login` where Auni runs)",
-      "fix  brain: Codex: install it from Settings → Your AI, on any of your devices (or run `npm install -g @openai/codex` where Auni runs)",
+      "fix  brain: Claude Code: sign it in from Settings → AI, on any of your devices (or run `claude auth login` where Auni runs)",
+      "fix  brain: Codex: install it from Settings → AI, on any of your devices (or run `npm install -g @openai/codex` where Auni runs)",
     ]);
     expect(of(findings, "wallet")).toEqual([
       expect.stringMatching(/^ok {3}wallet: .*no wallet yet: the owner makes or brings one/u),
@@ -369,7 +369,7 @@ describe("auni doctor", () => {
         /^note brain: Auni asks Claude Code, then Codex, and thinks with the first that is ready\. You can also pick a model right in any thread\.$/u,
       ),
       "ok   brain: Claude Code, on your Claude Max plan",
-      "note brain: Codex's sign-in has expired: sign it in from Settings → Your AI, on any of your devices (or run `codex login --device-auth` where Auni runs)",
+      "note brain: Codex's sign-in has expired: sign it in from Settings → AI, on any of your devices (or run `codex login --device-auth` where Auni runs)",
     ]);
   });
 
@@ -409,7 +409,7 @@ describe("auni doctor", () => {
       await insertAction({ phase: "needs_owner", startedAt: new Date() });
       const { id } = await insertThread({ title: "Fed bet" });
       await insertAction({ threadId: id, phase: "needs_owner", startedAt: new Date() });
-      const held = (await doctor()).filter(({ says }) => says.includes("needs checking"));
+      const held = (await doctor()).filter(({ says }) => /to check|needs checking/u.test(says));
       expect(held).toEqual([
         expect.objectContaining({ status: "fix", chats: [{ id, title: "Fed bet" }] }),
         expect.objectContaining({
@@ -445,7 +445,7 @@ describe("auni doctor", () => {
         expect.objectContaining({
           check: "runner",
           status: "fix",
-          says: "1 move needs checking. Open its card in chat for details",
+          says: "1 move to check. Open its card in chat for details",
           chats: [{ id, title: "Fed bet" }],
         }),
         {
@@ -474,10 +474,10 @@ describe("auni doctor", () => {
       const b = await insertThread();
       for (const threadId of [a.id, b.id, a.id])
         await insertAction({ threadId, phase: "needs_owner", startedAt: new Date() });
-      const held = (await doctor()).filter(({ says }) => says.includes("need checking"));
+      const held = (await doctor()).filter(({ says }) => says.includes("moves to check"));
       expect(held).toEqual([
         expect.objectContaining({
-          says: "3 moves need checking. Open their cards in chat for details",
+          says: "3 moves to check. Open their cards in chat for details",
           chats: [
             { id: a.id, title: "Fed bet" },
             { id: b.id, title: null },

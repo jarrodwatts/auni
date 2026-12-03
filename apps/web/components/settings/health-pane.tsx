@@ -1,59 +1,52 @@
 "use client";
 
-import type { DoctorFindingWire } from "@auni/shared";
-import { ArrowUpRight, Check, CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
+import { AUNI_REPO_URL, type DoctorFindingWire } from "@auni/shared";
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { useAppDialogs } from "@/components/app/app-dialogs";
 import { mustPairAgain, PairAgain } from "@/components/auth/pair-again";
-import { Group, SettingsSection, Tip } from "@/components/page/page";
-import { Button } from "@/components/ui/button";
+import { Auni } from "@/components/brand/auni";
+import { GLAD_MS, healthMood } from "@/components/brand/direction";
+import { Group, LANDING, ROW_MARKED } from "@/components/page/page";
+import { hasMarks, PlaceMarks } from "@/components/places/place-marks";
+import { usePlaces } from "@/components/places/use-places";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { CopyLine } from "@/components/ui/copy-line";
 import { CoreApiError } from "@/lib/core";
-import { useAbout, useCheckUpdate, useDiagnostics, useLogs, useRunRepair } from "@/lib/data/system";
+import { useAbout, useCheckUpdate, useDiagnostics, useRunRepair } from "@/lib/data/system";
 import { cn } from "@/lib/utils";
 
 import { HeldMove } from "./held-move";
-import { chatLinks, healthOf, partName } from "./health";
-import { Networks } from "./networks";
+import { chatLinks, firstClause, healthOf, partName, sentence } from "./health";
 import {
-  Disclosure,
-  Refusal,
+  OutLink,
+  RowValue,
   Setting,
-  SETTINGS_BUTTON,
-  SETTINGS_PRIMARY_BUTTON,
+  SettingLink,
   SettingsGroup,
   useJumpTarget,
 } from "./settings-layout";
 
-const REPO = "https://github.com/jarrodwatts/auni";
-
 /**
- * Health: one line on whether everything's working, then only what needs the owner, each with
- * its fix where one is safe to run from here. Every check, the networks, the logs and the
- * terminal's commands wait behind disclosures for whoever wants them.
+ * Health: Auni itself, at rest while everything works, or asking, with the one thing that needs
+ * the owner named as the owner knows it and its fix (several, as a list); then one group of what
+ * else lives here: updates, reporting a problem, how money stays safe, and For developers, a
+ * pane of its own, where every check is. The checks run each time Health opens.
  */
 export function HealthPane() {
   return (
     <>
       <Checks />
       <Help />
-      <Disclosure
-        id="setting-developers"
-        title="For developers"
-        holds={["setting-networks", "setting-logs", "setting-backup"]}
-      >
-        <Networks />
-        <Backup />
-        <Logs />
-        <Paths />
-      </Disclosure>
     </>
   );
 }
 
 function Checks() {
   const diagnostics = useDiagnostics(true);
+  const { chats } = usePlaces();
   const repair = useRunRepair();
   const [fixing, setFixing] = useState<string | null>(null);
   const [result, setResult] = useState<{ ok: boolean; says: string; command?: string } | null>(
@@ -62,7 +55,13 @@ function Checks() {
   const [pairAgain, setPairAgain] = useState(false);
   const findings = diagnostics.data?.findings ?? [];
   const { headline, needs } = healthOf(findings);
-  const { ref } = useJumpTarget<HTMLElement>("setting-checks");
+  const { ref, lit } = useJumpTarget<HTMLElement>("setting-checks");
+  // One thing to fix is said as itself, its fix under it; several, as a list under their count.
+  const [one] = needs.length === 1 && !needs[0]!.heldMove ? needs : [];
+  // What waits in a chat (a move to check) is not Auni's own trouble: it is a row, as Needs you
+  // draws it, its chat named and Review at its end, never Auni asking over the whole pane. Auni
+  // leads only for what is Auni's (a check that failed, a fix to run) or all being well.
+  const inChat = one !== undefined && one.chats.length > 0 && !one.repair;
 
   const fix = async (id: string) => {
     setFixing(id);
@@ -90,336 +89,283 @@ function Checks() {
     }
   };
 
-  const checkedAt = diagnostics.data
-    ? new Date(diagnostics.data.ranAt).toLocaleTimeString([], {
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
+  // Auni shows how the checks stand, by the director's rule: thinking while they run, sorry if
+  // they couldn't, waiting on the owner while one needs them, glad (the hop, once) when all pass,
+  // then content.
+  const settled = useHeld(diagnostics.data !== undefined && needs.length === 0, GLAD_MS);
+  const mood = healthMood({
+    read: diagnostics.data !== undefined,
+    failed: diagnostics.isError,
+    needs: needs.length,
+    settled,
+  });
+
+  // What needs the owner leads ("1 move to check"); a move held in one chat is named under it as
+  // the owner knows it, that chat's own title, and Review takes them there.
+  const chat = one?.chats.length === 1 ? one.chats[0]!.title : null;
+  const title = diagnostics.data
+    ? one
+      ? firstClause(one.says)
+      : headline
+    : diagnostics.isError
+      ? "Couldn't run the checks"
+      : "Checking";
+
+  // A move held in one chat is a row, as Needs you draws it: its card's logos in the marks'
+  // column (Auni, waiting, is the summary's face, Settings' Health row and the Needs you tab, and
+  // leads here only for a chat whose card has none: 2026-12-03 council), the chat's title (whole,
+  // on a second line where a phone needs one), and at its end what the owner does there,
+  // "Review", the white pill a row's action is (Paste, Send again), so it reads as a check that
+  // needs them, never a stray link to a chat; the whole row the way there. Held in several, each
+  // chat is named on a button under it.
+  if (inChat) {
+    const tip = `${partName(one.check)}: ${sentence(one.says)}`;
+    const [only] = one.chats.length === 1 ? chatLinks(one.chats) : [];
+    const words = (
+      <span className="min-w-0 flex-1">
+        <span className="block text-body font-medium text-balance text-ink sm:text-ui">
+          {chat ?? firstClause(one.says)}
+        </span>
+        <span className="sr-only">. {tip}</span>
+      </span>
+    );
+    const place = chats.find(({ thread }) => thread.id === one.chats[0]?.id);
+    const mark = (
+      <span className="grid size-6 flex-none place-items-center">
+        {place && one.chats.length === 1 && hasMarks(place) ? (
+          <PlaceMarks place={place} size={24} />
+        ) : (
+          <Auni mood={mood} size={24} />
+        )}
+      </span>
+    );
+    return (
+      <Group
+        ref={ref as React.Ref<HTMLDivElement>}
+        id="setting-checks"
+        tabIndex={-1}
+        aria-label="Checks"
+        inset
+        lit={lit}
+        className="outline-none"
+      >
+        {only ? (
+          <Link
+            href={only.href}
+            className={cn(
+              "flex min-h-13 items-center gap-3 px-4 py-3.5 transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover",
+              ROW_MARKED,
+            )}
+          >
+            {mark}
+            {words}
+            <span
+              className={cn(
+                buttonVariants({ variant: "secondary", size: "xs" }),
+                "flex-none bg-well sm:text-ui",
+              )}
+            >
+              {only.label}
+            </span>
+          </Link>
+        ) : (
+          // One child: the group's hairline divides rows, never a row from its own buttons.
+          <div className={cn("flex flex-col gap-3 px-4 py-3.5", ROW_MARKED)}>
+            <div className="flex items-center gap-3">
+              {mark}
+              {words}
+            </div>
+            <div className="flex flex-wrap gap-2 ps-9">
+              <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} />
+            </div>
+          </div>
+        )}
+      </Group>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-8">
-      <SettingsSection
+    <>
+      <section
         ref={ref}
         id="setting-checks"
         tabIndex={-1}
-        title="Checks"
-        className="outline-none"
-        end={
-          <Tip tip="Check again">
-            <Button
-              variant="ghost"
-              size="xs"
-              disabled={diagnostics.isFetching}
-              onClick={() => void diagnostics.refetch()}
-            >
-              <RefreshCw
-                aria-hidden
-                className={cn(diagnostics.isFetching && "animate-spin motion-reduce:animate-none")}
-              />
-              {checkedAt ?? "Check again"}
-              <span className="sr-only">, check again</span>
-            </Button>
-          </Tip>
-        }
+        aria-label="Checks"
+        data-landing={lit || undefined}
+        className={cn(
+          "flex flex-col items-center rounded-stage pt-2 pb-2 text-center outline-none",
+          LANDING,
+        )}
       >
-        <Group>
-          {needs.length === 0 ? (
-            <Setting
-              lead={
-                <span className="grid size-8 flex-none place-items-center rounded-full bg-muted text-ink">
-                  {!diagnostics.data ? (
-                    <LoaderCircle aria-hidden className="size-4 animate-spin" />
-                  ) : (
-                    <Check aria-hidden className="size-4" />
-                  )}
-                </span>
-              }
-              label={
-                diagnostics.data
-                  ? headline
-                  : diagnostics.isError
-                    ? "Couldn't run health checks"
-                    : "Running health checks"
-              }
-              hint={diagnostics.isError ? "Run auni doctor in your terminal." : undefined}
-            />
-          ) : null}
-          {needs.map((finding, index) => {
-            if (finding.heldMove)
-              return <HeldMove key={finding.heldMove.id} move={finding.heldMove} />;
-            const chats = chatLinks(finding.chats);
-            return (
+        <Auni mood={mood} size={48} />
+        {/* Auni stands on its box's floor, so the gap to the title is all margin. */}
+        <h2 className="mt-4 max-w-full text-title text-balance text-ink" aria-live="polite">
+          {title}
+          {one ? <span className="sr-only">. {sentence(one.says)}</span> : null}
+        </h2>
+        {chat ? (
+          <p className="max-w-full truncate text-body text-ink-2 sm:text-ui">
+            <span className="sr-only">In </span>
+            {chat}
+          </p>
+        ) : null}
+        {one ? (
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <Fixes finding={one} fixing={fixing} onFix={(id) => void fix(id)} size="md" />
+          </div>
+        ) : null}
+      </section>
+      {needs.length > 0 && !one ? (
+        <Group inset>
+          {needs.map((finding, index) =>
+            finding.heldMove ? (
+              <HeldMove key={finding.heldMove.id} move={finding.heldMove} />
+            ) : (
               <Setting
                 key={`${finding.check}-${index}`}
-                lead={
-                  <span className="grid size-8 flex-none place-items-center rounded-full bg-waiting-surface text-waiting">
-                    <CircleAlert aria-hidden className="size-4" />
-                  </span>
-                }
-                label={partName(finding.check)}
-                tip={sentence(finding.says)}
-                hint={checkedAt ?? undefined}
-                stacked={chats.length > 1}
+                inline={finding.chats.length <= 1}
+                label={firstClause(finding.says)}
+                tip={`${partName(finding.check)}: ${sentence(finding.says)}`}
+                stacked={finding.chats.length > 1}
               >
-                {finding.repair ? (
-                  <button
-                    type="button"
-                    title={finding.repair.does}
-                    disabled={fixing !== null}
-                    onClick={() => void fix(finding.repair!.id)}
-                    className={SETTINGS_PRIMARY_BUTTON}
-                  >
-                    {fixing === finding.repair.id ? (
-                      <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
-                    ) : null}
-                    Fix it
-                  </button>
-                ) : chats.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {chats.map(({ href, label }) => (
-                      <Link
-                        key={href}
-                        href={href}
-                        className={cn(SETTINGS_PRIMARY_BUTTON, "max-w-full")}
-                      >
-                        <span className="truncate">{label}</span>
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <Fixes finding={finding} fixing={fixing} onFix={(id) => void fix(id)} />
+                </div>
               </Setting>
-            );
-          })}
+            ),
+          )}
         </Group>
-      </SettingsSection>
-      {result ? (
-        <div
-          role="status"
-          className="flex flex-col gap-2 px-1 text-caption leading-[1.5] text-ink-soft"
-        >
-          <span>{result.says}</span>
-          {result.command ? <CopyLine value={result.command} command /> : null}
+      ) : null}
+      {diagnostics.isError ? <CopyLine value="auni doctor" command /> : null}
+      {result || pairAgain ? (
+        <div role="status" className="flex flex-col gap-2 px-4 text-caption text-ink">
+          {result ? <span>{result.says}</span> : null}
+          {result?.command ? <CopyLine value={result.command} command /> : null}
+          {pairAgain ? <PairAgain then="Then try Fix it again." /> : null}
         </div>
-      ) : null}
-      {pairAgain ? <PairAgain then="Then try Fix it again." /> : null}
-
-      {findings.length > 0 ? (
-        <Disclosure id="setting-every-check" title="Every check" hint={String(findings.length)}>
-          <Group>
-            {findings.map((finding, index) => (
-              <EveryCheck key={`${finding.check}-${index}`} finding={finding} />
-            ))}
-          </Group>
-        </Disclosure>
-      ) : null}
-    </div>
-  );
-}
-
-/** A finding as the terminal says it, with what it's about first. */
-function EveryCheck({ finding }: { readonly finding: DoctorFindingWire }) {
-  return (
-    <div className="flex items-start gap-2.5 px-3.5 py-2.5 sm:px-4">
-      <span className="mt-0.5 flex-none">
-        {finding.status === "ok" ? (
-          <Check aria-hidden className="size-4 text-muted-foreground" />
-        ) : finding.status === "fix" ? (
-          <CircleAlert aria-hidden className="size-4 text-waiting-mark" />
-        ) : (
-          <span aria-hidden className="block size-4" />
-        )}
-      </span>
-      <span className="min-w-0 flex-1 text-ui">
-        <span className="block text-ink">{partName(finding.check)}</span>
-        <span className="block text-caption leading-[18px] break-words text-muted-foreground">
-          {finding.says}
-        </span>
-      </span>
-    </div>
-  );
-}
-
-/** A finding's words as a sentence: its first letter up, a full stop at its end. */
-function sentence(says: string): string {
-  const said = says.charAt(0).toUpperCase() + says.slice(1);
-  return /[.!?]$/u.test(said) ? said : `${said}.`;
-}
-
-/** The version running, whether a newer one is out, and how to take it. */
-function Version() {
-  const about = useAbout(true);
-  const check = useCheckUpdate();
-  const data = about.data;
-  const named = (version: string) => (version.startsWith("v") ? version : `v${version}`);
-  return (
-    <>
-      <Setting
-        id="setting-version"
-        label="Version"
-        extra={
-          data ? (
-            <span className="font-mono text-caption text-muted-foreground">{data.version}</span>
-          ) : null
-        }
-        tip={
-          data?.checkout
-            ? "Pull main for the latest"
-            : data?.update.checked
-              ? "Up to date"
-              : "Free and open source, with no fees"
-        }
-        hint={
-          !data
-            ? undefined
-            : data.update.available && data.update.latest
-              ? `${named(data.update.latest)} is out`
-              : data.checkout
-                ? "From source"
-                : undefined
-        }
-      >
-        {data?.update.available ? null : (
-          <button
-            type="button"
-            disabled={check.isPending}
-            onClick={() => check.mutate()}
-            className={SETTINGS_BUTTON}
-          >
-            {check.isPending ? (
-              <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
-            ) : null}
-            Check for updates
-          </button>
-        )}
-      </Setting>
-      {data?.update.available && data.update.latest ? (
-        <Setting
-          label="Run this in your terminal to update"
-          hint={data.update.note ?? undefined}
-          stacked
-        >
-          <CopyLine value="auni update" command />
-        </Setting>
       ) : null}
     </>
   );
 }
 
-function Help() {
-  const links = [
-    { label: "Report a problem", href: `${REPO}/issues/new` },
-    { label: "How your money stays safe", href: `${REPO}/blob/main/SECURITY.md` },
-    { label: "Auni's code", href: REPO },
-  ];
-  return (
-    <SettingsGroup id="setting-help" title="Help">
-      <Version />
-      {links.map((link) => (
-        <a
-          key={link.href}
-          href={link.href}
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center justify-between gap-3 px-3.5 py-3 text-ui font-medium text-ink transition-colors duration-150 focus-ring-inset hover:bg-accent/50 sm:px-4"
-        >
-          {link.label}
-          <ArrowUpRight aria-hidden className="size-4 text-muted-foreground" />
-        </a>
-      ))}
-    </SettingsGroup>
-  );
+/** A finding's fix where one is safe to run from here, else the chat that holds what it's about. */
+function Fixes({
+  finding,
+  fixing,
+  onFix,
+  size = "sm",
+}: {
+  readonly finding: DoctorFindingWire;
+  readonly fixing: string | null;
+  readonly onFix: (id: string) => void;
+  readonly size?: "sm" | "md";
+}) {
+  if (finding.repair) {
+    const { id, does } = finding.repair;
+    return (
+      <Button size={size} title={does} disabled={fixing !== null} onClick={() => onFix(id)}>
+        {fixing === id ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+        Fix it
+      </Button>
+    );
+  }
+  return chatLinks(finding.chats).map(({ href, label }) => (
+    <Button key={href} asChild size={size} className="max-w-full">
+      <Link href={href}>
+        <span className="truncate">{label}</span>
+      </Link>
+    </Button>
+  ));
 }
 
-/** What the owner runs in their terminal to have their AI look into a problem, or back up. */
-function Backup() {
-  return (
-    <SettingsGroup id="setting-backup" title="In your terminal">
-      <Setting
-        label="Ask your AI what's wrong"
-        tip="Reads Auni's logs and code (never your keys) and can draft a bug report"
-        stacked
-      >
-        <CopyLine value="auni triage" command />
-      </Setting>
-      <Setting label="Back up and restore" tip="Your records, routines, and settings" stacked>
-        <div className="flex flex-col gap-2">
-          <CopyLine value="auni export" command />
-          <CopyLine value="auni import <backup-file>" command />
-        </div>
-      </Setting>
-    </SettingsGroup>
-  );
-}
-
-function Logs() {
-  const [open, setOpen] = useState(false);
-  const logs = useLogs(open);
-  return (
-    <SettingsGroup id="setting-logs" title="Logs">
-      <Setting
-        label="Recent logs"
-        tip={
-          logs.data?.path
-            ? `The last 200 lines from ${logs.data.path}, with keys and tokens removed`
-            : "The last 200 lines, with keys and tokens removed"
-        }
-        stacked={open}
-      >
-        {open ? (
-          logs.isPending ? (
-            <LoaderCircle aria-hidden className="size-4 animate-spin text-faint" />
-          ) : logs.data && logs.data.lines.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              <pre className="max-h-[280px] overflow-auto rounded-control border border-border bg-code p-3 font-mono text-caption leading-[1.55] break-all whitespace-pre-wrap text-ink-soft">
-                {logs.data.lines.join("\n")}
-              </pre>
-              <div>
-                <button
-                  type="button"
-                  onClick={() => void navigator.clipboard.writeText(logs.data!.lines.join("\n"))}
-                  className={SETTINGS_BUTTON}
-                >
-                  Copy logs
-                </button>
-              </div>
-            </div>
-          ) : (
-            <p className="text-caption text-muted-foreground">Nothing logged yet.</p>
-          )
-        ) : (
-          <button type="button" onClick={() => setOpen(true)} className={SETTINGS_BUTTON}>
-            Show
-          </button>
-        )}
-      </Setting>
-      {logs.isError ? (
-        <div className="px-3.5 py-3 sm:px-4">
-          <Refusal>Couldn&apos;t read the logs just now.</Refusal>
-        </div>
-      ) : null}
-    </SettingsGroup>
-  );
-}
-
-function Paths() {
+/**
+ * Updates, as one row that checks when pressed (no chevron: it checks in place), with how it
+ * stands at its end as every row in its group has: the version running, until a check finds
+ * nothing newer ("Up to date"); one that finds a release names it, with how to take it. Its
+ * build and Node's version are one hover away.
+ */
+function Version() {
   const about = useAbout(true);
+  const check = useCheckUpdate();
   const data = about.data;
-  if (!data) return null;
-  const rows = [
-    { label: "Data folder", value: data.dataDir },
-    { label: "Settings file", value: data.settingsFile },
-    { label: "Runtime", value: `Node ${data.nodeVersion}, ${data.platform} ${data.arch}` },
-  ];
+  const named = (version: string) => version.replace(/^v/u, "");
+  const runtime = data
+    ? `Auni ${named(data.version)}, on Node ${data.nodeVersion}, ${data.platform} ${data.arch}.`
+    : undefined;
+  const tip = data?.checkout ? `${runtime} From source: pull main for the latest.` : runtime;
+  if (data?.update.available && data.update.latest)
+    return (
+      <Setting
+        id="setting-version"
+        label={`${named(data.update.latest)} is out`}
+        tip={tip}
+        hint={data.update.note ?? undefined}
+        under={<CopyLine value="auni update" command />}
+      />
+    );
+  const current = check.isSuccess && data?.update.checked;
+  const stands = check.isPending
+    ? null
+    : current
+      ? "Up to date"
+      : data
+        ? named(data.version)
+        : null;
   return (
-    <SettingsGroup title="File locations">
-      {rows.map((row) => (
-        <Setting
-          key={row.label}
-          label={row.label}
-          hint={<code className="font-mono text-caption break-all">{row.value}</code>}
-        />
-      ))}
+    <SettingLink
+      id="setting-version"
+      label={check.isPending ? "Checking for updates" : "Check for updates"}
+      tip={tip}
+      disabled={check.isPending}
+      onClick={() => check.mutate()}
+      // A check in place, not a way on: its value, and no chevron.
+      end={
+        <RowValue>
+          {stands === null ? null : (
+            <>
+              {current ? null : <span className="sr-only">Version </span>}
+              {stands}
+            </>
+          )}
+        </RowValue>
+      }
+    />
+  );
+}
+
+/** Whether `on` has held for `ms`: false again the moment it doesn't. */
+function useHeld(on: boolean, ms: number): boolean {
+  const [held, setHeld] = useState(false);
+  if (!on && held) setHeld(false);
+  useEffect(() => {
+    if (!on) return undefined;
+    const timer = setTimeout(() => setHeld(true), ms);
+    return () => clearTimeout(timer);
+  }, [on, ms]);
+  return on && held;
+}
+
+/**
+ * Everything else Health holds, in one group: updates, help, and For developers. Report a problem
+ * is the report sheet an app's opens, here about Auni itself, as a pane; only what leaves Auni
+ * (Security, on GitHub) wears the out-arrow.
+ */
+function Help() {
+  const { openSettings } = useAppDialogs();
+  return (
+    <SettingsGroup id="setting-help" label="Help">
+      <Version />
+      <SettingLink
+        label="Report a problem"
+        tip="Drafts an issue on GitHub with Auni's version, for you to post"
+        onClick={() => openSettings("report")}
+      />
+      <OutLink label="Security" href={`${AUNI_REPO_URL}/blob/main/SECURITY.md`} />
+      <SettingLink
+        label="For developers"
+        tip="Networks, every check, logs, Auni's code and the terminal's commands"
+        onClick={() => openSettings("developers")}
+      />
     </SettingsGroup>
   );
 }

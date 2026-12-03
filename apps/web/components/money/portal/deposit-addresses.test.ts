@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DepositNetwork } from "@/lib/data/portfolio";
 
-import { depositAddresses, networkNames, shortAddress, watchedTokens } from "./deposit-addresses";
+import { depositAddresses, networkNames, watchedTokens } from "./deposit-addresses";
 
 const EVM = "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed";
 const CHECKSUMMED = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
@@ -51,13 +51,6 @@ describe("networkNames", () => {
 
   it("offers a choice when asked to", () => {
     expect(networkNames([monad, base, solana], "or")).toBe("Monad, Base or Solana");
-  });
-});
-
-describe("shortAddress", () => {
-  it("keeps the ends people check", () => {
-    expect(shortAddress(CHECKSUMMED)).toBe("0x5aAe…eAed");
-    expect(shortAddress(SOLANA)).toBe("7EcD…FLtV");
   });
 });
 

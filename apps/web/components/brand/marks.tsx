@@ -3,13 +3,19 @@ import { Coins } from "lucide-react";
 import Image, { getImageProps } from "next/image";
 import { useState, type ReactNode } from "react";
 
-import { isTradeGlyph, logoInset, TradeGlyph } from "@/components/integrations/integration-mark";
+import {
+  isTradeGlyph,
+  logoInset,
+  logoPlate,
+  TradeGlyph,
+} from "@/components/integrations/integration-mark";
+import { namedArt } from "@/lib/coin-art";
 import type { Holding } from "@/lib/data/views";
 import { formatPercentChange } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const CIRCLE =
-  "relative inline-flex flex-none items-center justify-center overflow-hidden rounded-full bg-plate after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:ring-1 after:ring-foreground/[0.08] after:ring-inset";
+  "relative inline-flex flex-none items-center justify-center overflow-hidden rounded-full bg-plate after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:ring-1 after:ring-mark-line after:ring-inset";
 
 /** A logo is drawn at twice its size, so it stays sharp on a phone's screen. */
 const logoPixels = (size: number) => size * 2;
@@ -48,11 +54,17 @@ export function LogoImage({
   // A glyph of Auni's own is no logo, so it takes no logo's white plate.
   if (isTradeGlyph(src)) return <TradeGlyph size={size} src={src} />;
   const inset = logoInset(src);
+  const plate = logoPlate(src);
   return (
     <span
       className={cn(CIRCLE, className)}
       // In pixels: a share given as a percentage would be of the row the mark sits in.
-      style={{ width: size, height: size, ...(inset ? { padding: size * inset } : {}) }}
+      style={{
+        width: size,
+        height: size,
+        ...(inset ? { padding: size * inset } : {}),
+        ...(plate ? { background: plate } : {}),
+      }}
     >
       {/* Through the optimizer: the page's CSP admits only same-origin images. */}
       <Image
@@ -60,8 +72,10 @@ export function LogoImage({
         className={cn(
           "size-full",
           inset ? "object-contain" : "object-cover",
-          // xStocks artwork is a tilted square whose dark corners peek past the circle.
-          src.includes("xstocks-metadata") && "scale-[1.22]",
+          // xStocks artwork sets a dark triangle into the middle of each edge, its tip 31.5% of
+          // the way in (measured on NVDAx, TSLAx, COINx, LLYx, NVOx): drawn at 1.5 times, the
+          // circle stops short of every tip with room to spare, so none peeks in as a notch.
+          src.includes("xstocks-metadata") && "scale-150",
         )}
         height={logoPixels(size)}
         onError={() => setFailed(src)}
@@ -73,37 +87,91 @@ export function LogoImage({
 }
 
 /**
- * What stands where a logo would when there is none: a neutral coin, the same for every such
- * thing, so the name or ticker beside it does the naming. Never initials, which read as a brand.
+ * A mark of Auni's own where no logo stands (a way into Auni, an AI with no logo): its glyph in
+ * ink on a wash disc, round as every logo in a list is, and with no ring, which is a logo's, so
+ * a white one holds its edge (2026-12-02 shell council: a glyph on a hairline disc or tile beside
+ * the logos read as a placeholder).
  */
-export function NoMark({
+export function WashMark({
   size,
-  className,
+  children,
 }: {
   readonly size: number;
-  readonly className?: string;
+  readonly children: ReactNode;
 }) {
   return (
     <span
       aria-hidden
-      className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full bg-glyph-plate text-glyph-ink ring-1 ring-mark-line ring-inset",
-        className,
-      )}
+      className="inline-flex flex-none items-center justify-center rounded-full bg-wash text-ink"
       style={{ width: size, height: size }}
     >
-      <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />
+      {children}
     </span>
   );
 }
 
-/** A holding's logo; without one it can serve, a neutral coin. */
+/** The letter a thing without a logo wears: the first letter or digit of its name. */
+function markLetter(name: string | null | undefined): string | null {
+  const letter = name ? /[\p{L}\p{N}]/u.exec(name)?.[0] : undefined;
+  return letter ? letter.toLocaleUpperCase() : null;
+}
+
+/**
+ * What stands where a logo would when there is none: the art Auni ships for it, where it has some
+ * (`namedArt`: Tether Gold, Kintsu), since a thing's own logo, never its initial, is how the owner
+ * knows it; otherwise a token of Auni's own, the first letter of its `name` set in paper on a
+ * disc of ink, so it reads as that thing's mark, drawn on purpose, and never as a broken picture
+ * or an empty plate (Halo's audit: a missing mark is a lettered disc). With no name to take a
+ * letter from, a coin.
+ */
+export function NoMark({
+  size,
+  name,
+  className,
+}: {
+  readonly size: number;
+  /** What it stands for, by name or ticker: "Tether Gold", "Kintsu". */
+  readonly name?: string | null;
+  readonly className?: string;
+}) {
+  const art = namedArt(name);
+  const letter = <Letter size={size} name={name} className={className} />;
+  return art ? <LogoImage src={art} size={size} fallback={letter} className={className} /> : letter;
+}
+
+/** A thing's first letter, or a coin, in paper on a disc of ink (see NoMark). */
+function Letter({
+  size,
+  name,
+  className,
+}: {
+  readonly size: number;
+  readonly name?: string | null;
+  readonly className?: string;
+}) {
+  const letter = markLetter(name);
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex flex-none items-center justify-center rounded-full bg-ink leading-none font-medium text-paper select-none",
+        size >= 40 ? "text-title" : size >= 28 ? "text-body" : "text-caption",
+        className,
+      )}
+      style={{ width: size, height: size }}
+    >
+      {letter ?? <Coins style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />}
+    </span>
+  );
+}
+
+/** A holding's logo; without one it can serve, the first letter of its name. */
 export function AssetLogo({
   holding,
   size = 40,
   className,
 }: {
-  readonly holding: Pick<Holding, "logoUrl">;
+  readonly holding: Pick<Holding, "logoUrl"> & { readonly name?: string | null };
   readonly size?: number;
   readonly className?: string;
 }) {
@@ -111,29 +179,16 @@ export function AssetLogo({
     <LogoImage
       src={holding.logoUrl}
       size={size}
-      fallback={<NoMark size={size} className={className} />}
+      fallback={<NoMark size={size} name={holding.name} className={className} />}
       className={className}
     />
   );
 }
 
-/** The direction a move went, as the small filled caret money apps use. */
-function MoveCaret({ down }: { readonly down: boolean }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 8 6"
-      className={cn("mr-1 inline-block h-[0.4em] w-[0.55em] align-[0.12em]", down && "rotate-180")}
-    >
-      <path d="M4 0 8 6H0z" fill="currentColor" />
-    </svg>
-  );
-}
-
 /**
- * A move as colored text behind a caret ("▲ 1.8%"). The period it covers is
- * spoken and shown on hover rather than printed, so rows stay as quiet as a
- * brokerage list while no move goes unlabelled.
+ * A move as words with its sign ("+1.8%", "−4.6%"), in ink-2 as Halo sets every gain and loss:
+ * the sign says which way, never a colour. The period it covers is spoken and shown on hover
+ * rather than printed, so rows stay quiet while no move goes unlabelled.
  */
 export function Change({
   pct,
@@ -150,15 +205,10 @@ export function Change({
   return (
     <span
       title={`${text} ${period}`}
-      className={cn(
-        "whitespace-nowrap tabular-nums",
-        up ? "text-positive" : down ? "text-negative" : "text-muted-foreground",
-        className,
-      )}
+      className={cn("whitespace-nowrap text-ink-2 tabular-nums", className)}
     >
-      {up || down ? <MoveCaret down={down} /> : null}
       <span className="sr-only">{up ? "up " : down ? "down " : ""}</span>
-      {up || down ? text.slice(1) : text}
+      {text}
       <span className="sr-only"> {period}</span>
     </span>
   );

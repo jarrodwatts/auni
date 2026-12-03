@@ -22,16 +22,13 @@ vi.mock("@/lib/data/threads", async (actual) => ({
 }));
 // The chat's row as the list keeps it, read from core (Spending's chip reads it, a change patches
 // it); the AI picker and what's left of the budget aren't what this is about.
+const useListed = () =>
+  useQuery<readonly Thread[]>({ queryKey: ["threads"], queryFn: core.list, staleTime: Infinity })
+    .data ?? [];
 vi.mock("@/components/app/use-threads", async (actual) => ({
   ...(await actual<typeof import("@/components/app/use-threads")>()),
-  useThreads: () => ({
-    threads:
-      useQuery<readonly Thread[]>({
-        queryKey: ["threads"],
-        queryFn: core.list,
-        staleTime: Infinity,
-      }).data ?? [],
-  }),
+  useThreads: () => ({ threads: useListed() }),
+  useThread: (threadId: ThreadId) => useListed().find(({ id }) => id === threadId),
 }));
 vi.mock("@/components/portfolio/use-portfolio", () => ({
   useThreadState: () => ({ data: null }),
@@ -59,14 +56,38 @@ async function draw(node: React.ReactNode) {
   return host;
 }
 
-/** Opens Spending and shows Auto's budget, as a press on the chip then on Auto does. */
+/** What an element says to a screen reader: the pill's "Let go to..." waits hidden until held. */
+function said(element: HTMLElement): string {
+  const copy = element.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll("[aria-hidden]")) hidden.remove();
+  return copy.textContent ?? "";
+}
+
+/**
+ * Holds "Hold to turn on Auto" as a screen reader does, once the pill has been there long enough
+ * for a press to count: the first activation fills it, the second within 4s sends.
+ */
+async function holdToTurnOn(times = 2) {
+  await act(async () => new Promise((done) => setTimeout(done, 600)));
+  const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
+  expect(said(pill)).toBe("Hold to turn on Auto");
+  for (let press = 0; press < times; press += 1) await act(async () => pill.click());
+}
+
+/**
+ * Opens Spending from Ask first: the track it leads with on Ask first, as on Auto (2026-12-03
+ * council), and Auto's budget under it straight away.
+ */
 async function openAuto(host: HTMLElement) {
   await act(async () =>
     host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
   );
-  await act(async () =>
-    document.querySelector<HTMLElement>('[role=radiogroup] [data-mode="within_limits"]')!.click(),
-  );
+  const ways = [
+    ...document.querySelectorAll(
+      '[role=dialog][aria-label="Spending"] [role=radiogroup] [role=radio]',
+    ),
+  ];
+  expect(ways.map((way) => way.getAttribute("aria-checked"))).toEqual(["true", "false"]);
 }
 
 // Spending's menu is a portal, but React hands its events up the tree it sits in: in a chat that
@@ -80,17 +101,36 @@ describe("Spending in a chat's box", () => {
         placeholder="Reply"
         initialMessage="half-written thought, not ready"
         onSubmit={sent}
-        controls={<AutonomyPicker actMode="ask_first" budgetUsd="0" onChange={changed} />}
+        controls={
+          <AutonomyPicker box="over" actMode="ask_first" budgetUsd="0" onChange={changed} />
+        }
       />,
     );
     await openAuto(host);
-    const turnOn = [...document.querySelectorAll("button")].find(
-      (button) => button.textContent === "Turn on",
-    )!;
-    await act(async () => turnOn.click());
+    await holdToTurnOn();
     expect(changed).toHaveBeenCalledWith({ actMode: "within_limits", budgetUsd: "500" });
     expect(sent).not.toHaveBeenCalled();
     expect(host.querySelector("textarea")!.value).toBe("half-written thought, not ready");
+  });
+
+  // Auto lets money move unasked: it is granted only as a move is allowed, by the hold, never by
+  // a tap or by Enter in the budget.
+  it("never turns Auto on from a tap, or from Enter in the budget", async () => {
+    const changed = vi.fn();
+    const host = await draw(
+      <Composer
+        placeholder="Reply"
+        onSubmit={() => undefined}
+        controls={
+          <AutonomyPicker box="over" actMode="ask_first" budgetUsd="0" onChange={changed} />
+        }
+      />,
+    );
+    await openAuto(host);
+    const budget = document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+    await act(async () => budget.form!.requestSubmit());
+    await holdToTurnOn(1);
+    expect(changed).not.toHaveBeenCalled();
   });
 
   it("never focuses the draft for a click inside one of its menus", async () => {
@@ -98,26 +138,124 @@ describe("Spending in a chat's box", () => {
       <Composer
         placeholder="Reply"
         onSubmit={() => undefined}
-        controls={<AutonomyPicker actMode="ask_first" budgetUsd="0" onChange={() => undefined} />}
+        controls={
+          <AutonomyPicker box="over" actMode="ask_first" budgetUsd="0" onChange={() => undefined} />
+        }
       />,
     );
     await openAuto(host);
-    const words = [...document.querySelectorAll("p")].find((p) =>
-      /still ask/u.test(p.textContent ?? ""),
-    )!;
+    const words = document.querySelector<HTMLElement>('[role="radiogroup"]')!;
     await act(async () => words.click());
     expect(document.activeElement).not.toBe(host.querySelector("textarea"));
+  });
+
+  // On Auto already, the sheet shows the budget with nothing to grant; a new figure offers
+  // "Hold to raise from $4,000" at once, and the budget Auto has stays until that hold.
+  it("offers Hold to raise from the budget once the figure moves, and keeps the budget until it is held", async () => {
+    const changed = vi.fn();
+    const host = await draw(
+      <AutonomyPicker
+        box="over"
+        actMode="within_limits"
+        budgetUsd="4000"
+        freeBudgetUsd="1300"
+        onChange={changed}
+      />,
+    );
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
+    );
+    expect(document.querySelector("[data-pill]")).toBeNull();
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[aria-label="Raise the budget"]')!.click(),
+    );
+    expect(document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!.value).toBe(
+      "5,000",
+    );
+    await act(async () => new Promise((done) => setTimeout(done, 600)));
+    const pill = document.querySelector<HTMLButtonElement>("[data-pill]")!;
+    expect(said(pill)).toBe("Hold to raise from $4,000");
+    expect(changed).not.toHaveBeenCalled();
+    for (let press = 0; press < 2; press += 1) await act(async () => pill.click());
+    expect(changed).toHaveBeenCalledWith({ actMode: "within_limits", budgetUsd: "5000" });
+  });
+
+  // On Auto the sheet leads with the two ways to run, and its hold says which way a new figure
+  // moves the budget: no "+$1,000" line beside the figure saying it again (2026-12-02 council).
+  it("leads with Ask first | Auto, and names the budget's way only on the hold", async () => {
+    const host = await draw(
+      <AutonomyPicker
+        box="over"
+        actMode="within_limits"
+        budgetUsd="4000"
+        freeBudgetUsd="1300"
+        onChange={() => undefined}
+      />,
+    );
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
+    );
+    const sheet = () => document.querySelector('[role=dialog][aria-label="Spending"]')!;
+    const ways = [...sheet().querySelectorAll('[role="radiogroup"] [role="radio"]')];
+    expect(ways.map((way) => [way.textContent, way.getAttribute("aria-checked")])).toEqual([
+      ["Ask first", "false"],
+      ["Auto", "true"],
+    ]);
+    const press = (label: string) =>
+      act(async () =>
+        document.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click(),
+      );
+    await press("Raise the budget");
+    await act(async () => new Promise((done) => setTimeout(done, 600)));
+    expect(said(sheet().querySelector("[data-pill]")!)).toBe("Hold to raise from $4,000");
+    expect(sheet().textContent).not.toMatch(/[+−]\$/u);
+    // A step down from $5,000 is $2,500, under the $4,000 it has.
+    await press("Lower the budget");
+    expect(said(sheet().querySelector("[data-pill]")!)).toBe("Hold to lower from $4,000");
   });
 
   it("offers the budget Auto had when it is turned back on", async () => {
     // Auto was on at $100, then paused to Ask first: core keeps its budget for next time.
     const host = await draw(
-      <AutonomyPicker actMode="ask_first" budgetUsd="100" onChange={() => undefined} />,
+      <AutonomyPicker box="over" actMode="ask_first" budgetUsd="100" onChange={() => undefined} />,
     );
     await openAuto(host);
     expect(document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!.value).toBe(
       "100",
     );
+  });
+});
+
+// On a phone a new take's sheet stands over the box at the thumb, where Auni and the question
+// are: the stage is told how much room it takes, so they keep above it, and given it back.
+describe("Spending in a new take's box", () => {
+  it("tells the take's stage the room its sheet takes while it is open", async () => {
+    const host = await draw(
+      <section data-sheet-room="">
+        <Composer
+          placeholder="I think…"
+          onSubmit={() => undefined}
+          controls={
+            <AutonomyPicker
+              box="under"
+              actMode="ask_first"
+              budgetUsd="0"
+              onChange={() => undefined}
+            />
+          }
+        />
+      </section>,
+    );
+    const stage = host.querySelector("section")!;
+    expect(stage.style.getPropertyValue("--sheet-room")).toBe("");
+    await openAuto(host);
+    // Its height (none, drawn here) and the 16px it stands off the box.
+    expect(stage.style.getPropertyValue("--sheet-room")).toBe("16px");
+    await act(async () =>
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+    );
+    expect(document.querySelector('[role=dialog][aria-label="Spending"]')).toBeNull();
+    expect(stage.style.getPropertyValue("--sheet-room")).toBe("");
   });
 });
 
@@ -164,12 +302,13 @@ async function chatOnAuto() {
   return { host, saves, sent };
 }
 
+/** Switches to Ask first from the box's chip, which stays in the box, as a new take's does. */
 async function askFirst(host: HTMLElement) {
   await act(async () =>
     host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
   );
   await act(async () =>
-    document.querySelector<HTMLElement>('[role=radiogroup] [data-mode="ask_first"]')!.click(),
+    document.querySelector<HTMLElement>('[role=dialog] [data-mode="ask_first"]')!.click(),
   );
 }
 
@@ -220,22 +359,18 @@ describe("a chat's box while its Spending is being saved", () => {
   it("says what core has once changes that overlapped all fail, before it sends", async () => {
     const { host, saves, sent } = await chatOnAuto();
     await askFirst(host);
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>("[data-testid=autonomy-picker]")!.click(),
-    );
-    await act(async () =>
-      document.querySelector<HTMLElement>('[role=radiogroup] [data-mode="within_limits"]')!.click(),
-    );
-    const turnOn = [...document.querySelectorAll("button")].find(
-      (button) => button.textContent === "Turn on",
-    )!;
-    await act(async () => turnOn.click());
+    await openAuto(host);
+    await holdToTurnOn();
     await answer(saves[0]!, false);
     await answer(saves[1]!, false);
     expect(host.querySelector("[data-testid=autonomy-picker]")!.getAttribute("data-mode")).toBe(
       "auto",
     );
-    await enter(host);
-    expect(sent).toHaveBeenCalledWith("Buy $250 of Nvidia");
+    // Once core's list is read again after both refusals (on a busy machine, a few ticks later
+    // than 10ms), the box sends.
+    await vi.waitFor(async () => {
+      await enter(host);
+      expect(sent).toHaveBeenCalledWith("Buy $250 of Nvidia");
+    });
   });
 });

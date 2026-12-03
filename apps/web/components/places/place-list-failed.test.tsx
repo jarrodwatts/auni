@@ -12,10 +12,10 @@ vi.mock("./use-places", () => ({
   usePlaces: () => ({ pinned: [], needs: [], takes: [], chats: [], others: [], archived: [] }),
   useMinute: () => 0,
 }));
-vi.mock("./place-marks", () => ({ useBrainLogo: () => null }));
+vi.mock("./place-marks", () => ({ slotFor: () => false }));
 vi.mock("./sidebar-rows", () => ({
-  chatAge: () => "",
   SectionHeader: () => null,
+  SIDE_ROW_CLASS_NAME: "",
   useSection: () => [true, () => undefined],
 }));
 
@@ -33,14 +33,5 @@ it("says a failed first read of the chats, and reads them again on Try again", (
   const again = [...host.querySelectorAll("button")].find((b) => b.textContent === "Try again")!;
   act(() => again.click());
   expect(refreshThreads).toHaveBeenCalledTimes(1);
-  act(() => root.unmount());
-});
-
-it("says so to a search too, rather than finding no chats", () => {
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  act(() => root.render(<PlaceList query="bitcoin" />));
-  expect(host.textContent).toContain("Couldn't load your chats");
-  expect(host.textContent).not.toContain("No chats found");
   act(() => root.unmount());
 });

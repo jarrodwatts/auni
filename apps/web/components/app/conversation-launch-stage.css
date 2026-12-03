@@ -72,6 +72,12 @@
   opacity: 0;
 }
 
+/* Settled, the chat beneath shows at once under the stage's fading words: the chat's Auni has
+   gone on into it (ThreadMarks), and is never hidden behind the stage's paper as it does. */
+.auni-conversation-launch[data-phase="settled"] {
+  background-color: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auni-conversation-launch,
   .auni-conversation-launch-header,
@@ -80,7 +86,6 @@
   .auni-conversation-launch-composer,
   .auni-loading-row,
   .auni-loading-sheen,
-  .auni-loading-mascot,
   .auni-segment-reveal,
   .auni-stagger-in,
   .auni-watch-signal [data-wave] {

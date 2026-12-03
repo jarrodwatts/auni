@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toolResult } from "./tool-results";
+import { portfolioReading, toolResult } from "./tool-results";
 
 /** As core fences a tool's data: JSON with its angle brackets escaped, inside the tag. */
 function fenced(tag: string, data: unknown, maxChars = Infinity): string {
@@ -50,24 +50,26 @@ describe("toolResult", () => {
 
   it("says how much cash the portfolio holds", () => {
     expect(toolResult("get_portfolio", blocks(portfolio("412.00", "1240.55")))).toBe(
-      "$412 in cash",
+      "Cash $412",
     );
   });
 
   it("says Cash as Money shows it, leaving out savings a take holds", () => {
     expect(
       toolResult("get_portfolio", blocks(portfolio("9839.15", "21000.00", undefined, "4000.00"))),
-    ).toBe("$9,839.15 in cash");
+    ).toBe("Cash $9,839.15");
   });
 
-  it("says the portfolio's Cash, and what waiting cards count on of it, never the rest as all", () => {
-    expect(toolResult("get_portfolio", blocks(portfolio("14.34", "35.28", "4.50")))).toBe(
-      "$14.34 in cash, $4.50 for waiting cards",
-    );
+  // One figure beside the step; the reading an answer draws is the whole.
+  it("says the portfolio's Cash alone, and keeps its total for its reading", () => {
+    const read = blocks(portfolio("14.34", "35.28", "4.50"));
+    expect(toolResult("get_portfolio", read)).toBe("Cash $14.34");
+    expect(portfolioReading("get_portfolio", read)).toEqual({ totalUsd: "35.28" });
+    expect(portfolioReading("find_instruments", read)).toBeNull();
   });
 
   it("says the portfolio's total when there is no cash", () => {
-    expect(toolResult("get_portfolio", portfolio("0.00", "1240.55"))).toBe("$1,240.55 in total");
+    expect(toolResult("get_portfolio", portfolio("0.00", "1240.55"))).toBe("Total $1,240.55");
   });
 
   it("says nothing for a portfolio that is a sentence rather than data", () => {

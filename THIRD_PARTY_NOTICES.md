@@ -24,7 +24,7 @@ an owner objects, take its file out: the app then wears Auni's tinted initials
 | `apps/core/src/apps/coingecko/logo.png`                                               | CoinGecko                                        | https://brand.coingecko.com/resources/attribution-guide: its logo is used to credit CoinGecko as a data source, unaltered, without implying endorsement.                                                                                                                                |
 | `apps/core/src/apps/defillama/logo.png`                                               | DefiLlama                                        | https://defillama.com/press: branding assets offered for download, with the llama icon beside the name.                                                                                                                                                                                 |
 | `apps/core/src/apps/dexscreener/logo.png`                                             | DexScreener                                      | DexScreener's mark. No brand kit or terms were found, and where the file came from was not recorded.                                                                                                                                                                                    |
-| `apps/core/src/apps/elfa/logo.png`, `apps/web/public/brand/protocols/elfa-lockup.svg` | Elfa                                             | The icon and the lockup https://www.elfa.ai serves (`/apple-icon.png`, `/logos/elfa-lockup.svg`), the same bytes, compared on 2026-11-13. No brand kit or terms were found.                                                                                                             |
+| `apps/core/src/apps/elfa/logo.svg`, `apps/web/public/brand/protocols/elfa-lockup.svg` | Elfa                                             | The lockup https://www.elfa.ai serves (`/logos/elfa-lockup.svg`), the same bytes, compared on 2026-11-13; the logo is its icon, cut from it unchanged (2026-12-02). No brand kit or terms were found.                                                                                   |
 | `apps/core/src/apps/hyperliquid/logo.svg`                                             | Hyperliquid                                      | Its documentation (https://hyperliquid.gitbook.io/hyperliquid-docs) offers its logo for download as SVG and PNG; no further terms were found.                                                                                                                                           |
 | `apps/core/src/apps/jupiter/logo.svg`                                                 | Jupiter                                          | https://developers.jup.ag/docs/resources/brand-kit: "Logos, labelling guidelines, and brand assets for Jupiter integrations".                                                                                                                                                           |
 | `apps/core/src/apps/kuru/logo.svg`                                                    | Kuru                                             | Kuru's mark, as https://www.kuru.io wears it for its icon. No brand kit or terms were found.                                                                                                                                                                                            |
@@ -46,7 +46,12 @@ an owner objects, take its file out: the app then wears Auni's tinted initials
 | `apps/web/public/landing/*.svg`                                                       | The companies and coins the landing's takes name | Each one's public mark, as TradingView's symbol logos draw it.                                                                                                                                                                                                                          |
 | `apps/web/public/brand/tokens/pol.png`                                                | Polygon                                          | https://polygon.technology/brand-guidelines: a logo kit for partners, press and developers.                                                                                                                                                                                             |
 | `apps/web/public/brand/tokens/usdc.svg`                                               | USDC (Circle)                                    | https://brand.circle.com/d/M9z54TaEwsWL/stablecoins: the USDC token logo is the one for transaction and app screens, in blue, at 32px or more.                                                                                                                                          |
+| `apps/web/public/brand/tokens/xaut.png`                                               | Tether Gold (Tether)                             | Tether Gold's public token mark, as CoinGecko lists it (https://www.coingecko.com/en/coins/tether-gold), set on a round plate for a token's place. The mark stays Tether's.                                                                                                             |
+| `apps/web/public/brand/tokens/smon.png`                                               | Kintsu Staked Monad (Kintsu)                     | sMON's public token mark, as CoinGecko lists it (https://www.coingecko.com/en/coins/kintsu-staked-monad), unaltered. The mark stays Kintsu's.                                                                                                                                           |
+| `apps/web/public/brand/protocols/kintsu.png`                                          | Kintsu                                           | Kintsu's site icon, as Google serves it for kintsu.xyz, unaltered, for a card that names Kintsu (it has no app). The mark stays Kintsu's.                                                                                                                                               |
 | `apps/web/public/brand/tokens/btc.svg`                                                | Bitcoin                                          | https://commons.wikimedia.org/wiki/File:Bitcoin.svg, in the public domain (https://en.bitcoin.it/wiki/Promotional_graphics: "They are in the public domain").                                                                                                                           |
+| `apps/web/public/brand/browsers/chrome.svg`                                           | Google Chrome (Google)                           | Chrome's own logo in its colours, drawn for Auni from its geometry (three arcs about a white ring and a blue disc), naming the browser a session is signed in from in Settings, Devices. The mark stays Google's.                                                                       |
+| `apps/web/public/brand/browsers/safari.svg`, `firefox.svg`                            | Safari (Apple), Firefox (Mozilla)                | One-colour glyphs from Simple Icons 13.21.0 (https://simpleicons.org; its drawings are CC0, each mark stays its owner's), naming the browser a session is signed in from in Settings, Devices.                                                                                          |
 
 Where most files came from was not recorded when they were added, and only Elfa's were compared
 byte for byte with their owner's download. A file that differs from what its owner supplies should
@@ -58,26 +63,26 @@ be replaced with theirs.
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Uniswap | Every EVM swap wore Uniswap's logo whichever route filled it, which named the wrong service as well as borrowing a mark; it now wears Auni's own swap glyph (`apps/web/public/brand/marks/swap.svg`). |
 
-Auni's own marks (the mascot, the lockup, the app icons, `marks/stocks.svg`, `marks/swap.svg`,
+Auni's own marks (the mascot, the wordmark, the app icons, `marks/stocks.svg`, `marks/swap.svg`,
 and the key and price glyphs of `local-key` and `prices`) are Auni's, under its MIT licence.
 
 ## Code
 
 Copied into this repository, and adapted:
 
-- **T3 Code** (https://github.com/pingdotgg/t3code, its web app at commit 50a1a636): the web
-  app's look, its colour, type, radius, shadow, glass and focus values in
-  `apps/web/app/tokens.css`, the classes of the primitives in `apps/web/components/ui/`, and
-  parts of its screens, each adapted file saying so at its top: the shell in
+- **T3 Code** (https://github.com/pingdotgg/t3code, its web app at commit 50a1a636): the
+  structure of the primitives in `apps/web/components/ui/` and `components/page/`, and parts of
+  its screens, each adapted file saying so at its top: the shell in
   `apps/web/components/places/` (the sidebar, its rows, the page header, the details card and
   the command palette); the chat timeline (the work log, the turn's line and timer, the message
   rows and markdown look) in `components/conversation/`, `components/ai-elements/` and
   `components/app/`; the composer, its pickers and the new take's hero in `components/app/` and
   `components/first-run/`; the pages (`components/page/`, `components/portfolio/`,
   `components/settings/`); and the standalone, boot, not-found and error pages in
-  `components/auth/` and `components/feedback/`. MIT, Copyright (c) 2026 T3 Tools Inc. Auni is
-  not affiliated with or endorsed by T3 Tools Inc., and ships none of T3 Code's names, wordmark,
-  icons or art.
+  `components/auth/` and `components/feedback/`. The look (colour, type, shape, shadow and
+  motion, `apps/web/app/tokens.css`) is Auni's own, Halo. MIT, Copyright (c) 2026 T3 Tools Inc.
+  Auni is not affiliated with or endorsed by T3 Tools Inc., and ships none of T3 Code's names,
+  wordmark, icons or art.
 
   > MIT License
   >
@@ -97,6 +102,13 @@ Copied into this repository, and adapted:
   > NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
   > DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Bundled into the web app from their `@fontsource-variable` packages, unmodified:
+
+- **Geist** and **Geist Mono** (https://github.com/vercel/geist-font), Auni's typefaces, read by
+  `apps/web/app/fonts.ts`: the SIL Open Font License, Version 1.1, https://openfontlicense.org.
+  Copyright 2024 The Geist Project Authors. Each package carries the licence's full text in its
+  `LICENSE` file; neither font is sold on its own or renamed.
 
 Auni's dependencies are installed by pnpm, not copied into this repository; a build or the Docker
 image then carries them. All but a few are MIT, ISC, BSD or similar, whose notices travel in each

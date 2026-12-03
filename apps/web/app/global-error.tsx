@@ -4,19 +4,15 @@ import "./globals.css";
 
 import { useEffect, useLayoutEffect } from "react";
 
-import { StandalonePage } from "@/components/auth/gate-screen";
-import { ErrorActions } from "@/components/feedback/error-actions";
-import { Button } from "@/components/ui/button";
+import { ErrorView } from "@/components/feedback/error-view";
 import { LOOK_KEY } from "@/lib/look-first";
 
 import { FONT_VARIABLES } from "./fonts";
 
 /**
  * What shows when the app's own frame threw: this page stands in for the whole document, so it
- * wears the look the owner picked itself. T3 Code's root error, a standalone page with the ways
- * out there are: load the page again, or tell Auni's makers (with only the error's digest, which
- * names nothing of the owner's). Of money it says only what's true: core runs moves on its own,
- * so a move already allowed may still be going out, and a page can't know it didn't.
+ * wears the look the owner picked itself, and draws what every screen that threw does
+ * (ErrorView): Auni, sorry, and the ways on, load the page again or tell Auni's makers.
  */
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
@@ -36,20 +32,13 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   return (
     <html lang="en" className={FONT_VARIABLES} suppressHydrationWarning>
       <body>
-        <StandalonePage
-          title="Something went wrong"
-          description="A move you'd already allowed may still be finishing."
-        >
-          <ErrorActions
+        <main id="main-content" className="flex min-h-dvh bg-paper">
+          <ErrorView
             digest={error.digest}
             where="The web app showed its error page"
-            retry={
-              <Button size="sm" onClick={() => window.location.reload()}>
-                Reload
-              </Button>
-            }
+            retry={{ label: "Reload", onClick: () => window.location.reload() }}
           />
-        </StandalonePage>
+        </main>
       </body>
     </html>
   );

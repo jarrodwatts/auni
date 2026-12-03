@@ -17,14 +17,15 @@ describe("Settings' panes and its search", () => {
     expect(pane("brains")).toBe("ai");
     expect(pane("remote")).toBe("devices");
     expect(pane("channels")).toBe("devices");
-    expect(pane("network")).toBe("health");
+    expect(pane("network")).toBe("networks");
     expect(pane("about")).toBe("health");
     expect(settingsAsked("wallet")).toEqual({ section: "wallet", target: null });
   });
 
-  // An old ?settings=network link opened Health with Networks folded away (2026-11-25).
+  // An old ?settings=network link opened Health with Networks folded away (2026-11-25); it now
+  // opens Networks, its own pane, which opens from For developers: the pane is what it named.
   it("lands an old link on the setting it named, which the search finds in that pane", () => {
-    expect(settingsAsked("network")).toEqual({ section: "health", target: "setting-networks" });
+    expect(settingsAsked("network")).toEqual({ section: "networks", target: null });
     expect(settingsAsked("remote")?.target).toBe("setting-phone");
     const lands = ["general", "profile", "appearance", "personalization", "brains", "channels"]
       .concat(["remote", "machine", "network", "diagnostics", "help", "about"])

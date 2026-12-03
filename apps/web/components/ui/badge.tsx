@@ -1,41 +1,39 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/badge.tsx,
-// commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
+// Parts adapted from T3 Code (https://github.com/pingdotgg/t3code,
+// apps/web/src/components/ui/badge.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools
+// Inc. See THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
 import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
 /**
- * A short word or a count about a thing's state: T3 Code's badge, square-cornered, never a pill.
- * Colour only where it means something, and each tone is a pair tokens.test.ts holds to AA:
+ * A short word or a count about a thing's state, as a small pill. Halo has no tinted chips, so
+ * a tone is only how loud it is:
  *
- *   neutral    most things, healthy ones included (Off, Connected, 16 ok, 3 notes): outlined
- *   waiting    it waits on the owner (to fix, to allow), and nothing else is amber
- *   gain       money gained, or money the owner was waiting on that arrived
- *   loss       money lost, or something that failed
- *   ink        a count that wants a look (new activity): a quiet fill
+ *   neutral    most things (Off, View only, 3 notes): ink-2 on the wash
+ *   ink        a thing worth reading (This browser, Always on): ink on the wash
+ *   waiting    it waits on the owner (Needs a key): ink on a deeper wash, readable on a stage
+ *   loss       something failed (Not working): red on the wash
  *
- * Green is money's, so a thing that merely works is neutral; a broken thing the owner must fix
- * waits on them. Never a dot in front of the word: the word says it. `sm` is the dense one (16px,
- * 10px words) for a row's metadata.
+ * Never an ink fill: an ink pill is an action, and a badge is not one. Never a dot in front of
+ * the word: the word says it. `sm` is the dense one, for a row's metadata.
  */
 const TONES = {
-  neutral: "border-input bg-field text-foreground",
-  waiting: "bg-waiting-surface text-waiting",
-  gain: "border-input bg-field text-positive",
-  loss: "border-input bg-field text-negative",
-  ink: "border-border bg-secondary text-secondary-foreground",
+  neutral: "bg-wash text-ink-2",
+  ink: "bg-wash text-ink",
+  waiting: "bg-ink/8 text-ink",
+  loss: "bg-wash text-danger",
 } as const;
 
 const SIZES = {
-  sm: "h-4 text-micro",
-  md: "h-4.5 text-caption",
+  sm: "h-4.5 px-1.5",
+  md: "h-6 px-2.5",
 } as const;
 
 type BadgeTone = keyof typeof TONES;
 
 const badgeClass = (tone: BadgeTone = "neutral", size: keyof typeof SIZES = "md") =>
   cn(
-    "relative inline-flex min-w-4.5 flex-none items-center justify-center gap-1 rounded-item border border-transparent px-[3px] font-medium whitespace-nowrap tabular-nums [&_svg]:size-3 [&_svg]:opacity-80",
+    "relative inline-flex min-w-5 flex-none items-center justify-center gap-1 rounded-full text-caption font-medium whitespace-nowrap tabular-nums [&_svg]:size-3",
     SIZES[size],
     TONES[tone],
   );

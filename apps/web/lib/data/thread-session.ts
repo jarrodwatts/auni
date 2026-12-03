@@ -8,6 +8,7 @@ import {
   type AuniUiMessage,
 } from "@/lib/conversation";
 import { listThreadMessages, sendThreadMessage, stopThread, watchThread } from "@/lib/data/threads";
+import type { Thread } from "@/lib/data/views";
 
 /**
  * One open conversation in this tab: its messages, the turn drawn now and the person's last
@@ -33,6 +34,11 @@ interface ThreadSendState {
 }
 
 interface ThreadSession {
+  /**
+   * The thread's own row, as its last history read said it: what draws the chat (its name, its
+   * box's choices) until the list of chats is read, which keeps it current from then on.
+   */
+  readonly thread: Thread | null;
   readonly messages: readonly AuniUiMessage[];
   readonly history: "loading" | "ready" | "failed";
   /** The turn drawn now; `sent` when this tab sent it. */
@@ -97,6 +103,7 @@ export function threadSession(
 
 function createSession(threadId: ThreadId, isNew: boolean) {
   let state: ThreadSession = {
+    thread: null,
     messages: [],
     history: isNew ? "ready" : "loading",
     turn: null,
@@ -138,13 +145,14 @@ function createSession(threadId: ThreadId, isNew: boolean) {
         // Answers whose turn ended before this read: what history has of them is all they kept.
         const done = new Set(finished);
         try {
-          const { messages, running } = await listThreadMessages(threadId);
+          const { thread, messages, running } = await listThreadMessages(threadId);
           if (unheard === asking) unheard = null;
           const { turn } = state;
           // A send still on its way may not be stored yet; its own POST settles it.
           const over = !running && turn !== null && turn.id === asking && posting === null;
           if (over) for (const id of finish(turn.id)) done.add(id);
           update({
+            thread,
             messages: withHistory(messages, state.messages, (id) => done.has(id)),
             history: "ready",
             ...(over ? { turn: null } : {}),
@@ -233,11 +241,17 @@ function createSession(threadId: ThreadId, isNew: boolean) {
         return follow(event.turnId, event.chunks);
       case "turn-end": {
         ended.add(event.turnId);
-        finish(event.turnId);
+        const answers = finish(event.turnId);
         joinedLate.delete(event.turnId);
         endFollower(event.turnId);
         const { send, turn } = state;
         update({
+          // An answer that streamed nothing at all goes as its turn ends, not once history is
+          // read: drawn meanwhile it was an empty turn that moved the chat and took its Auni
+          // (a move's quiet turn, as its sheet said "Bought"). History brings it back if kept.
+          messages: state.messages.filter(
+            (message) => !(answers.includes(message.id) && blank(message)),
+          ),
           turn: turn?.id === event.turnId ? null : turn,
           send:
             event.failed && send?.messageId === event.turnId ? { ...send, failure: "turn" } : send,
@@ -429,6 +443,13 @@ function createSession(threadId: ThreadId, isNew: boolean) {
     idle: () => !busy() && !state.send?.failure,
     release,
   };
+}
+
+/** An answer with nothing in it yet: no words, thought, step or card. */
+function blank(message: AuniUiMessage): boolean {
+  return message.parts.every(
+    (part) => part.type === "step-start" || (part.type === "text" && part.text.length === 0),
+  );
 }
 
 /**

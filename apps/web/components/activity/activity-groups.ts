@@ -2,56 +2,56 @@ import type { ActivityItemWire } from "@auni/shared";
 
 import { formatUsd } from "@/lib/money";
 
-interface ActivityGroup {
-  readonly label: string;
-  readonly items: readonly ActivityItemWire[];
-}
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1_000;
-const MONTH = new Intl.DateTimeFormat("en-US", { month: "long" });
-const MONTH_YEAR = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
-
-/**
- * Newest-first items under the headings the list reads by: the past seven
- * days, then the rest of this month, then each month before it, with its
- * year once it isn't this one's.
- */
-export function activityGroups(
-  items: readonly ActivityItemWire[],
-  now: number,
-): readonly ActivityGroup[] {
-  const today = new Date(now);
-  const groups: { label: string; items: ActivityItemWire[] }[] = [];
-  for (const item of items) {
-    const at = new Date(item.at);
-    const label =
-      now - at.getTime() < WEEK_MS
-        ? "This week"
-        : at.getFullYear() !== today.getFullYear()
-          ? MONTH_YEAR.format(at)
-          : at.getMonth() === today.getMonth()
-            ? `Earlier in ${MONTH.format(at)}`
-            : MONTH.format(at);
-    const last = groups.at(-1);
-    if (last?.label === label) last.items.push(item);
-    else groups.push({ label, items: [item] });
-  }
-  return groups;
-}
-
 const MINUS = "−";
 
-/** "+$50" in, "−$5.26" out, "$16.50" for a buy, which is neither. */
-export function amountText(amount: NonNullable<ActivityItemWire["amount"]>): string {
+type Amount = NonNullable<ActivityItemWire["amount"]>;
+
+/**
+ * "+$50" in, "−$5.26" out, "$16.50" for a buy, which is neither: a sum moved as every receipt
+ * writes one, its cents only when it has some ("$30", "$529.40").
+ */
+export function amountText(amount: Amount): string {
   const sign = amount.direction === "in" ? "+" : amount.direction === "out" ? MINUS : "";
   return `${sign}${formatUsd(amount.usd)}`;
 }
 
-/** Green for money in or a gain, red for a loss, ink otherwise. */
+/**
+ * Whether an item's figure is what a position locked in as it closed ("−$76.51"), not money it
+ * moved: core signs a move's figure only for a close's result (its money out is plain in tone,
+ * and it never moves $0.00), and a venue's own trade on a position carries its result, where a
+ * payout or an arrival carries money in.
+ */
+export function isResult(item: ActivityItemWire): boolean {
+  if (!item.amount) return false;
+  if (item.kind === "outside") return item.decision;
+  return item.kind === "move" && (item.amount.tone !== "neutral" || Number(item.amount.usd) === 0);
+}
+
+/**
+ * What an item moved, the one meaning of a figure in Recent's column and of a move's receipt: its
+ * figure, unless that is what a close locked in (`isResult`), whose money moved is what came back,
+ * as the close's one step records it ("Closed part of BTC long" brought $529.40 back to the
+ * venue's cash). Null when nothing records that: a stop's close says only what it locked in, and a
+ * card of several steps sums nothing by itself.
+ */
+export function movedAmount(item: ActivityItemWire): Amount | null {
+  if (!item.amount || !isResult(item)) return item.amount;
+  const [only, second] = item.kind === "move" ? item.receipt.steps : [];
+  return only?.amountUsd && !second
+    ? { usd: only.amountUsd, direction: null, tone: "neutral" }
+    : null;
+}
+
+/** What a close locked in, signed ("+$29.53", "−$76.51"), said after its day; null for anything else. */
+export function resultText(item: ActivityItemWire): string | null {
+  return item.amount && isResult(item) ? amountText(item.amount) : null;
+}
+
+/** Halo sets money in, a gain and a loss alike in ink: the sign says which. */
 export const TONE_CLASS_NAME: Readonly<
   Record<NonNullable<ActivityItemWire["amount"]>["tone"], string>
 > = {
-  gain: "text-positive",
-  loss: "text-negative",
+  gain: "text-ink",
+  loss: "text-ink",
   neutral: "text-ink",
 };

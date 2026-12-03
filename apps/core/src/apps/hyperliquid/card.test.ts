@@ -41,7 +41,7 @@ describe("a Hyperliquid order's face", () => {
       { label: "Stop-loss", value: "$90,000" },
     ]);
     expect(content.receipt).toEqual({
-      title: "Opened a long on BTC",
+      title: "Opened 5x BTC long",
       detail: "$100.00 at 5x on Hyperliquid, with a stop-loss at $90,000",
       amount: "$20",
     });
@@ -121,7 +121,7 @@ describe("a Hyperliquid order's face", () => {
     expect(orderFace({ ...order, market: "xyz:NVDA" })).toMatchObject({
       title: "Long NVDA at 5x",
       action: "Long NVDA",
-      receipt: { title: "Opened a long on NVDA" },
+      receipt: { title: "Opened 5x NVDA long" },
     });
   });
 
@@ -134,7 +134,7 @@ describe("a Hyperliquid order's face", () => {
       /^It waits on Hyperliquid's book and opens only if BTC trades at \$88,000 or better\. /u,
     );
     expect(fillFace(face, usdc("20000000")).receipt).toEqual({
-      title: "Placed an order to go long BTC",
+      title: "Placed an order to go long BTC at 5x",
       detail: "$100.00 at 5x on Hyperliquid, once BTC trades at $88,000 or better",
       amount: null,
     });
@@ -155,25 +155,26 @@ describe("a Hyperliquid close's face", () => {
     worst: "$97,416",
     pnlUsd: 41.204,
     orderWaits: false,
+    stops: { stopLoss: true, takeProfit: true },
   };
 
   it("says what it closes, what that has made, and the worst price it sells at", () => {
     const content = fillFace(closeFace(close), usdc("603260000"));
     expect(content).toMatchObject({
-      title: "Close your BTC long",
+      title: "Close your 3x BTC long",
       note: "back, if it all closes",
       action: "Close long",
       working: "Closing your BTC long",
       context: "Hyperliquid",
       figures: [
-        { label: "Closes", value: "0.01627 BTC, 3x", role: "pays" },
-        { label: "Gain so far", value: "+$41.20", tone: "gain" },
-        { label: "Sells at no less than", value: "$97,416" },
+        { label: "Size", value: "0.01627 BTC", role: "pays" },
+        { label: "Gain", value: "+$41.20", tone: "gain" },
+        { label: "Worst price", value: "$97,416" },
+        { label: "Stop-loss, take-profit", value: "Cancel on close" },
       ],
-      finePrint:
-        "It closes at the market on Hyperliquid, or not at all if the price is past that by then. Any stop-loss or take-profit on it is cancelled with it.",
+      finePrint: null,
       receipt: {
-        title: "Closed your BTC long",
+        title: "Closed BTC long",
         detail: "0.01627 BTC at the market on Hyperliquid",
         amount: "$603.26 back",
       },
@@ -183,26 +184,34 @@ describe("a Hyperliquid close's face", () => {
   it("says a part by its share, a loss as a loss, and a short as bought back", () => {
     const face = closeFace({ ...close, side: "short", percent: 50, pnlUsd: -4.631 });
     expect(face).toMatchObject({
-      title: "Close 50% of your BTC short",
+      title: "Close 50% of your 3x BTC short",
       action: "Close 50%",
       figures: [
-        { label: "Closes", value: "0.01627 BTC, 3x", role: "pays" },
-        { label: "Loss so far", value: "-$4.63", tone: "loss" },
-        { label: "Buys back at no more than", value: "$97,416" },
+        { label: "Size", value: "0.01627 BTC", role: "pays" },
+        { label: "Loss", value: "-$4.63", tone: "loss" },
+        // Bought back, the most it pays: its worst price too.
+        { label: "Worst price", value: "$97,416" },
       ],
-      finePrint:
-        "It closes at the market on Hyperliquid, or not at all if the price is past that by then.",
-      receipt: { title: "Closed 50% of your BTC short" },
+      finePrint: null,
+      receipt: { title: "Closed part of BTC short" },
     });
     // The position's stops stay while an order still waits to open more of it.
     expect(closeFace({ ...close, orderWaits: true }).finePrint).toBe(
-      "It closes at the market on Hyperliquid, or not at all if the price is past that by then. Any stop-loss or take-profit on it stays, for the order still waiting to open more.",
+      "Any stop-loss or take-profit on it stays, for the order still waiting to open more.",
     );
     // One that has made nothing either way says neither.
     expect(closeFace({ ...close, pnlUsd: 0.001 }).figures.map(({ label }) => label)).toEqual([
-      "Closes",
-      "Sells at no less than",
+      "Size",
+      "Worst price",
+      "Stop-loss, take-profit",
     ]);
+    // Closed whole, it names the stops it takes off with it, and none it doesn't have.
+    const after = (stops: { stopLoss: boolean; takeProfit: boolean }) =>
+      closeFace({ ...close, stops }).figures.slice(3);
+    expect(after({ stopLoss: true, takeProfit: false })).toEqual([
+      { label: "Stop-loss", value: "Cancels on close" },
+    ]);
+    expect(after({ stopLoss: false, takeProfit: false })).toEqual([]);
     expect(cardFaceSchema.parse(face)).toEqual(face);
   });
 });
@@ -229,7 +238,7 @@ describe("a change of stops' face", () => {
       finePrint:
         "Hyperliquid closes the whole position at the market once its price reaches it, however much the position has grown by then. Nothing moves until then.",
       receipt: {
-        title: "Set a take-profit on your ETH short",
+        title: "Set ETH take-profit at $3,050",
         detail: "Take-profit at $3,050.00",
         amount: null,
       },
@@ -239,7 +248,10 @@ describe("a change of stops' face", () => {
       action: "Set stops",
       finePrint:
         "Hyperliquid closes the whole position at the market once its price reaches either, however much the position has grown by then. Nothing moves until then.",
-      receipt: { detail: "Stop-loss at $3,600.00, take-profit at $3,050.00" },
+      receipt: {
+        title: "Set ETH stop-loss at $3,600 and take-profit at $3,050",
+        detail: "Stop-loss at $3,600.00, take-profit at $3,050.00",
+      },
     });
     expect(cardFaceSchema.parse(face)).toEqual(face);
   });
@@ -263,13 +275,13 @@ describe("a change of stops' face", () => {
         { label: "Price now", value: "$3,431.20" },
       ],
       finePrint: "Nothing moves now. The position stays open without it.",
-      receipt: { title: "Removed the stop-loss from your ETH short", detail: "Stop-loss removed" },
+      receipt: { title: "Removed ETH stop-loss", detail: "Stop-loss removed" },
     });
     expect(stopsFace({ ...stops, stopLoss: null, takeProfit: "$3,050.00" })).toMatchObject({
       title: "Change the stops on your ETH short",
       action: "Change stops",
       receipt: {
-        title: "Changed the stops on your ETH short",
+        title: "Changed ETH stops",
         detail: "Stop-loss removed, take-profit at $3,050.00",
       },
     });
@@ -381,7 +393,7 @@ describe("the faces of cash into and out of Hyperliquid", () => {
       ],
       finePrint: "What your open positions hold as margin stays with them.",
       receipt: {
-        title: "Brought cash back from Hyperliquid",
+        title: "Brought back from Hyperliquid",
         detail: "$499 to your wallet on Arbitrum, after Hyperliquid's $1 fee",
         amount: null,
       },

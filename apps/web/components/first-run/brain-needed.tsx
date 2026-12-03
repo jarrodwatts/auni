@@ -1,31 +1,44 @@
 "use client";
 
+import type { BrainsWire } from "@auni/shared";
 import { useEffect, useEffectEvent, useRef } from "react";
 
-import { AppMark } from "@/components/apps/app-mark";
+import { BrainMark } from "@/components/brains/brain-mark";
 import { BrainRow } from "@/components/brains/brain-row";
-import { MascotArt } from "@/components/brand/mascot-art";
+import type { Report } from "@/components/brand/direction";
+import { useAuni, useAuniReport } from "@/components/brand/director";
 import { useMe } from "@/components/personalization/use-me";
 import { useBrains, useBrainsSeen } from "@/lib/data/brains";
 
 import { nothingThinks, readyBrain } from "./first-run";
 import styles from "./first-run.module.css";
+import { AuniWith } from "./stage";
 import { whereAuniRuns } from "./where";
 
 /** How long "Now I can think" shows before the take goes again. */
 const CARRY_ON_MS = 1_400;
 
+/** Auni's size here: a notice in the chat, as a failure's is. */
+const NOTICE_AUNI = 48;
+
 /**
  * An answer that only says no AI could think yet (core's `noBrain`), drawn as Auni asking for
- * one: an empty thought over its head, and the owner's AIs, each made ready from here (install
- * it, or its own sign-in). The moment one is, its mark fills the thought and the message goes
- * again in its own place, so the take carries on as if nothing had been in the way.
+ * one: Auni, the ask, and the owner's AIs, each made ready from here (install it, or its own
+ * sign-in). The newest such answer tells the chat's director, so Auni waits on the owner, works
+ * while an AI is made ready, and is glad (the hop, once) the moment one can think, joined to its
+ * mark; then the message goes again in its own place, so the take carries on as if nothing had
+ * been in the way. An older one is history: its words, and Auni still.
+ *
+ *   +--------------------------------------------+
+ *   | (o)  Lend me your AI?                       |      (o) • • • [C]  Now I can think
+ *   |      [C] Claude Code           ( Sign in )  |                     with Claude Code
+ *   +--------------------------------------------+
  */
 export function BrainNeeded({
   latest,
   onReady,
 }: {
-  /** Only the newest such answer asks; an older one is history, its text enough. */
+  /** Only the newest such answer asks; an older one is history. */
   readonly latest: boolean;
   readonly onReady: () => void;
 }) {
@@ -43,6 +56,8 @@ export function BrainNeeded({
     const carry = setTimeout(carryOn, CARRY_ON_MS);
     return () => clearTimeout(carry);
   }, [latest, thinking]);
+  useAuniReport(latest ? { kind: "ai", phase: phaseOf(rows, thinking) } : null);
+  const live = useAuni();
 
   return (
     <section
@@ -51,40 +66,41 @@ export function BrainNeeded({
       data-take-lands
       aria-live="polite"
     >
-      <div className={styles.brainStage} aria-hidden>
-        <svg className={styles.thought} viewBox="0 0 220 140" fill="none">
-          <path d="M60 112C30 112 14 94 18 74C21 58 35 48 50 50C52 28 72 14 94 18C106 6 132 4 146 18C164 10 190 20 194 44C212 50 216 74 204 88C200 104 182 114 164 110C152 122 126 124 112 114C98 120 74 120 60 112Z" />
-          <circle cx="44" cy="126" r="7" />
-          <circle cx="26" cy="136" r="3.5" />
-        </svg>
-        {ready ? (
-          <span className={styles.thoughtMark}>
-            <AppMark id={ready.id} name={ready.name} size={44} />
-          </span>
-        ) : null}
-        <span className={styles.brainAuni}>
-          <MascotArt moods joy />
-        </span>
-      </div>
+      <AuniWith
+        size={NOTICE_AUNI}
+        direction={latest ? live : { mood: "idle" }}
+        still={!latest}
+        beside={ready ? <BrainMark id={ready.id} size={NOTICE_AUNI} /> : null}
+        className="flex-none"
+      />
       <div className={styles.brainWords}>
-        {ready ? (
-          <h2 className={styles.brainTitle}>Now I can think with {ready.name}</h2>
-        ) : (
-          <>
-            <h2 className={styles.brainTitle}>Lend me your AI?</h2>
-            <p className={styles.brainLine}>
-              Set one up on {machine} below, and I&apos;ll pick your take right back up.
-            </p>
-            <ul className={styles.brainRows}>
-              {rows.map((item) => (
-                <BrainRow key={item.row.id} item={item} machine={machine} />
-              ))}
-            </ul>
-          </>
+        <h2 className="text-title text-balance text-ink">
+          {ready ? `Now I can think with ${ready.name}` : "Lend me your AI?"}
+        </h2>
+        {ready ? null : (
+          <ul className="mt-2 flex flex-col">
+            {rows.map((item) => (
+              <BrainRow key={item.row.id} item={item} machine={machine} />
+            ))}
+          </ul>
         )}
       </div>
     </section>
   );
+}
+
+type AiPhase = Extract<Report, { kind: "ai" }>["phase"];
+
+/**
+ * Where the owner's AIs stand, for Auni: one can think; Auni is making one ready (installing,
+ * starting or checking a sign-in); one's code or page is the owner's to use; or none yet.
+ */
+function phaseOf(rows: BrainsWire["rows"], thinking: boolean): AiPhase {
+  if (thinking) return "ready";
+  const tasks = rows.map(({ task }) => task);
+  if (tasks.some((task) => task?.kind === "signing-in" && task.view !== null)) return "yours";
+  if (tasks.some((task) => task && task.kind !== "failed")) return "working";
+  return "needed";
 }
 
 /**

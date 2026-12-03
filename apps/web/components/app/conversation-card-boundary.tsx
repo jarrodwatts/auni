@@ -35,7 +35,7 @@ export class ConversationCardBoundary extends Component<
   override render(): ReactNode {
     if (!this.state.failed) return this.props.children;
     return (
-      <p className="my-1 flex min-h-8 items-center px-1 text-reading text-muted-foreground">
+      <p className="my-1 flex min-h-8 items-center px-1 text-body text-ink-2">
         This card couldn&apos;t load.
       </p>
     );

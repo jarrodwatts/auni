@@ -13,6 +13,7 @@ import { isAddress } from "viem";
 
 import { requestCore } from "@/lib/core";
 import { formatUsd } from "@/lib/money";
+import { clockTime } from "@/lib/dates";
 
 /**
  * Withdraw: the cash that can leave, the proposal core records and prices,
@@ -66,9 +67,10 @@ export function placeName(destination: WithdrawDestination | null | undefined): 
 }
 
 /**
- * The question money sent out to an address must answer yes to before it goes: whether the other
- * side takes that coin on that network, since money sent on one it doesn't is lost. Withdraw and
- * a send's sheet in the chat ask it in these words, and draw it alike (NetworkQuestion).
+ * What the other side must do before money sent out to an address goes: take that coin on that
+ * network, since money sent on one it doesn't is lost. Withdraw's review and a send's sheet in
+ * the chat ask it in these words, and draw it alike (NetworkQuestion), in one line beside a
+ * scene or a card that already shows the coin: "Your exchange must take USDC on Monad."
  */
 export function networkQuestion(
   destination: WithdrawDestination | null | undefined,
@@ -77,11 +79,11 @@ export function networkQuestion(
 ): string {
   const whose =
     destination === "exchange"
-      ? "Your exchange takes"
+      ? "Your exchange"
       : destination === "wallet"
-        ? "That wallet holds"
-        : "That address takes";
-  return `${whose} ${coin} on ${network}? If not, it's lost.`;
+        ? "That wallet"
+        : "That address";
+  return `${whose} must take ${coin} on ${network}.`;
 }
 
 /** Whether two places are one: by network and address, never by which read of them it was. */
@@ -138,8 +140,6 @@ function fromElsewhere(elsewhere: WithdrawCash["elsewhere"]): string {
   return `${rest}: ask Auni to move it back first.`;
 }
 
-const TIME = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-
 /**
  * What Withdraw says once the owner allowed it, from the withdrawal as it stands now (`now`, which
  * the dialog reads again while it runs): on its way, when it lands; that it arrived, where and
@@ -170,11 +170,8 @@ export function sentWords(
   }
   const network = WITHDRAW_NETWORKS.find((entry) => entry.id === review.network)?.name;
   const to = placeName(review.destination) ?? "that address";
-  // "4:04pm", as Activity says a time.
-  const at = TIME.format(new Date(now.updatedAt)).replace(
-    /\s([AP])M$/u,
-    (_, half: string) => `${half.toLowerCase()}m`,
-  );
+  // "4:04 pm", as every time of day is written.
+  const at = clockTime(now.updatedAt);
   return {
     title: lands ? `About ${lands} arrived` : fee ? `${amount} sent` : `${amount} arrived`,
     lede:

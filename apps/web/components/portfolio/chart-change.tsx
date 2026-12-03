@@ -6,9 +6,9 @@ import { RollingNumber } from "./rolling-number";
 
 /**
  * What the holdings made or lost over the chart's period (see madeChange): the figure alone,
- * "+$88.63 (0.5%)", in its gain or loss colour, with what it is over one hover away and read
- * aloud after it ("made in the past week", "lost today"). Money put in or taken out moves the
- * account value above it, never this.
+ * "+$88.63 (0.5%)", in ink with its sign as Halo sets every gain and loss, with what it is over
+ * one hover away and read aloud after it ("made in the past week", "lost today"). Money put in or
+ * taken out moves the account value above it, never this.
  */
 export function ChartChange({
   move,
@@ -26,15 +26,11 @@ export function ChartChange({
   const words = `${lost ? "lost" : "made"} ${label}`;
   return (
     <Tip tip={`${words.charAt(0).toUpperCase()}${words.slice(1)}`}>
-      <p className={cn("w-fit text-caption", className)}>
+      <p className={cn("w-fit text-ui", className)}>
         <span
           className={cn(
             "font-medium transition-colors duration-300",
-            lost
-              ? "text-negative"
-              : amount.startsWith("+")
-                ? "text-positive"
-                : "text-muted-foreground",
+            lost || amount.startsWith("+") ? "text-ink" : "text-ink-2",
           )}
         >
           <RollingNumber value={`${amount} (${percent}%)`} />

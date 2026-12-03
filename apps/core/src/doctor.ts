@@ -283,8 +283,8 @@ const checkRunner: Check = async () => {
       },
       says:
         inChats.length === 1
-          ? "1 move needs checking. Open its card in chat for details"
-          : `${inChats.length} moves need checking. Open their cards in chat for details`,
+          ? "1 move to check. Open its card in chat for details"
+          : `${inChats.length} moves to check. Open their cards in chat for details`,
       chats: [...heldIn.values()],
     });
   for (const { id, summary, why, chat } of held) {

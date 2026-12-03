@@ -15,8 +15,8 @@ export function AuniNote({
   readonly className?: string;
 }) {
   return (
-    <div className={cn("rounded-card bg-accent px-3.5 pt-2.5 pb-3", className)}>
-      <p className="text-caption font-medium text-muted-foreground">What Auni thinks</p>
+    <div className={cn("rounded-stage bg-hover px-3.5 pt-2.5 pb-3", className)}>
+      <p className="text-caption font-medium text-ink-2">What Auni thinks</p>
       <p className="mt-1 text-ui leading-[1.45] text-pretty text-ink">{children}</p>
     </div>
   );

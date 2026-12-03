@@ -22,15 +22,15 @@ import {
 
 import { useComposerCaret } from "@/components/app/composer-caret";
 import { useComposerDraft } from "@/components/app/composer-drafts";
+import { COMPOSER_BOX_SLOT } from "@/components/app/composer-popover";
 import {
-  COMPOSER_BODY_CLASS_NAME,
   COMPOSER_BOX_CLASS_NAME,
   COMPOSER_COLUMN_CLASS_NAME,
   COMPOSER_DOCK_TUCK_PX,
-  COMPOSER_FOOT_CLASS_NAME,
-  COMPOSER_INPUT_CLASS_NAME,
+  COMPOSER_PILL_INPUT_CLASS_NAME,
+  COMPOSER_PILL_ROW_CLASS_NAME,
+  SendArrow,
 } from "@/components/app/composer-shell";
-import type { MascotReadingTarget } from "@/components/brand/interactive-mascot";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -155,7 +155,7 @@ interface ComposerProps {
   readonly label?: string;
   /** Inside the box above the words: a question waiting on the person. */
   readonly lead?: ReactNode;
-  /** The controls in the row under the words, flush right before Send: the AI, what it may spend. */
+  /** The controls beside Send, at the end of the words' one row: what it may spend, the AI. */
   readonly controls?: ReactNode;
   /** Under the box, at its width: a new take's chip row. */
   readonly below?: ReactNode;
@@ -170,14 +170,16 @@ interface ComposerProps {
    * would, while what is docked above it carries on: a money sheet mid-move is never redrawn.
    */
   readonly resetKey?: string;
-  /** On a phone, an empty box nobody is typing in folds to one line (a chat's, not a new take's). */
-  readonly collapsible?: boolean;
   readonly placeholder: string;
   /** What Send says it does: "Send", or "Start this take". */
   readonly sendLabel?: string;
+  /**
+   * Send says `sendLabel` in words, a pill, not the arrow: where sending these words again is the
+   * moment's one action ("Send again", as a chat's words that may not have reached Auni say it).
+   */
+  readonly sendWords?: boolean;
   /** Keeps the box grounded and typeable while holding submit until messages finish loading. */
   readonly sendDisabled?: boolean;
-  readonly onCaretActivity?: (target: MascotReadingTarget) => void;
   readonly onStop?: () => void;
   readonly onSubmit: (message: string) => void | Promise<void>;
 }
@@ -213,19 +215,18 @@ export function Composer({ below, dock, resetKey, ...box }: ComposerProps) {
 function ComposerBox({
   autoFocus = false,
   busy = false,
-  collapsible = false,
   controls,
   disabled = false,
   draftKey,
   initialMessage = "",
   label = "Message Auni",
   lead,
-  onCaretActivity,
   onStop,
   onSubmit,
   placeholder,
   sendDisabled = false,
   sendLabel = "Send",
+  sendWords = false,
 }: Omit<ComposerProps, "below" | "dock" | "resetKey">) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -234,7 +235,8 @@ function ComposerBox({
     initialMessage,
   });
 
-  useComposerCaret(inputRef, message, onCaretActivity);
+  // The owner typing here is Auni listening, its eyes on the caret (the director's).
+  useComposerCaret(inputRef, message);
 
   useEffect(() => {
     if (!autoFocus || disabled) return;
@@ -303,10 +305,61 @@ function ComposerBox({
     event.currentTarget.form?.requestSubmit();
   };
 
+  const words = (
+    <>
+      <label className="sr-only" htmlFor="auni-message">
+        {label}
+      </label>
+      <textarea
+        id="auni-message"
+        ref={inputRef}
+        rows={1}
+        value={message}
+        maxLength={MAXIMUM_MESSAGE_CHARACTERS}
+        onChange={(event) => {
+          setMessage(event.target.value);
+          resizeComposerDraft(event.currentTarget);
+        }}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        disabled={disabled}
+        autoComplete="off"
+        enterKeyHint="send"
+        className={cn(
+          COMPOSER_PILL_INPUT_CLASS_NAME,
+          "overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
+        )}
+      />
+    </>
+  );
+
+  const send = showStop ? (
+    <StopButton
+      pending={stopPhase === "pending"}
+      onStop={() => {
+        setStopPhase("pending");
+        onStop?.();
+      }}
+    />
+  ) : busy && !onStop ? (
+    <PrimaryDisc label="Auni is responding" busy>
+      <LoaderCircle aria-hidden className="size-4 animate-spin" />
+    </PrimaryDisc>
+  ) : (
+    <PrimaryDisc
+      // Sent while a turn runs, words wait for its end: core answers them next.
+      label={busy ? "Queue message" : sendLabel}
+      disabled={disabled || !canSend || !hasWords}
+      words={sendWords && !busy}
+    >
+      {busy ? <ListPlus aria-hidden className="size-4" /> : sendWords ? sendLabel : <SendArrow />}
+    </PrimaryDisc>
+  );
+
   return (
     <form
-      className={cn(COMPOSER_BOX_CLASS_NAME, "auni-composer")}
-      data-collapsible={(collapsible && !lead) || undefined}
+      data-slot={COMPOSER_BOX_SLOT}
+      className={COMPOSER_BOX_CLASS_NAME}
       onClick={(event) => {
         // A click in one of its menus (a portal on the page) reaches here through React's tree:
         // only a tap on the box itself focuses the draft.
@@ -320,107 +373,61 @@ function ComposerBox({
           <ComposerLeadContext value={leadControls}>{lead}</ComposerLeadContext>
         </div>
       ) : null}
-      <div className={cn(COMPOSER_BODY_CLASS_NAME, "auni-composer-body")}>
-        <label className="sr-only" htmlFor="auni-message">
-          {label}
-        </label>
-        <textarea
-          id="auni-message"
-          ref={inputRef}
-          rows={2}
-          value={message}
-          maxLength={MAXIMUM_MESSAGE_CHARACTERS}
-          onChange={(event) => {
-            setMessage(event.target.value);
-            resizeComposerDraft(event.currentTarget);
-          }}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          disabled={disabled}
-          autoComplete="off"
-          enterKeyHint="send"
-          className={cn(
-            COMPOSER_INPUT_CLASS_NAME,
-            "auni-composer-input overflow-y-auto disabled:cursor-not-allowed disabled:opacity-64",
-          )}
-        />
-      </div>
-      <div className={cn(COMPOSER_FOOT_CLASS_NAME, "auni-composer-foot")}>
-        <div className="auni-composer-controls flex min-w-0 flex-1 items-center justify-end gap-0.5">
-          {controls}
-        </div>
-        {showStop ? (
-          <StopButton
-            pending={stopPhase === "pending"}
-            onStop={() => {
-              setStopPhase("pending");
-              onStop?.();
-            }}
-          />
-        ) : busy && !onStop ? (
-          <PrimaryDisc label="Auni is responding" busy>
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-          </PrimaryDisc>
-        ) : (
-          <PrimaryDisc
-            // Sent while a turn runs, words wait for its end: core answers them next.
-            label={busy ? "Queue message" : sendLabel}
-            disabled={disabled || !canSend || !hasWords}
-          >
-            {busy ? <ListPlus aria-hidden className="size-4" /> : <SendArrow />}
-          </PrimaryDisc>
-        )}
+      {/* Two chips on a phone take a row of their own under the words (composer.css). */}
+      <div data-composer-row="" className={COMPOSER_PILL_ROW_CLASS_NAME}>
+        {words}
+        {controls ? (
+          <div data-composer-controls="" className="flex h-10 flex-none items-center">
+            {controls}
+          </div>
+        ) : null}
+        {/* At the row's end, on a phone's second row too (composer.css). */}
+        <span className="ms-auto flex h-10 flex-none items-center">{send}</span>
       </div>
     </form>
   );
 }
 
-/** T3's send arrow: a 14px stroke, round ends. */
-function SendArrow() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
-      <path
-        d="M7 11.5V2.5M7 2.5L3 6.5M7 2.5L11 6.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 /**
- * Send, as T3's disc: the strong action's blue with its highlight while there's something to send,
- * a quiet grey before; it grows a touch under the pointer.
+ * Send: Halo's ink disc while there's something to send, a quiet one in the box's own grey before
+ * (as the board draws it); it grows a touch under the pointer. With `words`, the same ink as a
+ * pill of its words.
  */
 function PrimaryDisc({
   label,
   disabled = false,
   busy = false,
+  words = false,
   children,
 }: {
   readonly label: string;
   readonly disabled?: boolean;
   readonly busy?: boolean;
+  readonly words?: boolean;
   readonly children: ReactNode;
 }) {
+  const button = (
+    <button
+      type="submit"
+      aria-label={words ? undefined : label}
+      aria-busy={busy || undefined}
+      disabled={disabled || busy}
+      onPointerDown={keepFocus}
+      className={cn(
+        "auni-touch-target relative flex h-10 flex-none items-center justify-center rounded-full bg-ink text-paper transition-[scale,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:scale-105 enabled:hover:bg-ink/88 disabled:bg-ink/7 disabled:text-ink-3 motion-reduce:enabled:hover:scale-100 sm:h-9",
+        words ? "px-4 text-body font-medium sm:text-ui" : "w-10 sm:w-9",
+      )}
+    >
+      {children}
+    </button>
+  );
+  // Its words say it; a disc says it in its tooltip.
+  if (words) return button;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         {/* A disabled button hears no pointer, so its tooltip hangs on a wrapper. */}
-        <span className="auni-composer-send inline-flex flex-none">
-          <button
-            type="submit"
-            aria-label={label}
-            aria-busy={busy || undefined}
-            disabled={disabled || busy}
-            onPointerDown={keepFocus}
-            className="auni-touch-target relative flex size-9 items-center justify-center rounded-full bg-primary text-paper shadow-control shadow-primary/24 inset-shadow-highlight transition-[scale,background-color,box-shadow] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:scale-105 enabled:hover:bg-primary/90 enabled:active:inset-shadow-pressed enabled:active:shadow-none disabled:bg-foreground/12 disabled:text-muted-foreground disabled:shadow-none disabled:inset-shadow-none motion-reduce:enabled:hover:scale-100 sm:size-8"
-          >
-            {children}
-          </button>
-        </span>
+        <span className="inline-flex flex-none">{button}</span>
       </TooltipTrigger>
       <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
@@ -428,8 +435,8 @@ function PrimaryDisc({
 }
 
 /**
- * Stop, the same disc in ink (never red: red is for money that failed), with T3's 12px rounded
- * square. Once pressed it waits for the turn to end, and can't be pressed again meanwhile.
+ * Stop, the same ink disc (never red: red is for money that failed), with a 12px rounded square.
+ * Once pressed it waits for the turn to end, and can't be pressed again meanwhile.
  */
 function StopButton({
   pending,
@@ -442,14 +449,14 @@ function StopButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="auni-composer-send inline-flex flex-none">
+        <span className="inline-flex flex-none">
           <button
             type="button"
             aria-label={label}
             disabled={pending}
             onPointerDown={keepFocus}
             onClick={onStop}
-            className="auni-touch-target relative flex size-9 items-center justify-center rounded-full bg-foreground text-background shadow-control transition-[opacity,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:bg-foreground/88 disabled:opacity-64 sm:size-8"
+            className="auni-touch-target relative flex size-10 items-center justify-center rounded-full bg-ink text-paper transition-[opacity,background-color] duration-150 ease-standard focus-ring enabled:cursor-pointer enabled:hover:bg-ink/88 disabled:opacity-64 sm:size-9"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden>
               <rect x="2" y="2" width="8" height="8" rx="1.5" />

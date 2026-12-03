@@ -1,8 +1,9 @@
-import { LINE_WIDTH_PX, lineFits, lineWidth } from "@auni/shared";
+import { LINE_WIDTH_PX, lineFits, lineWidth, PHONE_TEXT_PX } from "@auni/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { requestComposerFocus } from "./composer";
-import { pickStartingPoint, seenOn, WORDS_START } from "./starting-points";
+import { BESIDE_WORDS, pickStartingPoint, saysItAll, seenOn, taken } from "./starting-points";
+import { clockTime } from "@/lib/dates";
 
 vi.mock("./composer", () => ({ requestComposerFocus: vi.fn() }));
 
@@ -11,16 +12,19 @@ vi.mock("./composer", () => ({ requestComposerFocus: vi.fn() }));
 // measure to the lines it must take and refuse.
 
 /**
- * The narrowest phone, a new take's gutters there (T3's 12px lane, TakeHero), and room left over
- * so a line never touches the edge.
+ * The narrowest phone, a new take's gutters there (16px, TakeHero), and room left over so a line
+ * never touches the row's end.
  */
 const PHONE = 360;
-const GUTTERS = 2 * 12;
+const GUTTERS = 2 * 16;
 const MARGIN = 6;
+/** The rows' words are drawn at 14px (`text-ui`); core measures them at PHONE_TEXT_PX. */
+const DRAWN_TEXT_PX = 14;
 
 describe("a starting point's line on a 360 wide phone", () => {
   it("has the room core measures lines against", () => {
-    expect(PHONE - GUTTERS - WORDS_START - MARGIN).toBeGreaterThanOrEqual(LINE_WIDTH_PX);
+    const widest = (LINE_WIDTH_PX * DRAWN_TEXT_PX) / PHONE_TEXT_PX;
+    expect(PHONE - GUTTERS - BESIDE_WORDS - MARGIN).toBeGreaterThanOrEqual(widest);
   });
 
   it("takes the widest lines core and the demo write", () => {
@@ -79,7 +83,9 @@ describe("picking a starting point", () => {
 
 describe("where a starting point's claim came from", () => {
   const at = "2026-11-26T02:05:00.000Z";
-  const clock = new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  // As every time of day is written, in the zone the test runs in, whatever its locale: "2:05 am"
+  // (a US runner's own format, "2:05 AM", failed CI on #34).
+  const clock = clockTime(at);
 
   it("names the outside source and when it was read, before the owner sends it", () => {
     const market = { app: "polymarket", label: "Will the Fed cut in December?", link: null };
@@ -93,5 +99,41 @@ describe("where a starting point's claim came from", () => {
 
   it("says nothing for a point about the owner's own money", () => {
     expect(seenOn([{ app: "auni", label: "Your cash", link: "/app" }], at)).toBeNull();
+  });
+});
+
+// "New to Auni?" before a way in that says it all was one more thing to read before the owner's
+// own take, and the way in was offered again once taken (2026-12-02 shell council).
+describe("a starting point's words", () => {
+  it("are its action alone when its message is just that action", () => {
+    expect(saysItAll({ action: "Show me around", prompt: "Show me around" })).toBe(true);
+    expect(
+      saysItAll({ action: "Why?", prompt: "BTC is down 1.7% today. What's behind the move?" }),
+    ).toBe(false);
+    expect(
+      saysItAll({
+        action: "Start here",
+        prompt:
+          "I'm new to Auni. What can you do with my money, and what would a first take look like?",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("a starting point already taken", () => {
+  const around = { prompt: "Show me around" };
+  const cash = { prompt: "I have $9,869 sitting in cash. What would you do with it?" };
+
+  it("is one a chat began with, named by its words", () => {
+    expect(taken(around, [{ title: "Show me around" }])).toBe(true);
+    // Core cuts a long first message near 48 characters at a word, and ends it "...".
+    expect(taken(cash, [{ title: "I have $9,869 sitting in cash. What would you..." }])).toBe(true);
+  });
+
+  it("is not one the owner changed before sending, or never sent", () => {
+    expect(taken(around, [{ title: "Show me around, then sell" }])).toBe(false);
+    expect(taken(cash, [{ title: "I have $9,869 sitting in savings..." }])).toBe(false);
+    expect(taken(around, [{ title: "..." }])).toBe(false);
+    expect(taken(around, [])).toBe(false);
   });
 });

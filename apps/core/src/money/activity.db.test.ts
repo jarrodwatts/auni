@@ -185,9 +185,9 @@ describe("GET /activity", () => {
     expect(read.items.map((item) => [item.kind, item.title, item.unread, item.category])).toEqual([
       ["arrival", "Money arrived", true, "transfer"],
       // A stop that lost money, and a liquidation, are trades all the same.
-      ["move", "Closed your PRL long", false, "trade"],
+      ["move", "Closed PRL long", false, "trade"],
       ["move", "Opened a PRL long", false, "trade"],
-      ["outside", "Hyperliquid closed your STRK long", true, "trade"],
+      ["outside", "Hyperliquid closed STRK long", true, "trade"],
     ]);
     const [, stop, card, outside] = read.items;
     expect(card).toMatchObject({
@@ -361,7 +361,7 @@ describe("GET /activity", () => {
         ["Wrapped MON", "0.02"],
         ["Opened a BTC long", "3.50"],
         ["Opened an ETH short", "4.00"],
-        ["Closed your BTC long", "3.46"],
+        ["Closed BTC long", "3.46"],
         ["Bought prediction shares", "1.51"],
       ]),
     );
@@ -425,7 +425,7 @@ describe("GET /activity", () => {
             { label: "Price", value: "$3,870.97 per XAUt0" },
             { label: "Through", value: through },
           ],
-          links: [{ label: "See it on Monadscan", url: "https://monadscan.com/tx/0xb0" }],
+          links: [{ label: "View on Monadscan", url: "https://monadscan.com/tx/0xb0" }],
         },
       },
     });
@@ -438,8 +438,8 @@ describe("GET /activity", () => {
           levels: [],
           facts: [{ label: "Through", value: "Across" }],
           links: [
-            { label: "See it on Monadscan", url: "https://monadscan.com/tx/0xa1" },
-            { label: "See it arrive on PolygonScan", url: "https://polygonscan.com/tx/0xd1" },
+            { label: "View on Monadscan", url: "https://monadscan.com/tx/0xa1" },
+            { label: "View arrival on PolygonScan", url: "https://polygonscan.com/tx/0xd1" },
           ],
         },
       },
@@ -517,7 +517,7 @@ describe("GET /activity", () => {
     const through = { label: "Through", value: "Hyperliquid" };
     expect(stories).toEqual([
       [
-        "Closed your ETH short",
+        "Closed ETH short",
         {
           gave: { label: "Your 3x short", value: "$10.05", place: null, tone: "neutral" },
           got: { label: "Realized loss", value: "$0.05", place: null, tone: "loss" },
@@ -572,7 +572,7 @@ describe("GET /activity", () => {
     });
     const [saved] = activityWireSchema.parse((await activity()).body).items;
     expect(saved).toMatchObject({
-      title: "Saved $4,000",
+      title: "Saved on Aave",
       category: "trade",
       logo: { src: expect.stringContaining("aave"), name: "Aave" },
     });
@@ -663,7 +663,7 @@ describe("GET /activity", () => {
 
     const [bridge, gold] = activityWireSchema.parse((await activity()).body).items;
     expect(gold).toMatchObject({
-      title: "Buy about $3 of Tether Gold",
+      title: "Tried to buy Tether Gold",
       amount: null,
       unconfirmed: "Closed, not confirmed",
       receipt: {
@@ -671,7 +671,7 @@ describe("GET /activity", () => {
           gave: null,
           got: null,
           facts: [{ label: "Through", value: "KyberSwap" }],
-          links: [{ label: "See it on Monadscan", url: "https://monadscan.com/tx/0xb0" }],
+          links: [{ label: "View on Monadscan", url: "https://monadscan.com/tx/0xb0" }],
         },
       },
     });

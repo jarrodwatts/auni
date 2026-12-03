@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Node runs the scripts as TypeScript source (type stripping): no enums or namespaces.
+    "erasableSyntaxOnly": true,
+    // The engine draws in a page (DOM); the recorder and the studio's build run in Node.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["src", "scripts", "studio"]
+}

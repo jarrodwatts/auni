@@ -2,7 +2,7 @@ import { brainsWireSchema, type BrainsWire } from "@auni/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 
-import { ME_KEY } from "@/components/personalization/use-me";
+import { ME_KEY, useMe } from "@/components/personalization/use-me";
 import { requestCore } from "@/lib/core";
 
 import { listenLive } from "./live";
@@ -64,14 +64,15 @@ export function useBrainsSeen(): BrainsWire | undefined {
 }
 
 /**
- * The AI a chat thinks with when neither it nor the owner picked one: the first ready, else
- * resting. Read once and kept, never watched: a list's quiet mark is no reason to ask core again
- * every few seconds, as the composer's picker does while a sign-in may be under way.
+ * The owner's own AI, by its app's id ("claude-code"), where something stands for it by its mark
+ * (search's "AI"): the one their model choice names, else the first that can think. Read at most
+ * once a minute; null until it's known.
  */
-export function useFallbackBrain(): string | undefined {
-  const { data } = useQuery({ queryKey: BRAINS_KEY, queryFn: getBrains, staleTime: Infinity });
-  const usable = (data?.rows ?? []).map(({ row }) => row).filter(({ state }) => thinks(state));
-  return (usable.find(({ state }) => state === "ready") ?? usable[0])?.id;
+export function useYourBrain(): string | null {
+  const { defaultModelSelection } = useMe();
+  const { data } = useQuery({ queryKey: BRAINS_KEY, queryFn: getBrains, staleTime: 60_000 });
+  const ready = data?.rows.find(({ row }) => row.state === "ready")?.row.id;
+  return defaultModelSelection?.brain ?? ready ?? null;
 }
 
 interface Ask {

@@ -1,38 +1,30 @@
 import type { AppWire } from "@auni/shared";
 
-import { formatUsd } from "@/lib/money";
-
-/** What the sheet says before an app is turned off, and what its two buttons then do. */
+/** What pressing an app's switch off does, and what the sheet shows before anything changes. */
 export type TurningOff =
   /** Nothing of the owner's sits there: the switch flips at once. */
   | { readonly kind: "free" }
-  /** Money sits there, so the sheet first says what off means. */
-  | { readonly kind: "question"; readonly title: string; readonly says: readonly string[] }
-  /** It can't be turned off now; `fix` is the message that starts a thread to change that. */
-  | {
-      readonly kind: "refused";
-      readonly title: string;
-      readonly why: string;
-      readonly fix: string;
-    };
+  /** Money sits there, so the sheet first asks, with what off does to it under its amount. */
+  | { readonly kind: "question"; readonly outcome: string }
+  /**
+   * It can't be turned off now: `why` is core's own words, and `fix` the message that starts a
+   * chat to change that.
+   */
+  | { readonly kind: "refused"; readonly why: string; readonly fix: string };
 
 /** What turning `app` off takes, as it stands now. */
 export function turningOff(app: AppWire, name: string): TurningOff {
   if (app.stays)
     return {
       kind: "refused",
-      title: `${name} can't be turned off yet`,
       why: app.stays,
-      fix: `Close every position I have open on ${name}.`,
+      fix: `Close every position I have open on ${name}, so I can turn it off.`,
     };
   const usd = app.account?.usd;
   if (!usd || Number(usd) < 0.01) return { kind: "free" };
-  return {
-    kind: "question",
-    title: `Turn ${name} off?`,
-    says: [
-      "Auni will stop acting there.",
-      `Your ${formatUsd(usd)} stays yours, and anything you already allowed still finishes.`,
-    ],
-  };
+  // The sheet's big number is the money there, so the line never says it again, and its title
+  // asks ("Turn off <app>?"): the line is what off does to that money, set under the amount as
+  // its caption, naming where it stays, "$4,000.00 / Stays in <app>" ("Stays put" left where
+  // unsaid; 2026-12-02, Halo council, apps-2 round 1).
+  return { kind: "question", outcome: `Stays in ${name}` };
 }

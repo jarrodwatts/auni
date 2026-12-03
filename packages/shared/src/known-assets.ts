@@ -32,6 +32,20 @@ export const POLYGON: KnownAsset = {
   symbol: "POL",
   logoUrl: "/brand/tokens/pol.png",
 };
+/**
+ * Tokens a list names, whose own art the lists Auni reads may not carry: drawn as themselves
+ * wherever a list that recognises one calls it by this name (core's holdings.ts, listedArt).
+ */
+const TETHER_GOLD: KnownAsset = {
+  name: "Tether Gold",
+  symbol: "XAUt",
+  logoUrl: "/brand/tokens/xaut.png",
+};
+const KINTSU_STAKED_MON: KnownAsset = {
+  name: "Kintsu Staked Monad",
+  symbol: "sMON",
+  logoUrl: "/brand/tokens/smon.png",
+};
 
 /** Each asset under the other names it goes by, besides its own name and symbol. */
 const ALIASES: readonly (readonly [KnownAsset, readonly string[]])[] = [
@@ -42,6 +56,8 @@ const ALIASES: readonly (readonly [KnownAsset, readonly string[]])[] = [
   [POLYGON, ["wpol"]],
   [BNB, ["wbnb"]],
   [{ name: "USDC", symbol: "USDC", logoUrl: "/brand/tokens/usdc.svg" }, []],
+  [TETHER_GOLD, ["xaut0"]],
+  [KINTSU_STAKED_MON, []],
 ];
 
 const BY_NAME = new Map(

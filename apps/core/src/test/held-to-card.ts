@@ -173,7 +173,7 @@ function saysItsAmount(card: ActionRow): void {
 /**
  * A card's words are plain data every channel draws its own way, so they read without a
  * separator character: no middle dot and no em dash, in its sentence, its lines or its face.
- * ("Opened a long on BTC", never "Opened long \u00b7 BTC".) ESLint holds the same of every
+ * ("Opened 3x BTC long", never "Opened long \u00b7 BTC".) ESLint holds the same of every
  * string core, the web and shared write (eslint.config.mjs).
  */
 function readsPlainly(card: ActionRow): void {

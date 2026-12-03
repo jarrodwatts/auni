@@ -3,8 +3,8 @@ import { z } from "zod";
 import { formatUsd } from "./money";
 
 /**
- * What a finished step found, in a few words for the right of its row: "$412
- * in cash", "SOL $182.40", "6 stories". A tool says its own (`found` beside its
+ * What a finished step found, in a few words, what before what it came to: "Cash $412",
+ * "SOL $182.40", "6 stories". A tool says its own (`found` beside its
  * words, agent/tool.ts); core's two that say none are read from their output,
  * which no type promises: anything it can't read says nothing rather than guess.
  */
@@ -60,13 +60,22 @@ function portfolioResult(text: string): string | null {
   const portfolio = readJson(text, portfolioSchema, "portfolio");
   if (!portfolio) return null;
   const cash = portfolio.idleCashUsd;
-  if (cash === undefined || Number(cash) <= 0) return `${formatUsd(portfolio.totalUsd)} in total`;
-  // Cash as Money shows it, savings a take holds left out; and, where the agent was told less is
-  // free for what's waiting on cards, how much those count on, so neither figure reads as the other.
-  const promised = portfolio.cashPromisedToWaitingCardsUsd;
-  return promised !== undefined && Number(promised) > 0
-    ? `${formatUsd(cash)} in cash, ${formatUsd(promised)} for waiting cards`
-    : `${formatUsd(cash)} in cash`;
+  // Cash as Money shows it, savings a take holds left out: the step's one figure.
+  if (cash === undefined || Number(cash) <= 0) return `Total ${formatUsd(portfolio.totalUsd)}`;
+  return `Cash ${formatUsd(cash)}`;
+}
+
+/** What a read of the owner's money found, for an answer to draw: its total. */
+export interface PortfolioReading {
+  readonly totalUsd: string;
+}
+
+/** The reading a `get_portfolio` step took, or null for any other tool or a reading it can't read. */
+export function portfolioReading(toolName: string, output: unknown): PortfolioReading | null {
+  if (toolName !== "get_portfolio") return null;
+  const text = outputText(output);
+  const portfolio = text === null ? null : readJson(text, portfolioSchema, "portfolio");
+  return portfolio ? { totalUsd: portfolio.totalUsd } : null;
 }
 
 function counted(count: number, one: string, many: string): string {
@@ -85,7 +94,6 @@ const usdSchema = z.string().regex(/^-?\d+(\.\d+)?$/u);
 const portfolioSchema = z.object({
   totalUsd: usdSchema,
   idleCashUsd: usdSchema.optional(),
-  cashPromisedToWaitingCardsUsd: usdSchema.optional(),
 });
 
 const instrumentsSchema = z.object({ candidates: z.array(z.unknown()) });

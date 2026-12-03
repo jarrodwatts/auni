@@ -13,7 +13,7 @@ export function SiteMarks({ sites }: { readonly sites: readonly string[] }) {
   return (
     <ul aria-label="Pages it read" className="flex min-w-0 flex-col gap-1">
       {sites.map((site) => (
-        <li key={site} className="flex min-w-0 items-center gap-1.5 text-ink-soft">
+        <li key={site} className="flex min-w-0 items-center gap-1.5 text-ink">
           <SiteMark site={site} size={14} />
           <span className="truncate">{site}</span>
         </li>
@@ -33,7 +33,7 @@ function SiteMark({ site, size }: { readonly site: string; readonly size: number
     <span
       className={cn(
         "inline-flex flex-none items-center justify-center overflow-hidden rounded-full",
-        missing ? "text-icon-muted" : "bg-plate",
+        missing ? "text-ink-3" : "bg-plate",
       )}
       style={{ width: size, height: size }}
     >

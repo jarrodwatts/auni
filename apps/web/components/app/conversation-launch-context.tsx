@@ -14,9 +14,14 @@ import {
 
 import type { Thread } from "@/lib/data/views";
 import type { CarriedTake } from "@/lib/first-message";
-import { reducedMotion } from "@/lib/motion";
+import { reducedMotion, springs } from "@/lib/motion";
 
-const COMPOSER_FLIP_HOLD_MS = 340;
+/**
+ * The stage stays up until the box (and the question over it) has ridden into the dock on the
+ * settle spring (springs.settle, 500ms): handed over earlier, the chat beneath showed them where
+ * they end up, a jump.
+ */
+const COMPOSER_FLIP_HOLD_MS = springs.settle.duration + 40;
 const HANDOFF_DURATION_MS = 140;
 const CANCEL_DURATION_MS = 140;
 
@@ -30,10 +35,20 @@ interface ConversationLaunch {
   readonly startedAt: number;
   /** Viewport Y of the centered hero composer on `/app/new`, for the FLIP glide into the dock. */
   readonly composerFromTop: number | null;
+  /** Where the take's Auni stood on `/app/new` (viewport px), to fly from into the turn mark. */
+  readonly heroFrom: HeroRect | null;
   /** Where Auni placed it, once it has. */
   readonly thread: Thread | null;
   /** The owner's first take, flown in from the landing, which draws its entrance. */
   readonly carried: CarriedTake | null;
+}
+
+/** A place on the screen, in viewport px. */
+export interface HeroRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 interface ConversationLaunchContextValue {
@@ -43,11 +58,16 @@ interface ConversationLaunchContextValue {
     messageId: string,
     carried?: CarriedTake,
     composerFromTop?: number | null,
+    heroFrom?: HeroRect | null,
   ) => ConversationLaunch | null;
   readonly cancel: (launchId: string) => void;
   /** The place is known: its thread, which the stage's header now names. */
   readonly continueToThread: (launchId: string, thread: Thread) => void;
-  readonly settle: (threadId: ThreadId) => void;
+  /**
+   * The chat beneath can take over. `moved`: it already shows more than the stage does (its
+   * answer, or how its turn failed), so the stage goes at once rather than fading over it.
+   */
+  readonly settle: (threadId: ThreadId, moved?: boolean) => void;
 }
 
 const ConversationLaunchContext = createContext<ConversationLaunchContextValue | null>(null);
@@ -77,6 +97,7 @@ export function ConversationLaunchProvider({ children }: { readonly children: Re
       messageId: string,
       carried?: CarriedTake,
       composerFromTop: number | null = null,
+      heroFrom: HeroRect | null = null,
     ) => {
       const content = prompt.trim();
       if (!content || launchRef.current) return null;
@@ -88,6 +109,7 @@ export function ConversationLaunchProvider({ children }: { readonly children: Re
         prompt: content,
         startedAt: Date.now(),
         composerFromTop: carried ? null : composerFromTop,
+        heroFrom: carried ? null : heroFrom,
         thread: null,
         carried: carried ?? null,
       };
@@ -120,14 +142,24 @@ export function ConversationLaunchProvider({ children }: { readonly children: Re
   );
 
   const settle = useCallback(
-    (threadId: ThreadId) => {
+    (threadId: ThreadId, moved = false) => {
       const current = launchRef.current;
-      if (!current || current.thread?.id !== threadId || current.phase === "settled") return;
-
-      if (settleTimerRef.current !== null) {
-        window.clearTimeout(settleTimerRef.current);
-        settleTimerRef.current = null;
+      if (!current || current.thread?.id !== threadId) return;
+      // The chat beneath has moved on from what the stage draws (a turn that ended before the
+      // chat's page came, say): a fade would show the stage's question and its "Thinking" over
+      // the chat's own answer (2026-12-03 council). The chat takes over in one render.
+      if (moved) {
+        if (settleTimerRef.current !== null) {
+          window.clearTimeout(settleTimerRef.current);
+          settleTimerRef.current = null;
+        }
+        replaceLaunch(null);
+        return;
       }
+      if (current.phase === "settled") return;
+      // Already on its way to settling: asked again (each word the chat streams asks), it keeps
+      // the time it has, so a chat whose words come quicker than the hold still settles.
+      if (settleTimerRef.current !== null) return;
 
       const holdMs =
         current.composerFromTop !== null && !current.carried && !reducedMotion()

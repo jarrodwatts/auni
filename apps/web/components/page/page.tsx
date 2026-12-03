@@ -1,7 +1,7 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/
+// Parts adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/
 // WorkspacePageContainer.tsx, settings/settingsLayout.tsx, settings/SettingsGroup.tsx and
 // settings/FoldedSettingsSection.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools
-// Inc. See THIRD_PARTY_NOTICES.md.
+// Inc. See THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
 "use client";
 
 import { ChevronRight } from "lucide-react";
@@ -19,40 +19,69 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 
 /**
- * T3 Code's page language, for Money, Apps and Settings: a page that scrolls under its header,
- * sections with a heading and maybe a control at its end, settings groups (a faint card of rows),
- * rows that fold open, and the lines inside them. Words that explain a thing sit one hover or tap
- * away (`tip`), never under it, and a screen reader hears them all the same.
+ * Halo's page language, for Money, Apps and Settings: a page that scrolls under its header,
+ * sections under a small label with maybe a control at its end, groups (a wash stage of rows split
+ * by hairlines), rows that fold open, and the lines inside them. Words that explain a thing sit
+ * one hover or tap away (`tip`), never under it, and a screen reader hears them all the same.
  */
 
 /**
- * The page's scroller: its top 24px fade as the page slides under the header, its column 896px
- * (or 1024 `wide`) in the middle, its sections 32px apart. `data-page-scroller` names it, for a
- * part that scrolls itself into view.
+ * The one column a page of lists stands in (Money, Needs you, Apps): 36rem in the middle of the
+ * page, so its rows' names and figures read as one line on any screen. A page whose rows are
+ * short (Needs you: a name and one figure) sets a narrower `--page-column` round its bar and
+ * list alike, so a figure never sits a long way from its name.
  */
-export function PageScroll({
-  wide = false,
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & { readonly wide?: boolean }) {
+export const PAGE_COLUMN = "mx-auto flex w-full max-w-[var(--page-column,36rem)] min-w-0 flex-col";
+
+/**
+/**
+ * The bar over a page in that column (PlaceHeader's `className`): on a wide screen its title and
+ * its actions on the column's two inner edges, 12px in, where its rows' marks start and their
+ * figures end, so title, list and actions share one axis on every page (a title at the pane's
+ * edge over a centred list read as two; actions on the column's outer edge overshot the figures
+ * by 12px). Still clear of the sidebar's toggle. A page whose list is wash tiles, their edge the
+ * one the eye follows, sets `--bar-inset` to 0 (Apps). As tall as the sidebar's head beside it
+ * (60px), so the title stands on the wordmark's line, not 4px over it pinned to the window's top
+ * (2026-12-02, Halo council, apps-2 round 2).
+ */
+export const PAGE_BAR =
+  "md:h-[60px] md:pl-[max(var(--header-start,20px),calc((100%-var(--page-column,36rem))/2+var(--bar-inset,12px)))] md:pr-[max(12px,calc((100%-var(--page-column,36rem))/2+var(--bar-inset,12px)))]";
+
+/**
+ * The page's scroller: its column 896px in the middle, its sections 32px apart. What scrolls up
+ * goes under the header's own paper and is cut there, cleanly, with no fade (a fade left the row
+ * under the header washed out, half there: its name and worth faint under Money's pills, an
+ * opened card's "Open chat" whole under its faded name: councils, 2026-12-02), and once it has,
+ * a hairline draws in along the cut (`auni-scroll-edge`), so a row half gone reads as under the
+ * header, not as a scrap.
+ * `data-page-scroller` names it, for a part that scrolls itself into view. On a phone it runs
+ * under the floating tab bar (`data-under-tabs`), its end padded clear of it (`--tab-bar-room`,
+ * the shell's), and what scrolls under the bar fades out over the 16px above it, so the list ends
+ * there: no scrap of a row shows round the bar's ends or in the strip below it. A wide screen
+ * keeps a gutter for its scrollbar at both edges, so the column stays in the middle as it comes
+ * and goes; a phone keeps none, as it draws its scrollbar over the page, so the column's edge is
+ * the bar's 16px, where the page's title stands (a gutter set the list 6px in from it).
+ */
+export function PageScroll({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-page-scroller
+      data-under-tabs=""
       className={cn(
-        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-5 pb-12 [scrollbar-gutter:stable_both-edges] mask-t-from-[calc(100%-24px)] sm:px-6 sm:pt-6",
+        "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-(--page-top) pb-12 [--page-top:20px] max-md:mask-b-from-[calc(100%-var(--tab-bar-room,0px)-4px)] max-md:mask-b-to-[calc(100%-var(--tab-bar-room,0px)+12px)] max-md:pb-[calc(48px+var(--tab-bar-room,0px))] sm:px-6 sm:[--page-top:24px] md:[scrollbar-gutter:stable_both-edges]",
         className,
       )}
       {...props}
     >
+      {/* Its top edge, once something has gone under the header: one hairline across the pane,
+          held at the scroller's own top (a sticky box stops at its padding, `--page-top`). */}
       <div
-        className={cn(
-          "mx-auto flex w-full min-w-0 flex-col gap-8",
-          wide ? "max-w-5xl" : "max-w-4xl",
-        )}
+        aria-hidden
+        className="pointer-events-none sticky top-[calc(-1*var(--page-top))] z-10 h-0"
       >
-        {children}
+        <div className="auni-scroll-edge absolute -inset-x-4 top-0 h-px bg-hairline sm:-inset-x-6" />
       </div>
+      <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-8">{children}</div>
     </div>
   );
 }
@@ -60,7 +89,7 @@ export function PageScroll({
 /** Whether a page's tips share one provider, so running along them opens each at once. */
 const SharedTips = createContext(false);
 
-/** Holds a page's tips: one opens after the pointer rests, the next at once (T3's timing). */
+/** Holds a page's tips: one opens after the pointer rests, the next at once. */
 export function Tips({ children }: { readonly children: ReactNode }) {
   return (
     <TooltipProvider>
@@ -141,40 +170,8 @@ function Said({ tip }: { readonly tip?: ReactNode }) {
 }
 
 /**
- * A section of a workspace page, as T3's Usage page draws one: a 14px heading (its tip one hover
- * away), a control at its end, and what it holds 8px under it.
- */
-export function PageSection({
-  title,
-  tip,
-  end,
-  className,
-  children,
-  ...props
-}: Omit<React.ComponentProps<"section">, "title"> & {
-  readonly title: ReactNode;
-  readonly tip?: ReactNode;
-  readonly end?: ReactNode;
-}) {
-  return (
-    <section className={cn("flex min-w-0 scroll-mt-6 flex-col gap-2", className)} {...props}>
-      <div className="flex min-h-7 items-center gap-3 px-1">
-        <Tip tip={tip}>
-          <h2 className="text-ui font-medium text-ink">
-            {title}
-            <Said tip={tip} />
-          </h2>
-        </Tip>
-        {end ? <div className="ms-auto flex items-center gap-2">{end}</div> : null}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/**
- * A settings section: a 16px heading (its tip one hover away) with a control at its end, then
- * what it holds (a `Group`), and a quiet note under that.
+ * A settings section: Halo's label (its tip one hover away) with a control at its end, then what
+ * it holds (a `Group`), and a quiet note under that, for a line that changes what the owner does.
  */
 export function SettingsSection({
   title,
@@ -193,9 +190,9 @@ export function SettingsSection({
   return (
     <section className={cn("flex min-w-0 scroll-mt-6 flex-col gap-2.5", className)} {...props}>
       {title ? (
-        <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3.5 sm:px-4">
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4">
           <Tip tip={tip}>
-            <h2 className="flex min-h-7 items-center gap-2 text-section text-ink">
+            <h2 className="flex min-h-7 items-center gap-2 text-caption font-medium text-ink-2">
               {title}
               <Said tip={tip} />
             </h2>
@@ -204,42 +201,34 @@ export function SettingsSection({
         </div>
       ) : null}
       {children}
-      {note ? (
-        <div className="px-3.5 pt-0.5 text-caption leading-[18px] text-muted-foreground sm:px-4">
-          {note}
-        </div>
-      ) : null}
+      {note ? <div className="px-4 pt-0.5 text-caption text-ink-2">{note}</div> : null}
     </section>
   );
 }
 
-/** A small label over a few rows in a section: "Trades", "Moves". */
-export function GroupLabel({ className, ...props }: React.ComponentProps<"h3">) {
-  return (
-    <h3
-      className={cn(
-        "px-3.5 pt-2 text-caption font-medium text-muted-foreground sm:px-4",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 /**
- * T3's settings group: a faint card whose rows sit under hairlines, clipped so a hovered first
- * or last row keeps its corners. `lit` pulses it twice, where a search landed.
+ * A group: Halo's wash stage, its rows under hairlines, clipped so a hovered first or last row
+ * keeps its corners. `lit` fills it with Auni's light where a search or a link landed, until the
+ * owner does anything. `inset`, each hairline starts where its row's words do, past its mark, and runs on to
+ * the group's edge, so the marks stand down one side of one surface (Settings): a row says where
+ * its words start as `--rule-start` (`ROW_MARKED`), 16px where it has no mark.
+ *
+ *   [ (o)  Wallet          > ]
+ *          ------------------     a hairline from the words on
+ *   [ (o)  Devices         > ]
  */
 export function Group({
   lit = false,
+  inset = false,
   className,
   ...props
-}: React.ComponentProps<"div"> & { readonly lit?: boolean }) {
+}: React.ComponentProps<"div"> & { readonly lit?: boolean; readonly inset?: boolean }) {
   return (
     <div
       data-landing={lit || undefined}
       className={cn(
-        "relative min-w-0 overflow-hidden rounded-card border border-hairline bg-card/40 shadow-control *:not-first:border-t *:not-first:border-hairline-soft",
+        "relative min-w-0 overflow-hidden rounded-stage wash-surface",
+        inset ? INSET_RULES : "*:not-first:border-t *:not-first:border-hairline",
         LANDING,
         className,
       )}
@@ -248,13 +237,26 @@ export function Group({
   );
 }
 
-/** Where a search lands: an inset ring in the focus colour, twice (T3's landing pulse). */
-const LANDING =
-  "data-landing:motion-safe:animate-[auni-landing_650ms_ease-in-out_2] data-landing:motion-reduce:outline-2 data-landing:motion-reduce:-outline-offset-2 data-landing:motion-reduce:outline-ring";
+/**
+ * The hairline over each row but the first, drawn as a one-pixel band of its own background (so
+ * no border adds to the row, and its hover's fill keeps it), from `--rule-start` to the edge.
+ */
+const INSET_RULES =
+  "*:not-first:bg-[linear-gradient(var(--hairline),var(--hairline))] *:not-first:bg-no-repeat *:not-first:bg-right-top *:not-first:bg-[length:calc(100%_-_var(--rule-start,1rem))_1px]";
+
+/** Where a row's words start when a 24px mark leads them: 16px in, the mark, and 12px. */
+export const ROW_MARKED = "[--rule-start:3.25rem]";
 
 /**
- * T3's settings row: what it is (a 14px title, maybe something beside it, its tip one hover away,
- * a 12px line under it), and its control. From 512px of row it sits at the end; narrower, it
+ * Where a search or a link lands: Auni's light filling the surface softly from inside its edge,
+ * a fill and never a ring, from when it lands until the owner does anything, then fading
+ * (`auni-landing`, globals.css), so they always see where they landed and nothing stays marked.
+ */
+export const LANDING = "auni-landing";
+
+/**
+ * A setting: what it is (a title, maybe something beside it, its tip one hover away, at most one
+ * quiet line under it), and its control. From 512px of row it sits at the end; narrower, it
  * stacks under the words at full width. `under` holds what needs the row's width.
  */
 export function SettingRow({
@@ -286,7 +288,8 @@ export function SettingRow({
       data-landing={lit || undefined}
       tabIndex={props.id ? -1 : undefined}
       className={cn(
-        "@container/row scroll-my-24 px-3.5 py-3 outline-none sm:px-4",
+        "@container/row scroll-my-24 px-4 py-3.5 outline-none",
+        lead && ROW_MARKED,
         LANDING,
         className,
       )}
@@ -296,9 +299,9 @@ export function SettingRow({
         <div className={cn("min-w-0", lead && "flex items-center gap-3")}>
           {lead ? <span className="flex flex-none">{lead}</span> : null}
           <div className="min-w-0">
-            <div className="flex min-h-5 items-center gap-1.5">
+            <div className="flex min-h-6 items-center gap-1.5">
               <Tip tip={tip}>
-                <h3 className="min-w-0 truncate text-ui font-medium text-ink">
+                <h3 className="min-w-0 truncate text-body font-medium text-ink sm:text-ui">
                   {title}
                   <Said tip={tip} />
                 </h3>
@@ -306,12 +309,10 @@ export function SettingRow({
               {extra}
             </div>
             {description ? (
-              <div className="max-w-2xl text-caption leading-[18px] text-pretty text-muted-foreground">
-                {description}
-              </div>
+              <div className="max-w-2xl text-caption text-pretty text-ink-2">{description}</div>
             ) : null}
             {status ? (
-              <div className="flex items-center gap-1.5 pt-0.5 text-caption leading-[18px] text-muted-foreground [&_svg]:size-3.5">
+              <div className="flex items-center gap-1.5 pt-0.5 text-caption text-ink-2 [&_svg]:size-3.5">
                 {status}
               </div>
             ) : null}
@@ -351,51 +352,31 @@ export function PressRow({
     <button
       type="button"
       className={cn(
-        "flex w-full min-w-0 cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-64 sm:px-4",
+        "flex min-h-13 w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40",
         className,
       )}
       {...props}
     >
       {lead ? <span className="flex flex-none">{lead}</span> : null}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-ui font-medium text-ink">
+        <span className="block truncate text-body font-medium text-ink sm:text-ui">
           {title}
           <Said tip={tip} />
         </span>
         {description ? (
-          <span className="block truncate text-caption leading-[18px] text-muted-foreground">
-            {description}
-          </span>
+          <span className="block truncate text-caption text-ink-2">{description}</span>
         ) : null}
       </span>
-      {end ?? <ChevronRight aria-hidden className="size-4 flex-none text-muted-foreground" />}
+      {end ?? <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />}
     </button>
   );
   return <Tip tip={tip}>{row}</Tip>;
 }
 
-/** A small round tile around an icon, leading a row: Add money's arrow, the keys' shield. */
-export function IconTile({
-  className,
-  small = false,
-  ...props
-}: React.ComponentProps<"span"> & { readonly small?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "relative grid flex-none place-items-center rounded-full border border-border bg-card text-ink",
-        small ? "size-6 [&>svg]:size-3.5" : "size-10 [&>svg]:size-[18px]",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 /**
  * What a row opens to: its height eases open over 200ms, and what's inside it can't be reached
- * while it's shut.
+ * while it's shut. Its clip is positioned, so what's inside it set absolute (a screen reader's
+ * `sr-only` words) is clipped with it rather than stretching the page it's folded into.
  */
 export function Fold({
   open,
@@ -417,7 +398,7 @@ export function Fold({
       )}
     >
       <div
-        className={cn("min-h-0 overflow-hidden", open && "border-t border-hairline-soft")}
+        className={cn("relative min-h-0 overflow-hidden", open && "border-t border-hairline")}
         inert={!open}
       >
         <div className={className}>{children}</div>
@@ -426,7 +407,7 @@ export function Fold({
   );
 }
 
-/** T3's chevron that leads a row that folds: it turns a quarter as the row opens. */
+/** The chevron that leads a row that folds: it turns a quarter as the row opens. */
 export function FoldChevron({
   open,
   className,
@@ -438,7 +419,7 @@ export function FoldChevron({
     <ChevronRight
       aria-hidden
       className={cn(
-        "size-4 flex-none text-muted-foreground transition-transform duration-150 ease-standard motion-reduce:transition-none",
+        "size-4 flex-none text-ink-3 transition-transform duration-150 ease-standard motion-reduce:transition-none",
         open && "rotate-90",
         className,
       )}
@@ -447,8 +428,8 @@ export function FoldChevron({
 }
 
 /**
- * T3's folded section, its heading the trigger ("For developers", "Every check"): words at 70%,
- * a chevron after them, and maybe a count; what it holds slides open under it.
+ * A folded section, its heading the trigger ("For developers", "Every check"): words in ink-2, a
+ * chevron after them, and maybe a count; what it holds slides open under it.
  */
 export function FoldedSection({
   id,
@@ -474,11 +455,11 @@ export function FoldedSection({
           aria-expanded={open}
           aria-controls={panel}
           onClick={() => onOpenChange(!open)}
-          className="inline-flex min-h-7 items-center rounded-compact px-3.5 py-1 text-ui text-foreground/70 transition-colors duration-150 focus-ring hover:text-foreground sm:px-4"
+          className="inline-flex min-h-7 items-center rounded-inner px-4 py-1 text-ui font-medium text-ink-2 transition-colors duration-150 focus-ring hover:text-ink"
         >
           {title}
           {summary !== undefined ? (
-            <span className="ms-2 text-muted-foreground tabular-nums">{summary}</span>
+            <span className="ms-2 text-ink-2 tabular-nums">{summary}</span>
           ) : null}
           <FoldChevron open={open} className="ms-1 size-3.5 text-current" />
         </button>
@@ -490,84 +471,10 @@ export function FoldedSection({
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         )}
       >
-        <div className="min-h-0 overflow-hidden" inert={!open}>
+        <div className="relative min-h-0 overflow-hidden" inert={!open}>
           <div className="flex flex-col gap-2.5 pt-2.5">{children}</div>
         </div>
       </div>
     </section>
-  );
-}
-
-/**
- * One line of a list inside a fold or a sheet (Usage's legend line): a mark, a name with a line
- * under it, and a figure at the end with maybe a note under that. Given `onClick`, it presses.
- */
-export function DefLine({
-  mark,
-  name,
-  sub,
-  value,
-  note,
-  tip,
-  onClick,
-  className,
-  ...props
-}: Omit<React.ComponentProps<"div">, "onClick"> & {
-  readonly mark?: ReactNode;
-  readonly name: ReactNode;
-  readonly sub?: ReactNode;
-  readonly value?: ReactNode;
-  readonly note?: ReactNode;
-  readonly tip?: ReactNode;
-  readonly onClick?: () => void;
-}) {
-  const body = (
-    <>
-      {mark ? <span className="flex flex-none">{mark}</span> : null}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-ui text-ink">
-          {name}
-          <Said tip={tip} />
-        </span>
-        {sub ? <span className="truncate text-caption text-muted-foreground">{sub}</span> : null}
-      </span>
-      {value !== undefined || note ? (
-        <span className="flex flex-none flex-col items-end text-right text-ui font-medium whitespace-nowrap text-ink tabular-nums">
-          {value}
-          {note ? (
-            <span className="text-caption leading-[18px] font-normal text-muted-foreground">
-              {note}
-            </span>
-          ) : null}
-        </span>
-      ) : null}
-    </>
-  );
-  const line = onClick ? (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "-mx-2 flex w-[calc(100%+--spacing(4))] min-w-0 cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-left transition-colors duration-150 ease-standard focus-ring-inset hover:bg-accent/60",
-        className,
-      )}
-    >
-      {body}
-    </button>
-  ) : (
-    <div className={cn("flex min-w-0 items-center gap-2.5 py-1.5", className)} {...props}>
-      {body}
-    </div>
-  );
-  return <Tip tip={tip}>{line}</Tip>;
-}
-
-/** A label inside a fold or a sheet, over the lines it names: "Moves", "Try it". */
-export function FoldLabel({ className, ...props }: React.ComponentProps<"p">) {
-  return (
-    <p
-      className={cn("pt-2.5 pb-0.5 text-caption font-medium text-muted-foreground", className)}
-      {...props}
-    />
   );
 }

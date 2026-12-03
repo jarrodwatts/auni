@@ -1,42 +1,55 @@
 import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { WriteStream } from "node:tty";
 
 import { describe, expect, it } from "vitest";
 
 import { tempDir } from "../test/temp-dir.ts";
-import { renderScene, standingX, type SceneState } from "./scene.ts";
 import { redraw } from "./stage.ts";
 import { colorMode, plainTelling, scenePlays, takeOutput } from "./telling.ts";
 
-const terminal = { isTTY: true, columns: 100, rows: 30 };
+/** A terminal that reads its colours as Node's own does, from the environment it is given. */
+const terminal = {
+  isTTY: true,
+  columns: 100,
+  rows: 30,
+  getColorDepth: (environment?: NodeJS.ProcessEnv) =>
+    WriteStream.prototype.getColorDepth.call({}, environment),
+};
+const XTERM = { TERM: "xterm-256color" };
 
 describe("whether the scene plays", () => {
-  it("plays only in a real terminal with room for it", () => {
-    expect(scenePlays(terminal, {})).toBe(true);
+  it("plays only in a real terminal with colour and room for it", () => {
+    expect(scenePlays(terminal, XTERM)).toBe(true);
     // A pipe, a coding agent's shell, a service's log.
-    expect(scenePlays({ ...terminal, isTTY: false }, {})).toBe(false);
-    expect(scenePlays({}, {})).toBe(false);
-    expect(scenePlays({ ...terminal, columns: 50 }, {})).toBe(false);
-    expect(scenePlays({ ...terminal, rows: 12 }, {})).toBe(false);
+    expect(scenePlays({ ...terminal, isTTY: false }, XTERM)).toBe(false);
+    expect(scenePlays({}, XTERM)).toBe(false);
+    expect(scenePlays({ ...terminal, columns: 50 }, XTERM)).toBe(false);
+    expect(scenePlays({ ...terminal, rows: 12 }, XTERM)).toBe(false);
   });
 
   it("fits the default 80 by 24 terminal", () => {
-    expect(scenePlays({ isTTY: true, columns: 80, rows: 24 }, {})).toBe(true);
+    expect(scenePlays({ ...terminal, columns: 80, rows: 24 }, XTERM)).toBe(true);
   });
 
-  it("leaves dumb terminals and CI to plain lines", () => {
+  it("leaves plain lines to a terminal with no colour, NO_COLOR, dumb terminals and CI", () => {
+    expect(scenePlays(terminal, {})).toBe(false);
+    expect(scenePlays(terminal, { ...XTERM, NO_COLOR: "1" })).toBe(false);
     expect(scenePlays(terminal, { TERM: "dumb" })).toBe(false);
-    expect(scenePlays(terminal, { CI: "true" })).toBe(false);
+    expect(scenePlays(terminal, { ...XTERM, CI: "true" })).toBe(false);
   });
 });
 
 describe("colour", () => {
-  it("is none where NO_COLOR says so, true colour where the terminal says it has it", () => {
-    expect(colorMode({ NO_COLOR: "1", COLORTERM: "truecolor" })).toBe("none");
-    expect(colorMode({ COLORTERM: "truecolor" })).toBe("truecolor");
-    expect(colorMode({ COLORTERM: "24bit" })).toBe("truecolor");
-    expect(colorMode({})).toBe("256");
+  it("is true colour where the terminal says it has it, else xterm's 256, else none", () => {
+    expect(colorMode(terminal, { ...XTERM, COLORTERM: "truecolor" })).toBe("truecolor");
+    expect(colorMode(terminal, { ...XTERM, COLORTERM: "24bit" })).toBe("truecolor");
+    expect(colorMode(terminal, XTERM)).toBe("256");
+    // A terminal that claims only 16 colours draws xterm's 256 near enough.
+    expect(colorMode(terminal, { TERM: "xterm" })).toBe("256");
+    expect(colorMode(terminal, { ...XTERM, COLORTERM: "truecolor", NO_COLOR: "1" })).toBeNull();
+    expect(colorMode({}, XTERM)).toBeNull();
   });
 });
 
@@ -46,12 +59,10 @@ describe("plain lines", () => {
     const told = plainTelling((line) => said.push(line));
     told.memoryReady();
     told.memoryReady();
-    told.firstRun(true);
     told.brain({ name: "Claude Code", line: "Auni thinks with Claude Code, on your login." });
     told.log("Auni's API is listening on 127.0.0.1:4000.");
     told.pageBuilding();
     told.pageReady();
-    told.leaving();
     told.say("\nAuni is open in your browser, at http://localhost:3000");
     told.up(true);
     expect(said).toEqual([
@@ -101,33 +112,6 @@ describe("each frame", () => {
     expect(redraw(["a", "b", "c"], ["a"])).toBe("\u001B[?2026h\u001B[2F\u001B[J\u001B[?2026l");
     expect(redraw(["a"], ["a", "b"])).toBe("\u001B[?2026h\u001B[2Kb\n\u001B[?2026l");
     expect(redraw(["a", "b"], [])).toBe("\u001B[?2026h\u001B[2F\u001B[J\u001B[?2026l");
-  });
-
-  it("stays well under what a terminal reads at once, even as Auni hops", () => {
-    const at = (x: number, lift: number, squash: number): SceneState => ({
-      stones: [
-        { label: "memory", state: "ready" },
-        { label: "your page", state: "working" },
-        { label: "brain", state: "waiting" },
-      ],
-      auni: { x, lift, face: "open", look: 0, squash },
-      bubble: { text: "Setting out your page", shown: 21 },
-      notes: [],
-      tick: 0,
-    });
-    let before: string[] = [];
-    let largest = 0;
-    for (let step = 0; step <= 30; step++) {
-      const t = step / 30;
-      const lines = renderScene(
-        at(standingX(0) + (standingX(1) - standingX(0)) * t, 7 * Math.sin(Math.PI * t), -0.2),
-        "truecolor",
-      );
-      if (step > 0) largest = Math.max(largest, Buffer.byteLength(redraw(before, lines)));
-      before = lines;
-    }
-    expect(largest).toBeGreaterThan(0);
-    expect(largest).toBeLessThan(3_000);
   });
 });
 

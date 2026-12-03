@@ -125,6 +125,17 @@ describe("visibleThreadMessages", () => {
     ).toEqual(["prompt", "warned", "carded"]);
   });
 
+  // The demo's clock stands still, so a question and its answer can share one moment and come
+  // back either way round: the phone's picture once drew the answer over its question.
+  it("draws an answer after the words it answers, whichever came back first", () => {
+    const later = { ...prompt, id: "later" };
+    expect(
+      visibleThreadMessages([prompt, answer("first"), answer("second", "later"), later]).map(
+        ({ id }) => id,
+      ),
+    ).toEqual(["prompt", "first", "later", "second"]);
+  });
+
   it("keeps a watch's quiet answer, as what came of the watch", () => {
     const fired = quiet("fired", {
       fires: [

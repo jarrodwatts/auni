@@ -3,33 +3,33 @@
  * live-tool-shine, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
  * THIRD_PARTY_NOTICES.md.
  *
- * Words Auni is at work on ("Checking your money", "Thinking"): a 4.5rem band of ink sliding
- * across the quiet words, in 30 steps over 2.2s so it costs few frames, and paused while off
- * screen (`--visible-animation-state`, lib/visible-animation.ts). Under reduced motion, or with
- * forced colours, the words stand still in their quiet colour.
+ * Words Auni is at work on ("Checking your money", "Thinking"): their quiet ink, with a soft
+ * lighter band (60% ink easing to 45% and back) passing across them, in 30 steps over 2.2s so it
+ * costs few frames, and paused while off screen (`--visible-animation-state`,
+ * lib/visible-animation.ts). Only the ink's strength moves, never toward full ink, so a still
+ * never reads as a word set heavier; the thinking Auni beside it is what is alive. One layer,
+ * three widths of the words, its middle third the band, slid from before them to past them.
+ * Under reduced motion, or with forced colours, the words stand still in their quiet colour.
  */
 @keyframes auni-shine {
   from {
-    background-position:
-      -4.5rem 0,
-      0 0;
+    background-position: 100% 0;
   }
   to {
-    background-position:
-      calc(100% + 4.5rem) 0,
-      0 0;
+    background-position: 0% 0;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .auni-shine {
     color: transparent;
-    background-image:
-      linear-gradient(to right, transparent, var(--foreground), transparent),
-      linear-gradient(var(--secondary-label), var(--secondary-label));
-    background-size:
-      4.5rem 100%,
-      100% 100%;
+    background-image: linear-gradient(
+      to right,
+      var(--ink-2) 0 38%,
+      var(--ink-3) 50%,
+      var(--ink-2) 62% 100%
+    );
+    background-size: 300% 100%;
     background-repeat: no-repeat;
     background-clip: text;
     -webkit-background-clip: text;

@@ -7,6 +7,7 @@ import { Check, Copy } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { clockTime } from "@/lib/dates";
 import { useClipboardCopy } from "@/lib/use-clipboard-copy";
 import { cn } from "@/lib/utils";
 
@@ -58,11 +59,11 @@ export function MessageTimestamp({
           {/* The server renders in its own time zone; only the browser knows the owner's. The
               mismatch is expected, so hydration must not warn about it. */}
           <time
-            className={cn("text-caption text-muted-foreground tabular-nums", className)}
+            className={cn("text-caption text-ink-2 tabular-nums", className)}
             dateTime={createdAt}
             suppressHydrationWarning
           >
-            {sent.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+            {clockTime(sent)}
           </time>
         </TooltipTrigger>
         <TooltipContent>{FULL_DATE.format(sent)}</TooltipContent>
@@ -80,7 +81,7 @@ export function CopyMessageAction({ text }: { readonly text: string }) {
       label={copied ? "Copied" : blocked ? "This browser won't copy" : "Copy message"}
       onClick={() => copy(text)}
     >
-      {copied ? <Check aria-hidden className="text-foreground" /> : <Copy aria-hidden />}
+      {copied ? <Check aria-hidden className="text-ink" /> : <Copy aria-hidden />}
     </MessageRowAction>
   );
 }

@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
-import type { MascotReadingTarget } from "@/components/brand/interactive-mascot";
+import type { AuniPoint } from "@/components/brand/auni";
+import { useAuniReporter } from "@/components/brand/director";
+
+/** Typing that has paused this long is no longer listened to (MOTION.md T2). */
+const QUIET_MS = 8_000;
 
 const TEXT_LAYOUT_PROPERTIES = [
   "fontFamily",
@@ -43,10 +47,9 @@ function createComposerCaretMeasurement(input: HTMLTextAreaElement) {
   mirror.append(text);
 
   return {
-    measure(): MascotReadingTarget {
-      if (document.activeElement !== input || input.disabled || !input.value.trim()) {
-        return { active: false };
-      }
+    /** Where the caret is on the screen, or null while there are no words being typed. */
+    measure(): AuniPoint | null {
+      if (document.activeElement !== input || input.disabled || !input.value.trim()) return null;
       if (!mirror.isConnected) document.body.append(mirror);
       const styles = getComputedStyle(input);
       for (const property of TEXT_LAYOUT_PROPERTIES) mirror.style[property] = styles[property];
@@ -69,7 +72,6 @@ function createComposerCaretMeasurement(input: HTMLTextAreaElement) {
       const x = bounds.left + mark.left - layout.left - input.scrollLeft;
       const y = bounds.top + mark.top - layout.top + mark.height / 2 - input.scrollTop;
       return {
-        active: true,
         x: Math.max(bounds.left + 2, Math.min(bounds.right - 2, x)),
         y: Math.max(bounds.top + 2, Math.min(bounds.bottom - 2, y)),
       };
@@ -80,28 +82,44 @@ function createComposerCaretMeasurement(input: HTMLTextAreaElement) {
   };
 }
 
-export function useComposerCaret(
-  inputRef: RefObject<HTMLTextAreaElement | null>,
-  value: string,
-  onActivity?: (target: MascotReadingTarget) => void,
-) {
+/**
+ * The owner typing in a box, as Auni's director hears it: while there are words and they are
+ * still coming (in the last 8s), Auni listens, its eyes on the caret, which is measured again as
+ * it moves (each key, a click, a scroll, a resize). Quiet, emptied or left, it stops.
+ */
+export function useComposerCaret(inputRef: RefObject<HTMLTextAreaElement | null>, value: string) {
+  const tell = useAuniReporter();
   const scheduleRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const input = inputRef.current;
-    if (!input || !onActivity) return;
+    if (!input) return;
     const measurement = createComposerCaretMeasurement(input);
+    // Where the caret is now, which Auni's eyes read each frame while it listens.
+    let at: AuniPoint | null = null;
+    const caret = () => at;
+    let typedAt = Number.NEGATIVE_INFINITY;
+    let quiet: ReturnType<typeof setTimeout> | undefined;
     let frame: number | null = null;
     const schedule = () => {
       if (frame !== null) return;
       frame = requestAnimationFrame(() => {
         frame = null;
-        onActivity(measurement.measure());
+        at = measurement.measure();
+        const typing = at !== null && performance.now() - typedAt < QUIET_MS;
+        tell(typing ? { kind: "typing", caret } : null);
       });
     };
+    const typed = () => {
+      typedAt = performance.now();
+      clearTimeout(quiet);
+      quiet = setTimeout(schedule, QUIET_MS);
+      schedule();
+    };
     scheduleRef.current = schedule;
-    const events = ["input", "focus", "blur", "select", "click", "keyup", "scroll"] as const;
+    const events = ["focus", "blur", "select", "click", "keyup", "scroll"] as const;
     for (const event of events) input.addEventListener(event, schedule);
+    input.addEventListener("input", typed);
     window.addEventListener("resize", schedule);
     window.addEventListener("scroll", schedule, { capture: true, passive: true });
     const resize = new ResizeObserver(schedule);
@@ -109,15 +127,17 @@ export function useComposerCaret(
     schedule();
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
+      clearTimeout(quiet);
       scheduleRef.current = null;
       for (const event of events) input.removeEventListener(event, schedule);
+      input.removeEventListener("input", typed);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", schedule, true);
       resize.disconnect();
       measurement.dispose();
-      onActivity({ active: false });
+      tell(null);
     };
-  }, [inputRef, onActivity]);
+  }, [inputRef, tell]);
 
   useEffect(() => {
     scheduleRef.current?.();

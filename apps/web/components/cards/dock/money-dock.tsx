@@ -59,8 +59,9 @@ import { bringForward, stackOrder } from "./stack";
 /**
  * The dock: where a card that waits on the owner lives, directly above the composer, at the
  * bottom of its chat (direction.md 3). It never sits in the scrolling thread, and the thread
- * shows no stand-in while it waits. One sheet, oldest in front; the rest whole behind it, a 6px
- * edge each. Allowed, it plays its moment and folds into its receipt row at the thread's end;
+ * shows no stand-in while it waits. One sheet, the newest in front; the rest whole and unseen
+ * behind it, each shown as its line over it (stack.ts). Allowed, it plays its moment and folds into
+ * its receipt row at the thread's end;
  * declined, it sinks back behind the composer and leaves a quiet row. The thread rides every
  * change of the dock's height on the same spring, so nothing jumps (dock-stage.ts).
  */
@@ -92,6 +93,7 @@ export function MoneyDock({
   pane,
   thread,
   linked,
+  stepDown = false,
   onDocked,
 }: {
   /** Every card the chat has that a dock could hold, in the order core made them. */
@@ -103,8 +105,18 @@ export function MoneyDock({
   readonly thread: () => DockThread;
   /** A card a link opened the chat for: brought to the front. */
   readonly linked: string | null;
-  /** Whether a sheet is docked, so the composer can say "Ask about this move". */
-  readonly onDocked: (docked: boolean) => void;
+  /**
+   * The owner has said more since the cards here were made, and Auni is answering it (or that
+   * answer ended short): the front steps down to its one line, so what Auni is doing now is the
+   * thing on screen, and opens again on a tap or once the answer is done. A card the owner has
+   * begun on (held, sent) never steps down.
+   */
+  readonly stepDown?: boolean;
+  /**
+   * What is docked in front, if anything (a move, or an ask that moves no money), so the
+   * composer steps back to its words and Send, and asks about the move.
+   */
+  readonly onDocked: (docked: "move" | "ask" | null) => void;
 }) {
   const board = useDockBoard();
   const [stage] = useState(() => new DockStage(board));
@@ -260,8 +272,8 @@ export function MoneyDock({
     })
     .map((card): string => card.id);
 
-  // Front first: any the owner brought forward, then the rest in core's order, however their
-  // reads came back.
+  // Front first: any the owner brought forward, then the rest newest first, however their reads
+  // came back.
   const order = stackOrder(brought, presentIds);
 
   if (!same(present, presentIds)) {
@@ -288,13 +300,25 @@ export function MoneyDock({
   const layer = useRef<HTMLDivElement>(null);
   const stack = useRef<HTMLDivElement>(null);
   const fly = useRef<HTMLDivElement>(null);
+  // The room the dock takes, as an element: what a sheet in front tells Auni's director it is
+  // docked at, so the chat's mark looks toward the whole dock (the sheet, its details opened, or
+  // the cards waiting behind it), and the thread's foot keeps clear of it.
+  const [room, setRoom] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
-    stage.attach({ layer: layer.current, stack: stack.current, fly: fly.current, pane, thread });
-  }, [pane, stage, thread]);
+    stage.attach({
+      layer: layer.current,
+      stack: stack.current,
+      fly: fly.current,
+      pane,
+      room,
+      thread,
+    });
+  }, [pane, room, stage, thread]);
 
   useLayoutEffect(() => {
     board?.hold(order);
-    onDocked(order.length > 0);
+    const kind = cards.find(({ id }) => id === order[0])?.kind;
+    onDocked(kind === undefined ? null : kind === "ask" ? "ask" : "move");
   });
 
   const orderKey = order.join(" ");
@@ -361,7 +385,16 @@ export function MoneyDock({
     viewport.addEventListener("scroll", look, { passive: true });
     return () => viewport.removeEventListener("scroll", look);
   }, [thread]);
-  const shrunk = compact && order.length > 0;
+  // Opened by the owner while it was stepped down: it stays open until the next time.
+  const [keptOpen, setKeptOpen] = useState(false);
+  if (!stepDown && keptOpen) setKeptOpen(false);
+  const first = order[0];
+  const steppedDown = stepDown && !keptOpen && first !== undefined && !session.has(first);
+  const shrunk = (compact || steppedDown) && order.length > 0;
+  const expand = () => {
+    setCompact(false);
+    if (stepDown) setKeptOpen(true);
+  };
   const [wasShrunk, setWasShrunk] = useState(shrunk);
   if (wasShrunk !== shrunk) setWasShrunk(shrunk);
   useLayoutEffect(() => {
@@ -512,7 +545,7 @@ export function MoneyDock({
         ? decideProposal(card.proposalId, "decline")
         : decideAction(card.actionReference, "decline"),
     ).then((told) => {
-      if (!told) toast.error("Couldn't reach Auni, so that card still waits.");
+      if (!told) toast.error("Couldn’t reach Auni, so that card still waits.");
     });
   };
 
@@ -546,12 +579,18 @@ export function MoneyDock({
   return (
     // Tall, so the sheets can rise up through it, and clipped at its foot, 18px under the
     // composer's top edge: a sheet sinking below that is gone, and adds nothing anything around
-    // it could be scrolled by.
+    // it could be scrolled by. As wide as the composer: the sheet stands over it, one column.
     <div
       ref={layer}
       data-money-dock=""
-      className="pointer-events-none absolute inset-x-2 bottom-0 z-[1] h-[200vh] [overflow-y:clip] sm:inset-x-3"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[200vh] [overflow-y:clip]"
     >
+      <div
+        ref={setRoom}
+        aria-hidden
+        data-part="room"
+        className="pointer-events-none invisible absolute inset-x-0 bottom-[18px]"
+      />
       <div ref={stack} className="absolute inset-x-0 bottom-0">
         {shown.map((id) => {
           const card = cards.find((each) => each.id === id);
@@ -568,15 +607,16 @@ export function MoneyDock({
                   card={card}
                   model={model}
                   front={front}
-                  edge={index > 0 && !out}
+                  edge={out ? 0 : index}
                   compact={front && shrunk}
+                  docked={room}
                   linked={linkedId === id}
                   onMotion={(motion) => stage.motion(id, motion)}
                   onDecline={() => decline(card)}
                   onSaved={() => saved(card)}
                   onResize={() => stage.settle(order, { compact: shrunk, instant: false })}
                   onBringForward={() => forward(id)}
-                  onExpand={() => setCompact(false)}
+                  onExpand={expand}
                 />
               </DockSlot>
             );
@@ -586,8 +626,9 @@ export function MoneyDock({
                 model={model}
                 standing={standing}
                 front={front}
-                edge={index > 0 && !out}
+                edge={out ? 0 : index}
                 compact={front && shrunk}
+                docked={room}
                 instead={
                   unreviewed.has(id)
                     ? {
@@ -614,7 +655,7 @@ export function MoneyDock({
                 onEnd={(how) => end(card, how)}
                 onResize={() => stage.settle(order, { compact: shrunk, instant: false })}
                 onBringForward={() => forward(id)}
-                onExpand={() => setCompact(false)}
+                onExpand={expand}
                 say={say}
               />
             </DockSlot>

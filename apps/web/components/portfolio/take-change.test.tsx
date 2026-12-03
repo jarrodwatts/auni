@@ -3,14 +3,15 @@ import { expect, it } from "vitest";
 
 import { TakeChange } from "./take-change";
 
-const text = (cents: bigint, savings = false) =>
-  renderToStaticMarkup(
-    <TakeChange change={{ amount: cents * 10_000n, percent: 0.4 }} savings={savings} />,
-  ).replace(/<[^>]+>/g, "");
+const text = (cents: bigint, percent = 0.4) =>
+  renderToStaticMarkup(<TakeChange change={{ amount: cents * 10_000n, percent }} />).replace(
+    /<[^>]+>/g,
+    "",
+  );
 
-// A savings take read "$0 (0.0%)" in grey, as if it had lost its chance to earn (2026-11-25).
-it("says what savings earned, or that they've earned nothing yet", () => {
-  expect(text(1502n, true)).toBe("+$15.02 earned");
-  expect(text(0n, true)).toBe("No interest yet");
-  expect(text(1502n)).toBe("+$15.02 (0.4%) since entry");
+// An opened take says what it made in one place, under its worth, as a figure: signed once, and
+// since when, as it sits under a chart of a chosen period (council, 2026-12-02).
+it("says what a take made, signed, since it bought", () => {
+  expect(text(23230n, 8.6)).toBe("+$232.30 since you bought");
+  expect(text(-270n, -0.1)).toBe("−$2.70 since you bought");
 });

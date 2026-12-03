@@ -1,21 +1,36 @@
-// The page's layout adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/
-// components/onboarding/WelcomePage.tsx), commit 50a1a636. MIT License, Copyright (c) 2026 T3
-// Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 import type { BrainsWire } from "@auni/shared";
-import { ArrowRight, Laptop, LockKeyhole, MessageSquareText } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
-import { BrainRow } from "@/components/brains/brain-row";
-import { Mascot } from "@/components/brand/mascot";
+import { BrainMark } from "@/components/brains/brain-mark";
+import { actionFor, brainNotes, useBrainAction } from "@/components/brains/brain-row";
+import { SignInPending, useBrainSignIn } from "@/components/brains/brain-sign-in";
+import { AuniScope, useAuniReport } from "@/components/brand/director";
+import { hasMark } from "@/components/integrations/integration-mark";
+import { STATE_AUNI } from "@/components/page/state-page";
+import { Button } from "@/components/ui/button";
+
+import { BackButton, FirstRunStage } from "./stage";
+
+type Item = BrainsWire["rows"][number];
 
 /**
- * First run when no AI can think yet, the one thing that stops it, laid out as T3's welcome page:
- * Auni and the question, then a band of the owner's AIs, each made ready from here, and a band
- * with a tiny scene of where their login goes (into their own AI, on the machine Auni runs on,
- * and no further). The moment one is ready, first run moves on to the take.
+ * First run when no AI can think yet, the one thing that stops it, and the first thing the owner
+ * sees then (so nothing to go back to). A place of its own for Auni, which waits on the owner
+ * until an AI is lent, works while one is made ready, and thinks while the owner signs in on the
+ * AI's page (the director's, from what this reports). One AI is no choice, so its screen is its
+ * sign-in from the start: Auni joined to the AI's own mark, its name the title, and the one ink
+ * pill that begins it, then, on the same screen, the code under the title and the page as the
+ * way on (`SigningIn`). Several are a choice: a pill each, its logo and what it does, and nothing
+ * else. The moment an AI can think, first run moves on to the take. A take the owner began
+ * before is kept in its box all the while.
+ *
+ *            (o) ── [O]                          (o)
+ *              Codex                        Connect your AI
+ *   (          Sign in          )    (  [C] Sign in to Claude Code  )
+ *                                    (      [O] Install Codex       )
  */
 export function PickYourAi({
   brains,
@@ -25,126 +40,224 @@ export function PickYourAi({
   readonly machine: string;
 }) {
   return (
-    <section className="h-full min-h-0 overflow-y-auto bg-background">
-      <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-10 sm:pt-20">
-        <Mascot alt="" priority size={40} state="listening" className="auni-onb-mascot mb-4" />
-        <h1 className="text-title text-foreground">Pick your AI</h1>
-        <p className="mt-1.5 text-ui text-pretty text-muted-foreground">
-          Auni thinks with your own Claude or ChatGPT login, on{" "}
-          <span className="text-foreground">{machine}</span>. It counts toward that plan.
-        </p>
-        <div className="mt-10 border-t border-hairline">
-          <Band label="Your AI">
-            {brains.blocked ? (
-              <p role="alert" className="py-2.5 text-ui text-ink-soft">
-                {brains.blocked}
-              </p>
-            ) : (
-              <ul className="flex flex-col">
-                {brains.rows.map((item) => (
-                  <BrainRow key={item.row.id} item={item} machine={machine} />
-                ))}
-              </ul>
-            )}
-          </Band>
-          <Band label="Your login">
-            <LoginStaysHere ids={brains.rows.map(({ row }) => row.id)} machine={machine} />
-          </Band>
-        </div>
-      </div>
-    </section>
+    <AuniScope id="ai">
+      <Step brains={brains} machine={machine} />
+    </AuniScope>
   );
 }
 
-/** One of T3's bands: its name in a narrow column at the left, what it holds beside it. */
-function Band({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+function Step({ brains, machine }: { readonly brains: BrainsWire; readonly machine: string }) {
+  const signing = brains.rows.find(
+    ({ task }) => task?.kind === "signing-in" || task?.kind === "checking",
+  );
+  if (signing) return <SigningIn item={signing} machine={machine} />;
+  if (brains.blocked) return <Blocked reason={brains.blocked} />;
+  const [only, ...others] = brains.rows;
+  if (only && others.length === 0) return <OneAi item={only} machine={machine} />;
+  return <SeveralAis rows={brains.rows} machine={machine} />;
+}
+
+/** Something on this machine keeps every AI from thinking: core's words, Auni sorry. */
+function Blocked({ reason }: { readonly reason: string }) {
+  useAuniReport({ kind: "failed" });
   return (
-    <section
-      aria-label={label}
-      className="grid gap-x-10 border-b border-hairline py-4 sm:grid-cols-[6rem_minmax(0,1fr)]"
-    >
-      <h2 className="text-ui leading-10 text-muted-foreground">{label}</h2>
-      <div className="min-w-0">{children}</div>
-    </section>
+    <FirstRunStage title="Connect your AI">
+      <p role="alert" className="rounded-stage bg-wash px-5 py-4 text-ui text-pretty text-ink">
+        {reason}
+      </p>
+    </FirstRunStage>
+  );
+}
+
+/** An AI's logo on a pill, as its app shows it. One with none wears nothing: its name says it. */
+function PillMark({ item }: { readonly item: Item }) {
+  return hasMark(item.row.id) ? <AppMark id={item.row.id} size={20} /> : null;
+}
+
+/**
+ * The one AI beside Auni, as its own mark (its provider's logo, `BrainMark`), the size Auni is:
+ * what Auni thinks with, so the title is its name alone and the pill says only what to do.
+ * `at` hears where it is, for Auni to look at.
+ */
+function AiMark({
+  item,
+  at,
+}: {
+  readonly item: Item;
+  readonly at?: (mark: HTMLElement | null) => void;
+}) {
+  return (
+    <span ref={at} aria-hidden className="flex">
+      <BrainMark id={item.row.id} size={STATE_AUNI} />
+    </span>
   );
 }
 
 /**
- * Where a login goes, as three frames: the owner signs in to their AI, the login stays in it on
- * `machine`, and Auni asks that AI to think. Auni never keeps a copy (core's agent/sign-in.ts).
+ * The owner's one AI: no list of one to pick from, only the one thing to do about it, as the
+ * page's ink pill, and under the title only what it must say (why a try stopped, or a command
+ * only the owner can run). Its title is the AI; starting it makes that the step's own ("Sign in
+ * to Codex"). Auni waits on the owner, its eyes on the AI, the link between them still, until
+ * they start it; while Auni installs it or starts its sign-in, the link runs.
  */
-function LoginStaysHere({
-  ids,
+function OneAi({ item, machine }: { readonly item: Item; readonly machine: string }) {
+  const { row, task } = item;
+  const { run, asking, error } = useBrainAction(row.id);
+  const [mark, setMark] = useState<HTMLElement | null>(null);
+  const action = actionFor(item);
+  const installing = task?.kind === "installing";
+  useAuniReport(
+    task?.kind === "failed" || error
+      ? { kind: "failed" }
+      : { kind: "ai", phase: asking || installing ? "working" : "needed", at: mark },
+  );
+  return (
+    <FirstRunStage
+      beside={<AiMark item={item} at={setMark} />}
+      linking={asking || installing}
+      title={row.name}
+      action={
+        action || installing ? (
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={asking || installing}
+            aria-busy={asking || installing}
+            onClick={() => action && run(action.kind)}
+          >
+            {installing ? "Installing" : action!.label}
+          </Button>
+        ) : null
+      }
+    >
+      {error ? (
+        <p role="alert" className="text-center text-caption text-danger">
+          {error}
+        </p>
+      ) : (
+        brainNotes(item, machine, "text-center")
+      )}
+    </FirstRunStage>
+  );
+}
+
+/** Several AIs: Auni waiting on the owner over a pill each, working while one installs. */
+function SeveralAis({
+  rows,
   machine,
 }: {
-  readonly ids: readonly string[];
+  readonly rows: readonly Item[];
   readonly machine: string;
 }) {
+  const busy = rows.some(({ task }) => task?.kind === "installing");
+  useAuniReport({ kind: "ai", phase: busy ? "working" : "needed" });
   return (
-    <figure className="py-2">
-      <ol className="grid max-w-md grid-cols-[1fr_auto_1fr_auto_1fr] items-start">
-        <Frame at={0} label="You sign in">
-          <span className="flex -space-x-1.5">
-            {ids.slice(0, 2).map((id) => (
-              <span key={id} className="rounded-compact ring-2 ring-background">
-                <AppMark id={id} size={24} />
-              </span>
-            ))}
-          </span>
-        </Frame>
-        <Arrow at={1} />
-        <Frame at={2} label={`It stays on ${machine}`}>
-          <span className="relative">
-            <Laptop aria-hidden className="size-6 text-foreground" />
-            <LockKeyhole
-              aria-hidden
-              className="absolute -right-1 -bottom-0.5 size-3 rounded-full bg-background text-foreground"
-            />
-          </span>
-        </Frame>
-        <Arrow at={3} />
-        <Frame at={4} label="Auni asks it to think">
-          <MessageSquareText aria-hidden className="size-6 text-foreground" />
-        </Frame>
-      </ol>
-      <figcaption className="mt-3 text-caption text-muted-foreground">
-        Auni never keeps a copy of your login.
-      </figcaption>
-    </figure>
+    <FirstRunStage title="Connect your AI">
+      <ul aria-label="Your AI" className="flex flex-col gap-3">
+        {rows.map((item) => (
+          <AiChoice key={item.row.id} item={item} machine={machine} />
+        ))}
+      </ul>
+    </FirstRunStage>
   );
 }
+/** What an AI's pill says among several: what pressing it does, and to which. */
+function callFor(label: string, name: string): string {
+  if (label === "Sign in") return `Sign in to ${name}`;
+  if (label === "Sign in again") return `Sign in to ${name} again`;
+  if (label === "Install") return `Install ${name}`;
+  return `Try ${name} again`;
+}
 
-/** How long after the one before each part of the scene comes in. */
-const STEP_MS = 90;
-
-function Frame({
-  at,
-  label,
-  children,
-}: {
-  readonly at: number;
-  readonly label: string;
-  readonly children: ReactNode;
-}) {
+/**
+ * One of several AIs, as one wash pill: its logo and what pressing it does ("Sign in to Claude
+ * Code", "Install Codex"). None is the main way on, so none is ink. What only the owner can do,
+ * or why a try stopped, sits under its own pill.
+ */
+function AiChoice({ item, machine }: { readonly item: Item; readonly machine: string }) {
+  const { row, task } = item;
+  const { run, asking, error } = useBrainAction(row.id);
+  const action = actionFor(item);
+  const installing = task?.kind === "installing";
   return (
-    <li
-      className="auni-stagger-in flex min-w-0 flex-col items-center gap-1.5 text-center"
-      style={{ animationDelay: `${200 + at * STEP_MS}ms` }}
-    >
-      <span className="grid h-7 place-items-center">{children}</span>
-      <span className="text-caption text-pretty text-ink-soft">{label}</span>
+    <li className="flex flex-col gap-2">
+      <Button
+        variant="secondary"
+        size="lg"
+        className="w-full"
+        disabled={!action || asking || installing}
+        aria-busy={asking || installing}
+        onClick={() => action && run(action.kind)}
+      >
+        <PillMark item={item} />
+        {installing
+          ? `Installing ${row.name}`
+          : action
+            ? callFor(action.label, row.name)
+            : row.name}
+      </Button>
+      {error ? (
+        <p role="alert" className="text-center text-caption text-danger">
+          {error}
+        </p>
+      ) : (
+        brainNotes(item, machine, "text-center")
+      )}
     </li>
   );
 }
 
-function Arrow({ at }: { readonly at: number }) {
+/**
+ * One AI's sign-in, as the whole page, its title what the step is for ("Sign in to Codex"), so
+ * the code under it says what it is without a word: Auni works while the CLI starts or checks
+ * what the owner did, waits on them, its eyes on the code (or the page), while those are theirs
+ * to use, and once they've taken the code or opened the page, thinks, waiting on the sign-in;
+ * all the while the link to the AI runs. What's read (the code) stands under the title and what
+ * to do (the page, and Claude Code's prompt for the code its page gives back) is the step's way
+ * on (`useBrainSignIn`). Back, in the page's corner, stops it and puts the AIs back.
+ *
+ *   <
+ *              (o) ── [O]
+ *           Sign in to Codex
+ *   [           AUNI-DEMO            ]
+ *   (    Copy code and open sign-in     )
+ */
+function SigningIn({ item, machine }: { readonly item: Item; readonly machine: string }) {
+  const { row, task } = item;
+  const { run, asking, error } = useBrainAction(row.id);
+  const [acted, setActed] = useState(false);
+  const [yours, setYours] = useState<HTMLElement | null>(null);
+  const view = task?.kind === "signing-in" ? task.view : null;
+  const { shows, way } = useBrainSignIn({
+    view,
+    name: row.name,
+    machine,
+    onAct: () => setActed(true),
+  });
+  useAuniReport(
+    error
+      ? { kind: "failed" }
+      : { kind: "ai", phase: !view ? "working" : acted ? "waiting" : "yours", at: yours },
+  );
   return (
-    <li
-      aria-hidden
-      className="auni-stagger-in mt-1.5 px-1 text-icon-muted sm:px-2"
-      style={{ animationDelay: `${200 + at * STEP_MS}ms` }}
+    <FirstRunStage
+      beside={<AiMark item={item} />}
+      linking
+      title={`Sign in to ${row.name}`}
+      back={<BackButton label="Cancel" disabled={asking} onClick={() => run("stop")} />}
+      action={
+        // What the owner uses first is what Auni looks at: the code, or with none, the page.
+        <div ref={shows ? undefined : setYours} className="flex flex-col gap-3">
+          {task?.kind === "checking" ? <SignInPending>Checking your sign-in</SignInPending> : way}
+          {error ? (
+            <p role="alert" className="text-center text-caption text-danger">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      }
     >
-      <ArrowRight className="size-4" />
-    </li>
+      {shows ? <div ref={setYours}>{shows}</div> : null}
+    </FirstRunStage>
   );
 }

@@ -1,45 +1,62 @@
-// The frame adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/
-// AppRouteModal.tsx and routes/_chat.settings.tsx, commit 50a1a636). MIT License, Copyright (c)
-// 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ReportPane } from "@/components/feedback/report-dialog";
+import { AutoHeight } from "@/components/motion/auto-height";
 import { Tips } from "@/components/page/page";
 import { useRefreshMe } from "@/components/personalization/use-me";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle, focusDialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, SheetBar, focusDialogTitle } from "@/components/ui/dialog";
 import type { SettingsSection } from "@/lib/app-links";
+import { durations, easings, reducedMotion } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 import { AiPane } from "./ai-pane";
+import { DevelopersPane } from "./developers-pane";
 import { DevicesPane } from "./devices-pane";
 import { HealthPane } from "./health-pane";
+import { NetworksPane } from "./networks";
 import { JumpedTo, type Jump } from "./settings-layout";
 import { SettingsNav } from "./settings-nav";
 import { paneOf, type SettingsSearchItem } from "./settings-search";
+import { WalletKeysPane } from "./wallet-keys-dialog";
 import { WalletPane } from "./wallet-pane";
 import { YouPane } from "./you-pane";
-
-/** How long where a search landed shows that it landed there. */
-const FLASH_MS = 2_400;
 
 /** How Settings moves between its panes: a step the browser's Back undoes, or not. */
 export type SettingsStep = "push" | "replace" | "back";
 
-const PANES: Record<SettingsSection, () => React.JSX.Element> = {
+const PANES: Record<SettingsSection, () => React.JSX.Element | null> = {
   you: YouPane,
   ai: AiPane,
   wallet: WalletPane,
   devices: DevicesPane,
   health: HealthPane,
+  developers: DevelopersPane,
+  networks: NetworksPane,
+  report: ReportPane,
+  keys: WalletKeysPane,
 };
 
 /**
- * T3's route modal: a large panel 40px in from the window (24 under 1024px, the whole screen on
- * a phone) over the frosted app, the nav down its side, and the open pane under a breadcrumb,
- * "Settings / You", with the close at its end. Under 768px the nav is a rail of icons. The
- * address says which pane is open (`?settings=you`); `?settings=open` is the first.
+ * Settings, as one Halo sheet with one thing in it at a time: its list (`?settings=open`), the
+ * panes with what needs the owner at a row's end, or a pane, pushed over it. As tall as what it
+ * holds, easing as that changes: on a computer's screen 448px wide (every sheet's width: Report a
+ * problem's, Add money's, Withdraw's, so its keys pane reads as theirs) and in the middle of the
+ * window, so a pane of another height grows or shrinks about that middle in one settle; on a phone
+ * up from the bottom edge as every sheet is, as tall as its pane and no taller. Its bar is every
+ * sheet's (SheetBar): the title in the middle, the list's Close, and on a pane Back to what it
+ * opens from with Close still at its end (the page behind closes it too, as Escape does). The
+ * list's search opens from the keyboard (`/`, Cmd/Ctrl+F): five rows need no field at rest.
+ *
+ *   +------------------------------+      +------------------------------+
+ *   |          Settings          x |      |  <          You            x |
+ *   |  [ (S) You                > ]|      |  [ Name             Sam  > ] |
+ *   |  [ AI                     > ]|  ->  |  [ What Auni knows       > ] |
+ *   |  [ Wallet                 > ]|      |                              |
+ *   |  [ Devices                > ]|      |  [ Daily brief     8 am  > ] |
+ *   |  [ (Auni) Health        1 > ]|      |                              |
+ *   +------------------------------+      +------------------------------+
  */
 export function SettingsDialog({
   open,
@@ -49,7 +66,7 @@ export function SettingsDialog({
   onOpenChange,
 }: {
   readonly open: boolean;
-  /** The pane open, or null for the first. */
+  /** The pane open, or null for the list. */
   readonly section: SettingsSection | null;
   /** The setting the link that opened it names (an old pane's, as `?settings=network`). */
   readonly landing: string | null;
@@ -58,12 +75,25 @@ export function SettingsDialog({
 }) {
   const refreshMe = useRefreshMe();
   const [jumped, setJumped] = useState<Jump | null>(null);
-  const [expanded, setExpanded] = useState(false);
   const jumps = useRef(0);
   const page = useRef<HTMLDivElement>(null);
-  const shown = section ?? "you";
+  const listing = section === null;
+
+  // Where the owner was in Settings just before, while it stays open: a pane's back goes to the
+  // one it opens from (the list, Health for For developers, For developers for Networks), by the
+  // browser's own Back when that's where they came from, else in this pane's place.
+  const [trail, setTrail] = useState<{
+    readonly open: boolean;
+    readonly at: SettingsSection | null;
+    readonly from?: SettingsSection | null;
+  }>({ open, at: section });
+  if (open !== trail.open) setTrail({ open, at: section });
+  else if (open && section !== trail.at) setTrail({ open, at: section, from: trail.at });
 
   // A link naming a setting lands on it as a search does (n 0, as a search's are 1 and up).
+  // The list's search, open from its bar; shut again whenever the list isn't showing.
+  const [finding, setFinding] = useState(false);
+  if (finding && (!open || !listing)) setFinding(false);
   const [linked, setLinked] = useState<string | null>(null);
   if (landing !== linked) {
     setLinked(landing);
@@ -74,18 +104,29 @@ export function SettingsDialog({
     if (open) refreshMe();
   }, [open, refreshMe]);
 
-  // Where a search landed pulses for a moment (the setting scrolls itself into view once drawn).
+  // Where a search or a link landed is lit until the owner does anything: the setting scrolls
+  // itself into view once drawn, which may be only once its pane's data is in, and Auni's light
+  // fills it softly from then (LANDING) until a press or a key, when it fades.
   useEffect(() => {
     if (!jumped?.lit) return undefined;
-    const done = window.setTimeout(() => setJumped({ ...jumped, lit: false }), FLASH_MS);
-    return () => window.clearTimeout(done);
+    const { n } = jumped;
+    const done = () => setJumped((now) => (now?.n === n ? { ...now, lit: false } : now));
+    window.addEventListener("pointerdown", done);
+    window.addEventListener("keydown", done);
+    return () => {
+      window.removeEventListener("pointerdown", done);
+      window.removeEventListener("keydown", done);
+    };
   }, [jumped]);
+
+  // Each pane and the list open at their top.
+  useEffect(() => {
+    page.current?.closest("[data-slot='auto-height']")?.scrollTo({ top: 0 });
+  }, [section]);
 
   const go = (next: SettingsSection) => {
     setJumped(null);
-    setExpanded(false);
-    if (next !== shown) page.current?.scrollTo({ top: 0 });
-    onSectionChange(next, "replace");
+    onSectionChange(next, "push");
   };
   const jump = (item: SettingsSearchItem) => {
     go(item.section);
@@ -94,75 +135,101 @@ export function SettingsDialog({
   };
   const close = () => {
     setJumped(null);
-    setExpanded(false);
     onOpenChange(false);
   };
 
-  const Pane = PANES[shown];
+  const sheet = useSheetPlace();
+  const Pane = listing ? null : PANES[section];
+  const parent = listing ? null : (paneOf(section).parent ?? null);
+  const back = () => onSectionChange(parent, trail.from === parent ? "back" : "replace");
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent
-        className="flex h-[calc(100dvh-48px)] max-h-[960px] w-[calc(100vw-48px)] max-w-[1280px] gap-0 overflow-hidden border-border bg-background p-0 shadow-modal max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)] sm:max-w-[1280px] lg:h-[calc(100dvh-80px)] lg:w-[calc(100vw-80px)]"
+        ref={sheet}
+        sheetOnPhone
+        className={cn(
+          "flex max-h-[calc(100dvh-96px)] w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-md sm:p-0 max-sm:max-h-[calc(100dvh-72px)] max-sm:p-0",
+          // A computer: where `useSheetPlace` puts its top, the middle of the window.
+          "sm:top-[var(--sheet-top,48px)] sm:translate-y-0",
+        )}
         showCloseButton={false}
         onOpenAutoFocus={focusDialogTitle}
-        onEscapeKeyDown={(event) => {
-          // The rail's search, open over the page, closes first.
-          if (expanded) {
-            event.preventDefault();
-            setExpanded(false);
-          }
-        }}
         aria-describedby={undefined}
       >
-        <DialogTitle className="sr-only">Settings</DialogTitle>
         <Tips>
-          <SettingsNav
-            current={shown}
-            expanded={expanded}
-            onExpandedChange={setExpanded}
-            onPick={go}
-            onJump={jump}
+          <SheetBar
+            title={
+              listing ? (
+                "Settings"
+              ) : (
+                <>
+                  <span className="sr-only">Settings: </span>
+                  {paneOf(section).label}
+                </>
+              )
+            }
+            onClose={close}
+            closeLabel="Close settings"
+            {...(listing
+              ? {}
+              : {
+                  onBack: back,
+                  backLabel: parent ? `Back to ${paneOf(parent).label}` : "All settings",
+                })}
+            className="pb-1"
           />
-          <section className="flex min-w-0 flex-1 flex-col">
-            <header className="flex h-13 flex-none items-center gap-3 border-b border-border ps-4 pe-2 sm:h-12 sm:ps-5">
-              <ol
-                aria-label="Breadcrumb"
-                className="flex min-w-0 items-center gap-2.5 text-touch font-medium sm:gap-3 sm:text-ui"
-              >
-                <li className="whitespace-nowrap text-muted-foreground">Settings</li>
-                <li aria-hidden className="font-normal text-icon-muted">
-                  /
-                </li>
-                <li aria-current="page" className="truncate text-foreground">
-                  {paneOf(shown).label}
-                </li>
-              </ol>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Close settings"
-                onClick={close}
-                className="ms-auto"
-              >
-                <X aria-hidden />
-              </Button>
-            </header>
+          <AutoHeight className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain mask-t-from-[calc(100%-12px)] mask-b-from-[calc(100%-24px)]">
             <div
               ref={page}
-              className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable_both-edges] mask-t-from-[calc(100%-24px)]"
+              key={section ?? "list"}
+              className="flex flex-col gap-6 px-3 pt-3 pb-4 sm:px-6 sm:pb-7"
             >
-              <div
-                key={shown}
-                className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-3.5 pt-5 pb-12 sm:px-6 sm:pt-6"
-              >
+              {Pane ? (
                 <JumpedTo.Provider value={jumped}>
                   <Pane />
                 </JumpedTo.Provider>
-              </div>
+              ) : (
+                <SettingsNav finding={finding} onFinding={setFinding} onPick={go} onJump={jump} />
+              )}
             </div>
-          </section>
+          </AutoHeight>
         </Tips>
       </DialogContent>
     </Dialog>
   );
+}
+
+/** How near a computer's sheet comes to the window's top and foot, as every dialog's does. */
+const EDGE = 48;
+
+/**
+ * Where a computer's sheet stands: in the middle of the window, from how tall it is as laid out
+ * (bar and pane), never nearer its top than EDGE. A pane of another height moves the top as
+ * AutoHeight eases the height, on the same curve over the same time, so the sheet grows or
+ * shrinks about its middle in one settle and never jumps; with reduced motion it steps. On a
+ * phone it rises from the foot (dialog.tsx), so this top is a computer's alone. A ref for the
+ * sheet, which is drawn only once the dialog opens.
+ */
+function useSheetPlace() {
+  return useCallback((sheet: HTMLDivElement | null) => {
+    const bar = sheet?.querySelector<HTMLElement>("[data-slot='sheet-bar']");
+    // AutoHeight's content: the pane, whichever it is, as laid out.
+    const pane = sheet?.querySelector<HTMLElement>("[data-slot='auto-height'] > div");
+    if (!sheet || !bar || !pane) return undefined;
+    const place = () => {
+      const height = bar.offsetHeight + pane.offsetHeight;
+      const top = Math.max(EDGE, (window.innerHeight - height) / 2);
+      sheet.style.setProperty("--sheet-top", `${Math.round(top)}px`);
+    };
+    place();
+    // Where it opens is its first place; after that, a move eases with the height.
+    if (!reducedMotion()) sheet.style.transition = `top ${durations.resize}ms ${easings.settle}`;
+    const observer = new ResizeObserver(place);
+    observer.observe(pane);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, []);
 }

@@ -1,229 +1,183 @@
-import { INK, SPRITE_W, spritePixels, type Face, type Pixel } from "./sprite.ts";
+import { SPRITE_COLUMNS, SPRITE_ROWS, SPRITE_SIZE, type Pixel } from "./sprite.ts";
 
-// One frame of the terminal moment as `auni` starts (stage.ts plays it): Auni on three stones,
-// one for each thing it really starts, in the order they come: its memory (the database), its
-// brain (your AI), your page (the web app). A speech bubble over Auni, and what to know under
-// them. The sky is as wide as the terminal, so Auni leaps off its real right edge. Pure, so a
-// test can read any frame.
+// One frame of the terminal as `auni` starts (stage.ts plays it): Auni, and beside it the lines
+// of its start: its name, the three things it really starts, in the order they come (its memory,
+// the database; your AI; the web app), and once it is up, what to know. Pure, so a test can read
+// any frame.
 //
-//      ╭──────────────────────────╮
-//      │ See you in your browser! │
-//      ╰─────────────▾────────────╯
-//                    ▄██▀▀▄
-//                   ████████        Auni, two pixels a character, with half blocks
-//   ╭───────────────╮   ╭───────────────╮   ╭───────────────╮
-//   │   ✓ memory    │   │ ✓ Claude Code │   │  ✓ your page  │
-//   ╰───────────────╯   ╰───────────────╯   ╰───────────────╯
+//      ▄▄▄▄██▀▀▀▀▄
+//    ▄██▀▀▀▀▀███████▄
+//   ██ ▄▀▀  ▄ ▄▀ ████     auni 0.3.0
+//   ██  ▀   ▀    ███▀
+//   ███▄▄       ▄██▀      ✓ Memory
+//    ▀████████████▀       ✓ Claude Code
+//      ▀▀▀▀▀▀▀▀▀▀         ▖ Web app  building
+//
+//                         Auni is open in your browser.
+//                         http://localhost:3000
+//                         Keep this terminal open. Ctrl-C stops Auni.
+//
+// Auni is the only colour: the words are the terminal's own, so they read on a light terminal
+// and a dark one alike, quieter (faint) for what hasn't started, the version and an aside.
 
-type StoneState = "waiting" | "working" | "ready" | "missing";
+/** How a part of Auni stands: not started, coming up, up, or needing the owner (no AI yet). */
+type PartState = "waiting" | "working" | "ready" | "missing";
+
+export interface Part {
+  readonly label: string;
+  readonly state: PartState;
+  readonly aside?: string | undefined;
+}
 
 export interface SceneState {
-  readonly stones: readonly { readonly label: string; readonly state: StoneState }[];
-  /** Null once Auni has leapt out of the terminal. */
-  readonly auni: {
-    /** The column its left edge is at. */
-    readonly x: number;
-    /** How many pixels above its stone it is. */
-    readonly lift: number;
-    readonly face: Face;
-    readonly look: -1 | 0 | 1;
-    readonly squash: number;
-  } | null;
-  /** What Auni says, and how many of its characters have typed in so far; null when it says nothing. */
-  readonly bubble: { readonly text: string; readonly shown: number } | null;
-  /** Lines under the stones: where Auni is, what to run. */
+  /** Auni's pixels, top row first (sprite.ts). */
+  readonly auni: readonly (readonly Pixel[])[];
+  /** The version beside the name, if known. */
+  readonly version: string | null;
+  /**
+   * Each part, and what it is doing that its name and mark don't say, quieter, after it: the web
+   * app building (the first time takes a minute), an AI that needs the owner.
+   */
+  readonly parts: readonly Part[];
+  /** What to know, under the parts, once Auni is up: where it is, how to stop it. */
   readonly notes: readonly string[];
-  /** The frame a working stone's spinner is on. */
+  /** What only the owner can do, after what to know, in full ink: sign in an AI. */
+  readonly asks?: readonly string[];
+  /** The frame a working part's spinner is on. */
   readonly tick: number;
 }
 
-export type ColorMode = "truecolor" | "256" | "none";
+/** How the terminal draws colour: millions of them, or xterm's 256. */
+export type ColorMode = "truecolor" | "256";
 
-const STONE_W = 17;
-const GAP = 3;
+/** Columns before Auni. */
 const LEFT = 2;
-/** The rows Auni moves in, bubble included: it stands on the last. */
-export const SKY_ROWS = 14;
-const BUBBLE_ROWS = 3;
-export const SCENE_WIDTH = LEFT + 3 * STONE_W + 2 * GAP + 2;
-/** Rows the scene takes, notes aside: the sky, the stones, and a blank row under them. */
-export const SCENE_ROWS = SKY_ROWS + 3 + 1;
+/** Columns between Auni and its lines. */
+const GAP = 2;
+/** The column the lines start at. */
+const COLUMN = LEFT + SPRITE_COLUMNS + GAP;
+/** The row of Auni's the first line sits on, so the parts sit beside its face. */
+const FIRST_LINE = 2;
+/** The narrowest terminal the scene is drawn in: room for the parts beside Auni. */
+export const SCENE_WIDTH = COLUMN + 24;
+/** Rows the scene takes with nothing to know yet: Auni, and a blank row under it. */
+export const SCENE_ROWS = SPRITE_ROWS + 1;
 
-/** The column Auni stands at on stone `index`, its middle over the stone's. */
-export function standingX(index: number): number {
-  return LEFT + index * (STONE_W + GAP) + Math.floor((STONE_W - SPRITE_W) / 2);
+/**
+ * Where part `index`'s line starts, from the middle of Auni's box, in pixels (a character is one
+ * across and two down): where Auni looks when that line needs the owner.
+ */
+export function partFromAuni(index: number): { readonly x: number; readonly y: number } {
+  // The name and a blank line come before the parts.
+  const row = FIRST_LINE + 2 + index;
+  return {
+    x: COLUMN + 2 - (LEFT + SPRITE_COLUMNS / 2),
+    y: 2 * row + 1 - (2 * SPRITE_ROWS - SPRITE_SIZE / 2),
+  };
 }
+
+/**
+ * A link: Auni's cobalt, as the app draws one, lifted a little so it reads on a dark terminal as
+ * well as a light one (about 4:1 on white and 5:1 on near-black).
+ */
+const LINK = "4a76ff";
 
 // Quarter blocks, which every terminal font draws, turning like the pixels Auni is made of.
 const SPINNER = "▖▘▝▗";
 
-const BLUE = "6394fe";
-const AMBER = "e8a33d";
-const DIM = "8a93a6";
-
 interface Cell {
-  ch: string;
-  fg?: string | undefined;
-  bg?: string | undefined;
-  bold?: boolean | undefined;
+  readonly ch: string;
+  readonly fg?: string | undefined;
+  readonly bg?: string | undefined;
+  readonly weight?: "bold" | "faint" | undefined;
 }
 
 /**
- * The scene as lines to print, each ending in a reset where it has colour. `columns` is how wide
- * the sky is: the terminal's, so Auni can leap off its edge, and never less than the stones.
+ * The scene as lines to print, each ending in a reset where it has style. `columns` is how wide
+ * the terminal is: what to know wraps to it.
  */
 export function renderScene(state: SceneState, color: ColorMode, columns = SCENE_WIDTH): string[] {
   const width = Math.max(columns, SCENE_WIDTH);
-  const sky = drawSky(state, width, color);
-  // The bubble covers only its own box, so Auni passing beside or under it stays whole.
-  const bubble = state.bubble === null || state.auni === null ? null : bubbleCells(state, width);
-  if (bubble)
-    for (let row = 0; row < BUBBLE_ROWS; row++)
-      for (let column = bubble.left; column < bubble.right; column++)
-        sky[row]![column] = bubble.rows[row]![column]!;
-  const rows = [...sky, ...drawStones(state, width), blank(width)];
-  for (const [index, note] of state.notes.entries()) {
-    const words = (line: string) => text(`  ${line}`, index === 0 ? undefined : DIM, index === 0);
-    const limit = width - 2;
-    let rest = note;
-    while (rest.length > limit) {
-      let space = rest.lastIndexOf(" ", limit);
-      // Keep a backtick-delimited command together when it fits on a line.
-      const before = rest.slice(0, space);
-      if (before.split("`").length % 2 === 0)
-        space = rest.lastIndexOf(" ", before.lastIndexOf("`"));
-      const end = space > 0 ? space : limit;
-      rows.push(words(rest.slice(0, end)));
-      rest = rest.slice(end).trimStart();
+  const lines = columnLines(state, width - COLUMN);
+  const rows = Math.max(SPRITE_ROWS, FIRST_LINE + lines.length);
+  const scene: Cell[][] = [];
+  for (let row = 0; row < rows; row++) {
+    const cells: Cell[] = Array.from({ length: LEFT }, () => BLANK);
+    const upper = state.auni[row * 2];
+    const lower = state.auni[row * 2 + 1];
+    for (let x = 0; x < SPRITE_COLUMNS; x++)
+      cells.push(halfBlock(upper?.[x] ?? null, lower?.[x] ?? null));
+    const line = lines[row - FIRST_LINE];
+    if (line && line.length > 0) cells.push(...Array.from({ length: GAP }, () => BLANK), ...line);
+    scene.push(cells);
+  }
+  scene.push([]);
+  return scene.map((cells) => serialize(cells, color));
+}
+
+const BLANK: Cell = { ch: " " };
+
+const text = (words: string, weight?: Cell["weight"], fg?: string): Cell[] =>
+  [...words].map((ch) => ({ ch, weight, fg }));
+
+/** The lines beside Auni: its name, its parts, and what to know, each wrapped to `width`. */
+function columnLines(state: SceneState, width: number): Cell[][] {
+  const lines: Cell[][] = [
+    [...text("auni", "bold"), ...(state.version ? text(` ${state.version}`, "faint") : [])],
+    [],
+  ];
+  for (const { label, state: standing, aside } of state.parts) {
+    const mark =
+      standing === "ready"
+        ? "✓"
+        : standing === "working"
+          ? SPINNER[state.tick % SPINNER.length]!
+          : " ";
+    lines.push([
+      ...text(`${mark} `),
+      ...text(label, standing === "waiting" ? "faint" : undefined),
+      ...(aside ? text(`  ${aside}`, "faint") : []),
+    ]);
+  }
+  if (state.notes.length > 0 || (state.asks ?? []).length > 0) lines.push([]);
+  // Where Auni is comes first, and reads first; then its link, and what to do (keep it open).
+  state.notes.forEach((note, index) => {
+    const link = /^https?:\/\/\S+$/u.test(note);
+    for (const part of wrap(note, width - 1))
+      lines.push(link ? text(part, undefined, LINK) : text(part, index === 0 ? "bold" : undefined));
+  });
+  for (const ask of state.asks ?? [])
+    for (const part of wrap(ask, width - 1)) lines.push(text(part));
+  return lines;
+}
+
+/** `note` in lines no wider than `width`, cut at spaces, a `command` kept whole where it fits. */
+function wrap(note: string, width: number): string[] {
+  const lines: string[] = [];
+  let rest = note;
+  while (rest.length > width) {
+    let space = rest.lastIndexOf(" ", width);
+    const before = rest.slice(0, space);
+    if (before.split("`").length % 2 === 0) {
+      const opening = rest.lastIndexOf(" ", before.lastIndexOf("`"));
+      if (opening > 0) space = opening;
     }
-    rows.push(words(rest));
+    const end = space > 0 ? space : width;
+    lines.push(rest.slice(0, end));
+    rest = rest.slice(end).trimStart();
   }
-  return rows.map((cells) => serialize(cells, color));
+  lines.push(rest);
+  return lines;
 }
 
-function blank(width: number): Cell[] {
-  return Array.from({ length: width }, () => ({ ch: " " }));
-}
-
-function text(line: string, fg?: string, bold?: boolean): Cell[] {
-  return [...line].map((ch) => ({ ch, fg, bold }));
-}
-
-/** Auni on its pixels, two to a character. */
-function drawSky(state: SceneState, width: number, color: ColorMode): Cell[][] {
-  const height = SKY_ROWS * 2;
-  const pixels: Pixel[][] = Array.from({ length: height }, () =>
-    Array.from({ length: width }, () => null),
-  );
-  if (state.auni) {
-    const { x, lift, face, look, squash } = state.auni;
-    const sprite = spritePixels({ face, look, squash });
-    const top = height - sprite.length - Math.round(lift);
-    const left = Math.round(x) - Math.max(0, Math.round((sprite[0]!.length - SPRITE_W) / 2));
-    sprite.forEach((row, dy) =>
-      row.forEach((pixel, dx) => {
-        const py = top + dy;
-        const px = left + dx;
-        if (pixel && py >= 0 && py < height && px >= 0 && px < width) pixels[py]![px] = pixel;
-      }),
-    );
-  }
-  const rows: Cell[][] = [];
-  for (let row = 0; row < SKY_ROWS; row++) {
-    const upper = pixels[row * 2]!;
-    const lower = pixels[row * 2 + 1]!;
-    rows.push(upper.map((top, column) => halfBlock(top, lower[column]!, color)));
-  }
-  return rows;
-}
-
-/**
- * Two pixels in one character: the upper as the glyph's colour over the lower as its background.
- * Without colour, Auni is its silhouette, its eyes holes in it.
- */
-function halfBlock(top: Pixel, bottom: Pixel, color: ColorMode): Cell {
-  if (color === "none") {
-    const up = top !== null && top !== INK;
-    const down = bottom !== null && bottom !== INK;
-    return { ch: up && down ? "█" : up ? "▀" : down ? "▄" : " " };
-  }
+/** Two pixels in one character: the upper as the glyph's colour, the lower as its background. */
+function halfBlock(top: Pixel, bottom: Pixel): Cell {
   // One colour fills the whole cell as its background alone.
   if (top && top === bottom) return { ch: " ", bg: top };
   if (top && bottom) return { ch: "▀", fg: top, bg: bottom };
   if (top) return { ch: "▀", fg: top };
   if (bottom) return { ch: "▄", fg: bottom };
-  return { ch: " " };
-}
-
-/** What Auni says, in a rounded box over its head, its tail pointing down at it. */
-function bubbleCells(
-  state: SceneState,
-  width: number,
-): { readonly rows: Cell[][]; readonly left: number; readonly right: number } {
-  const { text: said, shown } = state.bubble!;
-  // The box keeps its full width as the words type into it.
-  const inner = Math.min(width - 4, Math.max(said.length, 8));
-  const boxW = inner + 4;
-  const middle = state.auni!.x + SPRITE_W / 2;
-  const left = Math.max(0, Math.min(width - boxW, Math.round(middle - boxW / 2)));
-  const tail = Math.max(left + 2, Math.min(left + boxW - 3, Math.round(middle)));
-  const rows = [blank(width), blank(width), blank(width)];
-  const put = (row: number, column: number, ch: string, fg?: string, bold?: boolean) => {
-    rows[row]![column] = { ch, fg, bold };
-  };
-  put(0, left, "╭", DIM);
-  put(0, left + boxW - 1, "╮", DIM);
-  put(2, left, "╰", DIM);
-  put(2, left + boxW - 1, "╯", DIM);
-  for (let column = left + 1; column < left + boxW - 1; column++) {
-    put(0, column, "─", DIM);
-    put(2, column, column === tail ? "▾" : "─", DIM);
-  }
-  put(1, left, "│", DIM);
-  put(1, left + boxW - 1, "│", DIM);
-  [...said.slice(0, Math.min(inner, shown))].forEach((ch, index) =>
-    put(1, left + 2 + index, ch, undefined, true),
-  );
-  return { rows, left, right: left + boxW };
-}
-
-/** The three stones: waiting dim, working with a spinner, ready ticked in Auni's blue, missing dashed. */
-function drawStones(state: SceneState, width: number): Cell[][] {
-  const rows = [blank(width), blank(width), blank(width)];
-  state.stones.forEach((stone, index) => {
-    const left = LEFT + index * (STONE_W + GAP);
-    const dashed = stone.state === "missing";
-    const edge = stone.state === "ready" ? BLUE : stone.state === "missing" ? AMBER : DIM;
-    const [h, v] = dashed ? ["┄", "┆"] : ["─", "│"];
-    const mark =
-      stone.state === "ready"
-        ? "✓"
-        : stone.state === "missing"
-          ? "?"
-          : stone.state === "working"
-            ? SPINNER[state.tick % SPINNER.length]!
-            : " ";
-    // A name too long for its stone is cut to fit.
-    const label = `${mark} ${stone.label}`.slice(0, STONE_W - 2);
-    const pad = STONE_W - 2 - label.length;
-    const inside = `${" ".repeat(Math.floor(pad / 2))}${label}${" ".repeat(Math.ceil(pad / 2))}`;
-    const top = `╭${h.repeat(STONE_W - 2)}╮`;
-    const bottom = `╰${h.repeat(STONE_W - 2)}╯`;
-    [...top].forEach((ch, i) => (rows[0]![left + i] = { ch, fg: edge }));
-    [...bottom].forEach((ch, i) => (rows[2]![left + i] = { ch, fg: edge }));
-    rows[1]![left] = { ch: v, fg: edge };
-    rows[1]![left + STONE_W - 1] = { ch: v, fg: edge };
-    const markAt = inside.indexOf(mark);
-    [...inside].forEach((ch, i) => {
-      const isMark = i === markAt && mark !== " ";
-      rows[1]![left + 1 + i] = {
-        ch,
-        fg: isMark ? edge : stone.state === "waiting" ? DIM : undefined,
-        bold: stone.state === "ready" && !isMark,
-      };
-    });
-  });
-  return rows;
+  return BLANK;
 }
 
 const ESC = "\u001B[";
@@ -240,15 +194,15 @@ function serialize(cells: readonly Cell[], color: ColorMode): string {
   let out = "";
   let fg: string | undefined;
   let bg: string | undefined;
-  let bold = false;
+  let weight: Cell["weight"];
   for (let index = 0; index < end; index++) {
     let cell = cells[index]!;
     // Two colours in one cell can be drawn either way up: the way that keeps a colour already set.
     if (cell.ch === "▀" && cell.fg && cell.bg && (cell.bg === fg || cell.fg === bg))
-      cell = { ...cell, ch: "▄", fg: cell.bg, bg: cell.fg };
+      cell = { ch: "▄", fg: cell.bg, bg: cell.fg };
     if (isEmpty(cell)) {
       let run = 1;
-      while (isEmpty(cells[index + run]!)) run++;
+      while (index + run < end && isEmpty(cells[index + run]!)) run++;
       // A background still set would paint what it skips; otherwise a long run is a jump.
       if (run >= 4 && bg === undefined) {
         out += `${ESC}${run}C`;
@@ -256,51 +210,90 @@ function serialize(cells: readonly Cell[], color: ColorMode): string {
         continue;
       }
     }
-    if (color !== "none") {
-      const codes: string[] = [];
-      // An empty cell shows no colour of its own, so whatever is set may stay.
-      const shows = !isEmpty(cell);
-      if (shows && Boolean(cell.bold) !== bold) {
-        bold = Boolean(cell.bold);
-        codes.push(bold ? "1" : "22");
-      }
-      if (shows && cell.fg !== fg) {
-        fg = cell.fg;
-        codes.push(fg ? fgCode(fg, color) : "39");
-      }
-      if (cell.bg !== bg) {
-        bg = cell.bg;
-        codes.push(bg ? bgCode(bg, color) : "49");
-      }
-      if (codes.length > 0) out += `${ESC}${codes.join(";")}m`;
+    const codes: string[] = [];
+    // An empty cell shows no colour or weight of its own, so whatever is set may stay.
+    const shows = !isEmpty(cell);
+    if (shows && cell.weight !== weight) {
+      // 22 ends both bold and faint, so a change from one to the other ends the first.
+      if (weight) codes.push("22");
+      weight = cell.weight;
+      if (weight) codes.push(weight === "bold" ? "1" : "2");
     }
+    if (shows && cell.fg !== fg) {
+      fg = cell.fg;
+      codes.push(fg ? `38;${colour(fg, color)}` : "39");
+    }
+    if (cell.bg !== bg) {
+      bg = cell.bg;
+      codes.push(bg ? `48;${colour(bg, color)}` : "49");
+    }
+    if (codes.length > 0) out += `${ESC}${codes.join(";")}m`;
     out += cell.ch;
   }
-  return fg || bg || bold ? `${out}${ESC}0m` : out;
+  return fg || bg || weight ? `${out}${ESC}0m` : out;
 }
 
 const isEmpty = (cell: Cell) => cell.ch === " " && !cell.bg;
 
-function rgb(hex: string): [number, number, number] {
-  return [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as [
-    number,
-    number,
-    number,
+const rgb = (hex: string): [number, number, number] =>
+  [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as [number, number, number];
+
+/** A colour as the rest of an SGR code: true colour, or the nearest of xterm's 256. */
+function colour(hex: string, color: ColorMode): string {
+  return color === "truecolor" ? `2;${rgb(hex).join(";")}` : `5;${nearest256(hex)}`;
+}
+
+/**
+ * Auni's own colours among xterm's 256: from its cube, the blues and lavenders that step red and
+ * green together (never the cyans between them), the warm whites of its cheek, and dark blues and
+ * greys for its eyes. Matched freely, the cube's coarse steps turned a band of Auni's side cyan
+ * and its cheek grey; held to these it keeps its hue, in a few clean steps.
+ */
+const AUNI_256 = [
+  16, 17, 18, 233, 234, 235, 27, 62, 63, 69, 104, 105, 110, 111, 146, 147, 153, 183, 189, 224, 225,
+  231,
+];
+const XTERM = AUNI_256.map((code) => {
+  const levels = [0, 95, 135, 175, 215, 255];
+  const index = code - 16;
+  const colour =
+    code >= 232
+      ? [8 + 10 * (code - 232), 8 + 10 * (code - 232), 8 + 10 * (code - 232)]
+      : [levels[Math.floor(index / 36)]!, levels[Math.floor(index / 6) % 6]!, levels[index % 6]!];
+  return { code, lab: oklab(colour) };
+});
+const NEAREST = new Map<string, number>();
+
+/**
+ * The nearest of Auni's colours among xterm's 256 as the eye sees it (in OKLab): never the first
+ * 16, which a theme recolours. True colour is what Auni is drawn for; this is its fallback.
+ */
+function nearest256(hex: string): number {
+  let code = NEAREST.get(hex);
+  if (code === undefined) {
+    const [l, a, b] = oklab(rgb(hex));
+    let distance = Infinity;
+    for (const entry of XTERM) {
+      const d = (entry.lab[0]! - l!) ** 2 + (entry.lab[1]! - a!) ** 2 + (entry.lab[2]! - b!) ** 2;
+      if (d < distance) [code, distance] = [entry.code, d];
+    }
+    NEAREST.set(hex, code!);
+  }
+  return code!;
+}
+
+/** sRGB (0..255) to OKLab. */
+function oklab(colour: readonly number[]): number[] {
+  const [r, g, b] = colour.map((value) => {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
   ];
-}
-
-/** The nearest of xterm's 216 colours. */
-function cube(hex: string): number {
-  const [r, g, b] = rgb(hex).map((value) =>
-    value < 48 ? 0 : value < 115 ? 1 : Math.round((value - 35) / 40),
-  );
-  return 16 + 36 * r! + 6 * g! + b!;
-}
-
-function fgCode(hex: string, color: ColorMode): string {
-  return color === "truecolor" ? `38;2;${rgb(hex).join(";")}` : `38;5;${cube(hex)}`;
-}
-
-function bgCode(hex: string, color: ColorMode): string {
-  return color === "truecolor" ? `48;2;${rgb(hex).join(";")}` : `48;5;${cube(hex)}`;
 }

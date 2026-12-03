@@ -26,7 +26,7 @@ const says = (line: string) => ({ says: line, card: null });
 
 const titles = (places: readonly { readonly thread: Thread }[]) =>
   places.map(({ thread }) => thread.title);
-const take = (value: bigint) => ({ value, change: null, holds: [] });
+const take = (value: bigint) => ({ value, change: null, holds: [], name: "A take" });
 
 describe("placesOf", () => {
   it("puts each chat in one place: waiting on the owner, holding positions, or the rest", () => {
@@ -118,6 +118,21 @@ describe("placesOf", () => {
     const places = placesOf([held, thread("Busy", { state: "running" })], new Map());
     expect(titles(places.needsYou)).toEqual(["Fed bet"]);
     expect(places.waitingCount).toBe(1);
+  });
+
+  it("lists the open chat in its own place too while it waits, so the list shows where the owner is", () => {
+    const threads = [
+      thread("What's the story with SOL?", { waiting: says("Paste your Elfa key") }),
+      thread("Buy $250 of Nvidia", { waiting: says("Buy $250") }),
+      thread("How am I doing?"),
+    ];
+    const places = placesOf(threads, new Map(), "What's the story with SOL?" as ThreadId);
+    expect(titles(places.others)).toEqual(["How am I doing?", "What's the story with SOL?"]);
+    expect(titles(places.needsYou)).toEqual(["Buy $250 of Nvidia", "What's the story with SOL?"]);
+    expect(places.waitingCount).toBe(2);
+    // In its own list it is drawn as that list's chats are; in Needs you as what waits.
+    expect(places.others.map(({ open }) => open)).toEqual([undefined, true]);
+    expect(places.needsYou.map(({ open }) => open)).toEqual([undefined, undefined]);
   });
 
   it("leaves archived chats to search, unless something in one still waits", () => {

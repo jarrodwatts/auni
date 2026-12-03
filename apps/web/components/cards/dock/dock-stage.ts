@@ -16,15 +16,17 @@ export interface DockThread {
   readonly content: HTMLElement | null;
 }
 
-/** The one line a sheet folds to on a phone, when the owner reads far back. */
-const COMPACT_PX = 52;
+/**
+ * The room a sheet folded to its one line takes: the line, a 52px pill, and 12px clear of the
+ * composer, as a whole sheet stands, so the box never covers its foot.
+ */
+const COMPACT_PX = 64;
 /** How far below the composer's edge a sheet sinks to be gone. */
 const SINK_PX = 40;
 
 interface Slot {
   readonly el: HTMLElement;
   readonly py: Channel;
-  readonly ps: Channel;
 }
 
 export class DockStage {
@@ -38,6 +40,8 @@ export class DockStage {
   /** The room the dock takes above the composer now, in px. */
   private room = 0;
   private pane: HTMLElement | null = null;
+  /** The room's own element, as tall as the room, its foot on the composer's edge. */
+  private roomEl: HTMLElement | null = null;
   private layer: HTMLElement | null = null;
   private stack: HTMLElement | null = null;
   private fly: HTMLElement | null = null;
@@ -45,12 +49,16 @@ export class DockStage {
 
   constructor(private readonly board: DockBoard | null) {}
 
-  /** The elements it moves: its own layers, the pane its room is said on, and the thread. */
+  /**
+   * The elements it moves: its own layers, the pane its room is said on, the room itself (whose
+   * top is where the chat's words are cut, so Auni's mark stands just over it), and the thread.
+   */
   attach(parts: {
     readonly layer: HTMLElement | null;
     readonly stack: HTMLElement | null;
     readonly fly: HTMLElement | null;
     readonly pane: HTMLElement | null;
+    readonly room: HTMLElement | null;
     readonly thread: () => DockThread;
   }): void {
     ({
@@ -58,8 +66,10 @@ export class DockStage {
       stack: this.stack,
       fly: this.fly,
       pane: this.pane,
+      room: this.roomEl,
       thread: this.thread,
     } = parts);
+    this.roomEl?.style.setProperty("height", `${Math.max(0, Math.round(this.room))}px`);
   }
 
   /**
@@ -73,11 +83,9 @@ export class DockStage {
     }
     let held = this.placed.get(el);
     if (!held) {
-      const sheet = el.querySelector<HTMLElement>("[data-sheet]") ?? el;
       held = {
         el,
         py: new Channel(0, [{ el, style: (y) => ({ transform: `translateY(${y}px)` }) }]),
-        ps: new Channel(1, [{ el: sheet, style: (s) => ({ transform: `scale(${s})` }) }]),
       };
       this.placed.set(el, held);
     }
@@ -93,7 +101,7 @@ export class DockStage {
     return this.motions.get(id);
   }
 
-  /** How much room the front and its edges take, in order front first. */
+  /** How much room the front and the lines over it take, in order front first. */
   roomFor(order: readonly string[], compact: boolean): number {
     const front = order[0];
     if (!front) return 0;
@@ -123,7 +131,9 @@ export class DockStage {
     const { viewport, content } = this.thread();
     const apply = () => {
       this.room = height;
-      this.pane?.style.setProperty("--money-dock", `${Math.max(0, Math.round(height))}px`);
+      const px = `${Math.max(0, Math.round(height))}px`;
+      this.pane?.style.setProperty("--money-dock", px);
+      this.roomEl?.style.setProperty("height", px);
       change?.();
     };
     if (!viewport || !content) {
@@ -153,7 +163,7 @@ export class DockStage {
     return shift;
   }
 
-  /** Puts every waiting card in its place, front first: the front at rest, two behind as edges. */
+  /** Puts every waiting card in its place, front first: the front at rest, two lines over it. */
   place(order: readonly string[], { animate, compact }: { animate: boolean; compact: boolean }) {
     const front = order[0];
     const frontHeight = front ? (this.motions.get(front)?.visibleHeight() ?? 0) : 0;
@@ -169,13 +179,12 @@ export class DockStage {
       const there = () => {
         held.el.style.visibility = at.shown ? "" : "hidden";
         held.py.set(y);
-        held.ps.set(at.scale);
       };
       if (!animate) there();
       else if (reducedMotion()) {
-        // Nothing travels or scales: a card that moves fades out, takes its place, and fades back
-        // in, 200ms in all (direction.md 7.10).
-        if (Math.abs(held.py.value - y) < 0.5 && Math.abs(held.ps.value - at.scale) < 1e-3) {
+        // Nothing travels: a card that moves fades out, takes its place, and fades back in, 200ms
+        // in all (direction.md 7.10).
+        if (Math.abs(held.py.value - y) < 0.5) {
           there();
           return;
         }
@@ -189,7 +198,6 @@ export class DockStage {
       } else {
         held.el.style.visibility = at.shown ? "" : "hidden";
         void held.py.spring(y, "settle");
-        void held.ps.spring(at.scale, "settle");
       }
     });
   }
@@ -218,7 +226,8 @@ export class DockStage {
       return;
     }
     const rise = this.rise;
-    rise.set(height + 26);
+    // From where its foot rests, 30px over the box's top edge, to just under it.
+    rise.set(height + 30);
     requestAnimationFrame((time) => {
       this.relayout(height, undefined, time);
       if (reducedMotion()) {

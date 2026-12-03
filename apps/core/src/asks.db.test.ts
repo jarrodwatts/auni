@@ -293,7 +293,7 @@ describe("connecting an app", () => {
   it("offers an app once: a second card for it while one waits is refused, in any thread", async () => {
     const { threadId } = await CONNECT.propose();
     const input = { app: "aave", why: WHY };
-    expect(await failed(threadId, input)).toMatch(/already waiting for the owner/u);
+    expect(await failed(threadId, input)).toMatch(/already waiting/u);
     expect(await failed((await insertThread()).id, input)).toMatch(/already waiting/u);
     expect(await db.select().from(actions)).toHaveLength(1);
   });

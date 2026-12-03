@@ -3,31 +3,25 @@
 import type { ModelSelectionWire } from "@auni/shared";
 import { useLayoutEffect, useState } from "react";
 
-import { ASK_FIRST, type Spending } from "@/components/app/autonomy-picker";
+import { ASK_FIRST, AutonomyPicker, type Spending } from "@/components/app/autonomy-picker";
 import { Composer } from "@/components/app/composer";
 import { ModelPicker } from "@/components/app/model-picker";
 import { storedDraft } from "@/components/app/composer-drafts";
 import { keptStartSpending } from "@/components/app/start-ids";
-import { StartStrip } from "@/components/app/start-strip";
 import { useStartConversation } from "@/components/app/use-start-conversation";
-import type { MascotReadingTarget } from "@/components/brand/interactive-mascot";
 import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 
-/** A take as an owner would say one: what the box is for, said by example. */
-export const NEW_TAKE_PLACEHOLDER = "AI power demand keeps climbing";
+/** The start of a take, as the owner would say one: the question above it asks for the rest. */
+export const NEW_TAKE_PLACEHOLDER = "I think…";
 
 /**
- * A new take's box: the words, the AI that will answer them, and under it the row that says where
- * Auni runs, the cash it can use and what it may spend on its own. All of it goes with the first
- * message, which starts the take's chat.
+ * A new take's box, the same box a chat has and first run's: the words and Send at rest; with the
+ * owner's first word, what the take may spend on its own and the AI that will answer them beside
+ * Send (`data-reveal`, composer.css), Auto always once chosen.
+ * Both go with the first message, which starts the take's chat. Their sheets hang from the box's
+ * end, under it where there's room (a computer's middle) and over it at a phone's foot.
  */
-export function WelcomeComposer({
-  firstRun = false,
-  onCaretActivity,
-}: {
-  readonly firstRun?: boolean;
-  readonly onCaretActivity?: (target: MascotReadingTarget) => void;
-}) {
+export function WelcomeComposer() {
   const me = useMe();
   const updateMe = useUpdateMe();
   const { busy, error, start } = useStartConversation();
@@ -59,30 +53,42 @@ export function WelcomeComposer({
         draftKey="new"
         autoFocus
         label="Your take"
-        onCaretActivity={onCaretActivity}
         controls={
-          <ModelPicker
-            shortcut
-            value={modelSelection}
-            onChange={handleModelChange}
-            disabled={busy}
-          />
-        }
-        below={
-          <StartStrip
-            firstRun={firstRun}
-            spending={spending}
-            onSpendingChange={setSpending}
-            disabled={busy}
-          />
+          <>
+            <span data-reveal="" className="items-center">
+              <AutonomyPicker
+                shortcut
+                box="under"
+                disabled={busy}
+                actMode={spending.actMode}
+                budgetUsd={spending.budgetUsd}
+                onChange={(next) =>
+                  setSpending({
+                    actMode: next.actMode,
+                    budgetUsd: next.budgetUsd ?? spending.budgetUsd,
+                  })
+                }
+              />
+            </span>
+            <span data-reveal="" className="items-center">
+              <ModelPicker
+                shortcut
+                box="under"
+                value={modelSelection}
+                onChange={handleModelChange}
+                disabled={busy}
+              />
+            </span>
+          </>
         }
         onSubmit={(message) => start(message, undefined, { modelSelection, spending })}
         placeholder={NEW_TAKE_PLACEHOLDER}
         sendLabel="Start this take"
       />
       {error ? (
-        <p role="alert" className="px-3 pt-3 text-caption text-negative">
-          {error}
+        // On the hero's one axis: centred under the box.
+        <p role="alert" className="px-3 pt-3 text-center text-caption text-balance text-danger">
+          {error.reason}
         </p>
       ) : null}
     </div>

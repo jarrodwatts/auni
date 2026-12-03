@@ -1,5 +1,6 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/menu.tsx,
-// commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
+// Parts adapted from T3 Code (https://github.com/pingdotgg/t3code,
+// apps/web/src/components/ui/menu.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools
+// Inc. See THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
 "use client";
 
 import * as React from "react";
@@ -18,8 +19,8 @@ function DropdownMenuTrigger({
 }
 
 /**
- * T3 Code's menu: a glass card at a control's corner, opening at once with no motion (a menu is
- * there to be used, not watched), rows 28px (32px on a phone).
+ * Halo's menu: a paper sheet on the float shadow at a field's corner, opening at once with no
+ * motion (a menu is there to be used, not watched), its rows 40px on a phone and 36px at sm.
  */
 function DropdownMenuContent({
   className,
@@ -32,7 +33,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          "glass relative z-[130] max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-2rem)] min-w-[min(10rem,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-control border border-glass-edge bg-popover/84 p-1 text-popover-foreground shadow-popup outline-none",
+          "relative z-[130] max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-2rem)] min-w-[min(12rem,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-field bg-sheet p-1.5 text-ink shadow-float outline-none",
           className,
         )}
         {...props}
@@ -54,9 +55,9 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-variant={variant}
       className={cn(
-        "relative flex min-h-8 cursor-pointer items-center gap-2 rounded-item px-2 py-1 text-touch text-foreground outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-64 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground sm:min-h-7 sm:text-ui [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg:not([class*='text-'])]:opacity-80",
+        "relative flex min-h-10 cursor-pointer items-center gap-2.5 rounded-inner px-2.5 py-1.5 text-body text-ink outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-hover sm:min-h-9 sm:text-ui [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-ink-2",
         variant === "destructive" &&
-          "text-negative data-[highlighted]:text-negative [&_svg:not([class*='text-'])]:text-negative",
+          "text-danger data-[highlighted]:text-danger [&_svg:not([class*='text-'])]:text-danger",
         className,
       )}
       {...props}
@@ -71,7 +72,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("mx-2 my-1 h-px bg-border", className)}
+      className={cn("mx-2.5 my-1.5 h-px bg-hairline", className)}
       {...props}
     />
   );
@@ -85,7 +86,7 @@ function DropdownMenuLabel({
   return (
     <DropdownMenuPrimitive.Label
       data-slot="dropdown-menu-label"
-      className={cn("px-2 py-1.5 text-caption font-medium text-muted-foreground", className)}
+      className={cn("px-2.5 pt-2 pb-1 text-caption font-medium text-ink-2", className)}
       {...props}
     />
   );

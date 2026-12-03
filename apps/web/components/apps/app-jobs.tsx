@@ -1,82 +1,71 @@
 import { listed, type AppJob, type AppWire } from "@auni/shared";
-import {
-  ArrowRight,
-  BellRing,
-  Coins,
-  Eye,
-  Hourglass,
-  MessageCircle,
-  MousePointerClick,
-  PieChart,
-  ReceiptText,
-  Send,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, BellRing, Check } from "lucide-react";
 import { Fragment } from "react";
 
-import { IconTile, Tip } from "@/components/page/page";
-import { Button } from "@/components/ui/button";
+import { LogoImage, NoMark } from "@/components/brand/marks";
+import { Tip } from "@/components/page/page";
 
-import { AppMark } from "./app-mark";
 import { Section } from "./sheet-section";
 
 /**
- * One beat of a job's scene: what happens, behind a glyph, or behind the app's own mark, in a
- * word or two (`short`) with the whole of it one hover away (`says`).
+ * One step of a job's scene, drawn as the real thing it is, with its whole sentence one hover
+ * away (`says`): the owner's words, quoted as said; a card as a tiny card with its hold; a token
+ * or a network as its own logo and name, or a token's price as its pair ("MON/USD": never a
+ * figure, which on a still scene would be made up, and go stale); a done tick; or a ping.
  */
-interface Beat {
-  readonly icon: LucideIcon | "app";
-  readonly short: string;
-  readonly says: string;
-}
+type Step = { readonly says: string } & (
+  | { readonly kind: "words"; readonly words: string }
+  | { readonly kind: "card" }
+  | { readonly kind: "coin"; readonly src: string; readonly name: string }
+  | { readonly kind: "done" }
+  | { readonly kind: "ping" }
+);
+
+const USDC = "/brand/tokens/usdc.svg";
+const MON = "/brand/tokens/mon.png";
 
 /**
  * Each job an app can do for Auni itself: its name over the apps that do it, and the job as a
- * scene of three beats, what sets it off, what the app does, and what the owner sees.
+ * scene: what goes in and what comes out, the app itself the arrow between them (its logo is the
+ * sheet's, above, said once).
  */
 export const JOBS: Record<
   AppJob,
   {
-    /** Its name over the apps that do it in Apps, and over its scene: "Trades". */
+    /** Its name over the apps that do it in Apps, and its scene's, read aloud: "Swaps". */
     readonly short: string;
     /** The job said after "Also", for an app shown under another of its jobs: "prices tokens". */
     readonly does: string;
-    readonly scene: (name: string) => readonly [Beat, Beat, Beat];
+    readonly scene: (name: string) => readonly Step[];
   }
 > = {
   thinks: {
     short: "Thinks",
     does: "thinks",
     scene: (name) => [
-      { icon: MessageCircle, short: "You say", says: "You say something to Auni" },
-      { icon: "app", short: "Thinks", says: `${name} thinks it through` },
-      {
-        icon: ReceiptText,
-        short: "Auni answers",
-        says: "Auni answers, or puts a card in front of you",
-      },
+      { kind: "words", words: "How am I doing?", says: "You say something to Auni" },
+      { kind: "card", says: `${name} thinks it through, and Auni answers or puts a card to you` },
     ],
   },
   keys: {
     short: "Keys",
     does: "keeps your keys",
     scene: (name) => [
-      { icon: MousePointerClick, short: "You allow", says: "You allow a move on its card" },
-      { icon: "app", short: "Signs", says: `${name} signs exactly what the card showed` },
-      { icon: Send, short: "Money moves", says: "Only then does your money move" },
+      { kind: "card", says: "You allow a move on its card" },
+      { kind: "done", says: `${name} signs exactly what the card showed, and only then` },
     ],
   },
   trades: {
-    short: "Trades",
+    // Not "Trades", which read as the owner's own trades (2026-12-02, Halo council).
+    short: "Swaps",
     does: "routes trades",
     scene: (name) => [
-      { icon: MessageCircle, short: "You ask", says: "You ask for a swap or a stock" },
-      { icon: "app", short: "Quotes", says: `Auni asks ${name} what it would cost` },
+      { kind: "coin", src: USDC, name: "USDC", says: "You ask for a swap or a stock" },
       {
-        icon: ReceiptText,
-        short: "Your card",
-        says: "The best price Auni finds goes on your card",
+        kind: "coin",
+        src: MON,
+        name: "MON",
+        says: `${name} quotes it, and the best price goes on your card`,
       },
     ],
   },
@@ -85,72 +74,81 @@ export const JOBS: Record<
     does: "moves cash",
     scene: (name) => [
       {
-        icon: Coins,
-        short: "Cash moves",
-        says: "Your cash is on one network and needed on another",
+        kind: "coin",
+        src: "/brand/chains/base.svg",
+        name: "Base",
+        says: "Your cash is on one network",
       },
-      { icon: "app", short: "Carries it", says: `${name} carries it across` },
-      { icon: Hourglass, short: "Lands", says: "Auni waits for it to land, then carries on" },
+      {
+        kind: "coin",
+        src: "/brand/chains/monad.svg",
+        name: "Monad",
+        says: `${name} carries it to the one it's needed on`,
+      },
     ],
   },
   prices: {
     short: "Prices",
     does: "prices tokens",
+    // A token's price as its pair, one step: USDC's own $1.00 said nothing, and MON -> $ wore the
+    // swap's arrow, so it read as a second swap (2026-12-02, Halo council rounds 3 and 4).
     scene: (name) => [
-      { icon: Wallet, short: "A token", says: "Auni finds a token in your wallet" },
-      {
-        icon: "app",
-        short: "Names it",
-        says: `Auni asks ${name} what it is and what it's worth`,
-      },
-      { icon: PieChart, short: "Its value", says: "You see it by name, with its current value" },
+      { kind: "coin", src: MON, name: "MON/USD", says: `${name} says what a token is worth` },
     ],
   },
   watches: {
     short: "Watches",
     does: "watches the market",
     scene: (name) => [
-      { icon: Eye, short: "You ask", says: "You ask Auni to keep an eye on something" },
-      { icon: "app", short: "Watches", says: `${name} keeps watching for it` },
-      {
-        icon: BellRing,
-        short: "Auni tells you",
-        says: "When it hits, Auni wakes up and tells you",
-      },
+      { kind: "words", words: "Tell me if BTC drops", says: "You ask Auni to watch for something" },
+      { kind: "ping", says: `${name} keeps watching, and Auni tells you when it happens` },
     ],
   },
 };
 
 /**
- * What an app does for Auni itself, each job as three stops left to right with the app in the
- * middle (each stop's whole sentence one hover away), and under it the other apps Auni turns to
- * for the same job, each a way into its own sheet. One that another app is doing the job of says
- * who, in place of a scene that isn't playing.
+ * What an app does for Auni itself, as one scene in the middle of one stage, under its name: what
+ * goes in and what comes out, the app itself the arrow between them, its logo the sheet's above.
+ * It is what the app can do, not what it did lately, so it is the things alone, with no time and
+ * no figure. Its first job only: a second scene repeated a coin and said nothing the owner acts on,
+ * and each job's name to the left of its scene read as a settings table (2026-12-02, Halo
+ * council, apps-2 round 2). What it does in words is read aloud with the sheet, and each step's
+ * whole sentence is one hover away. The other apps that do the same job are in Apps, behind the
+ * scenes, not here. One that another app is doing the job of says who, in place of a scene that
+ * isn't playing.
+ *
+ *   |        (usdc) USDC  ->  (mon) MON        |
  */
 export function AppJobs({
   app,
   apps,
-  onOpen,
   whichBrain,
 }: {
   readonly app: AppWire;
   /** Every app in this Auni, to name the others that do the same job. */
   readonly apps: readonly AppWire[];
-  readonly onOpen: (id: string) => void;
   /** Core's one sentence on which brain answers, said under a brain's scene. */
   readonly whichBrain: string | null;
 }) {
   // A brain says the rule that picks it; any other app's job is plain from its scene.
   const rule = app.jobs.includes("thinks") ? whichBrain : null;
-  const doing = (job: AppJob) =>
-    apps
-      .filter((other) => other.id !== app.id && other.inUse && other.jobs.includes(job))
-      .toSorted((a, b) => a.name.localeCompare(b.name));
   if (!app.inUse) {
-    const names = [...new Set(app.jobs.flatMap((job) => doing(job).map(({ name }) => name)))];
+    const names = [
+      ...new Set(
+        apps
+          .filter(
+            (other) =>
+              other.id !== app.id &&
+              other.inUse &&
+              other.jobs.some((job) => app.jobs.includes(job)),
+          )
+          .map(({ name }) => name)
+          .toSorted((a, b) => a.localeCompare(b)),
+      ),
+    ];
     return (
       <Section title="Not in use">
-        <p className="text-ui text-muted-foreground">
+        <p className="text-ui text-ink-2">
           {names.length > 1
             ? `${listed(names)} handle this right now.`
             : names.length === 1
@@ -161,55 +159,81 @@ export function AppJobs({
       </Section>
     );
   }
-  return app.jobs.map((job, index) => {
-    const others = doing(job);
-    return (
-      <Section key={job} title={JOBS[job].short}>
-        <ol className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-start gap-1 rounded-control border border-border/70 px-2 py-3">
-          {JOBS[job].scene(app.name).map((beat, step) => (
-            <Fragment key={beat.says}>
-              {step > 0 ? (
-                <li aria-hidden className="grid h-6 place-items-center text-icon-muted">
-                  <ArrowRight className="size-3.5" />
-                </li>
-              ) : null}
-              <Tip tip={beat.says}>
-                <li className="flex min-w-0 flex-col items-center gap-1.5 text-center text-caption text-muted-foreground">
-                  {beat.icon === "app" ? (
-                    <AppMark id={app.id} name={app.name} size={24} />
-                  ) : (
-                    <IconTile small>
-                      <beat.icon />
-                    </IconTile>
-                  )}
-                  <span className={beat.icon === "app" ? "font-medium text-ink" : undefined}>
-                    {beat.short}
-                    <span className="sr-only">: {beat.says}</span>
-                  </span>
-                </li>
-              </Tip>
-            </Fragment>
-          ))}
-        </ol>
-        {/* How it stands now: the login it thinks on, when its limit lifts. */}
-        {index === 0 && app.standing ? (
-          <p className="text-caption text-muted-foreground">{app.standing}</p>
-        ) : null}
-        {others.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-caption text-muted-foreground">Also</span>
-            {others.map((other) => (
-              <Button key={other.id} variant="outline" size="xs" onClick={() => onOpen(other.id)}>
-                <AppMark id={other.id} name={other.name} size={14} />
-                {other.name}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-        {job === "thinks" && rule ? (
-          <p className="text-caption text-muted-foreground">{rule}</p>
-        ) : null}
-      </Section>
-    );
-  });
+  const job = app.jobs[0];
+  if (!job) return null;
+  return (
+    <section
+      aria-label={JOBS[job].short}
+      className="flex min-w-0 flex-col items-center gap-2 rounded-stage wash-surface px-4 py-5 text-center"
+    >
+      <ol className="flex min-h-10 min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        {JOBS[job].scene(app.name).map((step, at) => (
+          <Fragment key={step.says}>
+            {at > 0 ? (
+              <li aria-hidden className="grid place-items-center text-ink-3">
+                <ArrowRight className="size-4" />
+              </li>
+            ) : null}
+            <Tip tip={step.says}>
+              <li tabIndex={0} className="flex min-h-10 items-center rounded-inner focus-ring">
+                <StepPicture step={step} />
+                <span className="sr-only">{step.says}</span>
+              </li>
+            </Tip>
+          </Fragment>
+        ))}
+      </ol>
+      {/* How it stands now: the login it thinks on, when its limit lifts; and which brain answers. */}
+      {app.standing ? <p className="text-caption text-ink-2">{app.standing}</p> : null}
+      {rule ? <p className="text-caption text-pretty text-ink-2">{rule}</p> : null}
+    </section>
+  );
+}
+
+/** A step as the thing itself, small, on the stage's wash. */
+function StepPicture({ step }: { readonly step: Step }) {
+  switch (step.kind) {
+    case "words":
+      // What the owner says, quoted as said: an example, never a pill that looks pressable.
+      return (
+        <span aria-hidden className="text-body font-medium text-ink sm:text-ui">
+          &ldquo;{step.words}&rdquo;
+        </span>
+      );
+    case "card":
+      // A card: a line of what it moves over its hold, the main action's ink pill.
+      return (
+        <span
+          aria-hidden
+          className="flex w-20 flex-col gap-1.5 rounded-inner bg-raised p-1.5 shadow-knob"
+        >
+          <span className="mx-1 mt-1 h-1.5 w-1/2 rounded-full bg-ink/15" />
+          <span className="grid h-5 place-items-center rounded-full bg-ink text-caption font-medium text-paper">
+            Hold
+          </span>
+        </span>
+      );
+    case "coin":
+      return (
+        <span aria-hidden className="flex items-center gap-2">
+          <LogoImage src={step.src} size={28} fallback={<NoMark size={28} />} />
+          <span className="text-body font-medium text-ink sm:text-ui">{step.name}</span>
+        </span>
+      );
+    case "done":
+      return (
+        <span aria-hidden className="grid size-7 place-items-center rounded-full bg-ink text-paper">
+          <Check className="size-4" strokeWidth={2.5} />
+        </span>
+      );
+    case "ping":
+      return (
+        <span
+          aria-hidden
+          className="grid size-7 place-items-center rounded-full bg-raised text-ink shadow-knob"
+        >
+          <BellRing className="size-4" />
+        </span>
+      );
+  }
 }

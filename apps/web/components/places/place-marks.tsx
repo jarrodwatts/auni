@@ -1,191 +1,210 @@
 "use client";
 
-import { appListing, type ModelSelectionWire } from "@auni/shared";
-import { ChartPie, MessageCircleQuestion, MessageSquare } from "lucide-react";
-import Image from "next/image";
+import { APP_LISTINGS } from "@auni/shared";
+import { ChartPie, KeyRound } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { AssetLogo, Change } from "@/components/brand/marks";
+import { AssetLogo, LogoImage, NoMark } from "@/components/brand/marks";
 import { SheetMarkFace } from "@/components/cards/dock/move-sheet";
 import type { SheetMark } from "@/components/cards/dock/sheet-model";
-import { useMe } from "@/components/personalization/use-me";
-import { useFallbackBrain } from "@/lib/data/brains";
-import { changePercent, formatUsdcBalance } from "@/lib/money";
+import { TradeGlyph } from "@/components/integrations/integration-mark";
+import { ListMoney } from "@/components/ui/money";
 import type { Thread } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
 import { Hint } from "./sidebar-rows";
-import type { TakeValue } from "./use-takes";
+import type { ChatPlace } from "./use-places";
 import { waitingFace } from "./waiting-face";
 
 /**
- * What a chat holds, as its row's mark: one holding's logo, or the two largest sharing the
- * square, one tucked behind the other, so every title starts on one line. A chat that holds
- * nothing shows a plain speech glyph, never initials. `size` is the square's side.
+ * How big each of a pair is in the square one mark takes: the first at its top left, the second
+ * at its bottom right, so a pair is never wider than a single and every title after a mark
+ * starts on one edge (2026-12-02 council: a pair's wider slot gave single marks twice the gap).
  */
-export function RowMarks({
-  holds,
-  size = 18,
-  className,
-}: {
-  readonly holds: TakeValue["holds"];
-  readonly size?: number;
-  readonly className?: string;
-}) {
-  const [first, second] = holds;
-  if (!first)
-    return (
-      <span
-        aria-hidden
-        className={cn("flex flex-none items-center justify-center text-icon", className)}
-        style={{ width: size, height: size }}
-      >
-        <MessageSquare style={{ width: size - 4, height: size - 4 }} />
-      </span>
-    );
-  return (
-    <SharedSquare
-      size={size}
-      className={className}
-      first={(side) => <AssetLogo holding={first} size={side} />}
-      second={second ? (side) => <AssetLogo holding={second} size={side} /> : null}
-    />
-  );
-}
+const PAIR_SHARE = 0.65;
+const pairSize = (size: number) => Math.round(size * PAIR_SHARE);
 
 /**
- * What a waiting card wears, in its chat's row: the logos its sheet shows, the first two sharing
- * the square as a chat's holdings do. With none, what the chat holds.
+ * One mark alone, or two sharing its square (see PAIR_SHARE), the second over a 2px ring of the
+ * surface they sit on (`--mark-ring`, the wash unless the row says otherwise; 1.5px when small). `slot` keeps the
+ * square for a row with no mark, so its title starts where its list's others do. `draw` makes a
+ * mark at the size it's given: a pair's are drawn smaller.
  */
-export function WaitingMarks({
-  marks,
-  holds,
-  size = 18,
+function MarkSquare({
+  count,
+  draw,
+  size,
+  slot = false,
   className,
 }: {
-  readonly marks: readonly SheetMark[];
-  readonly holds: TakeValue["holds"];
-  readonly size?: number;
+  readonly count: number;
+  readonly draw: (at: number, size: number) => ReactNode;
+  readonly size: number;
+  readonly slot?: boolean;
   readonly className?: string;
 }) {
-  const [first, second] = marks;
-  if (!first) return <RowMarks holds={holds} size={size} className={className} />;
-  return (
-    <SharedSquare
-      size={size}
-      className={className}
-      first={(side) => <SheetMarkFace mark={first} size={side} />}
-      second={second ? (side) => <SheetMarkFace mark={second} size={side} /> : null}
-    />
-  );
-}
-
-/** One mark filling the square, or two sharing it, the second tucked under the first. */
-function SharedSquare({
-  first,
-  second,
-  size,
-  className,
-}: {
-  readonly first: (size: number) => ReactNode;
-  readonly second: ((size: number) => ReactNode) | null;
-  readonly size: number;
-  readonly className?: string | undefined;
-}) {
-  if (!second)
+  if (count === 0)
+    return slot ? (
+      <span aria-hidden className="flex-none" style={{ width: size, height: size }} />
+    ) : null;
+  if (count === 1)
     return (
       <span aria-hidden className={cn("flex flex-none", className)}>
-        {first(size)}
+        {draw(0, size)}
       </span>
     );
-  const small = Math.round(size * 0.72);
+  const each = pairSize(size);
   return (
     <span
       aria-hidden
       className={cn("relative flex-none", className)}
       style={{ width: size, height: size }}
     >
-      <span className="absolute top-0 left-0 flex">{first(small)}</span>
-      <span className="absolute right-0 bottom-0 flex rounded-full ring-1 ring-sidebar">
-        {second(small)}
+      <span className="absolute top-0 left-0 flex rounded-full">{draw(0, each)}</span>
+      <span
+        className={cn(
+          "absolute right-0 bottom-0 flex rounded-full ring-(--mark-ring,var(--wash))",
+          // A small pair's ring would eat the mark behind it.
+          size >= 28 ? "ring-2" : "ring-[1.5px]",
+        )}
+      >
+        {draw(1, each)}
       </span>
     </span>
   );
 }
 
 /**
- * What a chat waits on the owner for, in one figure: the waiting card's big number as its sheet
- * says it ("about $573.34"), core's whole sentence one hover away and read aloud. A question
- * with no card reads "Asks you".
+ * Whether a list keeps a mark's square before every title: when any of its chats wears a mark.
+ * Every row of it then starts its title on one edge, marked or not.
  */
-export function WaitingLine({ thread }: { readonly thread: Thread }) {
-  if (!thread.waiting)
-    return (
-      <span className="flex min-w-0 items-center gap-1">
-        <MessageCircleQuestion aria-hidden className="size-3.5 flex-none text-icon" />
-        <span className="truncate">Asks you</span>
-      </span>
-    );
+export function slotFor(places: readonly ChatPlace[]): boolean {
+  return places.some(hasMarks);
+}
+
+/**
+ * A chat's marks: the logos of the card waiting in it, as its sheet wears them, else what it
+ * holds, one or a pair in one mark's square (always what it holds where it is listed only as the
+ * chat open now: its list's own marks). None for a chat that holds nothing and asks nothing: its
+ * words stand alone, or on its list's edge with `slot`. A card that asks for a key wears one on
+ * its app's logo (KeyBadge), where the mark is big enough to hold it.
+ */
+export function PlaceMarks({
+  place,
+  size = 20,
+  slot = false,
+  className,
+}: {
+  readonly place: ChatPlace;
+  readonly size?: number;
+  readonly slot?: boolean;
+  readonly className?: string;
+}) {
+  const { thread, take, open } = place;
+  const face = thread.waiting && !open ? waitingFace(thread.waiting) : null;
+  const sheet = face?.marks ?? [];
+  const holds = take?.holds ?? [];
+  const count = Math.min(2, sheet.length > 0 ? sheet.length : holds.length);
+  const marks = (
+    <MarkSquare
+      count={count}
+      size={size}
+      slot={slot}
+      className={className}
+      draw={(at, each) =>
+        sheet.length > 0 ? (
+          <ListMarkFace mark={sheet[at]!} size={each} />
+        ) : (
+          <AssetLogo holding={holds[at]!} size={each} />
+        )
+      }
+    />
+  );
+  if (!face?.secret || count === 0 || size < KEY_BADGE_FROM) return marks;
+  return (
+    <span className="relative flex flex-none">
+      {marks}
+      <KeyBadge size={size} />
+    </span>
+  );
+}
+
+/** The smallest mark a key badge reads on: a list's 32px, not a sidebar's or search's 20. */
+const KEY_BADGE_FROM = 28;
+
+/**
+ * What a card asking for a key says on its app's logo: a small key, ink on paper, lifted off the
+ * logo at its bottom right, as a phone's badge sits on an app. Its row says the rest (the whole
+ * row is the way to the key's field), so the row's end holds only money (2026-12-02 shell
+ * council: "Add key" at the end read as one more value in the money's column, and on a phone
+ * pushed the question onto two lines).
+ */
+function KeyBadge({ size }: { readonly size: number }) {
+  const badge = Math.round(size * 0.44);
+  return (
+    <span
+      aria-hidden
+      className="absolute -right-0.5 -bottom-0.5 flex items-center justify-center rounded-full bg-raised text-ink shadow-knob"
+      style={{ width: badge, height: badge }}
+    >
+      <KeyRound style={{ width: badge * 0.62, height: badge * 0.62 }} strokeWidth={2.25} />
+    </span>
+  );
+}
+
+/**
+ * A waiting card's mark as a list wears it: round, as every logo in a list is. An app's own
+ * logo sits on the white plate a holding's does (its glyph on the wash, for a part of Auni), not
+ * on the rounded tile its sheet draws it on, which stood out as the one square in a column of
+ * circles (2026-12-02 council); one with no logo wears its first letter. The rest as the sheet.
+ */
+function ListMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size: number }) {
+  const id = mark.kind === "app" ? mark.app : mark.kind === "integration" ? mark.integration : null;
+  const app = id ? APP_LISTINGS.find((one) => one.id === id) : undefined;
+  if (!app) return <SheetMarkFace mark={mark} size={size} />;
+  const name = mark.kind === "app" ? mark.name : app.name;
+  if (!app.logo) return <NoMark size={size} name={name} />;
+  if (app.glyph) return <TradeGlyph src={app.logo} size={size} />;
+  return <LogoImage src={app.logo} size={size} fallback={<NoMark size={size} name={name} />} />;
+}
+
+/** Whether a chat has a mark to wear (see PlaceMarks). */
+export function hasMarks({ thread, take, open }: ChatPlace): boolean {
+  if (thread.waiting && !open && waitingFace(thread.waiting).marks.length > 0) return true;
+  return (take?.holds.length ?? 0) > 0;
+}
+
+/**
+ * What a chat waits on the owner for, as one figure in the list's column: the waiting card's big
+ * number as its sheet says it, set as every list sets money (`ListMoney`: "$24.30", "~$191.68",
+ * "$2,700", as the sidebar, Money and Apps do; 2026-12-03 council: whole dollars here were a
+ * second rule), an estimate's "about" as a tilde, or the one thing it names (a routine), in grey
+ * words; a key it asks for, the key's short name ("API key"), beside the key its logo wears
+ * (PlaceMarks), so the badge never carries the meaning alone; a question with no card, "Asks
+ * you". Core's whole sentence is its tooltip, and what a screen reader hears.
+ */
+export function WaitingFigure({
+  thread,
+  className,
+}: {
+  readonly thread: Thread;
+  readonly className?: string;
+}) {
+  if (!thread.waiting) return <span className={cn("text-ink-2", className)}>Asks you</span>;
   const face = waitingFace(thread.waiting);
   return (
     <Hint label={face.says}>
-      <span data-waiting-figure="" className="flex min-w-0 items-baseline gap-1 tabular-nums">
-        <span aria-hidden className="flex min-w-0 items-baseline gap-1">
-          {face.qualifier ? <span className="flex-none">{face.qualifier}</span> : null}
-          <span className="truncate font-medium text-ink">{face.figure}</span>
+      <span data-waiting-figure="" className={cn("flex min-w-0 items-center", className)}>
+        <span aria-hidden data-figure="" className="flex min-w-0 items-baseline">
+          {face.money ? (
+            <ListMoney value={`${face.qualifier ? "~" : ""}${face.figure}`} pad={false} />
+          ) : (
+            <span className="truncate font-normal text-ink-2">{face.key ?? face.figure}</span>
+          )}
         </span>
         <span className="sr-only">{face.says}</span>
       </span>
     </Hint>
-  );
-}
-
-/**
- * The AI a chat thinks with, as T3 marks a thread's provider: its own small logo, quiet. The
- * chat's own pick, else the owner's default, else the first AI that is ready.
- */
-export function useBrainLogo(): (pick: ModelSelectionWire | null) => string | null {
-  const me = useMe();
-  const fallback = useFallbackBrain();
-  return (pick) => {
-    const brain = pick?.brain ?? me.defaultModelSelection?.brain ?? fallback;
-    return brain ? (appListing(brain)?.logo ?? null) : null;
-  };
-}
-
-export function BrainMark({ logo, size = 14 }: { readonly logo: string; readonly size?: number }) {
-  return (
-    <Image
-      aria-hidden
-      alt=""
-      src={logo}
-      width={size * 2}
-      height={size * 2}
-      className="flex-none opacity-60"
-      style={{ width: size, height: size }}
-    />
-  );
-}
-
-/**
- * A take's worth and its day, side by side: "$2,932.30 ▲1.5%". The change is green or red only
- * as a number, says "today" to a screen reader and on hover, and is absent when a holding's day
- * isn't known.
- */
-export function TakeFigures({
-  take,
-  className,
-}: {
-  readonly take: Pick<TakeValue, "value" | "change">;
-  readonly className?: string;
-}) {
-  return (
-    <span className={cn("flex flex-none items-baseline gap-1.5 tabular-nums", className)}>
-      <span className="font-medium text-ink">{formatUsdcBalance(take.value)}</span>
-      {take.change === null ? null : (
-        <Change pct={changePercent(take.change, take.value)} period="today" />
-      )}
-    </span>
   );
 }
 

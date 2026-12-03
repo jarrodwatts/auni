@@ -23,7 +23,7 @@
   background: linear-gradient(
       100deg,
       var(--color-ink) 0 38%,
-      var(--color-primary) 50%,
+      var(--color-auni) 50%,
       var(--color-ink) 62% 100%
     )
     0 0 / 260% 100%;
@@ -47,4 +47,13 @@
     background: none;
     color: var(--color-ink);
   }
+}
+
+/* A turn that holds nothing but an offer drawn in a receipt above it (app-wishes.ts) takes no
+   room of its own: no gap left under the receipt before the box. Nothing else means no words,
+   control or receipt but the hover row's copy and time. */
+:global([data-slot="conversation-turn"]):has(.heldWish):global(
+    :not(:has(:is(p, button, [data-receipt]):not([data-slot="message-actions"] *)))
+  ) {
+  display: none;
 }

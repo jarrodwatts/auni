@@ -1,160 +1,160 @@
 "use client";
 
-import type { BriefSchedule } from "@auni/shared";
-import { Eye, LoaderCircle, Pencil, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { currentZoneName, type BriefSchedule } from "@auni/shared";
+import { useState, useSyncExternalStore } from "react";
 
-import { useAppDialogs } from "@/components/app/app-dialogs";
-import { AppMark } from "@/components/apps/app-mark";
 import { useOwner } from "@/components/auth/owner-provider";
-import {
-  useAddWatchedWallet,
-  useMe,
-  useRemoveWatchedWallet,
-  useUpdateMe,
-} from "@/components/personalization/use-me";
 import { MoneyFeedback } from "@/components/cards/dock/feedback-settings";
-import { Tip } from "@/components/page/page";
+import { useMe, useUpdateMe } from "@/components/personalization/use-me";
 import { useShowThinking } from "@/components/places/stored-state";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { Switch } from "@/components/ui/switch";
 import { UNNAMED_OWNER } from "@/lib/account-display";
-import { browserWallet, connect } from "@/lib/browser-wallet";
-import { CoreApiError } from "@/lib/core";
+import { wallClock } from "@/lib/dates";
 import { LOOKS, useLook } from "@/lib/look";
 import { cn } from "@/lib/utils";
 
 import { briefChoice, briefFor, type BriefChoice } from "./brief";
 import {
+  ADD,
+  Disclosure,
   Refusal,
+  refusal,
+  RowButton,
   Saved,
   SAVED_MS,
   Setting,
-  SETTINGS_BUTTON,
   SETTINGS_INPUT,
-  SETTINGS_PRIMARY_BUTTON,
   SettingsGroup,
 } from "./settings-layout";
 
-/** Core's own words when it turns something down, else ours. */
-function refusal(error: unknown, otherwise: string): string {
-  return error instanceof CoreApiError && error.detail ? error.detail : otherwise;
+/** The brief's time, a white field lifted out of the group's wash, its words in ink. */
+const VALUE_FIELD =
+  "h-10 min-w-[84px] rounded-field bg-well px-3 text-center text-body text-ink tabular-nums transition-colors duration-150 ease-standard outline-none focus-field disabled:opacity-40 sm:h-9 sm:text-ui";
+
+/** A segmented control on a group's wash: its track a step darker, so every choice has its edge. */
+const SEGMENTS = "bg-hover";
+
+/** Every half hour of a day as "HH:MM", with the time set now among them if it is another. */
+function briefTimes(now: string): readonly string[] {
+  const halves = Array.from({ length: 48 }, (_, at) => {
+    const hours = String(Math.floor(at / 2)).padStart(2, "0");
+    return `${hours}:${at % 2 === 0 ? "00" : "30"}`;
+  });
+  return halves.includes(now) ? halves : [...halves, now].toSorted();
 }
 
-/** The time zone this browser is in, when it can say. */
-function browserTimeZone(): string | null {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
-  } catch {
-    return null;
-  }
-}
+/** "Australia/Sydney" as a person says it: "Sydney"; "UTC" stays itself. */
+const placeOf = (zone: string) => (zone.split("/").at(-1) ?? zone).replaceAll("_", " ");
 
-/** "0x5aAe…eAed": the ends people check an address by. */
-const short = (address: string) =>
-  address.length > 16 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address;
+/** This browser's time zone, by its current name, as TimeZoneSync saves it. */
+const browserZone = () => currentZoneName(Intl.DateTimeFormat().resolvedOptions().timeZone);
+const never = () => () => undefined;
 
 /**
- * You: what Auni calls you and when it's your morning, what it tells you unasked and where,
- * what it knows about you (which the owner can read and correct), and how it looks here.
+ * You: who the owner is to Auni first (their name, what it knows, the X account it reads), then
+ * what it tells them unasked, and when, then how it looks and sounds here. Every row is one
+ * grammar: its name, how it stands at its end ("Add" where it isn't set), and a chevron that
+ * opens it in place; only Look's two ways and the switches act where they stand. The list's row
+ * already shows the owner's initial and name, and the bar says You, so no group needs a heading.
+ * The owner's other wallets are Wallet's.
+ *
+ *   [ Name                 Sam  > ]      [ Daily brief                8 am  > ]
+ *   [ What Auni knows           > ]      [ Look              ( Light | Dark ) ]
+ *   [ X handle             Add  > ]      [ Show thinking               (on) ]
+ *                                        [ Sound                       (on) ]
  */
 export function YouPane() {
   return (
     <>
-      <Basics />
-      <Messages />
       <Known />
       <Look />
     </>
   );
 }
 
-function Basics() {
+/** The owner's name, as the field the Name row opens: Save once it's changed, or Enter. */
+function Name() {
   const me = useMe();
   const { setOwner } = useOwner();
   const update = useUpdateMe();
   const [typed, setTyped] = useState<string | null>(null);
-  const [saved, setSaved] = useState<"name" | "zone" | null>(null);
+  const [saved, setSaved] = useState(false);
   const name = (typed ?? me.name ?? "").trim();
   const changed = typed !== null && name !== "" && name !== (me.name ?? "");
-  const here = browserTimeZone();
 
-  const flash = (what: "name" | "zone") => {
-    setSaved(what);
-    window.setTimeout(() => setSaved((now) => (now === what ? null : now)), SAVED_MS);
-  };
   const saveName = async () => {
     if (!changed) return setTyped(null);
     setOwner(await update.mutateAsync({ name }));
     setTyped(null);
-    flash("name");
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), SAVED_MS);
   };
 
   return (
-    <SettingsGroup title="About you">
-      <Setting id="setting-name" label="Your name" tip="What Auni calls you">
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void saveName();
-          }}
-        >
-          {saved === "name" ? <Saved /> : null}
-          <input
-            aria-label="Your name"
-            maxLength={40}
-            autoComplete="given-name"
-            placeholder={UNNAMED_OWNER}
-            value={typed ?? me.name ?? ""}
-            onChange={(event) => setTyped(event.target.value)}
-            onBlur={() => void saveName().catch(() => undefined)}
-            className={SETTINGS_INPUT}
-          />
-        </form>
-      </Setting>
-      <Setting
-        id="setting-time-zone"
-        label="Time zone"
-        tip="For your daily brief and timed watches"
+    <div className="flex flex-col gap-2.5">
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void saveName().catch(() => undefined);
+        }}
       >
-        <span className="text-ui text-ink">{me.timeZone.replaceAll("_", " ")}</span>
-        {saved === "zone" ? (
-          <Saved>Updated</Saved>
-        ) : here && here !== me.timeZone ? (
-          <button
-            type="button"
-            disabled={update.isPending}
-            onClick={async () => {
-              setOwner(await update.mutateAsync({ time_zone: here }));
-              flash("zone");
-            }}
-            className={SETTINGS_BUTTON}
-          >
-            Use {here.replaceAll("_", " ")}
-          </button>
+        <input
+          aria-label="Your name"
+          maxLength={40}
+          autoComplete="given-name"
+          placeholder={UNNAMED_OWNER}
+          value={typed ?? me.name ?? ""}
+          onChange={(event) => setTyped(event.target.value)}
+          className={cn(SETTINGS_INPUT, "min-w-0 flex-1 @lg/row:w-auto")}
+        />
+        {changed ? (
+          <Button type="submit" size="sm" disabled={update.isPending}>
+            Save
+          </Button>
         ) : null}
-      </Setting>
+        {saved ? <Saved /> : null}
+      </form>
       {update.isError ? (
-        <div className="px-3.5 py-3 sm:px-4">
-          <Refusal>{refusal(update.error, "Couldn't save that. Try again.")}</Refusal>
-        </div>
+        <Refusal>{refusal(update.error, "Couldn't save that. Try again.")}</Refusal>
       ) : null}
-    </SettingsGroup>
+    </div>
   );
 }
 
-/** What Auni tells the owner without being asked, when, and where. */
-function Messages() {
+/** How often the brief comes, as its row says it. */
+const BRIEF_SAID: Readonly<Record<BriefChoice, string>> = {
+  day: "Every day",
+  weekdays: "Weekdays",
+  days: "Some days",
+  month: "Monthly",
+  off: "Off",
+};
+
+/**
+ * What Auni tells the owner without being asked, as rows of the group it leads: the daily brief,
+ * one row saying how it stands
+ * ("8 am" daily, "Weekdays, 8 am", or "Off"), opening in place to how often and the time on their clock;
+ * and, once a chat app is paired, where Auni writes besides here. TimeZoneSync keeps their time
+ * zone this browser's, so the time is already local and its zone goes unsaid; only where they
+ * differ (the zone saved elsewhere, not yet this browser's) is it named beside the time.
+ *
+ *   [ Daily brief                               8 am  v ]
+ *   [ ( Every day |  Weekdays  |     Off      )          ]
+ *   [ Time                                     [ 8 am ] ]
+ */
+function Brief() {
   const me = useMe();
   const { setOwner } = useOwner();
   const update = useUpdateMe();
-  const { openSettings } = useAppDialogs();
   const choice = briefChoice(me.brief);
   const at = me.brief?.at ?? "08:00";
   const paired = me.channels.filter((channel) => channel.paired);
+  const zone = me.timeZone.replaceAll("_", " ");
+  const here = useSyncExternalStore(never, browserZone, () => null);
+  const away = here !== null && here !== me.timeZone;
 
   const setBrief = async (next: BriefChoice, time: string) => {
     const brief: BriefSchedule | null = briefFor(next, time, me.brief);
@@ -162,156 +162,145 @@ function Messages() {
   };
 
   return (
-    <SettingsGroup title="Messages">
-      <Setting
+    <>
+      <Disclosure
         id="setting-brief"
-        label="Daily brief"
-        tip="Your positions, watches, and anything waiting on you"
+        row
+        title="Daily brief"
+        // Daily, it says its time alone (its name says how often); else how often, then when.
+        hint={
+          choice === "off"
+            ? BRIEF_SAID.off
+            : `${choice === "day" ? "" : `${BRIEF_SAID[choice]}, `}${wallClock(at)}${away ? ` ${placeOf(me.timeZone)}` : ""}`
+        }
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 @lg/row:justify-end">
+        <div className="flex flex-col gap-3">
           <ChoicePills
-            label="Daily brief"
+            label="How often the daily brief comes"
             options={[
-              { value: "day", name: "Every day" },
-              { value: "weekdays", name: "Weekdays" },
-              ...(choice === "days" ? [{ value: "days" as const, name: "Some days" }] : []),
-              ...(choice === "month" ? [{ value: "month" as const, name: "Monthly" }] : []),
-              { value: "off", name: "Off" },
+              { value: "day", name: BRIEF_SAID.day },
+              { value: "weekdays", name: BRIEF_SAID.weekdays },
+              ...(choice === "days" ? [{ value: "days" as const, name: BRIEF_SAID.days }] : []),
+              ...(choice === "month" ? [{ value: "month" as const, name: BRIEF_SAID.month }] : []),
+              { value: "off", name: BRIEF_SAID.off },
             ]}
             value={choice}
             disabled={update.isPending}
             onChange={(next) => void setBrief(next, at)}
+            // The row's whole width, each choice an equal share.
+            className={cn(SEGMENTS, "flex w-full")}
           />
           {choice !== "off" ? (
-            <label className="flex items-center gap-2 text-touch text-muted-foreground sm:text-ui">
-              at
-              <input
-                type="time"
-                aria-label="Brief time"
+            <label className="flex items-center justify-between gap-3 ps-1">
+              <span className="text-body font-medium text-ink sm:text-ui">
+                Time
+                <span className="sr-only">, in your time zone ({zone})</span>
+              </span>
+              {/* Its time as every time is written (wallClock: "8 am"), never the browser's
+                  own clock face, which reads "08:00" on a 24-hour one. Every half hour. */}
+              <select
                 value={at}
                 disabled={update.isPending}
-                onChange={(event) => {
-                  if (/^\d{2}:\d{2}$/u.test(event.target.value))
-                    void setBrief(choice, event.target.value);
-                }}
-                className={cn(SETTINGS_INPUT, "w-28 font-mono tabular-nums @lg/row:w-28")}
-              />
+                onChange={(event) => void setBrief(choice, event.target.value)}
+                className={cn(VALUE_FIELD, "w-auto cursor-pointer appearance-none")}
+              >
+                {briefTimes(at).map((time) => (
+                  <option key={time} value={time}>
+                    {wallClock(time)}
+                  </option>
+                ))}
+              </select>
             </label>
           ) : null}
         </div>
-      </Setting>
-      <Setting
-        id="setting-home"
-        label="Where Auni messages you"
-        tip="When a move finishes or a watch fires"
-        hint={
-          paired.length === 0 ? (
-            <button
-              type="button"
-              onClick={() => openSettings("devices")}
-              className="inline-flex items-center gap-1.5 rounded-item font-medium text-ink underline underline-offset-[3px] focus-ring"
-            >
-              <AppMark id="telegram" size={14} />
-              Add Telegram
-            </button>
-          ) : undefined
-        }
-      >
-        <ChoicePills
-          label="Where Auni messages you"
-          options={[
-            { value: "", name: "Where we last talked" },
-            { value: "web", name: "Only here" },
-            ...paired.map((channel) => ({ value: channel.id, name: `${channel.name} too` })),
-          ]}
-          value={me.home ?? ""}
-          disabled={update.isPending}
-          onChange={(picked) => update.mutate({ home_channel: picked || null })}
-        />
-      </Setting>
-    </SettingsGroup>
+      </Disclosure>
+      {/* Where Auni writes besides here, once a chat app is paired; setting one up is Devices'. */}
+      {paired.length > 0 ? (
+        <Setting
+          id="setting-home"
+          label="Messages go to"
+          tip="When a move finishes or a watch fires"
+        >
+          <ChoicePills
+            label="Where Auni messages you"
+            options={[
+              { value: "", name: "Where we last talked" },
+              { value: "web", name: "Only here" },
+              ...paired.map((channel) => ({ value: channel.id, name: `${channel.name} too` })),
+            ]}
+            value={me.home ?? ""}
+            disabled={update.isPending}
+            onChange={(picked) => update.mutate({ home_channel: picked || null })}
+          />
+        </Setting>
+      ) : null}
+    </>
   );
 }
 
 /**
- * What Auni knows about the owner: the paragraph it keeps, which they can correct, and the
- * public things it reads to write it (an X handle, wallets it may only look at).
+ * Who the owner is to Auni, a row each, with how it stands at its end ("Add" until it's set):
+ * their name, the notes it keeps (which they can read and correct), and the X account whose
+ * public posts it reads to write them. Each opens in place.
  */
 function Known() {
   const me = useMe();
-  const { setOwner } = useOwner();
-  const update = useUpdateMe();
-  const [editing, setEditing] = useState<string | null>(null);
-  const topics = me.profileSignals?.xTopics ?? [];
-
   return (
-    <SettingsGroup id="setting-known" title="What Auni knows">
-      {editing !== null ? (
-        <div className="px-3.5 py-3 sm:px-4">
-          <div className="flex flex-col gap-3">
-            <textarea
-              aria-label="What Auni knows about you"
-              rows={4}
-              maxLength={1200}
-              value={editing}
-              onChange={(event) => setEditing(event.target.value)}
-              placeholder="Into AI chips and Solana. Prefers holding to trading with leverage."
-              className={cn(
-                SETTINGS_INPUT,
-                "h-auto min-h-[96px] py-2.5 leading-[1.5] @lg/row:w-full",
-              )}
-            />
-            <div className="flex items-center justify-end gap-2">
-              <button type="button" onClick={() => setEditing(null)} className={SETTINGS_BUTTON}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={update.isPending}
-                onClick={async () => {
-                  setOwner(await update.mutateAsync({ profile_summary: editing.trim() || null }));
-                  setEditing(null);
-                }}
-                className={SETTINGS_PRIMARY_BUTTON}
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <Setting
-          label={me.profileSummary ? "Your notes" : "Nothing yet"}
-          tip={
-            me.profileSummary
-              ? "Auni keeps these from your chats; correct anything that's wrong"
-              : "Auni builds this from your chats and anything you connect below"
-          }
-          hint={
-            me.profileSummary ? (
-              <>
-                <span className="block text-ink-soft">{me.profileSummary}</span>
-                {topics.length > 0 ? <span className="block">{topics.join(", ")}</span> : null}
-              </>
-            ) : undefined
-          }
-        >
-          <button
-            type="button"
-            onClick={() => setEditing(me.profileSummary ?? "")}
-            className={SETTINGS_BUTTON}
-          >
-            <Pencil aria-hidden />
-            {me.profileSummary ? "Edit" : "Write it"}
-          </button>
-        </Setting>
-      )}
-      <XHandle />
-      <Watched />
+    <SettingsGroup id="setting-known" label="About you">
+      <Disclosure id="setting-name" row title="Name" hint={me.name ?? ADD}>
+        <Name />
+      </Disclosure>
+      <Disclosure id="setting-notes" row title="What Auni knows">
+        <Notes />
+      </Disclosure>
+      <Disclosure id="setting-x" row title="X handle" hint={me.xHandle ? `@${me.xHandle}` : ADD}>
+        <XHandle />
+      </Disclosure>
     </SettingsGroup>
   );
 }
 
+/** The notes Auni keeps on the owner, as a field they can correct, and the topics it read. */
+function Notes() {
+  const me = useMe();
+  const { setOwner } = useOwner();
+  const update = useUpdateMe();
+  const [typed, setTyped] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const topics = me.profileSignals?.xTopics ?? [];
+  const shown = typed ?? me.profileSummary ?? "";
+  return (
+    <div className="flex flex-col gap-3">
+      <textarea
+        aria-label="What Auni knows about you"
+        rows={4}
+        maxLength={1200}
+        value={shown}
+        onChange={(event) => setTyped(event.target.value)}
+        placeholder="Into AI chips and Solana. Prefers holding to trading with leverage."
+        className={cn(SETTINGS_INPUT, "h-auto min-h-[104px] py-3 leading-[1.5] @lg/row:w-full")}
+      />
+      {topics.length > 0 ? <p className="text-caption text-ink-2">{topics.join(", ")}</p> : null}
+      <div className="flex items-center gap-3">
+        <Button
+          size="sm"
+          disabled={typed === null || update.isPending}
+          onClick={async () => {
+            setOwner(await update.mutateAsync({ profile_summary: shown.trim() || null }));
+            setTyped(null);
+            setSaved(true);
+            window.setTimeout(() => setSaved(false), SAVED_MS);
+          }}
+        >
+          Save
+        </Button>
+        {saved ? <Saved /> : null}
+      </div>
+    </div>
+  );
+}
+
+/** The owner's X handle: Auni reads their public posts, with no sign-in. */
 function XHandle() {
   const me = useMe();
   const { setOwner } = useOwner();
@@ -334,15 +323,14 @@ function XHandle() {
   };
 
   return (
-    <Setting id="setting-x" label="Your X handle" tip="Public posts only, no sign-in">
+    <div className="flex flex-col gap-2.5">
       <form
-        className="flex w-full items-center gap-2 @lg/row:w-auto"
+        className="flex items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           void save(shown.trim() || null);
         }}
       >
-        {saved ? <Saved /> : null}
         <input
           aria-label="Your X handle"
           value={shown}
@@ -353,176 +341,39 @@ function XHandle() {
             setTyped(event.target.value);
             setError(null);
           }}
-          className={SETTINGS_INPUT}
+          className={cn(SETTINGS_INPUT, "min-w-0 flex-1 @lg/row:w-auto")}
         />
         {typed !== null ? (
-          <button type="submit" disabled={update.isPending} className={SETTINGS_PRIMARY_BUTTON}>
+          <Button type="submit" size="sm" disabled={update.isPending}>
             Save
-          </button>
+          </Button>
         ) : me.xHandle ? (
-          <button
-            type="button"
+          <RowButton
             aria-label="Remove your X handle"
             disabled={update.isPending}
             onClick={() => void save(null)}
-            className={SETTINGS_BUTTON}
           >
             Remove
-          </button>
+          </RowButton>
         ) : null}
+        {saved ? <Saved /> : null}
       </form>
       {error ? <Refusal>{error}</Refusal> : null}
-    </Setting>
+    </div>
   );
 }
 
-/** Wallets of the owner's elsewhere, which Auni may read and never move. */
-function Watched() {
-  const me = useMe();
-  const { setOwner } = useOwner();
-  const add = useAddWatchedWallet();
-  const remove = useRemoveWatchedWallet();
-  const [typed, setTyped] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [connecting, setConnecting] = useState(false);
-  const holdings = me.profileSignals?.watchedHoldings ?? [];
-
-  const watch = async (address: string, label?: string) => {
-    setError(null);
-    if (!address.trim()) return;
-    try {
-      setOwner(await add.mutateAsync({ address: address.trim(), ...(label ? { label } : {}) }));
-      setTyped("");
-    } catch (caught) {
-      setError(refusal(caught, "Enter a 0x address, name.eth, or Solana address."));
-    }
-  };
-  const fromBrowser = async () => {
-    const provider = browserWallet();
-    if (!provider) return;
-    setConnecting(true);
-    setError(null);
-    try {
-      await watch(await connect(provider), "Browser wallet");
-    } catch (caught) {
-      setError(refusal(caught, "Your browser wallet didn't share an address."));
-    } finally {
-      setConnecting(false);
-    }
-  };
-
-  return (
-    <Setting
-      id="setting-watched"
-      label="Wallets Auni watches"
-      tip="Your wallets elsewhere, so Auni knows what you already hold"
-      extra={
-        <Tip tip="Auni can see them, never move them">
-          <Badge tone="ink">
-            <Eye aria-hidden />
-            View only
-          </Badge>
-        </Tip>
-      }
-      stacked
-    >
-      {me.watchedWallets.length > 0 ? (
-        <ul className="mb-3 flex flex-col gap-1.5">
-          {me.watchedWallets.map((wallet) => (
-            <li
-              key={wallet.address}
-              className="flex items-center gap-3 rounded-control border border-border/70 py-1 pr-1 pl-3"
-            >
-              <span className="min-w-0 flex-1 truncate text-caption text-ink">
-                {wallet.label ? `${wallet.label} ` : ""}
-                <span className="font-mono text-caption text-muted-foreground">
-                  {short(wallet.address)}
-                </span>
-              </span>
-              <button
-                type="button"
-                aria-label={`Stop watching ${wallet.label ?? wallet.address}`}
-                disabled={remove.isPending}
-                onClick={async () => setOwner(await remove.mutateAsync(wallet.address))}
-                className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
-              >
-                <X aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {me.watchedWallets.length < 5 ? (
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void watch(typed);
-          }}
-        >
-          <input
-            aria-label="A wallet address to watch"
-            value={typed}
-            placeholder="0x…, name.eth or Solana"
-            autoCapitalize="none"
-            autoCorrect="off"
-            disabled={add.isPending}
-            onChange={(event) => {
-              setTyped(event.target.value);
-              setError(null);
-            }}
-            className={cn(SETTINGS_INPUT, "min-w-[200px] flex-1 font-mono @lg/row:w-auto")}
-          />
-          <button
-            type="submit"
-            disabled={!typed.trim() || add.isPending}
-            className={SETTINGS_BUTTON}
-          >
-            {add.isPending ? (
-              <LoaderCircle className="size-3.5 animate-spin" />
-            ) : (
-              <Plus className="size-3.5" />
-            )}
-            Watch
-          </button>
-          {browserWallet() ? (
-            <button
-              type="button"
-              disabled={connecting || add.isPending}
-              onClick={() => void fromBrowser()}
-              className={SETTINGS_BUTTON}
-            >
-              Use my browser wallet
-            </button>
-          ) : null}
-        </form>
-      ) : null}
-      {error ? (
-        <div className="mt-2">
-          <Refusal>{error}</Refusal>
-        </div>
-      ) : null}
-      {holdings.length > 0 ? (
-        <p className="mt-3 text-caption leading-[1.5] text-muted-foreground">
-          Auni sees{" "}
-          {holdings
-            .slice(0, 6)
-            .map(({ symbol }) => symbol)
-            .join(", ")}
-          {holdings.length > 6 ? ` and ${holdings.length - 6} more` : ""} there.
-        </p>
-      ) : null}
-    </Setting>
-  );
-}
-
-/** How Auni looks on this device and every other, and whether its thinking shows. */
+/**
+ * What Auni tells the owner unasked (the daily brief), then how it looks and sounds: light or
+ * dark, as one choice of two (more where an app brings a look), on all the owner's devices;
+ * whether its thinking shows; and the money moment's sound, and its taps where it vibrates.
+ */
 function Look() {
+  const me = useMe();
   const [look, setLook] = useLook();
   const update = useUpdateMe();
   const { setOwner } = useOwner();
   const [thinking, setThinking] = useShowThinking();
-  const active = look ?? "light";
 
   const pick = (id: string) => {
     setLook(id === "light" ? null : id);
@@ -530,16 +381,29 @@ function Look() {
   };
 
   return (
-    <SettingsGroup title="Display">
-      <Setting id="setting-look" label="Light or dark" tip="On all your devices">
+    <SettingsGroup
+      id={me.channels.some(({ paired }) => paired) ? undefined : "setting-home"}
+      label="Messages, look and sound"
+    >
+      <Brief />
+      <Setting id="setting-look" inline label="Look" tip="On all your devices">
         <ChoicePills
-          label="Light or dark"
-          options={LOOKS.map((entry) => ({ value: entry.id, name: entry.name }))}
-          value={active}
+          label="Light or dark, on all your devices"
+          options={LOOKS.map(({ id, name }) => ({ value: id, name }))}
+          value={look ?? "light"}
           onChange={pick}
+          // As tall as the switches under it (28px on a phone, 24 from sm), a track with a white
+          // knob as theirs is, so the group's controls end as one column (its hit area stays 44px).
+          className={cn(SEGMENTS, "p-0.5")}
+          pillClassName="h-6 px-3 sm:h-5 sm:px-2.5 sm:text-caption"
         />
       </Setting>
-      <Setting id="setting-thinking" inline label="Show Auni's thinking" tip="On this device only">
+      <Setting
+        id="setting-thinking"
+        inline
+        label="Show thinking"
+        tip="Auni's thinking, in every chat, on this device"
+      >
         <Switch
           aria-label="Show Auni's thinking"
           checked={thinking}

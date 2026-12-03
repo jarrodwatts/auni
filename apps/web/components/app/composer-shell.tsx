@@ -1,44 +1,34 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
-// ComposerSurface.tsx and ChatComposer.tsx, commit 50a1a636). MIT License, Copyright (c) 2026
-// T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
 /**
- * The reply box's frame, as T3 Code draws its composer: a column as wide as the conversation,
- * and in it one quiet glass card with a hairline edge (a faint highlight along its top in the
- * dark) and no focus ring: the caret is the cue. The words sit at the top, and one row of
- * controls under them ends in Send.
+ * The reply box's frame, one for every box in Auni (a chat's, a new take's, first run's): a
+ * column as wide as the conversation, and in it one quiet wash card at a sheet's corner, with no
+ * edge and no focus ring: the caret is the cue. One line at rest, a pill: the words, then its
+ * controls and Send at the end of the same row. It grows with the words, its controls and Send
+ * staying at its foot. On a phone, two controls take a row of their own under the words
+ * (composer.css), so the words keep the width.
  *
- *   +--------------------------------------------------+
- *   | Ask Auni                                         |   body: px-4 pt-3.5 (sm pt-4) pb-2
- *   |                                                  |
- *   |                [Ask first] [* Opus High]   (^)  |   foot: px-2 pb-2, controls then Send
- *   +--------------------------------------------------+
- *     [evo-t1] | [$9,839]                 [Ask first]     under it, a new take's chip row
+ *   ( I think…                     (hand) Ask first v  Opus v (^) )   py-2 ps-5 pe-2
+ *
+ *   ( I think…                            )                          a phone, two controls
+ *   ( (hand) Ask first v  Opus v      (^) )
  */
 
-/** The column the box stands in: as wide as the conversation (T3's 46rem), centred. */
+/** The column the box stands in: as wide as the conversation (46rem), centred. */
 export const COMPOSER_COLUMN_CLASS_NAME = "relative isolate mx-auto w-full max-w-[46rem]";
 
-/**
- * The card itself: glass over whatever scrolls behind it (solid where a browser can't blur), the
- * sheet's corner, T3's composer shadow (none in the dark), and its hairline edge drawn inside.
- */
-export const COMPOSER_BOX_CLASS_NAME =
-  "relative z-10 rounded-sheet bg-card/80 glass shadow-composer not-supports-[(backdrop-filter:blur(1px))]:bg-card after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:border after:border-composer-edge after:shadow-[inset_0_1px_var(--composer-highlight)]";
+/** The box itself: Halo's wash, at a sheet's corner, with no edge and no shadow. */
+export const COMPOSER_BOX_CLASS_NAME = "relative z-10 rounded-sheet bg-wash";
 
-/** Where the words go, above the controls. */
-export const COMPOSER_BODY_CLASS_NAME = "relative px-4 pt-3.5 pb-2 sm:pt-4";
+/** The box's one row: its words, then its controls and Send, at its foot. */
+export const COMPOSER_PILL_ROW_CLASS_NAME = "relative flex items-end gap-1 py-2 ps-5 pe-2";
 
 /**
- * The words: 16px on a phone so iOS never zooms, the conversation's 14px at sm and up, two lines
- * tall at least (the box never starts as a sliver), and up to 208px before they scroll.
+ * The words: 16/24 at every width (and so iOS never zooms), one line at rest (40px with their 8px
+ * above and below), growing to 208px before they scroll.
  */
-export const COMPOSER_INPUT_CLASS_NAME =
-  "-m-1 block max-h-52 min-h-[calc(2lh+8px)] w-[calc(100%+8px)] resize-none bg-transparent p-1 text-touch text-foreground outline-none placeholder:text-muted-foreground sm:text-reading";
-
-/** The row under the words: the controls, flush right, then Send. */
-export const COMPOSER_FOOT_CLASS_NAME = "flex items-center gap-2 px-2 pb-2";
+export const COMPOSER_PILL_INPUT_CLASS_NAME =
+  "block max-h-52 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-body text-ink outline-none placeholder:text-ink-2";
 
 /**
  * Where the box rests under a conversation: the phone's 12px gutter and room above the home bar;
@@ -54,24 +44,42 @@ export const COMPOSER_DOCK_CLASS_NAME =
 export const COMPOSER_DOCK_TUCK_PX = 18;
 
 /**
- * A still copy of the box while a route or thread resolves, the same frame, words and controls'
- * height as the live one, so nothing moves when the live box takes its place.
+ * A still copy of the box while a route or thread resolves: the same frame, words' height and
+ * Send as the live one at rest (the quiet disc, its arrow in ink-3), so nothing moves when the
+ * live box takes its place. Without `placeholder` it says nothing, as a chat's box does before
+ * its chat is here: a box that asks for words it can't send yet would ask the owner to type.
+ *
+ *   ( Ask Auni                       (^) )      a route resolving
+ *   (                                (^) )      a chat's first read
  */
 export function ComposerStandin({ placeholder = "" }: { readonly placeholder?: string }) {
   return (
     <div aria-hidden className={COMPOSER_COLUMN_CLASS_NAME}>
-      <div className={COMPOSER_BOX_CLASS_NAME}>
-        <div className={COMPOSER_BODY_CLASS_NAME}>
-          <span
-            className={`${COMPOSER_INPUT_CLASS_NAME} truncate whitespace-pre text-muted-foreground`}
-          >
-            {placeholder}
+      <div className={`${COMPOSER_BOX_CLASS_NAME} ${COMPOSER_PILL_ROW_CLASS_NAME}`}>
+        <span className={`${COMPOSER_PILL_INPUT_CLASS_NAME} truncate whitespace-pre text-ink-2`}>
+          {placeholder}
+        </span>
+        <span className="flex h-10 flex-none items-center">
+          <span className="flex size-10 items-center justify-center rounded-full bg-ink/7 text-ink-3 sm:size-9">
+            <SendArrow />
           </span>
-        </div>
-        <div className={`${COMPOSER_FOOT_CLASS_NAME} justify-end`}>
-          <span className="size-9 flex-none rounded-full bg-foreground/12 sm:size-8" />
-        </div>
+        </span>
       </div>
     </div>
+  );
+}
+
+/** The send arrow: a 14px stroke, round ends. */
+export function SendArrow() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+      <path
+        d="M7 11.5V2.5M7 2.5L3 6.5M7 2.5L11 6.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

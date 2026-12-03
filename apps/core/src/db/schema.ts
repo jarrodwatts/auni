@@ -145,6 +145,8 @@ export const threads = pgTable(
 );
 
 export interface MessageMetadata {
+  /** An answer: the owner's message it answers (conversation/turn.ts). */
+  readonly replyToId?: string;
   /** The person stopped this answer before it finished. */
   readonly stopped?: true;
   /** The turn failed; the parts hold whatever streamed before it did. */

@@ -1,30 +1,32 @@
 import { describe, expect, it } from "vitest";
 
-import { SCENE_WIDTH, standingX } from "./scene.ts";
-import { BRAIN_WAIT_MS, SIGN_IN_THERE, Stage, type StageEvent, type StageSignal } from "./stage.ts";
+import {
+  ASLEEP_MS,
+  BRAIN_WAIT_MS,
+  FRAME_MS,
+  SIGN_IN_THERE,
+  Stage,
+  WAKE_MS,
+  type StageEvent,
+  type StageSignal,
+} from "./stage.ts";
 
-const ESC = String.fromCharCode(27);
-
-/** The column of the last of Auni's pixels on a line a frame writes, as a terminal shows it. */
-const lastPixel = (line: string) =>
-  line
-    .replaceAll(new RegExp(`${ESC}\\[(\\d+)C`, "gu"), (_, n: string) => " ".repeat(Number(n)))
-    .replaceAll(new RegExp(`${ESC}\\[[\\d;?]*[A-Za-z]`, "gu"), "")
-    .search(/[▀▄█][^▀▄█]*$/u);
-
-const FOUND = { name: "Claude Code", line: "Auni thinks with Claude Code, on your login." };
-const MISSING = { name: null, line: "Auni has nothing to think with yet." };
-const COLUMNS = 120;
+const FOUND = { name: "Claude Code", line: "Claude Code is ready." };
+const MISSING = { name: null, line: "Claude Code isn't signed in. Run: claude auth login" };
+const WHERE = "\nAuni is open in your browser.\nhttp://localhost:3000";
+const AWAKE = ASLEEP_MS + WAKE_MS;
 
 /** A stage on a clock of its own, played a frame at a time, keeping what each frame showed. */
-function play() {
+function play(seed = 7) {
   let now = 0;
   const frames: string[] = [];
   const signals: { readonly signal: StageSignal; readonly at: number }[] = [];
   const stage = new Stage({
-    color: "none",
-    columns: COLUMNS,
+    color: "truecolor",
+    columns: 100,
     now,
+    version: "0.3.0",
+    seed,
     write: (frame) => frames.push(frame),
     signal: (signal) => signals.push({ signal, at: now }),
   });
@@ -38,218 +40,188 @@ function play() {
       return now;
     },
     hear: (event: StageEvent) => stage.hear(event, now),
-    /** Plays `ms` of the scene, a frame every 33ms. */
+    /** Plays `ms` of the scene, a frame at a time, as the worker does while Auni moves. */
     run(ms: number) {
       for (const end = now + ms; now < end;) {
-        now += 33;
+        now += FRAME_MS;
         stage.tick(now);
         views.push(stage.view);
       }
-    },
-    /** Plays until Auni has leapt off the terminal, and says when it went. */
-    leapt() {
-      this.until(() => stage.view.auni === null);
-      return now;
     },
     /** Plays until `done`, or fails after `limit`. */
     until(done: () => boolean, limit = 20_000) {
       const end = now + limit;
       while (!done()) {
         if (now > end) throw new Error("the scene never got there");
-        this.run(33);
+        this.run(FRAME_MS);
       }
+    },
+    ended() {
+      this.until(() => signals.some(({ signal }) => signal === "ended"));
+      return signals.find(({ signal }) => signal === "ended")!.at;
     },
   };
 }
 
-/** Each event at its moment: memory at once, the brain a moment later, then the page. */
-function upToThePage(scene: ReturnType<typeof play>, brain: typeof FOUND | typeof MISSING) {
+/** Everything comes up at once, as on a fast machine. */
+function upAtOnce(scene: ReturnType<typeof play>, brain: typeof FOUND | typeof MISSING = FOUND) {
   scene.hear({ kind: "memory" });
-  scene.hear({ kind: "firstRun", ahead: true });
-  scene.run(300);
   scene.hear({ kind: "brain", found: brain });
-  scene.run(400);
   scene.hear({ kind: "page" });
+  scene.hear({ kind: "say", line: WHERE });
+  scene.hear({ kind: "up", opened: true });
 }
 
 describe("the terminal's Auni", () => {
-  it("never plays a step before it happens: it waits on its memory stone, blinking", () => {
+  it("sleeps first, then wakes for the owner, and the wake plays whole however fast Auni is up", () => {
     const scene = play();
-    scene.run(4_000);
-    expect(scene.stage.view.step).toBe("waking");
-    expect(scene.stage.view.auni?.x).toBe(standingX(0));
-    expect(scene.stage.view.said).toBe("Starting Auni");
-    expect(scene.views.some((view) => view.auni?.face === "shut")).toBe(true);
-    expect(scene.signals).toEqual([]);
+    upAtOnce(scene);
+    scene.run(ASLEEP_MS - 2 * FRAME_MS);
+    expect(scene.stage.view.mood).toBe("asleep");
+    scene.run(4 * FRAME_MS);
+    expect(scene.stage.view.mood).toBe("idle");
+    expect(scene.ended()).toBeGreaterThanOrEqual(AWAKE);
   });
 
-  it("hops memory, brain, then page, and leaps only once the browser is about to open", () => {
+  it("never tells a part before it happens: with nothing told, it waits, moving", () => {
     const scene = play();
-    upToThePage(scene, FOUND);
-    scene.run(4_000);
-    // On the page's stone, ready, and still here: nothing has asked it to go.
-    expect(scene.stage.view.auni?.x).toBe(standingX(2));
-    expect(scene.stage.view.stones.map(({ label, state }) => `${state} ${label}`)).toEqual([
-      "ready Memory",
-      "ready Claude Code",
-      "ready Web app",
+    scene.run(3_000);
+    expect(scene.stage.view.step).toBe("playing");
+    expect(scene.stage.view.parts.map(({ state }) => state)).toEqual([
+      "working",
+      "waiting",
+      "waiting",
     ]);
     expect(scene.signals).toEqual([]);
-
-    const asked = scene.now;
-    scene.hear({ kind: "leave" });
-    // Its goodbye, then the leap: about as long as the browser takes to come up.
-    expect(scene.leapt() - asked).toBeLessThan(1_500);
-    expect(scene.views.some((view) => view.said === "See you in your browser!")).toBe(true);
+    expect(scene.stage.moving).toBe(true);
   });
 
-  it("says its goodbye whole soon after the browser starts to open, as it hops onto its page", () => {
+  it("ticks each part as it really comes up, naming the AI it found", () => {
     const scene = play();
     scene.hear({ kind: "memory" });
-    scene.hear({ kind: "firstRun", ahead: true });
-    scene.run(300);
+    expect(scene.stage.view.parts.map(({ state }) => state)).toEqual([
+      "ready",
+      "working",
+      "working",
+    ]);
     scene.hear({ kind: "brain", found: FOUND });
-    // The page comes up, and the browser starts to open on it, as Auni hops onto the brain's stone.
-    scene.until(() => scene.stage.view.said === "There it is!");
-    scene.run(300);
     scene.hear({ kind: "page" });
-    const asked = scene.now;
-    scene.hear({ kind: "leave" });
-    let whole: number | null = null;
-    scene.until(() => {
-      if (whole === null && scene.frames.at(-1)?.includes("See you in your browser!"))
-        whole = scene.now;
-      return scene.stage.view.auni === null;
+    expect(scene.stage.view.parts).toEqual([
+      { label: "Memory", state: "ready" },
+      { label: "Claude Code", state: "ready" },
+      { label: "Web app", state: "ready" },
+    ]);
+  });
+
+  it("works while the web app builds, and rests once it is ready", () => {
+    const scene = play();
+    scene.hear({ kind: "memory" });
+    scene.hear({ kind: "brain", found: FOUND });
+    scene.hear({ kind: "building" });
+    expect(scene.stage.view.parts[2]).toEqual({
+      label: "Web app",
+      state: "working",
+      aside: "building",
     });
-    // Whole within the second a browser takes to come up, and with no "page is ready" before it.
-    expect(whole).not.toBeNull();
-    expect(whole! - asked).toBeLessThan(1_000);
-    expect(scene.views.some((view) => view.said === "Your page is ready")).toBe(false);
+    scene.run(AWAKE + 200);
+    expect(scene.stage.view.mood).toBe("working");
+    scene.hear({ kind: "page" });
+    scene.run(FRAME_MS);
+    expect(scene.stage.view.mood).toBe("idle");
   });
 
-  it("leaps off the terminal's own right edge, not the stones'", () => {
+  it("waits on the owner, looking at the line, when there is no AI to think with", () => {
     const scene = play();
-    upToThePage(scene, FOUND);
-    scene.hear({ kind: "leave" });
-    scene.leapt();
-    const furthest = Math.max(...scene.views.map((view) => view.auni?.x ?? 0));
-    expect(furthest).toBeGreaterThan(COLUMNS);
-    // Frames mid-leap draw Auni well past where the stones end.
-    const reach = Math.max(...scene.frames.flatMap((frame) => frame.split("\n").map(lastPixel)));
-    expect(reach).toBeGreaterThan(SCENE_WIDTH + 30);
-    expect(reach).toBeLessThan(COLUMNS);
+    upAtOnce(scene, MISSING);
+    scene.run(AWAKE + 600);
+    const { mood, pose, parts } = scene.stage.view;
+    expect(mood).toBe("waiting");
+    expect(parts[1]).toEqual({ label: "Your AI", state: "missing", aside: "needs you" });
+    // Its eyes on the line, which is to its right.
+    expect(pose.gaze[0]).toBeGreaterThan(0.3);
+    scene.ended();
+    expect(scene.stage.view.asks).toEqual([SIGN_IN_THERE]);
   });
 
-  it("folds the empty sky away a row at a time, then leaves what to know", () => {
-    const scene = play();
-    upToThePage(scene, FOUND);
-    scene.hear({ kind: "leave" });
-    scene.leapt();
-    scene.hear({ kind: "say", line: "\nAuni is open in your browser, at http://localhost:3000" });
-    const before = scene.frames.length;
-    scene.hear({ kind: "up", opened: true });
-    scene.until(() => scene.signals.some(({ signal }) => signal === "ended"));
-    // Each frame of the fold clears just the one row it took off the bottom.
-    const fold = scene.frames.slice(before, -1);
-    expect(fold.length).toBeGreaterThanOrEqual(10);
-    expect(scene.stage.view.notes).toEqual([
-      "Auni is open in your browser, at http://localhost:3000",
-      FOUND.line,
-    ]);
-  });
-
-  it("frowns at the empty stone with no AI, hops over it, and says to sort it out in the browser", () => {
-    const scene = play();
-    upToThePage(scene, MISSING);
-    scene.hear({ kind: "leave" });
-    scene.leapt();
-    expect(scene.views.some((view) => view.auni?.face === "worry")).toBe(true);
-    expect(scene.views.some((view) => view.said === "I need an AI to think with")).toBe(true);
-    expect(scene.views.some((view) => view.said === "Let's set up your AI in the browser!")).toBe(
-      true,
-    );
-    expect(scene.stage.view.stones[1]?.state).toBe("missing");
-    scene.hear({ kind: "up", opened: true });
-    scene.until(() => scene.signals.some(({ signal }) => signal === "ended"));
-    expect(scene.stage.view.notes).toEqual([SIGN_IN_THERE]);
-
-    // Signed in from the browser later, the scene left on the terminal fills the stone in place.
-    const before = scene.frames.length;
-    scene.hear({ kind: "brain", found: FOUND });
-    expect(scene.stage.view.stones[1]).toEqual({ label: "Claude Code", state: "ready" });
-    expect(scene.stage.view.notes).toEqual([FOUND.line]);
-    expect(scene.frames.length).toBe(before + 1);
-    expect(scene.frames.at(-1)).toContain("Claude Code");
-    expect(scene.frames.at(-1)).not.toContain(SIGN_IN_THERE);
-  });
-
-  it("frowns only briefly once the browser is already opening on its page", () => {
-    const frowned = (opening: boolean) => {
-      const scene = play();
-      scene.hear({ kind: "memory" });
-      scene.hear({ kind: "firstRun", ahead: true });
-      scene.hear({ kind: "page" });
-      if (opening) scene.hear({ kind: "leave" });
-      scene.run(200);
-      const found = scene.now;
-      scene.hear({ kind: "brain", found: MISSING });
-      if (!opening) {
-        // Asked to go only once it has started to frown.
-        scene.until(() => scene.stage.view.auni?.face === "worry");
-        scene.hear({ kind: "leave" });
-      }
-      const went = scene.leapt() - found;
-      expect(scene.views.some((view) => view.auni?.face === "worry")).toBe(true);
-      return went;
-    };
-    expect(frowned(true)).toBeLessThan(frowned(false) - 500);
-  });
-
-  it("waits on a brain check still running only so long once it has to go", () => {
+  it("says how to fix the AI where no browser opened to do it in", () => {
     const scene = play();
     scene.hear({ kind: "memory" });
+    scene.hear({ kind: "brain", found: MISSING });
     scene.hear({ kind: "page" });
-    scene.run(500);
-    const asked = scene.now;
-    scene.hear({ kind: "leave" });
-    const went = scene.leapt();
-    expect(went - asked).toBeGreaterThanOrEqual(BRAIN_WAIT_MS);
-    expect(went - asked).toBeLessThan(BRAIN_WAIT_MS + 3_000);
-  });
-
-  it("stays where no browser opened, pointing at the address under it", () => {
-    const scene = play();
-    upToThePage(scene, MISSING);
     scene.hear({ kind: "say", line: "\nAuni is at http://localhost:3000" });
     scene.hear({ kind: "up", opened: false });
-    scene.until(() => scene.signals.some(({ signal }) => signal === "ended"));
-    expect(scene.signals.map(({ signal }) => signal)).toEqual(["ended"]);
-    expect(scene.stage.view.auni).not.toBeNull();
-    expect(scene.stage.view.said).toBe("Come find me at the address below");
-    expect(scene.stage.view.notes).toEqual(["Auni is at http://localhost:3000", MISSING.line]);
+    scene.ended();
+    expect(scene.stage.view.notes).toEqual(["Auni is at http://localhost:3000"]);
+    expect(scene.stage.view.asks).toEqual([MISSING.line]);
   });
 
-  it("is quick once the first take is behind the owner, and when behind a page already up", () => {
-    const timed = (ahead: boolean) => {
+  it("ends once up with what to know, drawn still: eyes open, looking at the owner", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const scene = play(seed);
+      upAtOnce(scene);
+      scene.ended();
+      const { pose, notes, step } = scene.stage.view;
+      expect(step).toBe("ended");
+      expect(notes).toEqual(["Auni is open in your browser.", "http://localhost:3000"]);
+      for (const eye of pose.eyes) expect(eye.close, `seed ${seed}`).toBeLessThan(0.05);
+      expect(Math.hypot(...pose.gaze), `seed ${seed}`).toBeLessThan(0.12);
+      // Still: the clock stops, and no frame is written again.
+      expect(scene.stage.moving).toBe(false);
+      const drawn = scene.frames.length;
+      scene.run(2_000);
+      expect(scene.frames.length).toBe(drawn);
+    }
+  });
+
+  it("says a found AI's line only where it adds to the part's tick", () => {
+    const resting = { name: "Claude Code", line: "Claude Code has reached its usage limit." };
+    for (const [found, said] of [
+      [FOUND, []],
+      [resting, [resting.line]],
+    ] as const) {
       const scene = play();
-      scene.hear({ kind: "firstRun", ahead });
-      scene.hear({ kind: "memory" });
-      scene.hear({ kind: "brain", found: FOUND });
-      // The page comes up as slowly as Auni's whole hop to it.
-      scene.until(() => scene.stage.view.step === "page" && scene.stage.view.auni?.lift === 0);
-      scene.hear({ kind: "page" });
-      scene.hear({ kind: "leave" });
-      return scene.leapt();
-    };
-    expect(timed(false)).toBeLessThan(timed(true) - 800);
-    // Its page up before it got going, it hurries over to it.
-    const behind = play();
-    behind.hear({ kind: "firstRun", ahead: true });
-    behind.hear({ kind: "memory" });
-    behind.hear({ kind: "brain", found: FOUND });
-    behind.hear({ kind: "page" });
-    behind.hear({ kind: "leave" });
-    expect(behind.leapt()).toBeLessThan(timed(true) - 800);
+      upAtOnce(scene, found);
+      scene.ended();
+      expect(scene.stage.view.notes.slice(2)).toEqual(said);
+    }
+  });
+
+  it("fills an AI signed in later in place, and settles back to rest", () => {
+    const scene = play();
+    upAtOnce(scene, MISSING);
+    scene.ended();
+    expect(scene.stage.view.mood).toBe("waiting");
+    const before = scene.frames.length;
+    scene.hear({ kind: "brain", found: FOUND });
+    // At once, without a clock: its line, and no more asking.
+    expect(scene.frames.length).toBe(before + 1);
+    expect(scene.frames.at(-1)).toContain("Claude Code");
+    expect(scene.stage.view.asks).toEqual([]);
+    // Then Auni moves again, to idle, and rests once more.
+    expect(scene.stage.moving).toBe(true);
+    scene.until(() => !scene.stage.moving);
+    expect(scene.stage.view.mood).toBe("idle");
+    expect(scene.signals.filter(({ signal }) => signal === "ended")).toHaveLength(1);
+  });
+
+  it("waits on a brain check still running only so long once Auni is up", () => {
+    const scene = play();
+    scene.hear({ kind: "memory" });
+    scene.hear({ kind: "page" });
+    scene.run(AWAKE);
+    const up = scene.now;
+    scene.hear({ kind: "up", opened: true });
+    const ended = scene.ended();
+    expect(ended - up).toBeGreaterThanOrEqual(BRAIN_WAIT_MS);
+    expect(ended - up).toBeLessThan(BRAIN_WAIT_MS + 3_000);
+  });
+
+  it("writes frames well under what a terminal reads at once", () => {
+    const scene = play();
+    upAtOnce(scene);
+    scene.ended();
+    const sizes = scene.frames.map((frame) => Buffer.byteLength(frame));
+    expect(Math.max(...sizes)).toBeLessThan(12_000);
   });
 
   it("clears itself off the terminal as Auni stops", () => {

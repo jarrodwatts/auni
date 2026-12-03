@@ -1,22 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { renderScene, SCENE_ROWS, SCENE_WIDTH, standingX, type SceneState } from "./scene.ts";
-import { facePixels, spritePixels, SPRITE_H, SPRITE_W } from "./sprite.ts";
-
-const stones = (brain: SceneState["stones"][number]["state"]): SceneState["stones"] => [
-  { label: "memory", state: "ready" },
-  { label: "your page", state: "ready" },
-  { label: "brain", state: brain },
-];
-
-const at = (over: Partial<SceneState> = {}): SceneState => ({
-  stones: stones("working"),
-  auni: { x: standingX(1), lift: 0, face: "open", look: 0, squash: 0 },
-  bubble: { text: "Looking for my brain", shown: 20 },
-  notes: [],
-  tick: 0,
-  ...over,
-});
+import { partFromAuni, renderScene, SCENE_ROWS, SCENE_WIDTH, type SceneState } from "./scene.ts";
+import { SPRITE_COLUMNS, SPRITE_ROWS } from "./sprite.ts";
 
 const ESC = String.fromCharCode(27);
 
@@ -26,90 +11,150 @@ const plain = (line: string) =>
     .replaceAll(new RegExp(`${ESC}\\[[\\d;]*m`, "gu"), "")
     .replaceAll(new RegExp(`${ESC}\\[(\\d+)C`, "gu"), (_, n: string) => " ".repeat(Number(n)));
 
+/** A little Auni: an upper row of cobalt pixels over a lower row of ink, the rest empty. */
+const auni = Array.from({ length: SPRITE_ROWS * 2 }, (_, y) =>
+  Array.from({ length: SPRITE_COLUMNS }, (_, x) =>
+    x >= 4 && x < 8 ? (y === 0 ? "2e60fe" : y === 1 ? "0a142d" : null) : null,
+  ),
+);
+
+const at = (over: Partial<SceneState> = {}): SceneState => ({
+  auni,
+  version: "0.3.0",
+  parts: [
+    { label: "Memory", state: "ready" },
+    { label: "Claude Code", state: "working" },
+    { label: "Web app", state: "waiting" },
+  ],
+  notes: [],
+  tick: 0,
+  ...over,
+});
+
+const text = (state: SceneState, columns = 100) =>
+  renderScene(state, "truecolor", columns).map(plain);
+
 describe("the terminal's scene", () => {
-  it("is one block no wider than the scene every frame, notes under it", () => {
-    const lines = renderScene(at({ notes: ["Auni is open in your browser"] }), "truecolor");
-    expect(lines).toHaveLength(SCENE_ROWS + 1);
-    for (const line of lines.slice(0, SCENE_ROWS))
-      expect([...plain(line)].length).toBeLessThanOrEqual(SCENE_WIDTH);
-    expect(plain(lines.at(-1)!)).toBe("  Auni is open in your browser");
+  it("is Auni and a blank row under it, until there is something to know", () => {
+    const lines = renderScene(at(), "truecolor");
+    expect(lines).toHaveLength(SCENE_ROWS);
+    expect(plain(lines.at(-1)!)).toBe("");
+    for (const line of lines) expect([...plain(line)].length).toBeLessThanOrEqual(SCENE_WIDTH);
   });
 
-  it("wraps long fixes without leaving the frame or dropping the command", () => {
+  it("puts Auni's name and its parts beside it, each part's line a mark and its name", () => {
+    const lines = text(at());
+    const column = lines.find((line) => line.includes("auni 0.3.0"))!.indexOf("auni");
+    expect(column).toBeGreaterThan(SPRITE_COLUMNS);
+    const parts = lines.filter((line) => /Memory|Claude Code|Web app/u.test(line));
+    expect(parts.map((line) => line.slice(column))).toEqual([
+      "✓ Memory",
+      "▖ Claude Code",
+      "  Web app",
+    ]);
+  });
+
+  it("puts each part where Auni looks for it", () => {
+    const lines = text(at());
+    const brain = lines.findIndex((line) => line.includes("Claude Code"));
+    const { x, y } = partFromAuni(1);
+    // From the middle of Auni's box (a pixel a column across, two a row down) to the line's name.
+    const middle = { x: 2 + SPRITE_COLUMNS / 2, y: 2 * SPRITE_ROWS - 12 };
+    expect(lines[brain]!.indexOf("Claude Code")).toBe(middle.x + x);
+    expect(2 * brain + 1).toBe(middle.y + y);
+  });
+
+  it("turns a working part's mark as the scene plays", () => {
+    const marks = [0, 1, 2, 3].map(
+      (tick) =>
+        text(at({ tick }))
+          .find((line) => line.includes("Claude Code"))!
+          .trim()[0],
+    );
+    expect(new Set(marks).size).toBe(4);
+  });
+
+  it("is quieter for a part not started, and says what a part is doing that its name doesn't", () => {
+    const lines = renderScene(
+      at({
+        parts: [
+          { label: "Memory", state: "ready" },
+          { label: "Your AI", state: "missing", aside: "needs you" },
+          { label: "Web app", state: "working", aside: "building" },
+        ],
+      }),
+      "truecolor",
+    );
+    expect(plain(lines.find((line) => line.includes("Your AI"))!)).toMatch(
+      /Your AI {2}needs you$/u,
+    );
+    expect(plain(lines.find((line) => line.includes("Web app"))!)).toMatch(/Web app {2}building$/u);
+    // Faint (SGR 2) only for what is good to know, not the names.
+    const waiting = renderScene(at(), "truecolor").find((line) => line.includes("Web app"))!;
+    expect(waiting).toContain(`${ESC}[2mWeb app`);
+  });
+
+  it("says where Auni is first and boldly, then a link in Auni's cobalt, then what to do", () => {
+    const lines = renderScene(
+      at({
+        notes: [
+          "Auni is open in your browser.",
+          "http://localhost:3000",
+          "Keep this terminal open. Ctrl-C stops Auni.",
+        ],
+      }),
+      "truecolor",
+    );
+    expect(lines.find((line) => line.includes("Auni is open"))).toContain(`${ESC}[1mAuni is open`);
+    expect(lines.find((line) => line.includes("localhost"))).toContain("38;2;74;118;255");
+    // What to do is said in full ink, never faint: the owner must read it.
+    expect(lines.find((line) => line.includes("Keep this"))).not.toContain(`${ESC}[2m`);
+  });
+
+  it("wraps a long fix beside Auni without leaving the terminal or splitting its command", () => {
     const fix =
       "Claude Code: sign it in from Settings → AI Brains, on any of your devices (or run `claude auth login` where Auni runs)";
-    const notes = renderScene(at({ notes: [fix] }), "none")
-      .slice(SCENE_ROWS)
-      .map(plain);
-    expect(notes.length).toBeGreaterThan(1);
-    expect(notes.every((line) => line.length <= SCENE_WIDTH)).toBe(true);
-    expect(notes.join("\n")).toContain("`claude auth login`");
-    expect(notes.map((line) => line.trim()).join(" ")).toBe(fix);
+    const lines = text(at({ notes: ["Auni is at http://localhost:3000"], asks: [fix] }), 70);
+    const column = lines.find((line) => line.includes("auni 0.3.0"))!.indexOf("auni");
+    const asked = lines.filter((line) => line.length > column).slice(-4);
+    expect(lines.every((line) => line.length <= 70)).toBe(true);
+    expect(asked.join("\n")).toContain("`claude auth login`");
+    expect(
+      lines
+        .slice(lines.findIndex((line) => line.includes("Claude Code: sign")))
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join(" "),
+    ).toBe(fix);
   });
 
-  it("ticks each stone that's ready, and dashes the brain it couldn't find", () => {
-    const found = renderScene(at({ stones: stones("ready") }), "none")
-      .map(plain)
-      .join("\n");
-    expect(found).toContain("✓ memory");
-    expect(found).toContain("✓ brain");
-    const missing = renderScene(at({ stones: stones("missing") }), "none")
-      .map(plain)
-      .join("\n");
-    expect(missing).toContain("? brain");
-    expect(missing).toContain("┆");
+  it("draws Auni's pixels two to a character: the upper over the lower", () => {
+    const top = renderScene(at(), "truecolor")[0]!;
+    // Four cells of cobalt over ink, as one run: the colour set once.
+    expect(top).toContain(`${ESC}[38;2;46;96;254;48;2;10;20;45m▀▀▀▀`);
   });
 
-  it("says what Auni says as it types, in a box that keeps its width", () => {
-    const typed = (shown: number) =>
-      renderScene(at({ bubble: { text: "Looking for my brain", shown } }), "none").slice(0, 3);
-    expect(plain(typed(7)[1]!)).toContain("Looking");
-    expect(plain(typed(7)[1]!)).not.toContain("brain");
-    expect(plain(typed(7)[0]!).trim()).toBe(plain(typed(20)[0]!).trim());
-  });
-
-  it("draws nothing but characters without colour, as NO_COLOR asks", () => {
-    const lines = renderScene(at(), "none");
-    expect(lines.join("")).not.toMatch(new RegExp(`${ESC}\\[[\\d;]*m`, "u"));
-    // Auni is there, as its silhouette.
-    expect(lines.join("")).toMatch(/[▀▄█]/u);
-  });
-
-  it("colours by xterm's palette where the terminal has no true colour", () => {
-    const lines = renderScene(at(), "256").join("");
+  it("colours by xterm's 256 where the terminal has no true colour", () => {
+    const lines = renderScene(at({ notes: ["http://localhost:3000"] }), "256").join("");
     expect(lines).toContain("38;5;");
     expect(lines).not.toContain("38;2;");
   });
 
-  // A bubble that blanked its whole rows cut a bar across Auni's face as it rose past them.
-  it("covers only its own box with what Auni says, never the rest of Auni", () => {
-    const high = at({
-      // Lifted so its widest rows are where the bubble is.
-      auni: { x: standingX(1), lift: 20, face: "open", look: 0, squash: 0 },
-      bubble: { text: "Hi", shown: 2 },
-    });
-    const top = renderScene(high, "none").slice(0, 3).map(plain);
-    // The box is twelve wide over Auni's eighteen, so Auni shows on both sides of it.
-    for (const row of top) expect(row).toMatch(/[▀▄█] *[╭│╰].*[╮│╯] *[▀▄█]/u);
+  it("keeps to Auni's own colours in xterm's 256: a warm cheek stays warm, a blue never cyan", () => {
+    // A row of the cheek's peach over a row of the side's blue.
+    const pixels = auni.map((row, y) =>
+      row.map((pixel, x) =>
+        x >= 4 && x < 8 ? (y === 0 ? "fde7dd" : y === 1 ? "5a92f9" : null) : pixel,
+      ),
+    );
+    const top = renderScene(at({ auni: pixels }), "256")[0]!;
+    expect(top).toContain("38;5;224;48;5;69m▀▀▀▀");
   });
 
-  it("leaves the sky empty once Auni has leapt into the browser", () => {
-    const sky = renderScene(at({ auni: null }), "none").slice(0, 14);
-    expect(sky.map(plain).join("").trim()).toBe("");
-  });
-});
-
-describe("Auni's sprite", () => {
-  it("is the mascot's size, its face drawn inside it", () => {
-    const pixels = spritePixels({ face: "open" });
-    expect(pixels).toHaveLength(SPRITE_H);
-    for (const row of pixels) expect(row).toHaveLength(SPRITE_W);
-    for (const face of ["open", "shut", "joy", "worry"] as const)
-      for (const [x, y] of facePixels(face)) expect(spritePixels({ face })[y]![x]).not.toBeNull();
-  });
-
-  it("squashes shorter as it lands and stretches taller as it leaps", () => {
-    expect(spritePixels({ face: "open", squash: 0.4 }).length).toBeLessThan(SPRITE_H);
-    expect(spritePixels({ face: "open", squash: -0.3 }).length).toBeGreaterThan(SPRITE_H);
+  it("leaves the words the terminal's own colour: Auni and links are the only colour", () => {
+    const lines = renderScene(at({ notes: ["Auni is open in your browser."] }), "truecolor");
+    for (const line of lines)
+      for (const [, codes] of line.matchAll(new RegExp(`${ESC}\\[([\\d;]*)m([^${ESC}▀▄ ]+)`, "gu")))
+        expect(codes ?? "").not.toMatch(/38;2/u);
   });
 });

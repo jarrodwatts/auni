@@ -17,7 +17,7 @@ export function supplyFace(chain: string, rate: string | null): CardFace {
     context: `From your wallet on ${chain}`,
     figures: figures({ label: "Earning now", value: rate ? `${rate}% a year` : "" }),
     finePrint: `${rate ? "The rate moves with how much of the market is lent out. " : ""}Savings count as your cash, a dollar each.`,
-    receipt: { title: `Saved on ${about.name}`, detail: `On ${chain}`, amount: "spent" },
+    receipt: { title: `Deposited on ${about.name}`, detail: `On ${chain}`, amount: "spent" },
   };
 }
 
@@ -32,7 +32,8 @@ export function withdrawFace(chain: string): CardFace {
     figures: figures({ label: "Arrives", value: "At once, as cash" }),
     finePrint: "Asking for all of it takes the interest earned up to now too.",
     receipt: {
-      title: `Brought cash back from ${about.name}`,
+      // As Money's history names the same move (money/activity.ts cashStep).
+      title: "Brought back from savings",
       detail: `On ${chain}`,
       amount: "back",
     },

@@ -18,13 +18,9 @@ export interface ChartLevel {
 
 type PlacedLevel = ChartLevel & { readonly y: number };
 
-const INK = { gain: "text-positive", loss: "text-negative", ruin: "text-negative" } as const;
-/** Each tone's own colour let down into the page, and solid, so the chart's line never shows through a label. */
-const WASH = {
-  gain: "bg-[color-mix(in_oklab,var(--color-positive)_12%,var(--background))]",
-  loss: "bg-[color-mix(in_oklab,var(--color-negative)_10%,var(--background))]",
-  ruin: "bg-[color-mix(in_oklab,var(--color-negative)_18%,var(--background))]",
-} as const;
+const INK = { gain: "text-ink", loss: "text-ink", ruin: "text-ink" } as const;
+/** A label's fill: the wash, solid, so the chart's line never shows through it. */
+const WASH = { gain: "bg-wash", loss: "bg-wash", ruin: "bg-wash" } as const;
 
 /** How far apart labels sit, in pixels, so two close levels never overlap. */
 const LABEL_GAP = 20;
@@ -99,7 +95,7 @@ export function LevelLabels({
             cy={threaded.y}
             r="3"
             fill="currentColor"
-            stroke="var(--background)"
+            stroke="var(--paper)"
             strokeWidth="1.5"
           />
         </svg>
@@ -109,7 +105,7 @@ export function LevelLabels({
           key={level.label}
           aria-hidden
           className={cn(
-            "absolute -translate-y-1/2 rounded-full px-2 text-caption leading-[18px] font-semibold whitespace-nowrap ring-2 ring-background tabular-nums",
+            "absolute -translate-y-1/2 rounded-full px-2 text-caption leading-[18px] font-semibold whitespace-nowrap ring-2 ring-paper tabular-nums",
             INK[level.tone],
             WASH[level.tone],
             level.faint && "opacity-60",

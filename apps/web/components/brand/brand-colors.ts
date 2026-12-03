@@ -30,7 +30,7 @@ function hsl(r: number, g: number, b: number): [number, number, number] {
   return [h, s, l];
 }
 
-const SLATE: BrandColors = { from: "var(--muted-foreground)", to: "var(--muted-foreground)" };
+const SLATE: BrandColors = { from: "var(--ink-2)", to: "var(--ink-2)" };
 const cache = new Map<string, Promise<BrandColors | null>>();
 
 const rgb = (bucket: { r: number; g: number; b: number; n: number }) =>

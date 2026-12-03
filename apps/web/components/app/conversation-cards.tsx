@@ -106,7 +106,7 @@ function LinkedCard({
     return () => cancelAnimationFrame(animation);
   }, [checkStatus, privateField, stopScroll]);
   return (
-    <div ref={frame} tabIndex={-1} className="rounded-control focus-ring">
+    <div ref={frame} tabIndex={-1} className="rounded-field focus-ring">
       {children}
     </div>
   );
@@ -123,7 +123,7 @@ function RetriedAttempt({ card }: { readonly card: CardWire }) {
         aria-expanded={open}
         aria-controls={cardId}
         onClick={() => setOpen(!open)}
-        className="flex min-h-8 items-center gap-2 rounded-control px-1 text-reading text-muted-foreground transition-colors hover:text-ink focus-ring"
+        className="flex min-h-8 items-center gap-2 rounded-field px-1 text-body text-ink-2 transition-colors hover:text-ink focus-ring"
       >
         <RotateCw aria-hidden className="size-3.5" />
         First try didn&apos;t go through

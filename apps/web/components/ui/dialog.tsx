@@ -1,40 +1,51 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/dialog.tsx
-// and dialog-styles.ts, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See
-// THIRD_PARTY_NOTICES.md.
+// Parts adapted from T3 Code (https://github.com/pingdotgg/t3code,
+// apps/web/src/components/ui/dialog.tsx and dialog-styles.ts, commit 50a1a636). MIT License,
+// Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo,
+// app/tokens.css).
 "use client";
 
 import * as React from "react";
-import { XIcon } from "lucide-react";
+import { ChevronLeft, XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+/**
+ * Halo's sheet, the one shape every dialog takes: paper floating on the one float shadow, at a
+ * sheet's corner, with no edge, no band and no chrome. In the middle of a computer's screen,
+ * 448px wide; on a phone it rises from the bottom edge and floats 12px off it and off each side,
+ * as the tab bar and the reply box do, its foot clear of the home indicator. Its title is a `text-title`, its actions a `DialogFooter`.
+ *
+ *   +--------------------------------------+
+ *   |  Delete this chat?                   |   DialogHeader: the title, and at most one line
+ *   |                                      |
+ *   |  [ Cancel        ] [ Delete        ] |   DialogFooter: equal halves, or one full width
+ *   +--------------------------------------+
+ */
 export const dialogViewportFitClass =
   "max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto *:min-w-0";
 
-/**
- * What's under a dialog or a sheet: T3 Code's light frost, never a dark scrim, so the page stays
- * readable behind it. It fades with the dialog.
- */
+/** What dims the page under a dialog or a sheet: a soft ink veil, fading with it. */
 export const dialogOverlayClass =
-  "fixed inset-0 z-50 bg-scrim backdrop-blur-xs duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none";
+  "fixed inset-0 z-50 bg-scrim duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none";
 
 /**
- * A dialog as glass in the middle of the screen, 512px at most, easing in from 98% over 200ms.
- * The words inside are T3's: a `text-heading` title, `text-ui` muted words under it.
+ * The sheet itself, in the middle of the page it stands over (the shell's <main>, beside the
+ * sidebar, as search's sheet is: globals.css `auni-over-page`), easing in from 98% over 200ms.
+ * Centred on the window instead, the page's own centred figures (Money's total) peeked out
+ * beside every dialog as stray digits.
  */
-const dialogContentClass =
-  "group/dialog-content glass fixed top-[50%] left-[50%] z-50 grid translate-x-[-50%] translate-y-[-50%] gap-4 rounded-sheet border border-glass-edge bg-background/80 p-6 text-popover-foreground shadow-dialog outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 motion-reduce:animate-none sm:max-w-lg";
+export const dialogContentClass =
+  "auni-over-page group/dialog-content fixed top-[50%] left-[50%] z-50 grid translate-x-[-50%] translate-y-[-50%] gap-5 rounded-sheet bg-sheet p-6 text-ink shadow-float outline-none duration-200 ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 motion-reduce:animate-none sm:max-w-md sm:p-7";
 
 /**
- * T3 Code's dialog on a phone: up from the bottom edge, the screen's full width, square, with an
- * edge only along its top, sliding 1rem as it fades. Its foot keeps clear of the home indicator.
+ * On a phone: up from the bottom edge, 12px off it and off each side (the phone's floating
+ * things all stand there: the tab bar, the reply box), every corner round, sliding 1rem as it
+ * fades. Its foot keeps clear of the home indicator.
  */
 export const dialogPhoneSheetClass =
-  "max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:max-h-[calc(100dvh-3rem)] max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom-4 max-sm:data-[state=closed]:slide-out-to-bottom-4";
-
-const closeControlGutterClass = "group-data-[close-button=true]/dialog-content:pr-6";
+  "max-sm:top-auto max-sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:left-3 max-sm:w-[calc(100%-1.5rem)] max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:max-h-[calc(100dvh-3rem)] max-sm:px-5 max-sm:pt-6 max-sm:pb-5 max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom-4 max-sm:data-[state=closed]:slide-out-to-bottom-4";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -70,8 +81,12 @@ function DialogContent({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   overlayClassName?: string;
+  /**
+   * A quiet round close in its top corner. A sheet whose own actions close it (Cancel, Done)
+   * turns it off: one way out is enough.
+   */
   showCloseButton?: boolean;
-  /** Up from the bottom edge on a phone (`dialogPhoneSheetClass`), as T3 Code's dialogs are. */
+  /** Up from the bottom edge on a phone (`dialogPhoneSheetClass`). */
   sheetOnPhone?: boolean;
 }) {
   return (
@@ -91,10 +106,7 @@ function DialogContent({
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <Button variant="ghost-ink" size="icon" className="absolute end-2 top-2">
-              <XIcon aria-hidden />
-              <span className="sr-only">Close</span>
-            </Button>
+            <SheetClose className="absolute end-4 top-4" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -102,13 +114,104 @@ function DialogContent({
   );
 }
 
+/** A sheet's round close: a quiet wash disc with a cross, for keyboards and pointers alike. */
+function SheetClose({ className, ...props }: React.ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant="secondary"
+      size="icon-sm"
+      aria-label="Close"
+      className={cn("text-ink-2", className)}
+      {...props}
+    >
+      <XIcon aria-hidden />
+    </Button>
+  );
+}
+
+/**
+ * A sheet's bar, the one every sheet with a title in it wears (Settings and its panes, Add money,
+ * Withdraw, the wallet's keys, Report a problem): its title centred, 16/600, and round wash discs
+ * at one inset, 32px (36 on a phone). Close is always at the bar's end; a step inside a flow
+ * (Withdraw's review, a Settings pane, the wallet's keys) has Back at its start as well, one rule
+ * for every step (2026-12-03 council: a review had Back alone, the keys Back and a countdown in
+ * Close's place). A pane may put one thing of its own beside Close (`data-slot="sheet-bar-end"`,
+ * as the keys' countdown does). `description` is said to a screen reader only: the sheet shows,
+ * it doesn't explain.
+ *
+ *   |  (<)          Review              (x)  |    a step
+ *   |  (<)       Private keys      (42s)(x) |    a step with its own thing
+ *   |               Settings            (x)  |    the first sheet
+ */
+function SheetBar({
+  title,
+  description,
+  onBack,
+  backLabel = "Back",
+  onClose,
+  closeLabel = "Close",
+  className,
+}: {
+  /** None where the sheet's hero carries its own (`DialogTitle`), as money for a card does. */
+  readonly title?: React.ReactNode;
+  readonly description?: React.ReactNode;
+  /** A step back, at the bar's start. */
+  readonly onBack?: () => void;
+  readonly backLabel?: string;
+  /** What closing does beyond closing the dialog (its own state). */
+  readonly onClose?: () => void;
+  readonly closeLabel?: string;
+  readonly className?: string;
+}) {
+  return (
+    <div
+      data-slot="sheet-bar"
+      className={cn(
+        // Its two ends share what the title leaves, so the title stays on the sheet's middle
+        // whatever stands at either end.
+        "grid flex-none grid-cols-[minmax(2.25rem,1fr)_minmax(0,auto)_minmax(2.25rem,1fr)] items-center gap-2 px-3 pt-3 sm:grid-cols-[minmax(2rem,1fr)_minmax(0,auto)_minmax(2rem,1fr)] sm:px-4 sm:pt-4",
+        className,
+      )}
+    >
+      <span className="flex justify-start">
+        {onBack ? (
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            className="text-ink-2"
+            aria-label={backLabel}
+            onClick={onBack}
+          >
+            <ChevronLeft aria-hidden />
+          </Button>
+        ) : null}
+      </span>
+      {title === undefined ? (
+        <span />
+      ) : (
+        <span className="flex min-w-0 justify-center">
+          <DialogTitle className="truncate text-center text-heading text-ink">{title}</DialogTitle>
+        </span>
+      )}
+      <span data-slot="sheet-bar-end" className="flex items-center justify-end gap-2">
+        <DialogPrimitive.Close asChild>
+          <SheetClose data-sheet-close="" aria-label={closeLabel} onClick={onClose} />
+        </DialogPrimitive.Close>
+      </span>
+      {description ? (
+        <DialogDescription className="sr-only">{description}</DialogDescription>
+      ) : null}
+    </div>
+  );
+}
+
+/** The title and at most one line under it, left, with room for a close in the corner. */
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex flex-col gap-2 text-center sm:text-left",
-        closeControlGutterClass,
+        "flex flex-col gap-1.5 text-left group-data-[close-button=true]/dialog-content:pr-10",
         className,
       )}
       {...props}
@@ -117,16 +220,16 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * A dialog's actions, right-aligned on a faint band along its foot; on a phone, stacked the
- * screen's width with the first one last (put Cancel first, so the action sits on top). For a
- * dialog drawn with no padding of its own (`p-0`), whose header pads itself (`p-6`).
+ * A sheet's actions, Halo's one layout: two as equal halves (the other way first, so the main
+ * action sits on the right), one at full width. Each takes the row's share; a button in it is
+ * `lg`. For a sheet drawn with no padding of its own (`p-0`), it pads itself to the sheet's edge.
  */
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 rounded-b-[inherit] border-t bg-muted/72 px-6 py-4 max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:flex-wrap sm:justify-end",
+        "grid auto-cols-fr grid-flow-col gap-2.5 *:w-full group-[.p-0]/dialog-content:px-6 group-[.p-0]/dialog-content:pb-6 max-sm:group-[.p-0]/dialog-content:px-5 max-sm:group-[.p-0]/dialog-content:pb-5",
         className,
       )}
       {...props}
@@ -138,7 +241,7 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-heading wrap-anywhere outline-none", className)}
+      className={cn("text-title text-pretty text-ink outline-none", className)}
       {...props}
     />
   );
@@ -151,7 +254,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-ui text-muted-foreground", className)}
+      className={cn("text-body text-pretty text-ink-2 sm:text-ui", className)}
       {...props}
     />
   );
@@ -160,13 +263,16 @@ function DialogDescription({
 /**
  * For a dialog's onOpenAutoFocus: focus lands on its title rather than its first control, so a
  * screen reader starts with what the dialog is, nothing behind it keeps the keyboard, Tab goes on
- * to its first control, and no ring or tooltip shows on a control the owner hasn't reached yet.
- * A dialog with no title takes focus itself.
+ * to its first control, and no ring or tooltip shows on a control the owner hasn't reached yet
+ * (a confirm opened from a menu by keys would otherwise open with Cancel ringed, as if chosen).
+ * A dialog with no title takes focus itself. Every alert dialog does this unless it says not to.
  */
 function focusDialogTitle(event: Event) {
   event.preventDefault();
   if (!(event.target instanceof HTMLElement)) return;
-  const title = event.target.querySelector<HTMLElement>("[data-slot='dialog-title']");
+  const title = event.target.querySelector<HTMLElement>(
+    "[data-slot='dialog-title'], [data-slot='alert-dialog-title']",
+  );
   if (!title) return event.target.focus();
   title.tabIndex = -1;
   title.focus();
@@ -180,5 +286,7 @@ export {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  SheetBar,
+  SheetClose,
   focusDialogTitle,
 };

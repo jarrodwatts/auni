@@ -1,98 +1,85 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
-// TimelineWorkGroupRows.tsx WorkingTimelineRow and MessagesTimeline.tsx's work-group toggle,
-// commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 
-import { MessageTimestamp } from "@/components/app/message-action-row";
-import { useSecondClock } from "@/lib/tick-text";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-import { turnLineWords } from "./turn-time";
+/** One mark in a turn's trail: the service (or tool) a step went to. */
+export interface TrailMark {
+  readonly key: string;
+  readonly icon: ReactNode;
+}
+
+/** At most this many marks; a turn that went to more places than that shows the first ones. */
+const MOST_MARKS = 4;
 
 /**
- * The one line at the head of Auni's answer, over a hairline: "Working for 12s" while it works,
- * then, the moment it ends, "Worked for 41s ›" in the same place, the work above its words folded
- * behind it. A tap opens the work again where it happened. It says how a turn that ended short
- * ended ("You stopped after 9s"), and its time shows while pointed at.
+ * What a turn that ran its course did, under its words, in Halo: no "Worked for 41s" line, but
+ * the marks of the services it went to, side by side, every one a disc, how many steps that was,
+ * and a caret. A tap opens the steps under it; opened, it is how many and the caret turned, as
+ * the rows under it each wear their own mark. A turn that only thought says so. A screen reader
+ * hears how long it worked.
+ *
+ *   Chips are the surest part of the buildout...
+ *   [P] [W] 2 steps v                 shut
+ *   2 steps ^                         open
+ *   [P] SOL $184.87
+ *   [W] Cash $9,839.15
  */
-export function TurnLine({
-  createdAt,
-  failed,
-  live,
-  onOpenChange,
+export function WorkToggle({
+  marks,
+  steps,
   open,
-  startedAt,
-  stopped,
-  workedMs,
+  onOpenChange,
+  said,
 }: {
-  readonly live: boolean;
-  /** When the turn began, as this browser counts it; null when nobody knows. */
-  readonly startedAt: number | null;
-  /** How long it worked, once core kept its answer. */
-  readonly workedMs?: number;
-  readonly stopped?: boolean;
-  readonly failed?: boolean;
-  /** Its work, folded or open; absent when the line has nothing to open. */
-  readonly open?: boolean;
-  readonly onOpenChange?: (open: boolean) => void;
-  /** When the answer began, for the time it shows while pointed at. */
-  readonly createdAt?: string;
+  readonly marks: readonly TrailMark[];
+  /** How many steps it took; none, and it only thought. */
+  readonly steps: number;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  /** Its name, for a screen reader: "Worked for 41s". */
+  readonly said: string;
 }) {
-  const now = useSecondClock(live);
-  // The count runs from the earliest start it heard of: the owner's send, then core's own start
-  // a moment later, never jumping back.
-  const [start, setStart] = useState(startedAt);
-  if (startedAt !== null && (start === null || startedAt < start)) setStart(startedAt);
-  const elapsed = live && start !== null && now > 0 ? Math.max(0, now - start) : null;
-  // The last count it showed, held for the moment between the turn ending and core's own record
-  // of how long it took arriving.
-  const [held, setHeld] = useState<number | null>(null);
-  const second = elapsed === null ? null : Math.floor(elapsed / 1_000) * 1_000;
-  if (second !== null && second !== held) setHeld(second);
-
-  const words = turnLineWords({
-    live,
-    ms: live ? elapsed : (workedMs ?? held),
-    stopped,
-    failed,
-  });
-  const Chevron = open ? ChevronDown : ChevronRight;
-
+  // Open, each row under it wears its own mark: the toggle doesn't say them again.
+  const shown = open ? [] : marks.slice(0, MOST_MARKS);
   return (
-    <div
-      className="group/turn-line relative mb-2 flex min-h-7 items-center gap-1 border-b border-hairline pt-1 pb-2"
-      data-slot="turn-line"
-    >
-      {onOpenChange ? (
-        <button
-          aria-expanded={open}
-          className="flex min-w-0 cursor-pointer items-center gap-1 rounded-compact px-1 text-reading text-muted-foreground tabular-nums transition-colors select-none hover:text-foreground focus-ring-inset"
-          data-slot="turn-fold"
-          onClick={() => onOpenChange(!open)}
-          type="button"
-        >
-          <span className="truncate">{words}</span>
-          <Chevron aria-hidden className="size-3.5 shrink-0" />
-        </button>
-      ) : (
-        <span className="min-w-0 truncate px-1 text-reading text-muted-foreground tabular-nums select-none">
-          {words}
-        </span>
-      )}
-      {!live && createdAt ? (
-        // Takes its room only while shown, so the words before it never move.
-        <MessageTimestamp
-          className={cn(
-            "pointer-events-none absolute ms-auto me-1 opacity-0",
-            "group-focus-within/turn-line:pointer-events-auto group-focus-within/turn-line:static group-focus-within/turn-line:opacity-100",
-            "group-hover/turn-line:pointer-events-auto group-hover/turn-line:static group-hover/turn-line:opacity-100",
-          )}
-          createdAt={createdAt}
-        />
-      ) : null}
-    </div>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            aria-expanded={open}
+            aria-label={said}
+            className="auni-touch-target relative -ms-1.5 flex h-7 flex-none cursor-pointer items-center gap-1.5 rounded-full ps-1.5 pe-1.5 text-ink-3 transition-colors select-none hover:bg-hover hover:text-ink-2 focus-ring"
+            data-slot="turn-fold"
+            onClick={() => onOpenChange(!open)}
+            type="button"
+          >
+            {shown.length > 0 ? (
+              <span aria-hidden className="flex items-center gap-1">
+                {shown.map(({ key, icon }) => (
+                  <span key={key} className="flex size-4 items-center justify-center">
+                    {icon}
+                  </span>
+                ))}
+              </span>
+            ) : null}
+            <span aria-hidden className="text-caption font-medium text-ink-2">
+              {steps === 0 ? "Thoughts" : steps === 1 ? "1 step" : `${steps} steps`}
+            </span>
+            <ChevronDown
+              aria-hidden
+              className={cn(
+                "-ms-0.5 size-3.5 transition-transform duration-200 ease-standard motion-reduce:transition-none",
+                open && "rotate-180",
+              )}
+            />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>{open ? "Hide the work" : "How Auni got here"}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

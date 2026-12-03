@@ -69,8 +69,8 @@ const BARE_ARRIVE: Record<Status, Motion> = {
 const GLYPH: Record<Status, string | undefined> = {
   waiting: "border-[1.5px] border-dashed border-ink/[0.2]",
   now: styles.arc,
-  done: "flex items-center justify-center bg-ink text-background",
-  failed: "flex items-center justify-center bg-negative text-background",
+  done: "flex items-center justify-center bg-ink text-paper",
+  failed: "flex items-center justify-center bg-danger text-paper",
   closed: "border-[1.5px] border-ink/[0.2]",
 };
 
@@ -78,7 +78,7 @@ const BARE_GLYPH: Record<Status, string | undefined> = {
   waiting: "border-[1.5px] border-dashed border-ink/[0.2]",
   now: styles.arcThin,
   done: "flex items-center justify-center text-ink",
-  failed: "flex items-center justify-center text-negative",
+  failed: "flex items-center justify-center text-danger",
   closed: "border-[1.5px] border-ink/[0.2]",
 };
 

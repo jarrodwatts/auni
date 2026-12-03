@@ -1,42 +1,28 @@
 "use client";
 
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Check,
-  Copy,
-  KeyRound,
-  Lock,
-  Plus,
-  ShieldCheck,
-} from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { useAppDialogs } from "@/components/app/app-dialogs";
-import {
-  depositAddresses,
-  networkNames,
-  networksInBrief,
-  shortAddress,
-} from "@/components/money/portal/deposit-addresses";
+import { depositAddresses, networkNames } from "@/components/money/portal/deposit-addresses";
 import { NetworkMark } from "@/components/money/portal/network-mark";
-import { useAddMissingKey, useMe, useRefreshMe } from "@/components/personalization/use-me";
-import { WithdrawDialog } from "@/components/withdraw/withdraw-dialog";
 import { Tip } from "@/components/page/page";
+import { useAddMissingKey, useMe, useRefreshMe } from "@/components/personalization/use-me";
+import { Address } from "@/components/ui/address";
+import { CopyButton } from "@/components/ui/copy-button";
 import { useApps } from "@/lib/data/apps";
-import { depositNetworks } from "@/lib/data/portfolio";
+import { depositNetworks, type DepositNetwork } from "@/lib/data/portfolio";
 
 import { BringSolanaDialog } from "./bring-solana-dialog";
-import { Setting, SETTINGS_BUTTON, SettingLink, SettingsGroup } from "./settings-layout";
-import { WalletKeysDialog } from "./wallet-keys-dialog";
-
-/** The most network marks shown beside one address. */
-const MARKS = 5;
+import { SettingLink, SettingsGroup } from "./settings-layout";
+import { OtherWallets } from "./watched-wallets";
 
 /**
- * Your wallet: the addresses it receives on (one for every EVM network, one for Solana), money
- * in and out, and the keys: shown only after the owner proves it's them, added to where one
- * network is missing, or a Solana key of their own brought in.
+ * Your wallet: the addresses it takes money on, each whole in groups of four under the networks
+ * it works on (one for every EVM network, led by Monad, one for Solana), and its keys: shown
+ * only after the owner proves it's them, added to where one network is missing, or a Solana key
+ * of their own brought in; then the owner's wallets elsewhere, which Auni only watches. Adding
+ * money and withdrawing are Money's.
  */
 export function WalletPane() {
   const me = useMe();
@@ -44,8 +30,8 @@ export function WalletPane() {
   const apps = useApps();
   const refreshMe = useRefreshMe();
   const addKey = useAddMissingKey();
-  const { openAddMoney } = useAppDialogs();
-  const [open, setOpen] = useState<"withdraw" | "keys" | "bring" | null>(null);
+  const { openSettings } = useAppDialogs();
+  const [open, setOpen] = useState<"bring" | null>(null);
   const [added, setAdded] = useState(false);
   const addresses = depositAddresses(depositNetworks(wallets));
   const has = addresses.length > 0;
@@ -54,67 +40,35 @@ export function WalletPane() {
 
   return (
     <>
-      <SettingsGroup
-        id="setting-addresses"
-        title="Your addresses"
-        note={
-          <Tip tip="Auni signs only the moves you allow">
-            <span className="inline-flex items-center gap-1.5">
-              <Lock aria-hidden className="size-3.5" />
-              {keeper?.does ?? `Keys stay on ${me.reach.machine}`}
-              <span className="sr-only">. Auni signs only the moves you allow.</span>
-            </span>
-          </Tip>
-        }
-      >
+      <SettingsGroup id="setting-addresses" label="Your addresses">
         {has ? (
           addresses.map(({ address, networks }) => (
-            <AddressRow key={address} address={address} networks={networks} />
+            <AddressCard key={address} address={address} networks={networks} />
           ))
         ) : (
-          <p className="px-3.5 py-3 text-caption leading-[1.5] text-muted-foreground sm:px-4">
-            No wallet yet. Auni makes one when you send your first take.
-          </p>
+          <p className="px-4 py-3.5 text-body text-ink-2 sm:text-ui">Made with your first take</p>
         )}
-      </SettingsGroup>
-
-      <SettingsGroup id="setting-wallet-moves" title="Money">
-        <SettingLink
-          icon={<ArrowDownLeft />}
-          label="Add money"
-          tip="From an exchange or another wallet"
-          onClick={() => openAddMoney()}
-        />
-        <SettingLink
-          icon={<ArrowUpRight />}
-          label="Withdraw"
-          tip="To an exchange or another wallet"
-          disabled={!has}
-          onClick={() => setOpen("withdraw")}
-        />
       </SettingsGroup>
 
       <SettingsGroup
         id="setting-keys"
-        title="Your keys"
+        label="Your keys and other wallets"
         note={
           addKey.isSuccess || added
-            ? "Your new address is ready. Open Show your keys to back it up with the others."
+            ? "New address ready. Back it up from Private keys."
             : addKey.isError
               ? "Couldn't create that address. Try again."
               : undefined
         }
       >
         <SettingLink
-          icon={<ShieldCheck />}
-          label="Show your keys"
-          tip="To back them up. Auni checks it's you first."
+          label="Private keys"
+          tip={`${keeper?.does ?? `Kept on ${me.reach.machine}`}. Auni checks it's you before it shows them.`}
           disabled={!has}
-          onClick={() => setOpen("keys")}
+          onClick={() => openSettings("keys")}
         />
         {walletLacks ? (
           <SettingLink
-            icon={<Plus />}
             label={
               walletLacks === "solana"
                 ? "Add a Solana address"
@@ -127,12 +81,12 @@ export function WalletPane() {
         ) : null}
         {bringSolana ? (
           <SettingLink
-            icon={<KeyRound />}
-            label="Use a Solana key you already have"
-            tip="Paste it into a private field. Your AI never sees it."
+            label="Bring your Solana key"
+            tip="Pasted into a private field your AI never sees"
             onClick={() => setOpen("bring")}
           />
         ) : null}
+        <OtherWallets />
       </SettingsGroup>
 
       {bringSolana ? (
@@ -147,69 +101,96 @@ export function WalletPane() {
           }}
         />
       ) : null}
-      <WithdrawDialog
-        open={open === "withdraw"}
-        onOpenChange={(next) => setOpen(next ? "withdraw" : null)}
-      />
-      <WalletKeysDialog
-        open={open === "keys"}
-        onOpenChange={(next) => setOpen(next ? "keys" : null)}
-      />
     </>
   );
 }
 
 /**
- * One address: its first network's mark, its ends in mono, the networks it receives on as small
- * marks (their names one hover away), and a way to copy it whole.
+ * One address as the owner checks one: where it works shown, not listed (the coin of the network
+ * it's named by and its name, and for the EVM address a few of the other networks' coins tucked
+ * behind one another and how many more, "+5 v" in ink-2, every network named one tap or hover away
+ * and read aloud), Copy at that line's end as its mark and word (no capsule to weigh against the
+ * coins), then the whole address in groups of four, in two even lines. Both addresses are drawn
+ * the same way.
+ *
+ *   (M) Monad (B(A(P +5 v                             ⧉ Copy
+ *   0x3dFf BD72 50bf F2cD 4F57
+ *   8a31 5cfA 55e8 31c0 cFF3
  */
-function AddressRow({ address, networks }: ReturnType<typeof depositAddresses>[number]) {
-  const [copied, setCopied] = useState(false);
-  const [first] = networks;
-  const more = networks.length - MARKS;
+function AddressCard({ address, networks }: ReturnType<typeof depositAddresses>[number]) {
+  const [first, ...rest] = networks;
+  if (!first) return null;
+  const named = networkNames(networks);
   return (
-    <Setting
-      lead={first ? <NetworkMark network={first} size={20} /> : undefined}
-      label={<span className="font-mono">{shortAddress(address)}</span>}
-      hint={
-        networks.length > 1 ? (
-          <Tip tip={networkNames(networks)}>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="flex items-center">
-                {networks.slice(0, MARKS).map((network, index) => (
-                  <NetworkMark
-                    key={network.key}
-                    network={network}
-                    size={14}
-                    className="ring-[1.5px] ring-background"
-                    style={{ marginLeft: index === 0 ? 0 : -4, zIndex: MARKS - index }}
-                  />
-                ))}
-              </span>
-              {more > 0 ? <span className="tabular-nums">+{more}</span> : null}
-              <span className="sr-only">{networksInBrief(networks)}</span>
+    <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
+      <div className="flex min-h-8 items-center gap-3">
+        <Tip tip={rest.length > 0 ? named : undefined}>
+          <span
+            tabIndex={rest.length > 0 ? 0 : undefined}
+            className="-mx-1.5 flex min-h-8 min-w-0 items-center gap-2 rounded-full px-1.5 focus-ring"
+          >
+            <NetworkMark network={first} size={24} coin />
+            <span className="flex-none text-body font-medium text-ink sm:text-ui">
+              {first.networkName}
+              {rest.length > 0 ? <span className="sr-only">, and {networkNames(rest)}</span> : null}
             </span>
-          </Tip>
-        ) : undefined
-      }
-    >
-      <button
-        type="button"
-        aria-label={`Copy your ${networks[0]?.networkName ?? ""} address`}
-        onClick={() => {
-          void navigator.clipboard.writeText(address);
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1_800);
-        }}
-        className={SETTINGS_BUTTON}
-      >
-        {copied ? (
-          <Check aria-hidden className="size-3.5" />
-        ) : (
-          <Copy aria-hidden className="size-3.5" />
-        )}
-        {copied ? "Copied" : "Copy"}
-      </button>
-    </Setting>
+            {rest.length > 0 ? <NetworkStack networks={rest} /> : null}
+          </span>
+        </Tip>
+        <CopyButton
+          value={address}
+          variant="ghost"
+          size="xs"
+          named={`your ${rest.length > 0 ? "EVM" : first.networkName} address`}
+          className="ms-auto -me-2.5 text-ink-2 hover:text-ink sm:-me-2"
+        />
+      </div>
+      <Address value={address} halves />
+    </div>
+  );
+}
+
+/** How many of the other networks show as coins; the rest are counted after them. */
+const SHOWN = 3;
+
+/**
+ * How far each coin in a stack sits from the one before it, as a share of its size: enough of
+ * each shows that its mark reads.
+ */
+const STEP = 0.72;
+
+/**
+ * The other networks an address takes money on, as a few of their coins tucked behind one another,
+ * the first in front, each cut from the wash it sits on (as Money's Other row tucks its pair), then
+ * how many more there are. Every one is named by the tip over the line it ends.
+ */
+function NetworkStack({ networks }: { readonly networks: readonly DepositNetwork[] }) {
+  const size = 18;
+  const shown = networks.slice(0, SHOWN);
+  const more = networks.length - shown.length;
+  return (
+    <span aria-hidden className="flex flex-none items-center gap-1.5">
+      <span className="flex items-center p-0.5">
+        {shown.map((network, index) => (
+          <span
+            key={network.key}
+            className="relative flex rounded-full ring-2 ring-wash"
+            style={{
+              zIndex: shown.length - index,
+              marginLeft: index === 0 ? 0 : -Math.round(size * (1 - STEP)),
+            }}
+          >
+            <NetworkMark network={network} size={size} coin />
+          </span>
+        ))}
+      </span>
+      {more > 0 ? (
+        <span className="flex items-center gap-0.5 text-body font-medium text-ink-2 tabular-nums sm:text-ui">
+          +{more}
+          {/* It opens: every network by name (2026-12-03 council: "+5" alone read as a count). */}
+          <ChevronDown aria-hidden className="size-3.5 text-ink-3" />
+        </span>
+      ) : null}
+    </span>
   );
 }

@@ -2,29 +2,35 @@
 
 import { feedbackBlankUrl, type Feedback } from "@auni/shared";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Copy } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  focusDialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, SheetBar, focusDialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { readReport, type ReportAbout } from "@/lib/data/feedback";
 
-import { FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feedback-body";
+import { DRAFT, FeedbackActions, FeedbackPosted, useFeedbackDraft } from "./feedback-body";
 
 /**
- * A problem the owner reports themselves, from a move that failed or from an app's sheet, as a
- * T3 Code dialog: what it is and what goes in, then Copy and Open on GitHub on the footer band.
- * Core says what it would post from its own records; what happened is theirs to say on GitHub's
- * form, which opens with the rest filled in.
+ * A problem the owner reports themselves, from a move that failed or from an app's sheet, drawn
+ * as Settings is, so the two read as Auni's one panel: on a computer 448px wide (every sheet's
+ * width) with its top edge
+ * 48px from the window's top; on a phone up from the bottom edge. Settings' bar (its title in the
+ * middle, a plain ink cross at its end), then what the issue is about as a hero (its logo, or
+ * Auni itself, over its name), and Draft GitHub issue the whole width of its foot, with Copy
+ * report as quiet words under it and what the issue holds one tap away beside them. Core says
+ * what it would post from its own records; what happened is theirs to say on GitHub's form, which
+ * opens with the rest filled in. Health's Report a problem, about Auni itself, is the same body as
+ * a pane of Settings (`ReportPane`).
+ *
+ *   +-------------------------------------+
+ *   |          Report a problem         x |
+ *   |               (logo)                |
+ *   |               The app               |
+ *   |  [ (gh)  Draft GitHub issue       ] |
+ *   |          Copy report (i)            |
+ *   +-------------------------------------+
  */
 export function ReportDialog({
   about,
@@ -42,18 +48,12 @@ export function ReportDialog({
     setWasOpen(about !== null);
     if (about !== null) setOpener(document.activeElement);
   }
-  const report = useQuery({
-    queryKey: ["report", about],
-    queryFn: ({ signal }) => readReport(about!, signal),
-    enabled: about !== null,
-    // What a move recorded can change while the dialog is closed (a retry), so it is read each time.
-    gcTime: 0,
-  });
   return (
     <Dialog open={about !== null} onOpenChange={onOpenChange}>
       <DialogContent
         sheetOnPhone
-        className="flex flex-col gap-0 overflow-hidden p-0"
+        showCloseButton={false}
+        className="flex w-[calc(100vw-32px)] flex-col gap-0 p-0 sm:max-w-md sm:p-0 max-sm:p-0"
         // Its title first, so no ring shows on a control the owner hasn't reached yet.
         onOpenAutoFocus={focusDialogTitle}
         onCloseAutoFocus={(event) => {
@@ -61,76 +61,78 @@ export function ReportDialog({
           event.preventDefault();
           opener.focus();
         }}
+        aria-describedby={undefined}
       >
-        <DialogHeader className="p-6 pb-3 text-left group-data-[close-button=true]/dialog-content:pr-14 max-sm:px-4 max-sm:pt-5 max-sm:pb-2">
-          <DialogTitle>{report.data?.heading ?? "Report a problem"}</DialogTitle>
-          <DialogDescription>A GitHub issue, with only this added:</DialogDescription>
-        </DialogHeader>
-        {report.data ? (
-          <Report feedback={report.data} />
-        ) : report.isError ? (
-          <>
-            <div className="px-6 pt-1 pb-6 max-sm:px-4" data-testid="report-dialog">
-              <p role="alert" className="text-ui text-muted-foreground">
-                Couldn&apos;t put it together. Nothing was sent.
-              </p>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" asChild>
-                <a href={feedbackBlankUrl("bug")} target="_blank" rel="noreferrer">
-                  Write it on GitHub
-                  <ArrowUpRight aria-hidden />
-                </a>
-              </Button>
-              <Button disabled={report.isFetching} onClick={() => void report.refetch()}>
-                {report.isFetching ? "Trying again" : "Try again"}
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
-          <>
-            <div
-              role="status"
-              aria-label="Putting the report together"
-              className="px-6 pt-1 pb-6 max-sm:px-4"
-              data-testid="report-dialog"
-            >
-              <div className="rounded-control border border-border/70 p-3">
-                <Skeleton className="h-3.5 w-40" />
-                <Skeleton className="mt-3 h-3 w-full" />
-                <Skeleton className="mt-2 h-3 w-3/4" />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" disabled>
-                <Copy aria-hidden />
-                Copy
-              </Button>
-              <Button disabled>
-                Open on GitHub
-                <ArrowUpRight aria-hidden />
-              </Button>
-            </DialogFooter>
-          </>
-        )}
+        {/* Core's heading names what it is about ("Report a problem with" an app); the hero
+            under it says so already, so the sheet's says only what it is. */}
+        <SheetBar title="Report a problem" />
+        <div className="min-h-0 overflow-y-auto px-5 pt-4 pb-5 sm:px-6 sm:pb-6">
+          {about !== null ? <ReportBody about={about} /> : null}
+        </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Report a problem with Auni itself, as Health opens it: Settings' pane, back to Health. */
+export function ReportPane() {
+  return <ReportBody about="auni" />;
+}
+
+/**
+ * What the report is about and the ways to post it, once core has put it together: its hero and
+ * the two actions; while it does, their shapes; and if it can't, a blank issue to write instead.
+ */
+function ReportBody({ about }: { readonly about: ReportAbout }) {
+  const report = useQuery({
+    queryKey: ["report", about],
+    queryFn: ({ signal }) => readReport(about, signal),
+    // What a move recorded can change while the dialog is closed (a retry), so it is read each time.
+    gcTime: 0,
+  });
+  if (report.data) return <Report feedback={report.data} />;
+  if (report.isError)
+    return (
+      <div className="flex flex-col gap-6" data-testid="report-dialog">
+        <p role="alert" className="pt-2 text-center text-body text-ink-2 sm:text-ui">
+          Couldn&apos;t put it together. Nothing was sent.
+        </p>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Button variant="secondary" size="lg" asChild>
+            <a href={feedbackBlankUrl("bug")} target="_blank" rel="noreferrer">
+              Write it
+              <ArrowUpRight aria-hidden />
+            </a>
+          </Button>
+          <Button size="lg" disabled={report.isFetching} onClick={() => void report.refetch()}>
+            {report.isFetching ? "Trying again" : "Try again"}
+          </Button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="flex flex-col gap-6" data-testid="report-dialog">
+      <div
+        role="status"
+        aria-label="Putting the report together"
+        className="flex flex-col items-center gap-3 pt-2"
+      >
+        <Skeleton className="size-12 rounded-field" />
+        <Skeleton className="h-7 w-24" />
+      </div>
+      <Button size="lg" disabled className="w-full">
+        {DRAFT}
+      </Button>
+    </div>
   );
 }
 
 function Report({ feedback }: { readonly feedback: Feedback }) {
   const draft = useFeedbackDraft(feedback);
   return (
-    <>
-      <div
-        className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pt-1 pb-6 max-sm:px-4"
-        data-testid="report-dialog"
-      >
-        <FeedbackPosted draft={draft} />
-      </div>
-      <DialogFooter>
-        <FeedbackActions draft={draft} />
-      </DialogFooter>
-    </>
+    <div className="flex flex-col gap-6" data-testid="report-dialog">
+      <FeedbackPosted draft={draft} centred />
+      <FeedbackActions draft={draft} size="lg" stacked />
+    </div>
   );
 }

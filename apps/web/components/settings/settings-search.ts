@@ -1,7 +1,10 @@
 import {
+  Bug,
   HeartPulse,
+  KeyRound,
+  Network,
   Smartphone,
-  Sparkles,
+  SquareTerminal,
   UserRound,
   WalletMinimal,
   type LucideIcon,
@@ -9,19 +12,27 @@ import {
 
 import type { SettingsSection } from "@/lib/app-links";
 
+import { AiMark } from "./marks";
+
 /** One of Settings' panes, as its list shows it. */
 export interface SettingsPane {
   readonly id: SettingsSection;
   readonly label: string;
   readonly icon: LucideIcon;
+  /** The pane it opens from, where it isn't the list's own. */
+  readonly parent?: SettingsSection;
 }
 
 export const SETTINGS_PANES: readonly SettingsPane[] = [
   { id: "you", label: "You", icon: UserRound },
-  { id: "ai", label: "Your AI", icon: Sparkles },
-  { id: "wallet", label: "Your wallet", icon: WalletMinimal },
-  { id: "devices", label: "Your devices", icon: Smartphone },
+  { id: "ai", label: "AI", icon: AiMark },
+  { id: "wallet", label: "Wallet", icon: WalletMinimal },
+  { id: "devices", label: "Devices", icon: Smartphone },
   { id: "health", label: "Health", icon: HeartPulse },
+  { id: "keys", label: "Private keys", icon: KeyRound, parent: "wallet" },
+  { id: "developers", label: "For developers", icon: SquareTerminal, parent: "health" },
+  { id: "networks", label: "Networks", icon: Network, parent: "developers" },
+  { id: "report", label: "Report a problem", icon: Bug, parent: "health" },
 ];
 
 /** One thing a search in Settings finds: where it is, and the words it's found by. */
@@ -37,20 +48,16 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "you",
     target: "setting-name",
-    title: "Your name",
+    title: "Name",
     words: ["name", "profile", "call"],
-  },
-  {
-    section: "you",
-    target: "setting-time-zone",
-    title: "Time zone",
-    words: ["timezone", "clock", "time", "schedule"],
   },
   {
     section: "you",
     target: "setting-brief",
     title: "Daily brief",
-    words: ["brief", "digest", "summary", "morning", "daily", "weekdays", "schedule"],
+    words: ["brief", "digest", "summary", "morning", "daily", "weekdays", "schedule"]
+      // Its time sits at its end, on the owner's clock.
+      .concat(["time", "time zone", "timezone", "clock"]),
   },
   {
     section: "you",
@@ -61,45 +68,45 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     section: "you",
     target: "setting-known",
-    title: "What Auni knows about you",
+    title: "What Auni knows",
     words: ["memory", "context", "profile", "interests", "personalization", "summary"],
   },
   {
     section: "you",
     target: "setting-x",
-    title: "Your X handle",
+    title: "X handle",
     words: ["twitter", "x", "social", "handle", "personalization", "ideas"],
   },
   {
     section: "you",
-    target: "setting-watched",
-    title: "Wallets Auni watches",
-    words: ["watch", "watch-only", "wallet", "metamask", "rabby", "ens", "holdings", "elsewhere"],
-  },
-  {
-    section: "you",
     target: "setting-look",
-    title: "Light or dark",
+    title: "Look",
     words: ["theme", "dark", "light", "look", "appearance", "mode", "colour", "color"],
   },
   {
     section: "you",
     target: "setting-thinking",
-    title: "Show Auni's thinking",
+    title: "Show thinking",
     words: ["thinking", "reasoning", "steps", "chat"],
   },
   // The money moment.
   {
     section: "you",
     target: "setting-money-sound",
-    title: "Sound when money lands",
-    words: ["sound", "chime", "audio", "mute", "quiet", "vibrate", "haptics"],
+    title: "Sound",
+    words: ["sound", "chime", "audio", "mute", "quiet", "vibrate", "haptics", "money lands"],
   },
   {
     section: "ai",
     target: "setting-brains",
-    title: "Your AI",
+    title: "AI",
     words: ["brain", "ai", "claude", "codex", "chatgpt", "model", "sign in", "login", "install"],
+  },
+  {
+    section: "ai",
+    target: "setting-model",
+    title: "Model",
+    words: ["model", "opus", "sonnet", "gpt", "default", "new take", "smarter", "faster"],
   },
   {
     section: "ai",
@@ -115,27 +122,49 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   },
   {
     section: "wallet",
-    target: "setting-wallet-moves",
-    title: "Add money or withdraw",
-    words: ["add money", "deposit", "fund", "withdraw", "send", "cash out"],
+    target: "setting-watched",
+    title: "Other wallets",
+    words: ["watch", "watch-only", "wallet", "metamask", "rabby", "ens", "holdings", "elsewhere"],
   },
   {
     section: "wallet",
     target: "setting-keys",
-    title: "Show your keys",
+    title: "Private keys",
     words: ["keys", "private key", "backup", "export", "seed", "reveal", "solana key", "import"],
   },
   {
     section: "devices",
     target: "setting-phone",
-    title: "Use Auni on your phone",
-    words: ["phone", "mobile", "tailscale", "remote", "https", "qr", "away", "laptop"],
+    title: "Add a device",
+    words: [
+      "phone",
+      "browser",
+      "device",
+      "mobile",
+      "tailscale",
+      "remote",
+      "https",
+      "qr",
+      "away",
+      "laptop",
+      "use auni on your phone",
+    ],
   },
   {
     section: "devices",
     target: "setting-running",
-    title: "Keep Auni running",
-    words: ["always on", "background", "service", "reboot", "systemd", "launchd", "sleep"],
+    title: "Run in the background",
+    words: [
+      "keep running",
+      "always on",
+      "background",
+      "service",
+      "reboot",
+      "restart",
+      "systemd",
+      "launchd",
+      "sleep",
+    ],
   },
   {
     section: "devices",
@@ -171,22 +200,43 @@ export const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     section: "health",
     target: "setting-help",
     title: "Get help",
-    words: ["help", "bug", "report", "issue", "github", "source", "security"],
+    words: ["help", "bug", "report", "issue", "github", "source", "security", "safe"],
   },
   {
-    section: "health",
+    section: "networks",
     target: "setting-networks",
     title: "Networks",
     words: ["rpc", "alchemy", "api key", "node", "network", "custom rpc", "chain", "developers"],
   },
   {
-    section: "health",
-    target: "setting-logs",
-    title: "Logs",
-    words: ["logs", "debug", "errors", "triage", "developers"],
+    section: "developers",
+    target: "setting-every-check",
+    title: "Checks",
+    words: ["checks", "diagnostics", "all", "developers"],
   },
   {
-    section: "health",
+    section: "developers",
+    target: "setting-triage",
+    title: "Ask your AI what's wrong",
+    words: ["triage", "debug", "terminal", "bug report", "developers"],
+  },
+  {
+    section: "developers",
+    target: "setting-files",
+    title: "Logs and files",
+    words: [
+      "logs",
+      "debug",
+      "errors",
+      "data folder",
+      "settings file",
+      "env",
+      "path",
+      "where",
+    ].concat(["developers"]),
+  },
+  {
+    section: "developers",
     target: "setting-backup",
     title: "Back up and restore",
     words: ["export", "import", "backup", "restore", "developers"],

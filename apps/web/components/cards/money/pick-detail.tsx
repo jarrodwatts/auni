@@ -55,16 +55,16 @@ function PickDetailBody({ leg }: { readonly leg: Leg }) {
     <div className="flex flex-col">
       {isPending ? (
         <div className="flex flex-col gap-2 px-4 pt-1">
-          <Skeleton className="h-7 w-32 rounded-card" />
-          <Skeleton className="h-[96px] w-full rounded-card" />
+          <Skeleton className="h-7 w-32 rounded-stage" />
+          <Skeleton className="h-[96px] w-full rounded-stage" />
         </div>
       ) : detail ? (
         <div className="auni-pick-settle">
           <div className="flex items-baseline gap-2 px-4">
-            <span className="text-card-money text-ink">
+            <span className="text-money text-ink">
               <RollingNumber value={valueLabel(detail.kind, scrubbed?.value ?? detail.now)} />
             </span>
-            <span className="text-caption text-muted-foreground tabular-nums">
+            <span className="text-caption text-ink-2 tabular-nums">
               {scrubbed ? (
                 DATE.format(new Date(scrubbed.at))
               ) : detail.today === null ? (
@@ -73,10 +73,7 @@ function PickDetailBody({ leg }: { readonly leg: Leg }) {
                 ) : null
               ) : (
                 <>
-                  <span className={detail.today >= 0 ? "text-positive" : "text-negative"}>
-                    {changeLabel(detail.kind, detail.today)}
-                  </span>{" "}
-                  today
+                  <span className="text-ink">{changeLabel(detail.kind, detail.today)}</span> today
                 </>
               )}
             </span>
@@ -99,8 +96,8 @@ function PickDetailBody({ leg }: { readonly leg: Leg }) {
                 className="auni-pick-fact min-w-0"
                 style={{ "--fact": index } as CSSProperties}
               >
-                <dt className="text-caption leading-4 text-muted-foreground">{fact.label}</dt>
-                <dd className="truncate text-ui leading-5 font-semibold text-ink tabular-nums">
+                <dt className="text-caption leading-4 text-ink-2">{fact.label}</dt>
+                <dd className="truncate text-ui leading-5 font-medium text-ink tabular-nums">
                   {fact.value}
                 </dd>
               </div>
@@ -211,7 +208,7 @@ export function PickHoverCard({
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget) setSettled(true);
       }}
-      className="auni-pick-card auni-scrollbar-none fixed top-0 left-0 z-50 max-h-[calc(100dvh-24px)] w-[344px] overflow-x-hidden overflow-y-auto rounded-sheet bg-popover pt-4 pb-3.5 border border-border shadow-popup"
+      className="auni-pick-card auni-scrollbar-none fixed top-0 left-0 z-50 max-h-[calc(100dvh-24px)] w-[344px] overflow-x-hidden overflow-y-auto rounded-sheet bg-sheet pt-4 pb-3.5 border border-hairline shadow-float"
       style={{
         transform: `translate3d(${spot.x}px, ${spot.y}px, 0)`,
         transformOrigin: spot.origin,
@@ -220,7 +217,7 @@ export function PickHoverCard({
       <div key={leg.actionReference} className="auni-pick-swap">
         <div className="flex items-center gap-2.5 px-4 pb-2.5">
           {leg.logoUrl ? <LogoImage fallback={null} size={28} src={leg.logoUrl} /> : null}
-          <p className="min-w-0 flex-1 truncate text-ui leading-5 font-semibold tracking-[-0.01em] text-ink">
+          <p className="min-w-0 flex-1 truncate text-ui leading-5 font-medium text-ink">
             {leg.name}
           </p>
         </div>

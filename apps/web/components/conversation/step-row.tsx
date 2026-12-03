@@ -3,13 +3,16 @@
 // See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { CircleAlert, Wrench } from "lucide-react";
+import { APP_LISTINGS, knownAsset } from "@auni/shared";
+import { Wrench } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { LogoImage, NoMark } from "@/components/brand/marks";
 import { TOOL_ICONS, toolAppId } from "@/components/conversation/generic-activity-copy";
 import { SiteMarks } from "@/components/conversation/site-marks";
-import { hasMark, IntegrationMark } from "@/components/integrations/integration-mark";
+import { TradeGlyph } from "@/components/integrations/integration-mark";
 import type { Status } from "@/components/motion/status-mark";
+import { ListMoney } from "@/components/ui/money";
 import { observeVisibleAnimation } from "@/lib/visible-animation";
 import { cn } from "@/lib/utils";
 
@@ -26,24 +29,32 @@ export interface TurnStep {
   readonly title: string;
   /** What it worked on, quieter after its words: a search's words, a page's address. */
   readonly detail?: string | null;
-  /** What it found, in a few words beside it: "$9,839.15 in cash". */
+  /** What it found, in a few words beside it: "Cash $9,839.15". */
   readonly found?: string | null;
   /** The sites it read, in what it opens to. */
   readonly sites?: readonly string[];
+  /** It reads a page, a search or a filing: while it runs, Auni's eyes read in lines. */
+  readonly reads?: boolean;
+  /** It only looked at the owner's money in Auni's own book: nowhere it went (looksAtMoney). */
+  readonly own?: boolean;
 }
 
 /**
- * A step on one line, as T3 Code draws a tool call: its 16px mark, what it did, and what it found
- * in ink beside it. While it runs, a shine crosses its words. One that failed says so in red. A
- * step whose words are cut short, or that read some sites, opens on a tap to show them whole.
+ * A step on one line: its service's 16px mark, what it did in quiet words, and what it found in
+ * ink beside it. While it runs, a shine crosses its words. One that failed says so in red words,
+ * under the same mark. A step whose words are cut short, or that read some sites, opens on a tap
+ * to show them whole.
  */
 export function StepRow({
   plain = false,
   step,
+  wrap = false,
 }: {
   readonly step: TurnStep;
   /** Never opens: it sits in something that opens itself (a live run). */
   readonly plain?: boolean;
+  /** Its words and what it found wrap rather than cut short, as the opened work shows them. */
+  readonly wrap?: boolean;
 }) {
   const words = useRef<HTMLSpanElement>(null);
   const found = useRef<HTMLSpanElement>(null);
@@ -72,48 +83,120 @@ export function StepRow({
       {detail ? <span className="opacity-70"> {detail}</span> : null}
     </>
   );
-  const label = (
+  // Opened under an answer, a step that found something is what it found, its words before its
+  // figure ("SOL $184.87", "Cash $9,839.15"): the receipt above already says Auni checked.
+  const label = wrap ? (
+    step.found && !failed ? (
+      <Found found={step.found} />
+    ) : (
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+        <span className={cn(failed && "font-medium text-danger")}>{said}</span>
+      </span>
+    )
+  ) : (
     <span className="flex min-w-0 items-baseline gap-1.5">
       <span
         className={cn(
           "min-w-0 truncate",
           step.found ? "max-w-[62%] flex-none" : "flex-1",
-          failed && "font-medium text-negative",
+          failed && "font-medium text-danger",
         )}
         ref={words}
       >
         {running ? <Shine ref={observeVisibleAnimation}>{said}</Shine> : said}
       </span>
       {step.found ? (
-        <span className="min-w-0 truncate text-foreground tabular-nums" ref={found}>
-          {step.found}
+        <span className="min-w-0 truncate font-medium text-ink tabular-nums" ref={found}>
+          {splitFound(step.found)[0] ? `${splitFound(step.found)[0]} ` : null}
+          <FoundFigure figure={splitFound(step.found)[1]} />
         </span>
       ) : null}
     </span>
   );
-  const icon = failed ? <CircleAlert className="size-4 text-negative" /> : step.icon;
-
-  if (!disclosure) return <WorkLogRow icon={icon} label={label} />;
+  // Opened under an answer, it wears the mark the trail above showed for it (stepMark).
+  const icon = wrap ? stepMark(step).icon : step.icon;
+  if (!disclosure) return <WorkLogRow icon={icon} label={label} wrap={wrap} />;
   return (
-    <WorkLogDisclosure icon={icon} label={label} open={open} onOpenChange={setOpen}>
+    <WorkLogDisclosure icon={icon} label={label} open={open} onOpenChange={setOpen} wrap={wrap}>
       <WorkLogDetails>
         {cut ? (
-          <p className="text-ink-soft">
+          <p className="text-ink">
             {title}
-            {detail ? <span className="text-muted-foreground"> {detail}</span> : null}
+            {detail ? <span className="text-ink-2"> {detail}</span> : null}
           </p>
         ) : null}
-        {cut && step.found ? <p className="text-foreground tabular-nums">{step.found}</p> : null}
+        {cut && step.found ? <p className="text-ink tabular-nums">{step.found}</p> : null}
         <SiteMarks sites={sites} />
       </WorkLogDetails>
     </WorkLogDisclosure>
   );
 }
 
-/** A tool's own mark: its app's when it belongs to one, else its glyph, both at 16px. */
+/** A found's words and its figure: "SOL" and "$184.87"; a found with no figure is all words. */
+function splitFound(found: string): readonly [words: string | null, figure: string] {
+  const [, words, figure] = /^(.*?\S)\s+([-+]?\$\S.*)$/u.exec(found) ?? [null, null, found];
+  return [words ?? null, figure ?? found];
+}
+
+/** The coin a found is about, when its words are one Auni knows by name ("SOL", "Bitcoin"). */
+function foundCoin(found: string) {
+  const [words] = splitFound(found);
+  return words ? knownAsset(words) : null;
+}
+
+/**
+ * The mark a step wears once its turn is over, the same under the words (the trail) and opened
+ * (its row): what it found about a coin wears that coin's logo, not the mark of the app it asked,
+ * so "SOL $184.87" is Solana's, closed and open, never the price app's, which would read as SOL's
+ * own. Anything else wears its tool's. Its key is what it shows, so a turn that read one coin
+ * twice shows it once.
+ */
+export function stepMark(step: TurnStep): { readonly key: string; readonly icon: ReactNode } {
+  const coin = step.found && step.status !== "failed" ? foundCoin(step.found) : null;
+  return coin
+    ? {
+        key: `coin:${coin.symbol}`,
+        icon: <LogoImage src={coin.logoUrl} size={16} fallback={step.icon} />,
+      }
+    : { key: step.iconKey, icon: step.icon };
+}
+
+/** What a step found: its words quiet, its figure in ink, on one line where it fits. */
+function Found({ found }: { readonly found: string }) {
+  const [words, figure] = splitFound(found);
+  return (
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+      {words ? <span>{words}</span> : null}
+      <FoundFigure figure={figure} />
+    </span>
+  );
+}
+
+/** A found's figure: a sum as every list sets money (ListMoney, its cents half size), else as it is. */
+function FoundFigure({ figure }: { readonly figure: string }) {
+  if (/^[-+]?\$[\d,]+(?:\.\d+)?$/u.test(figure)) return <ListMoney value={figure} pad={false} />;
+  return <span className="font-medium text-ink tabular-nums">{figure}</span>;
+}
+
+/**
+ * A tool's own mark, every one in a 16px square so marks side by side read as one set: its app's
+ * logo in the round plate a holding's sits on (a glyph app's glyph on the wash), else, for a part
+ * of Auni itself, its glyph alone in quiet ink, with no plate or ring round it: a clean mark
+ * beside a coin's logo, never a grey token.
+ */
 export function ToolStepIcon({ toolName }: { readonly toolName: string }) {
   const appId = toolAppId(toolName);
-  if (appId && hasMark(appId)) return <IntegrationMark integration={appId} size={16} />;
+  const app = appId ? APP_LISTINGS.find(({ id }) => id === appId) : undefined;
+  if (app?.logo)
+    return app.glyph ? (
+      <TradeGlyph src={app.logo} size={16} />
+    ) : (
+      <LogoImage src={app.logo} size={16} fallback={<NoMark name={app.name} size={16} />} />
+    );
   const Icon = TOOL_ICONS[toolName] ?? Wrench;
-  return <Icon aria-hidden className="size-4 stroke-2 text-icon-muted" />;
+  return (
+    <span aria-hidden className="flex size-4 flex-none items-center justify-center text-ink-2">
+      <Icon className="size-3.5" strokeWidth={2.25} />
+    </span>
+  );
 }

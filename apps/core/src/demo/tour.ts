@@ -52,9 +52,12 @@ const SKIP = "Skip";
 /** What a tour's own chat is started with, and so titled. */
 const START = "Take the tour";
 
-/** A new chat's first starting point in the demo: the tour (brain.ts). */
+/**
+ * A new chat's first starting point in the demo: the tour (brain.ts), in the voice of core's own
+ * first point for a new owner ("New to Auni? Start here", facts.ts).
+ */
 export const TOUR_POINT = {
-  statement: "Auni in 10 minutes.",
+  statement: "New to Auni?",
   action: "Take the tour",
   prompt: START,
   facts: [1],
@@ -145,7 +148,7 @@ const STOPS: readonly Stop[] = [
   {
     title: "Asking for an app",
     follows: true,
-    does: "The card below asks the person who maintains me for a Kintsu app. It shows every word that would be posted, and leaves unticked what could point at your wallet. I send nothing: **Open on GitHub** opens a page for you to post yourself.",
+    does: "The card below asks the person who maintains me for a Kintsu app. It shows every word that would be posted, and leaves unticked what could point at your wallet. I send nothing: **Draft GitHub issue** opens a page for you to post yourself.",
     reply: "Nothing is sent without me",
     looked: true,
   },

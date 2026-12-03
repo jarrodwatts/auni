@@ -1,25 +1,37 @@
 "use client";
 
 import {
+  ArrowRight,
   Check,
   ChevronDown,
   KeyRound,
-  NotebookPen,
+  Repeat,
   ShieldCheck,
   TriangleAlert,
   X,
   Zap,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { AppMark } from "@/components/apps/app-mark";
 import { PairAgain } from "@/components/auth/pair-again";
 import { NetworkQuestion } from "@/components/withdraw/network-question";
+import { Address } from "@/components/ui/address";
+import { Money } from "@/components/ui/money";
+import { useAuniReport } from "@/components/brand/director";
 import { cn } from "@/lib/utils";
 
-import { FullAddress } from "../money/full-address";
 import { MarkFace } from "../money/money-card-parts";
 import { buzz, chime } from "./feedback";
+import { HOLD_PILL_CLASS, PILL_SHADE_CLASS, PillBloom, PillLight, PillWords } from "./hold-pill";
 import {
   FAILED_HOLD_MS,
   HOLD_DONE_MS,
@@ -34,9 +46,22 @@ import { useHold } from "./use-hold";
 
 /**
  * One money move's sheet, docked above the composer while it waits (direction.md 1): a caption,
- * one big number, the other side in its own unit, and two equal halves, Decline and a hollow pill
- * the owner holds until it fills and lets go to send. Its details open on a tap of the caption.
- * Once sent the pill becomes the status, and the dock folds the sheet into its receipt.
+ * one big number, a line under it that shows the rest (each pick's mark by its money, where the
+ * money lands, what goes in and what comes back) or says the other side in its own unit, and the
+ * one strong act, an ink pill the owner holds until Auni's light fills it and lets go to send,
+ * with Decline as quiet words under it. Each logo shows once: the caption wears only those the
+ * line doesn't. Its details open on a tap of the caption. Once sent the pill becomes the status,
+ * which settles back to ink with its tick, and the dock folds the sheet into its receipt.
+ *
+ *               Buy Nvidia and Tesla v                    (B) Close 3x BTC long v
+ *                      $2,700                                   ~$573.34
+ *                (N) $1,800   (T) $900                         +$73.47 gain
+ *   ( ============ Hold to buy ============ )
+ *                      Decline
+ *   ---------------------------------------- 12px, then the composer
+ *
+ * It is the box's width at every size, as Halo's board draws it: the sheet and the box under it
+ * read as one dock, with one pair of edges, never a card adrift over a wider box.
  *
  * What the owner allows is what this draws: every word comes from the card core sealed (see
  * sheet-model.ts), and the hold's rules (hold.ts) make allowing it a deliberate act.
@@ -57,12 +82,20 @@ type Step = "rest" | "flight" | "retry" | "closed";
 export interface MoveSheetProps {
   readonly model: SheetModel;
   readonly standing: Standing;
-  /** In front: it can be held. Behind: whole but inert, showing only its top edge. */
+  /** In front: it can be held. Behind: whole but inert, showing only its edge. */
   readonly front: boolean;
-  /** Waiting behind the front: its 6px edge brings it forward. */
-  readonly edge: boolean;
+  /**
+   * How far behind the front it waits, 1 or 2, its edge standing out over the one before it and
+   * bringing it forward on a tap; 0 in front, or leaving.
+   */
+  readonly edge: number;
   /** Shrunk to one line (a phone scrolled far up): it can't be allowed in that form. */
   readonly compact?: boolean;
+  /**
+   * The dock's room (money-dock.tsx), which it tells Auni's director it is docked at: the chat's
+   * mark, on its answer's line, looks toward it while it waits.
+   */
+  readonly docked: Element | null;
   /**
    * It can't be allowed yet, and this is the way on, in place of the pill: Add money for what a
    * plan is short of, or Check again for a withdrawal's address that couldn't be checked. The
@@ -93,6 +126,12 @@ export interface Instead {
 }
 
 const now = () => performance.now();
+
+/**
+ * The column every docked sheet stands in: the box's own width, so a sheet, a key's sheet and a
+ * card waiting behind them all share the box's edges, and the dock reads as one thing.
+ */
+export const SHEET_COLUMN_CLASS = "relative";
 
 export function MoveSheet(props: MoveSheetProps) {
   const { model, standing, front, edge, compact = false } = props;
@@ -128,7 +167,7 @@ export function MoveSheet(props: MoveSheetProps) {
   // Its details can change (a withdrawal's review reads in later): the open height follows.
   useLayoutEffect(() => {
     motion.current?.measureDetails();
-  }, [model, pairAgain]);
+  }, [model, pairAgain, reason]);
 
   // It can't go yet: the way on stands in the pill's place, and the pill can't be held.
   const instead = step === "rest" && !reason ? (props.instead ?? null) : null;
@@ -159,6 +198,18 @@ export function MoveSheet(props: MoveSheetProps) {
 
   // ------------------------------------------------------------------ the hold
 
+  // What this sheet tells Auni's director: waiting in front for the owner (Auni looks toward
+  // it), then, once the owner has let go at full, the move on its way, really landed (glad,
+  // once, as the tick draws), or not sent (sorry, until the owner holds again or it closes).
+  const [moment, setMoment] = useState<"sending" | "landed" | "failed" | null>(null);
+  useAuniReport(
+    moment
+      ? { kind: "move", moment }
+      : front && !compact && step === "rest" && !instead
+        ? { kind: "card", at: props.docked }
+        : null,
+  );
+
   // Until core answers the allow (or the retry), where the card stood is the attempt before:
   // a retry's old failure is never drawn again for the attempt still on its way.
   const asking = useRef(false);
@@ -172,6 +223,7 @@ export function MoveSheet(props: MoveSheetProps) {
       setPairAgain(false);
       setClosing(false);
       setStep("flight");
+      setMoment("sending");
       sheet.flight();
       sheet.setWord("doing");
       latest.current.say(latest.current.model.doing);
@@ -183,10 +235,12 @@ export function MoveSheet(props: MoveSheetProps) {
       if (answer.kind === "sent") return;
       // Decided elsewhere before the allow got there: nothing went, and it sinks as it came.
       if (answer.kind === "gone") {
+        setMoment(null);
         latest.current.onEnd("gone");
         return;
       }
-      // Core refused the allow itself: back to the full pill, which drains, and why.
+      // Core refused the allow itself: back to the full pill, which drains, and why. Not sent.
+      setMoment("failed");
       await sheet.refused();
       setReason(answer.reason);
       setPairAgain(answer.pairAgain === true);
@@ -195,7 +249,7 @@ export function MoveSheet(props: MoveSheetProps) {
       latest.current.say(answer.reason);
       gate.reopen(now());
     },
-    [gate, gestured],
+    [gate, gestured, setMoment],
   );
 
   // ------------------------------------------------------------------ after the release
@@ -247,10 +301,15 @@ export function MoveSheet(props: MoveSheetProps) {
     };
     later(Math.max(0, markStartsAt(releasedAt.current, now()) - now()), () => {
       const said = latest.current.standing;
+      // Glad only for money that really landed, and on the frame its word says so ("Bought", as
+      // the ring closes): until then the move is still on its way. On its way later, or unsure,
+      // is no hop.
+      if (kind !== "landed") setMoment(said.kind === "failed" && !said.maybe ? "failed" : null);
       if (kind === "landed" || kind === "later") {
         if (gestured.current)
           chime(sheet.reduced ? 0 : RING_MS + TICK_MS, releasedAt.current, now());
         const drawn = sheet.drawMark("check", kind === "later" ? "later" : "done");
+        if (kind === "landed") later(sheet.reduced ? 0 : RING_MS, () => setMoment("landed"));
         later(drawn, () => {
           latest.current.say(kind === "later" ? "Sent" : latest.current.model.done);
           if (gestured.current) buzz([8, 70, 8]);
@@ -325,10 +384,11 @@ export function MoveSheet(props: MoveSheetProps) {
 
   const holds = model.commit === "hold" || closing;
   const pillWords = closing ? "Hold to retry" : holds ? `Hold to ${model.verb}` : model.tapLabel;
+  const letGo = `Let go to ${closing ? "retry" : model.verb}`;
   const onlyClose = closing && !canRetry;
 
   return (
-    <>
+    <div className={SHEET_COLUMN_CLASS}>
       <section
         ref={root}
         role="group"
@@ -336,7 +396,9 @@ export function MoveSheet(props: MoveSheetProps) {
         aria-hidden={!front || compact || undefined}
         inert={!front || compact}
         data-sheet={model.id}
-        className="relative origin-top px-4 pt-5 pb-8 text-center"
+        // Waiting behind the front, it shows only as its edge and the line on it (WaitingLine).
+        data-edge={edge > 0 ? edge : undefined}
+        className="relative origin-top px-5 pt-5 pb-[38px] text-center sm:px-8"
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !front) return;
           // The innermost thing first: open details shut, and only then does Escape decline.
@@ -350,74 +412,137 @@ export function MoveSheet(props: MoveSheetProps) {
           decline();
         }}
       >
-        {/* The surface: solid, so money reads crisply; it grows upward when details open. */}
+        {/* The surface: solid, so money reads crisply. Whole, every corner round, it stands 12px
+            clear of the composer: the section runs on 18px under the box's top edge (where the
+            dock is clipped), so its foot is 30px up. It grows upward when details open, by
+            transform alone, so it is two pieces meeting 40px above its foot, each cut there:
+            the top edge, which rises (`bg`), and the round foot, which stays. */}
         <div
-          data-part="bg"
           aria-hidden
-          className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-0 rounded-t-sheet bg-card shadow-(--dock-lift) ring-1 ring-border"
+          data-part="surface"
+          className={cn(
+            "pointer-events-none absolute inset-0 [clip-path:inset(-100vh_-64px_70px_-64px)]",
+            // Folded, the line is the whole of it: a pill of its own (below).
+            compact && "opacity-0",
+          )}
+        >
+          <div
+            data-part="bg"
+            className="absolute inset-x-0 top-[calc(-1*var(--details,0px))] bottom-[30px] rounded-t-sheet bg-sheet shadow-float"
+          />
+        </div>
+        {/* The foot is the whole resting sheet, cut to its last 40px, so its shadow at the cut is
+            the same as the top piece's and no seam shows. */}
+        <div
+          aria-hidden
+          data-part="surface"
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 bottom-[30px] rounded-sheet bg-sheet shadow-float [clip-path:inset(calc(100%-40px)_-64px_-64px_-64px)]",
+            compact && "opacity-0",
+          )}
         />
-        <div data-part="top" className="relative z-[2]">
+        <div data-part="top" className="relative z-[2] transition-opacity duration-200">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={detailsId}
             onClick={toggle}
-            className="group/face flex w-full touch-manipulation flex-col items-center rounded-card focus-ring"
+            className="group/face flex w-full touch-manipulation flex-col items-center rounded-stage focus-ring"
           >
             <span className="sr-only">{open ? "Hide details" : "Details"}</span>
             <span
               aria-hidden
-              className="flex h-6 max-w-full items-center justify-center gap-2 text-ui font-medium text-ink"
+              className="flex h-6 max-w-full items-center justify-center gap-2 text-heading text-ink"
             >
-              <Marks marks={model.marks} size={20} />
+              {model.captionMarks.length > 0 ? (
+                <Marks marks={model.captionMarks} size={20} on="sheet" />
+              ) : null}
               <span className="min-w-0 truncate">{model.caption}</span>
               <span
                 data-part="chevron"
-                className="flex size-3.5 flex-none text-muted-foreground transition-colors group-hover/face:text-ink"
+                className="-ml-0.5 flex size-3.5 flex-none text-ink-3 transition-colors group-hover/face:text-ink"
               >
                 <ChevronDown className="size-3.5" strokeWidth={2.25} />
               </span>
             </span>
             <span
               aria-hidden
-              className="mt-2.5 flex h-[52px] items-baseline justify-center gap-1.5 whitespace-nowrap"
+              className="mt-2 flex h-12 items-baseline justify-center whitespace-nowrap"
             >
-              {model.hero.qualifier ? (
-                <span className="text-touch font-medium text-muted-foreground">
+              {model.hero.qualifier && !model.hero.money ? (
+                <span className="mr-1.5 text-body font-medium text-ink-2">
                   {model.hero.qualifier}
                 </span>
               ) : null}
-              <span
-                data-part="hero"
-                className={cn(
-                  "inline-block origin-top-left text-ink tabular-nums",
-                  model.hero.money ? "text-hero-money" : "max-w-[18ch] truncate text-title",
-                )}
-              >
-                {model.hero.value}
+              <span className="inline-flex items-baseline text-money">
+                {/* An estimate's "about": a tilde of the figure's own size and weight, set
+                    tight to its $ as one more character of it, so "~$573.34" stands whole on
+                    the sheet's centre, and at 60% ink, as its cents are, so the digits lead. */}
+                {model.hero.qualifier && model.hero.money ? (
+                  <span data-part="about" className="text-ink-2">
+                    ~
+                  </span>
+                ) : null}
+                <span
+                  data-part="hero"
+                  className={cn(
+                    "inline-block origin-top-left text-ink",
+                    model.hero.money
+                      ? "text-money"
+                      : "max-w-[18ch] truncate text-title tabular-nums",
+                  )}
+                >
+                  {model.hero.money ? <Money value={model.hero.value} /> : model.hero.value}
+                </span>
               </span>
             </span>
             <span
               aria-hidden
-              className="mt-1.5 flex h-5 max-w-full items-center justify-center gap-2.5 text-ui whitespace-nowrap text-muted-foreground tabular-nums"
-            >
-              {model.legs.length > 0 ? (
-                model.legs.slice(0, 3).map((leg) => (
-                  <span key={leg.key} className="inline-flex items-center gap-1.5">
-                    <span className="relative flex">
-                      <MarkFace mark={leg.mark} size={16} />
-                      {/* In flight, each leg's logo takes a small check (or cross) as it finishes. */}
-                      {step !== "rest" && props.legsDone?.get(leg.key) ? (
-                        <LegBadge ok={props.legsDone.get(leg.key) === "done"} />
-                      ) : null}
-                    </span>
-                    {leg.amount}
-                  </span>
-                ))
-              ) : (
-                <span className="min-w-0 truncate">{model.sub}</span>
+              data-part="sub"
+              className={cn(
+                "mt-1.5 flex max-w-full flex-col items-center",
+                !model.legs.length && !model.scene.length && !model.sub && "hidden",
               )}
-              {model.legs.length > 3 ? <span>+{model.legs.length - 3}</span> : null}
+            >
+              <span className="flex min-h-5 max-w-full items-center justify-center gap-4 text-ui whitespace-nowrap text-ink-2 tabular-nums">
+                {model.legs.length > 0 ? (
+                  model.legs.slice(0, 3).map((leg) => (
+                    <span key={leg.key} className="inline-flex items-center gap-2">
+                      <span className="relative flex">
+                        <SheetMarkFace mark={leg.mark} size={20} />
+                        {/* In flight, each leg's logo takes a small check (or cross) as it
+                            finishes. */}
+                        {step !== "rest" && props.legsDone?.get(leg.key) ? (
+                          <LegBadge ok={props.legsDone.get(leg.key) === "done"} />
+                        ) : null}
+                      </span>
+                      {leg.amount}
+                    </span>
+                  ))
+                ) : model.scene.length > 0 ? (
+                  // Shown, not said: what the money made, or what goes in and what comes back.
+                  model.scene.map((part, index) => (
+                    <span key={index} className="inline-flex items-center gap-2">
+                      {index > 0 ? (
+                        <ArrowRight
+                          className="-ml-2 size-3.5 flex-none text-ink-3"
+                          strokeWidth={2}
+                        />
+                      ) : null}
+                      {part.mark ? <SheetMarkFace mark={part.mark} size={20} /> : null}
+                      <span>
+                        <span className={cn(part.strong && "font-medium text-ink")}>
+                          {approx(part.text)}
+                        </span>
+                        {part.tail ? ` ${part.tail}` : null}
+                      </span>
+                    </span>
+                  ))
+                ) : (
+                  <span className="min-w-0 truncate">{approx(model.sub)}</span>
+                )}
+                {model.legs.length > 3 ? <span>+{model.legs.length - 3}</span> : null}
+              </span>
             </span>
           </button>
           {/* Where its money goes, whole: its ends alone are what a planted address copies. */}
@@ -425,28 +550,29 @@ export function MoveSheet(props: MoveSheetProps) {
             <p
               aria-hidden
               data-part="to"
-              className="mx-auto mt-2 flex max-w-[20rem] flex-col gap-1 text-code text-ink tabular-nums"
+              className="mx-auto mt-2 flex max-w-[20rem] flex-col gap-1 text-ui text-ink tabular-nums"
             >
               {model.to.map((address) => (
-                <FullAddress key={address} address={address} />
+                <Address key={address} value={address} />
               ))}
             </p>
           ) : null}
           {model.warning?.icon === "network" ? (
             <NetworkQuestion aria-hidden text={model.warning.text} className="mx-auto mt-2" />
-          ) : model.warning ? (
+          ) : model.warning && !model.seen ? (
             <p
               aria-hidden
-              className="mt-2 flex min-h-[18px] items-center justify-center gap-1.5 text-caption font-medium text-balance text-ink"
+              className="mt-2 flex min-h-4 items-center justify-center gap-1.5 text-caption font-medium text-balance text-ink"
             >
               <WarningIcon icon={model.warning.icon} />
               <span>{model.warning.text}</span>
             </p>
           ) : null}
-          {/* Held empty at rest: where a reason appears, so nothing moves for one. */}
+          {/* Why it can't go, or why it didn't: under the words, in the gap over the pill, so
+              nothing moves for it, and none is kept empty at rest. */}
           <p
             aria-live="polite"
-            className="-mx-2 mt-2 flex h-[18px] items-center justify-center text-caption text-ink/80"
+            className="absolute inset-x-0 top-full -mx-2 mt-0.5 flex h-4 items-center justify-center text-caption text-ink"
           >
             {pairAgain && reason ? (
               // The steps to pair again are long, so they wait one tap away, under this.
@@ -455,7 +581,7 @@ export function MoveSheet(props: MoveSheetProps) {
                 aria-expanded={open}
                 aria-controls={detailsId}
                 onClick={toggle}
-                className="min-w-0 truncate rounded-item text-link underline-offset-2 hover:underline focus-ring"
+                className="min-w-0 truncate rounded-inner text-auni underline-offset-2 hover:underline focus-ring"
               >
                 {reason}
               </button>
@@ -465,82 +591,60 @@ export function MoveSheet(props: MoveSheetProps) {
           </p>
         </div>
 
-        {/* Uncovered by the sheet's own top edge as it rises, never drawn over the words above. */}
+        {/* Uncovered by the sheet's own top edge as it rises, never drawn over the words above:
+            a wash stage of rows, 16px under the words and 16px over the pill. */}
         <div
           data-part="details"
           id={detailsId}
           aria-hidden={!open}
-          className="invisible absolute inset-x-0 bottom-[94px] z-[1] mx-auto w-[min(456px,calc(100%-32px))] overflow-hidden text-left"
+          className="invisible absolute inset-x-5 bottom-[158px] z-[1] overflow-hidden text-left sm:inset-x-8"
         >
           <div
             data-part="details-in"
-            className="max-h-[min(22rem,45dvh)] overflow-y-auto overscroll-contain border-t border-hairline pt-1.5 opacity-0"
+            className="max-h-[min(22rem,45dvh)] overflow-y-auto overscroll-contain opacity-0"
           >
-            {pairAgain ? (
-              <PairAgain className="my-2" then="Then hold again. Nothing was sent." />
-            ) : null}
-            {model.context ? (
-              <p className="py-1.5 text-caption text-muted-foreground">{model.context}</p>
-            ) : null}
-            <Details rows={model.details} />
+            <Details
+              rows={model.details}
+              context={model.context}
+              lead={
+                pairAgain ? (
+                  <PairAgain className="mx-4 my-3" then="Then hold again. Nothing was sent." />
+                ) : null
+              }
+            />
           </div>
         </div>
 
         <div
           data-part="acts"
-          className="relative z-[1] mx-auto mt-3.5 grid h-12 w-full max-w-[456px] grid-cols-2 gap-2.5"
+          className="relative z-[1] mt-6 h-13 w-full transition-opacity duration-200"
         >
-          <button
-            type="button"
-            data-part="decline"
-            className={cn(
-              "relative h-12 touch-manipulation rounded-full bg-accent text-touch font-semibold text-ink transition-colors hover:bg-surface focus-ring data-pressed:bg-surface data-pressed:transition-none sm:text-ui",
-              onlyClose && "col-span-2",
-            )}
-            onPointerDown={(event) => {
-              if (event.pointerType === "mouse" && event.button !== 0) return;
-              if (step === "flight") return;
-              motion.current?.declineDown(true);
-              const up = () => {
-                motion.current?.declineDown(false);
-                window.removeEventListener("pointerup", up);
-                window.removeEventListener("pointercancel", up);
-              };
-              window.addEventListener("pointerup", up);
-              window.addEventListener("pointercancel", up);
-            }}
-            onClick={decline}
-            aria-disabled={step === "flight" || undefined}
-          >
-            {closing ? "Close" : "Decline"}
-            <i
-              data-part="decline-dark"
-              aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-[inherit] bg-shade/14 opacity-0"
-            />
-          </button>
           <div
             data-part="bar"
             aria-hidden
-            className="pointer-events-none absolute inset-0 z-[1] opacity-0 data-off:[&>i]:bg-surface"
+            className="pointer-events-none absolute inset-0 z-[1] opacity-0 data-off:[&>i]:bg-wash"
           >
-            <i className="absolute top-0 left-0 block h-full w-12 rounded-full bg-primary" />
-            <i className="absolute inset-y-0 right-6 left-6 block origin-right bg-primary" />
-            <i className="absolute top-0 right-0 block h-full w-12 rounded-full bg-primary" />
+            <i className="absolute top-0 left-0 block h-full w-13 rounded-full bg-auni" />
+            <i className="absolute inset-y-0 right-[26px] left-[26px] block origin-right bg-auni" />
+            <i className="absolute top-0 right-0 block h-full w-13 rounded-full bg-auni" />
+            {/* Sent: Auni's light goes out as the tick draws, and the pill is ink again. */}
+            <span data-part="settled" className="absolute inset-0 rounded-full bg-ink opacity-0" />
           </div>
-          {instead ? (
+          {instead || onlyClose ? (
+            // Nothing to hold: the way on is the one action, so it is the ink pill.
             <button
               type="button"
-              onClick={instead.act}
-              className="relative z-[3] h-12 rounded-full bg-primary text-touch font-semibold text-primary-foreground hover:bg-primary/90 focus-ring sm:text-ui"
+              onClick={instead ? instead.act : decline}
+              className="relative z-[3] size-full rounded-full bg-ink text-body font-medium text-paper hover:bg-ink/88 focus-ring"
             >
-              {instead.label}
+              {instead ? instead.label : "Close"}
             </button>
           ) : null}
           <div
             data-part="hold"
-            className={cn("relative z-[2] h-12", (onlyClose || instead) && "hidden")}
+            className={cn("relative z-[2] h-13", (onlyClose || instead) && "hidden")}
           >
+            <PillBloom />
             <button
               type="button"
               data-pill=""
@@ -558,33 +662,11 @@ export function MoveSheet(props: MoveSheetProps) {
                       void send(false);
                     }
               }
-              className={cn(
-                "relative isolate block size-full touch-pan-y rounded-full text-touch font-semibold select-none [-webkit-touch-callout:none] focus-ring sm:text-ui",
-                holds
-                  ? "text-link before:absolute before:inset-0 before:rounded-[inherit] before:shadow-[inset_0_0_0_1.5px_var(--primary)] hover:before:bg-primary/6 data-pressed:before:bg-primary/12"
-                  : "bg-primary text-primary-foreground hover:bg-primary/90",
-              )}
+              className={cn(HOLD_PILL_CLASS, !holds && "hover:bg-ink/88")}
             >
-              <span className="absolute inset-0 flex items-center justify-center whitespace-nowrap">
-                {pillWords}
-              </span>
-              <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
-                {/* Where the fill and its label start is PillMotion's alone: a translate class
-                    here would add to the transform it writes, and hide the fill for good. */}
-                <span data-part="fill" className="absolute inset-0 overflow-hidden bg-primary">
-                  <span
-                    data-part="fill-label"
-                    className="absolute inset-0 flex items-center justify-center whitespace-nowrap text-primary-foreground"
-                  >
-                    {pillWords}
-                  </span>
-                </span>
-              </span>
-              <i
-                data-part="dark"
-                aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-[inherit] bg-shade/14 opacity-0"
-              />
+              <i data-part="dark" aria-hidden className={PILL_SHADE_CLASS} />
+              <PillLight />
+              <PillWords words={pillWords} armed={holds ? letGo : null} />
             </button>
             <span hidden id={howId}>
               press and hold, then release
@@ -593,11 +675,11 @@ export function MoveSheet(props: MoveSheetProps) {
           <div
             data-part="status"
             aria-hidden
-            className="pointer-events-none absolute inset-0 z-[3] text-touch font-semibold sm:text-ui"
+            className="pointer-events-none absolute inset-0 z-[3] text-body font-medium"
           >
             <span
               data-part="unit"
-              className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap text-primary-foreground opacity-0 data-off:text-ink"
+              className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap text-paper opacity-0 data-off:text-ink"
             >
               <DoneMark />
               <span className="relative inline-grid justify-items-start">
@@ -620,9 +702,58 @@ export function MoveSheet(props: MoveSheetProps) {
             </span>
           </div>
         </div>
+        {/* Declining is never the strong act: quiet words under the pill, 44px tall to tap, with
+            20px over and under its words. While the pill is held, its place says the way out
+            instead (dock.css): let go while it fills; once full, drag off, or Escape for a key. */}
+        <button
+          type="button"
+          data-part="decline"
+          className={cn(
+            "relative z-[1] mx-auto mt-2 flex h-11 min-w-32 touch-manipulation items-center justify-center rounded-full px-6 text-body font-medium text-ink-2 transition-[color,opacity] hover:text-ink focus-ring data-pressed:text-ink data-pressed:transition-none",
+            onlyClose && "invisible",
+          )}
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            if (step === "flight") return;
+            motion.current?.declineDown(true);
+            const up = () => {
+              motion.current?.declineDown(false);
+              window.removeEventListener("pointerup", up);
+              window.removeEventListener("pointercancel", up);
+            };
+            window.addEventListener("pointerup", up);
+            window.addEventListener("pointercancel", up);
+          }}
+          onClick={decline}
+          aria-disabled={step === "flight" || undefined}
+        >
+          <span data-says="decline">{closing ? "Close" : "Decline"}</span>
+          {(
+            [
+              ["let-go", "Let go to cancel"],
+              ["drag-off", "Drag off to cancel"],
+              ["escape", "Escape to cancel"],
+            ] as const
+          ).map(([says, words]) => (
+            <span
+              key={says}
+              aria-hidden
+              data-says={says}
+              className="absolute inset-y-0 left-1/2 hidden -translate-x-1/2 items-center whitespace-nowrap"
+            >
+              {words}
+            </span>
+          ))}
+          <i
+            data-part="decline-dark"
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-[inherit] bg-shade/8 opacity-0"
+          />
+        </button>
       </section>
 
-      {/* Phone, scrolled far up: one line, which opens the sheet again. */}
+      {/* Phone, scrolled far up: one line, a whole pill 12px over the box (the dock leaves it
+          that room), which opens the sheet again. */}
       <button
         type="button"
         data-part="compact"
@@ -630,31 +761,77 @@ export function MoveSheet(props: MoveSheetProps) {
         aria-hidden={!compact}
         onClick={props.onExpand}
         className={cn(
-          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 px-4 text-left text-touch font-medium text-ink transition-opacity duration-150",
+          "absolute inset-x-0 top-0 z-[3] flex h-[52px] items-center gap-2.5 rounded-full bg-sheet px-4 text-left text-body font-medium text-ink shadow-float transition-opacity duration-150 focus-ring",
           compact ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
-        <Marks marks={model.marks} size={22} />
+        <Marks marks={model.marks} size={22} on="sheet" />
         <span className="min-w-0 flex-1 truncate">{model.caption}</span>
-        <span className="font-semibold tabular-nums">
+        <span className="tabular-nums">
           {model.hero.qualifier ? (
-            <span className="font-medium text-muted-foreground">{model.hero.qualifier} </span>
+            <span className="text-ink-2">
+              {model.hero.money ? "~" : `${model.hero.qualifier} `}
+            </span>
           ) : null}
           {model.hero.value}
         </span>
-        <ChevronDown aria-hidden className="size-4 rotate-180 text-muted-foreground" />
+        <ChevronDown aria-hidden className="size-4 rotate-180 text-ink-2" />
       </button>
 
-      {/* Behind the front: a 6px edge to see, a button to bring it forward. */}
-      {edge ? (
-        <button
-          type="button"
-          aria-label={`Bring forward: ${model.aria}`}
-          onClick={props.onBringForward}
-          className="auni-touch-target absolute inset-x-0 -top-2.5 z-[4] h-4 rounded-t-sheet focus-ring-inset"
-        />
+      <WaitingLine model={model} edge={edge} onBringForward={props.onBringForward} />
+    </div>
+  );
+}
+
+/**
+ * A card waiting behind the front, as its own row over it (stack.ts): a whole wash row, the box's
+ * width, 44px tall (`ROW_PX`), 8px clear of the card under it, with no float of its own, so only
+ * the front sheet floats and the row reads as a move of its own still to decide, never a tab of
+ * the one in front. It reads down one line: its marks and what it does on the left, its money on
+ * the right, in ink, and before the money, in grey, that it waits too, so it never reads as the
+ * front card's history or as an earlier proposal (2026-12-03 council); the whole row is the
+ * button that brings it forward to review.
+ *
+ *   ( (N) Buy Nvidia                          Also waiting  $250 )
+ *   .----------------------------------------------------------.
+ *   |                 Buy Coinbase and Nvidia v                  |
+ */
+export function WaitingLine({
+  model,
+  edge,
+  onBringForward,
+}: {
+  readonly model: SheetModel;
+  /** How far behind the front it waits (see MoveSheetProps.edge): 0 shows no line. */
+  readonly edge: number;
+  readonly onBringForward: () => void;
+}) {
+  const { hero } = model;
+  const shown = edge > 0;
+  return (
+    <button
+      type="button"
+      aria-label={`Bring forward: ${model.aria}`}
+      aria-hidden={!shown}
+      tabIndex={shown ? 0 : -1}
+      onClick={onBringForward}
+      data-part="waiting"
+      className={cn(
+        "absolute inset-x-0 top-0 z-[4] flex h-11 touch-manipulation items-center gap-2.5 rounded-field bg-wash px-4 text-start text-ui font-medium text-ink transition-[background-color,opacity] duration-200 hover:bg-ink/8 focus-ring",
+        // It comes in once the sheets have crossed over, never over the one coming forward.
+        shown ? "opacity-100 delay-150" : "pointer-events-none opacity-0",
+      )}
+    >
+      <Marks marks={model.marks} size={20} on="wash" />
+      <span className="min-w-0 flex-1 truncate">{model.caption}</span>
+      <span className="flex-none font-normal text-ink-2">Also waiting</span>
+      {hero.money ? (
+        <span className="flex-none tabular-nums">
+          {hero.qualifier ? <span className="text-ink-2">~</span> : null}
+          {hero.value}
+        </span>
       ) : null}
-    </>
+    </button>
   );
 }
 
@@ -663,20 +840,26 @@ function partlyWord(model: SheetModel): string {
   return `Partly ${model.done.toLowerCase()}`;
 }
 
-/** Logos side by side, each tucked under the one before it. */
+/**
+ * Logos side by side, each tucked under the one before it, cut out of the surface they sit on
+ * (`on`): a sheet, the page, or the wash.
+ */
 export function Marks({
   marks,
   size,
+  on = "paper",
 }: {
   readonly marks: readonly SheetMark[];
   readonly size: number;
+  readonly on?: "sheet" | "paper" | "wash";
 }) {
+  const ring = { sheet: "ring-sheet", paper: "ring-paper", wash: "ring-wash" }[on];
   return (
     <span aria-hidden className="flex flex-none items-center">
       {marks.map((mark, index) => (
         <span
           key={index}
-          className={cn("flex rounded-full", index > 0 && "-ml-1.5 ring-2 ring-card")}
+          className={cn("relative flex rounded-full", index > 0 && cn("-ml-1.5 ring-2", ring))}
         >
           <SheetMarkFace mark={mark} size={size} />
         </span>
@@ -685,14 +868,14 @@ export function Marks({
   );
 }
 
-/** One mark a sheet wears: a money card's, an app's, or one of Auni's own glyphs. */
+/** One mark a sheet wears: a money card's (its initial, with no logo), an app's, or Auni's own. */
 export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readonly size: number }) {
   if (mark.kind === "app") return <AppMark id={mark.app} name={mark.name} size={size} />;
   if (mark.kind === "glyph") {
-    const Icon = mark.glyph === "auto" ? Zap : NotebookPen;
+    const Icon = mark.glyph === "auto" ? Zap : Repeat;
     return (
       <span
-        className="flex items-center justify-center rounded-full bg-glyph-plate text-glyph-ink"
+        className="flex items-center justify-center rounded-full bg-wash text-ink"
         style={{ width: size, height: size }}
       >
         <Icon className="size-3" strokeWidth={2.25} />
@@ -702,15 +885,18 @@ export function SheetMarkFace({ mark, size }: { readonly mark: SheetMark; readon
   return <MarkFace mark={mark} size={size} />;
 }
 
-/** A plan leg's mark once it finished: a check where it landed, a cross where it didn't. */
+/**
+ * A plan leg's mark once it finished: a check where it landed, a cross where it didn't, on the
+ * logo's lower corner, cut out of the sheet and clear of the amount beside it.
+ */
 function LegBadge({ ok }: { readonly ok: boolean }) {
   const Icon = ok ? Check : X;
   return (
     <span
       aria-hidden
       className={cn(
-        "absolute -top-1 -right-1.5 flex size-3 items-center justify-center rounded-full text-paper ring-[1.5px] ring-card",
-        ok ? "bg-success" : "bg-destructive",
+        "absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full text-paper ring-[1.5px] ring-sheet",
+        ok ? "bg-ink" : "bg-danger",
       )}
     >
       <Icon className="size-2" strokeWidth={3.5} />
@@ -718,57 +904,100 @@ function LegBadge({ ok }: { readonly ok: boolean }) {
   );
 }
 
-function WarningIcon({ icon }: { readonly icon: "key" | "alert" | "shield" }) {
-  const Icon = icon === "key" ? KeyRound : icon === "alert" ? TriangleAlert : ShieldCheck;
-  return <Icon aria-hidden className="size-3.5 flex-none text-muted-foreground" />;
+/**
+ * Whether a detail reads as one line of words rather than a row: a sentence (a warning, a note),
+ * or a value too long to share a phone's line with its label (its row is 318px, about 40
+ * characters at 14px with the gap between them). An address stays a row, in its column of groups;
+ * a leg, or a place drawn by its mark, keeps it.
+ */
+function reads(row: DetailRow): boolean {
+  if (row.address || row.mark) return false;
+  return row.prose === true || row.label.length + row.value.length > 40;
 }
 
-function Details({ rows }: { readonly rows: readonly DetailRow[] }) {
+/** A sub line's "about" as the hero draws it: "about 1.43 NVDA" reads "~1.43 NVDA". */
+function approx(sub: string | null): string | null {
+  return sub?.replace(/^about\s+(?=[\d$])/u, "~") ?? null;
+}
+
+function WarningIcon({ icon }: { readonly icon: "key" | "alert" | "shield" }) {
+  const Icon = icon === "key" ? KeyRound : icon === "alert" ? TriangleAlert : ShieldCheck;
+  return <Icon aria-hidden className="size-3.5 flex-none text-ink-2" />;
+}
+
+/**
+ * A sheet's details, in one layout: a wash stage of rows, each label on the left and its value on
+ * the right in one column of figures, the rows set apart by space alone (the stage is the one
+ * surface; no lines inside it); then anything said in words (a warning, what it leaves, its fine
+ * print), each one quiet line led by what it is, so nothing waits behind a second tap. The stage
+ * is as wide as its rows, a phone's width or so, centred over the pill with 24px of wash either
+ * side of them on a computer (16px on a phone, where it is the pill's width): each label stays
+ * by its value, the pairs read as pairs, and no wash lies empty beside them.
+ */
+function Details({
+  rows,
+  context,
+  lead,
+}: {
+  readonly rows: readonly DetailRow[];
+  /** Where it runs, atop the rows. */
+  readonly context: string | null;
+  readonly lead: ReactNode;
+}) {
+  const figures = rows.filter((row) => !reads(row));
+  const words = rows.filter(reads);
+  if (!lead && !context && rows.length === 0) return null;
   return (
-    <dl className="flex flex-col">
-      {rows.map((row, index) =>
-        row.prose ? (
-          <div key={index} className="py-1.5">
-            <dt className="text-caption text-muted-foreground">{row.label}</dt>
-            <dd
+    // Its rows' width (420px at most) and their insets, centred over the pill.
+    <div className="mx-auto w-full max-w-117 rounded-stage bg-wash px-4 py-2 sm:px-6">
+      {lead}
+      {context ? <p className="py-2 text-caption text-ink-2">{context}</p> : null}
+      {figures.length > 0 ? (
+        <dl className="flex flex-col">
+          {figures.map((row, index) => (
+            <div
+              key={index}
               className={cn(
-                "mt-0.5 text-caption text-pretty break-words",
-                row.strong ? "font-medium text-ink" : "text-ink/80",
+                "flex min-h-9 justify-between gap-4 py-2 text-ui",
+                row.address ? "items-start" : "items-center",
               )}
             >
+              <dt className="flex flex-none items-center gap-2 text-ink-2">
+                {row.mark ? <SheetMarkFace mark={row.mark} size={16} /> : null}
+                {row.label}
+              </dt>
+              <dd
+                className={cn(
+                  "flex min-w-0 items-center justify-end gap-2 text-right font-medium break-words text-ink tabular-nums",
+                  row.address && "max-w-[17em] font-mono font-normal",
+                )}
+              >
+                {row.address ? <Address value={row.value} className="justify-end" /> : row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {words.length > 0 ? (
+        <div className={cn("flex flex-col gap-2 py-2", figures.length > 0 && "mt-1")}>
+          {words.map((row, index) => (
+            <p
+              key={index}
+              className={cn(
+                "text-caption text-pretty break-words",
+                row.strong ? "font-medium text-ink" : "text-ink-2",
+              )}
+            >
+              {/* The card's own fine print needs no name; anything else is led by what it is. */}
+              {row.label === "Note" ? null : (
+                <span className="font-medium text-ink">{row.label}: </span>
+              )}
               {row.value}
-            </dd>
-          </div>
-        ) : (
-          <div
-            key={index}
-            className={cn(
-              "flex min-h-[30px] justify-between gap-4 text-caption sm:text-ui",
-              row.address ? "items-start py-1.5" : "items-center",
-            )}
-          >
-            <dt className="flex flex-none items-center gap-1.5 text-muted-foreground">
-              {row.mark ? <MarkFace mark={row.mark} size={16} /> : null}
-              {row.label}
-            </dt>
-            <dd
-              className={cn(
-                "min-w-0 text-right break-words tabular-nums",
-                row.address && "max-w-[17em] font-mono text-code break-words",
-                row.tone === "gain"
-                  ? "text-positive"
-                  : row.tone === "loss"
-                    ? "text-negative"
-                    : "text-ink",
-                row.strong && "font-medium",
-              )}
-            >
-              {row.address ? <FullAddress address={row.value} /> : row.value}
-            </dd>
-          </div>
-        ),
-      )}
-    </dl>
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -778,7 +1007,7 @@ function DoneMark() {
     "fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.2]";
   const drawn = { pathLength: 100, strokeDasharray: "100 100", strokeDashoffset: 100 } as const;
   return (
-    <span className="relative size-[18px] flex-none [[data-off]_&]:text-negative">
+    <span className="relative size-[18px] flex-none [[data-off]_&]:text-ink">
       <svg
         aria-hidden
         viewBox="0 0 20 20"

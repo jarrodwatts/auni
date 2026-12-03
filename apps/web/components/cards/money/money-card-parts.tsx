@@ -11,7 +11,7 @@ export function MarkFace({ mark, size }: { readonly mark: MoneyCardMark; readonl
     case "integration":
       return <IntegrationMark integration={mark.integration} size={size} />;
     case "initials":
-      return <NoMark size={size} />;
+      return <NoMark size={size} name={mark.name} />;
     case "image":
       return (
         <LogoImage
@@ -28,7 +28,7 @@ export function MarkFace({ mark, size }: { readonly mark: MoneyCardMark; readonl
 /** Said beside what's happening only once the wait is long enough to wonder about. */
 export function Late() {
   return (
-    <span aria-hidden className={cn("flex-none text-caption text-muted-foreground", styles.late)}>
+    <span aria-hidden className={cn("flex-none text-caption text-ink-2", styles.late)}>
       Can take a minute
     </span>
   );

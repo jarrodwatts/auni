@@ -1,209 +1,307 @@
-/* Toasts, T3 Code's look and stack (components/ui/sonner.tsx; T3's components/ui/toast.tsx).
-   Sonner injects unlayered CSS, which outranks Tailwind's layered utilities whatever their
-   specificity, so its classNames props can't restyle it; the look lives here instead, one class
-   deeper than Sonner's own. */
+/* Toasts, Halo's look (components/ui/sonner.tsx). Sonner injects unlayered CSS, which outranks
+   Tailwind's layered utilities whatever their specificity, so its classNames props can't restyle
+   it; the look lives here instead, one class deeper than Sonner's own.
 
-.auni-toaster {
-  /* How far a toast travels in from the right edge, and out to it: its inset from that edge. */
-  --toast-inset: 32px;
-}
+   A toast is a pill: paper on the float shadow, as wide as its words, 52px tall, Auni at 24px
+   in its curve (14px in, as far as from the top), its words 12px after, 12px before its action,
+   a 32px pill nested 10px inside the other end, so the two curves run together, one round the
+   other (radii 26 and 16, 10px apart), with room between: a pill holding a button, never a
+   segmented bar.
 
-@media (max-width: 600px) {
-  .auni-toaster {
-    --toast-inset: 16px;
-  }
-}
+     ( (o) Chat archived   ( Undo ) )
+*/
 
 .auni-toaster [data-sonner-toast][data-styled="true"] {
-  align-items: flex-start;
-  gap: 8px;
-  /* Room on the right for the corner orb, so no words or action run under it. */
-  padding: 12px 24px 12px 14px;
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--radius-control);
-  background: color-mix(
-    in srgb,
-    var(--popover) 18%,
-    color-mix(in srgb, var(--popover) var(--glass-opacity), transparent)
-  );
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  box-shadow: var(--shadow-toast);
-  color: var(--popover-foreground);
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 52px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sheet);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   user-select: none;
 }
 
-.auni-toaster [data-sonner-toast][data-styled="true"]:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-  box-shadow: var(--shadow-toast);
+/* With an action at its end the pill hugs it: 10px all round, the action's curve inside its
+   own. */
+.auni-toaster [data-sonner-toast][data-styled="true"]:has([data-button]) {
+  padding-right: 10px;
 }
 
-/* T3's stack: a toast arrives from the right edge and settles, leaves the same way, and a change
-   of height is quick. Its words fade when it goes behind or comes forward. (The state rules name
-   the list itself too, to outrank Sonner's own rules for the same states.) */
+.auni-toaster [data-sonner-toast][data-styled="true"]:focus-visible {
+  outline: 2px solid var(--auni);
+  outline-offset: 2px;
+  box-shadow: var(--shadow-float);
+}
+
+/* A toast comes in from the edge it stands by (down from a chat's bar, up from the foot) and
+   settles, and leaves the same way; a change of height is quick. (The state rules name the list
+   itself too, to outrank Sonner's own rules.) */
 .auni-toaster [data-sonner-toast]:not([data-swiping="true"]) {
   transition:
     transform 500ms var(--motion-settle),
-    opacity 500ms,
+    opacity 400ms,
     height 150ms;
-}
-
-.auni-toaster [data-sonner-toast] > * {
-  transition: opacity 250ms;
 }
 
 .auni-toaster[data-sonner-toaster] [data-sonner-toast][data-mounted="false"],
 .auni-toaster[data-sonner-toaster]
   [data-sonner-toast][data-styled="true"][data-removed="true"][data-swipe-out="false"] {
-  --y: translateX(calc(100% + var(--toast-inset)));
+  --y: translateY(-12px);
   opacity: 0;
 }
 
-/* Behind the front one, collapsed: a tenth smaller each, pinned at its foot, so each peeks the
-   stack's 12px gap under the one in front. */
-.auni-toaster[data-sonner-toaster] [data-sonner-toast][data-expanded="false"][data-front="false"] {
-  --scale: var(--toasts-before) * 0.1 + 1;
-  transform-origin: bottom center;
+.auni-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="bottom"][data-mounted="false"],
+.auni-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="bottom"][data-styled="true"][data-removed="true"][data-swipe-out="false"] {
+  --y: translateY(12px);
 }
 
-/* A 16px icon on the title's line. */
+/* Where it stands across: centred over the column the owner reads, the same at every width. In
+   an open chat that is its transcript (`--auni-column`: the scroller, whose words stand in its
+   middle, the answer's Auni in their margin; the details beside it don't count), else the page,
+   the shell's <main> (`--auni-main`). The toaster's row is as wide as that, and the pill stands
+   in its middle, so the veil under it (below) covers all of it, margin and all. Without anchor
+   positioning, a row of --width in the window's centre, as Sonner places it. Up and down, the
+   toaster's offsets (sonner.tsx). */
+[role="log"]:has([data-slot="conversation-content"]) {
+  anchor-name: --auni-column;
+}
+
+@supports (anchor-name: --auni-main) {
+  @media (min-width: 601px) {
+    .auni-toaster[data-sonner-toaster][data-x-position="center"] {
+      position-anchor: --auni-main;
+      left: anchor(left, calc(50% - var(--width) / 2));
+      width: anchor-size(width, var(--width));
+      transform: none;
+    }
+
+    body:has([data-slot="conversation-content"])
+      .auni-toaster[data-sonner-toaster][data-x-position="center"] {
+      position-anchor: --auni-column;
+    }
+  }
+}
+
+/* The pill sits in the middle of the toaster's row at every width, as wide as its words, and no
+   wider than --width. */
+.auni-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  left: 0;
+  right: 0;
+  max-width: min(100%, var(--width));
+  margin-inline: auto;
+}
+
+/* A toast rests on paper. Behind its row, across the whole column, the page fades to paper for
+   as long as it shows, so a chat's words or a list's rows never run into its words or stand half
+   covered beside it. It is paper on paper where nothing scrolls behind, so it is only seen doing
+   its job. It takes no pointer. (A mask's fade, as the pages' tops have: no colour.)
+
+   Under a chat's bar it is the bar's own paper, carried down round the toast: from the bar's
+   edge (12px over the toast, sonner.tsx's CLEAR) to 24px under it, fading over those 24px.
+
+        ( Solana                       (=) )     <- the bar
+        ((o) Couldn’t pin this chat  (Try again))
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         <- fading, 24px
+        old words, as they were
+
+   At the foot it reaches from 2px over what the toast stands on (so that thing's own edge and
+   shadow stay whole) to 24px over the toast, fading in over those 24px and over its last 8px
+   below.
+
+        words words words words          <- the page, as it was
+        words wo~~~~~~~~~~~~~~~~~        <- fading, 24px
+        ((o) Chat archived  (Undo))
+        ~~~~~~~~~~~~~~~~~~~~~~~~~        <- 8px, then 2px clear
+        ( the box or the tab bar )
+*/
+.auni-toaster[data-sonner-toaster]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  background: var(--paper);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms var(--motion-standard);
+}
+
+.auni-toaster[data-sonner-toaster][data-y-position="top"]::before {
+  top: -12px;
+  height: calc(12px + var(--front-toast-height, 52px) + 24px);
+  mask-image: linear-gradient(to bottom, var(--paper) calc(100% - 24px), transparent);
+}
+
+.auni-toaster[data-sonner-toaster][data-y-position="bottom"]::before {
+  bottom: -10px;
+  height: calc(var(--front-toast-height, 52px) + 10px + 24px);
+  mask-image: linear-gradient(
+    to top,
+    transparent,
+    var(--paper) 8px,
+    var(--paper) calc(100% - 24px),
+    transparent
+  );
+}
+
+.auni-toaster[data-sonner-toaster]:has(
+    [data-sonner-toast][data-mounted="true"]:not([data-removed="true"])
+  )::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auni-toaster[data-sonner-toaster]::before {
+    transition: none;
+  }
+}
+
+/* On a phone (Sonner's 600px) the row is the window less its 16px gutters. The words stay 14px,
+   as the toast's own buttons are: a toast is one small thing, the same at every width. */
+@media (max-width: 600px) {
+  .auni-toaster[data-sonner-toaster] {
+    width: auto;
+  }
+
+  /* The row keeps the window's 16px gutters; its veil runs to the window's edges. */
+  .auni-toaster[data-sonner-toaster]::before {
+    inset-inline: -16px;
+  }
+
+  .auni-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+    width: fit-content;
+    max-width: 100%;
+  }
+}
+
+/* Before the words only Auni stands (sonner.tsx): glad for done, at work for under way, sorry
+   for what didn't happen. Any other kind is its words alone, never a status badge. */
+.auni-toaster
+  [data-sonner-toast][data-styled="true"]:not(
+    [data-type="success"],
+    [data-type="loading"],
+    [data-type="error"]
+  )
+  [data-icon] {
+  display: none;
+}
+
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] {
-  width: 16px;
-  min-width: 16px;
-  height: 20px;
+  width: auto;
+  height: auto;
   margin: 0;
   justify-content: center;
 }
 
-.auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > .lucide,
-.auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > img {
-  width: 16px;
-  height: 16px;
+.auni-toaster [data-sonner-toast][data-styled="true"] [data-icon] > svg {
   margin: 0;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-content] {
-  flex: 1;
   min-width: 0;
   gap: 0;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-title] {
   font-weight: 500;
-  line-height: var(--text-ui--line-height);
-  color: var(--popover-foreground);
+  line-height: inherit;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-description] {
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  color: var(--muted-foreground);
+  font-size: inherit;
+  line-height: inherit;
+  color: var(--ink-2);
   overflow-wrap: anywhere;
   user-select: text;
 }
 
-/* An action is an xs outline Button (components/ui/button.tsx) at the end, level with the
-   title; on a failure it's the fix, so it wears the strong action. */
+/* An action: an ink pill at the end, 32px, 10px inside the toast's own curve; a cancel before
+   it is a wash one, 6px from it. */
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button] {
   position: relative;
   flex: none;
-  align-self: flex-start;
-  height: 24px;
-  margin: -2px 0 0 auto;
-  padding: 0 7px;
-  border: 1px solid var(--input);
-  border-radius: var(--radius-control);
-  background: var(--field-raised);
-  box-shadow: var(--shadow-control);
-  color: var(--foreground);
-  font-size: var(--text-caption);
+  justify-content: center;
+  height: 32px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-ui);
   font-weight: 500;
   transition: scale 150ms var(--motion-standard);
 }
 
+.auni-toaster [data-sonner-toast][data-styled="true"] [data-button] + [data-button] {
+  margin-left: 6px;
+}
+
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:hover {
-  background: var(--outline-hover);
+  background: color-mix(in srgb, var(--ink) 88%, transparent);
 }
 
-.auni-toaster [data-sonner-toast][data-type="error"][data-styled="true"] [data-action] {
-  border-color: var(--primary);
-  background: var(--primary);
-  box-shadow: inset 0 1px color-mix(in srgb, var(--primary-foreground) 16%, transparent);
-  color: var(--primary-foreground);
+.auni-toaster [data-sonner-toast][data-styled="true"] [data-cancel] {
+  background: var(--wash);
+  color: var(--ink);
 }
 
-.auni-toaster [data-sonner-toast][data-type="error"][data-styled="true"] [data-action]:hover {
-  background: color-mix(in srgb, var(--primary) 90%, transparent);
+/* While a card's hold is on screen (a money sheet docked in a chat), that hold is the one ink pill
+   in view: a toast's action is the quiet wash one, Halo's other way, still a pill to tap. */
+body:has([data-money-dock] [data-pill])
+  .auni-toaster
+  [data-sonner-toast][data-styled="true"]
+  [data-button]:not([data-cancel]) {
+  background: var(--wash);
+  color: var(--ink);
+}
+
+body:has([data-money-dock] [data-pill])
+  .auni-toaster
+  [data-sonner-toast][data-styled="true"]
+  [data-button]:not([data-cancel]):hover {
+  background: color-mix(in srgb, var(--ink) 8%, var(--wash));
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:active {
   scale: 0.97;
 }
 
+/* 44px to tap, however small the pill looks: its hit area reaches 6px into the toast's padding
+   above and below; side by side, two pills' areas never overlap. */
+.auni-toaster [data-sonner-toast][data-styled="true"] [data-button]::after {
+  content: "";
+  position: absolute;
+  inset: -6px -3px;
+}
+
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -3px;
+  outline: 2px solid var(--auni);
+  outline-offset: 2px;
   box-shadow: none;
 }
 
 .auni-toaster [data-sonner-toast][data-styled="true"] [data-button]:disabled {
-  opacity: 0.64;
+  opacity: 0.4;
   cursor: default;
 }
 
-@media (max-width: 639px) {
-  .auni-toaster [data-sonner-toast][data-styled="true"] [data-button] {
-    height: 28px;
-    padding: 0 9px;
-    font-size: var(--text-ui);
-  }
-}
-
-/* Close: a small round orb hanging off the top right corner, always there. */
-.auni-toaster [data-sonner-toast][data-styled="true"] [data-close-button] {
-  top: -6px;
-  right: -6px;
-  left: auto;
-  width: 24px;
-  height: 24px;
-  transform: none;
-  border: 1px solid var(--hairline);
-  background: color-mix(in srgb, var(--popover) 92%, transparent);
-  backdrop-filter: blur(8px);
-  box-shadow: var(--shadow-knob);
-  color: var(--muted-foreground);
-}
-
-.auni-toaster [data-sonner-toast][data-styled="true"] [data-close-button]:hover {
-  background: var(--popover);
-  color: var(--foreground);
-}
-
-.auni-toaster [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-  box-shadow: var(--shadow-knob);
-}
-
-.auni-toaster [data-sonner-toast][data-styled="true"] [data-close-button] svg {
-  width: 12px;
-  height: 12px;
-  stroke-width: 2.25;
-}
-
-/* T3's stacked layout (components/star/star-prompt.tsx): the words take the width, and the
-   choices sit on a row of their own, to the right under them. */
-.auni-toaster [data-sonner-toast][data-styled="true"].auni-stacked-toast {
-  flex-wrap: wrap;
-  row-gap: 8px;
-  padding-top: 10px;
-  padding-bottom: 10px;
-}
-
-.auni-toaster [data-sonner-toast][data-styled="true"].auni-stacked-toast [data-content] {
-  padding-right: 6px;
+/* Auni before the words, as far from the round end as from the top. */
+.auni-toaster
+  [data-sonner-toast][data-styled="true"]:is(
+    [data-type="success"],
+    [data-type="loading"],
+    [data-type="error"]
+  ) {
+  padding-left: 14px;
 }

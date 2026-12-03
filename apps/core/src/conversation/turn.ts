@@ -485,6 +485,10 @@ async function runBegunTurn(
         parts: result.message.parts,
         origin,
         metadata: {
+          // The owner's message it answers, kept: two stored in the same moment (a clock that
+          // stands still, a database's rounding) can come back either way round, and an answer
+          // must never be drawn over its question.
+          ...(replyToId ? { replyToId } : {}),
           ...(stopped ? { stopped: true } : {}),
           ...(failed ? { failed: true } : {}),
           workDurationMs: Date.now() - startedAt,

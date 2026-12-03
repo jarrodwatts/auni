@@ -9,3 +9,36 @@
 .auni-dock-spin[data-spinning] {
   animation: auni-dock-spin 800ms linear infinite;
 }
+
+/* While the owner holds a sheet's pill, the box under it stays as it is (emptied, it read as a
+   control gone missing), and Decline's place says the simplest way out at each moment, as
+   plainly as Decline did: filling, letting go cancels; full, letting go would send, so dragging
+   off cancels, by a mouse or a finger alike, and a key's hold lets go on Escape. */
+[data-sheet]:has([data-part="hold"][data-pressed]) [data-part="decline"] > [data-says="decline"] {
+  visibility: hidden;
+}
+[data-sheet]:has([data-part="hold"][data-pressed]:not([data-armed]))
+  [data-part="decline"]
+  > [data-says="let-go"],
+[data-sheet]:has([data-part="hold"][data-armed][data-pressed="pointer"])
+  [data-part="decline"]
+  > [data-says="drag-off"],
+[data-sheet]:has([data-part="hold"][data-armed][data-pressed="key"])
+  [data-part="decline"]
+  > [data-says="escape"] {
+  display: flex;
+}
+
+/* A card waiting behind the front shows only as its own row (WaitingLine): a whole wash row in
+   the room it takes over the front (stack.ts), so the card in front stands whole and alone and
+   nothing more of another sheet shows behind it. What it hides fades on its own transition. */
+[data-sheet] > [data-part="surface"] {
+  /* Opacity too: a sheet folded to its one line fades its surfaces out (compact). */
+  transition:
+    transform 200ms ease-out,
+    opacity 150ms ease-out;
+}
+[data-sheet][data-edge] > [data-part="surface"],
+[data-sheet][data-edge] > :not([data-part="surface"]) {
+  opacity: 0;
+}

@@ -46,11 +46,13 @@ function dock(rows: Record<string, string>) {
   const stage = new DockStage(board);
   const pane = element();
   const fly = element();
+  const room = element();
   stage.attach({
     layer: element(),
     stack: element(),
     fly,
     pane,
+    room,
     thread: () => ({ viewport: null, content: null }),
   });
   // The thread: a row mounts as its card starts to land, as React draws it.
@@ -58,12 +60,12 @@ function dock(rows: Record<string, string>) {
     for (const [id, html] of Object.entries(rows))
       if (board.isLanding(id)) board.row(id, element(html));
   });
-  return { board, stage, pane, fly };
+  return { board, stage, pane, fly, room };
 }
 
 describe("the fold", () => {
   it("hands a landed card to its row, which the amount lands on", async () => {
-    const { board, stage, pane, fly } = dock({
+    const { board, stage, pane, fly, room } = dock({
       a: '<span data-part="amount">$1,500</span>',
     });
     board.hold(["a", "b"]);
@@ -88,8 +90,10 @@ describe("the fold", () => {
     // so that render never holds the sheet still (direction.md 7.5).
     expect(board.isLanding("a")).toBe(false);
     await new Promise((then) => requestAnimationFrame(then));
-    // The dock's room is now the next card's: the thread rides down to it.
+    // The dock's room is now the next card's: the thread rides down to it, and Auni's mark to the
+    // room's top.
     expect(pane.style.getPropertyValue("--money-dock")).toBe("260px");
+    expect(room.style.height).toBe("260px");
     expect(board.holds("a")).toBe(false);
     expect(board.isLanding("a")).toBe(true);
     await leaving;
@@ -147,7 +151,7 @@ describe("a card that comes back", () => {
 });
 
 describe("the stack under reduced motion", () => {
-  // A card brought forward jumped from 0.96 and 6px to its place in one frame (2026-12-01 e2e).
+  // A card brought forward jumped to its place in one frame (2026-12-01 e2e).
   it("fades a card that moves out and back in its new place, rather than jumping", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce") }));
     try {

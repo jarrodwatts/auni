@@ -1,45 +1,48 @@
-/* Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/chat/
-   ChatComposer.tsx, its collapsed phone composer), commit 50a1a636. MIT License, Copyright (c)
-   2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md. */
+/*
+ * Chips that wait for the owner's words (Ask first and the AI, a new take's and a chat's alike):
+ * at rest, and with only the box focused, the box is its words and Send. The chips come in beside
+ * Send with the first word, while a chip's sheet is open, or while a chip holds what isn't the
+ * default (Auto), which always shows, and with it the AI that would act on it: never Auto alone.
+ * So the box has two looks, the same in a new take and a chat, and nothing comes in as a chat
+ * opens (2026-12-03 council: chips that came with focus popped in as the chat took over from a
+ * new take, and stills showed four boxes: none, Ask first, both, Auto).
+ */
+[data-slot="composer-box"] [data-reveal] {
+  display: none;
+}
 
-/* A chat's box on a phone, empty and not being typed in, folds to two short rows inside the
-   card: the placeholder on one line with Send at its right, and the controls small under it, so
-   the conversation keeps the screen. A tap anywhere on it opens it whole. */
-@media (max-width: 639px) {
-  .auni-composer[data-collapsible]:not(:focus-within):has(.auni-composer-input:placeholder-shown) {
-    & .auni-composer-body {
-      padding: 10px 52px 0 14px;
+[data-slot="composer-box"]:has(
+    [aria-expanded="true"],
+    textarea:not(:placeholder-shown),
+    [data-mode="auto"]
+  )
+  [data-reveal] {
+  display: flex;
+}
+
+/*
+ * On a phone the words have a row of their own and the box's actions the row under it, from the
+ * first frame: chips at its start under the words' first letter, Send at its end. Two chips on
+ * the words' row left them about 110px; a second row that came only with the chips grew the box
+ * as the owner began, and moved what stands over it (2026-12-03 council). The room is the box's
+ * from the start.
+ *
+ *   ( I think…                            )
+ *   (                                 (^) )      at rest
+ *   ( (hand) Ask first  v   Opus v    (^) )      once there are words
+ */
+@media (width < 40rem) {
+  [data-slot="composer-box"] {
+    & [data-composer-row] {
+      flex-wrap: wrap;
     }
-    & .auni-composer-input {
-      height: 24px !important;
-      min-height: 24px;
-      overflow: hidden;
-      white-space: nowrap;
+
+    & [data-composer-row] > textarea {
+      flex-basis: 100%;
     }
-    & .auni-composer-foot {
-      padding: 0 8px 6px 10px;
-    }
-    & .auni-composer-controls {
-      flex-direction: row-reverse;
-      justify-content: flex-end;
-    }
-    & .auni-composer-chip {
-      height: 24px;
-      padding-inline: 4px;
-      gap: 4px;
-      font-size: var(--text-caption);
-      line-height: var(--text-caption--line-height);
-      font-weight: 400;
-      color: var(--muted-foreground);
-    }
-    & .auni-composer-chip :is(svg, img) {
-      width: 14px;
-      height: 14px;
-    }
-    & .auni-composer-send {
-      position: absolute;
-      top: 8px;
-      right: 8px;
+
+    & [data-composer-controls] {
+      margin-inline: -0.625rem auto;
     }
   }
 }

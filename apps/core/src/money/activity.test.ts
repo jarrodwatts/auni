@@ -248,7 +248,9 @@ describe("a move the owner closed while it was held", () => {
   const closed = (verb: string, name: string, usd: string, asked: string, fields = {}) =>
     pick(verb, name, `${verb} ${name}`, usd, { closed: asked, ...fields });
 
-  it("is named as it was asked, says it isn't confirmed, and counts nothing as moved", () => {
+  // Named as it was asked ("Buy about $250 of Nvidia"), it read in Recent as the one order among
+  // moves that went (council, 2026-12-02): in the past like the rest, it says only that it was tried.
+  it("is named as tried, says it isn't confirmed, and counts nothing as moved", () => {
     const [item] = activityOf(
       facts({
         legs: [
@@ -258,7 +260,7 @@ describe("a move the owner closed while it was held", () => {
       null,
     ).items;
     expect(item).toMatchObject({
-      title: "Buy about $250 of Nvidia",
+      title: "Tried to buy Nvidia",
       amount: null,
       unconfirmed: "Closed, not confirmed",
       receipt: {
@@ -271,6 +273,27 @@ describe("a move the owner closed while it was held", () => {
         ],
       },
     });
+  });
+
+  it("names a card of several closed moves by each, as tried", () => {
+    const [item] = activityOf(
+      facts({
+        legs: [
+          closed("Bought", "Nvidia", "1800.00", "Buy about $1,800 of Nvidia"),
+          closed("Bought", "Tesla", "900.00", "Buy about $900 of Tesla"),
+        ],
+      }),
+      null,
+    ).items;
+    expect(item).toMatchObject({ title: "Tried to buy Nvidia and Tesla", amount: null });
+  });
+
+  it("is named as it was asked when its verb is one it can't say as tried", () => {
+    const [item] = activityOf(
+      facts({ legs: [closed("", "Swap tokens", "5.00", "Swap tokens", { proposalId: null })] }),
+      null,
+    ).items;
+    expect(item).toMatchObject({ title: "Swap tokens", unconfirmed: "Closed, not confirmed" });
   });
 
   it("totals a card by its moves that landed, and names the one closed", () => {
@@ -322,7 +345,7 @@ const said = (happened: Happened, name: string, pnlUsd: number, exit?: Exit) =>
 describe("saying what a venue did", () => {
   it("says a liquidation plainly, with what it lost", () => {
     expect(said(STRK, "STRK", -5.256182)).toEqual({
-      title: "Hyperliquid closed your STRK long",
+      title: "Hyperliquid closed STRK long",
       why: "Its price moved against it until the margin behind it ran out.",
       result: "Realized loss: -$5.26.",
       fill: "193.1 STRK sold at $0.07855.",
@@ -338,7 +361,7 @@ describe("saying what a venue did", () => {
       2.5,
     );
     expect(words).toMatchObject({
-      title: "Hyperliquid closed part of your STRK short",
+      title: "Hyperliquid closed part of STRK short",
       result: "Realized gain: +$2.50.",
       before: "300 STRK short, worth $23.56",
       after: "100 STRK short, worth $7.85",
@@ -348,24 +371,26 @@ describe("saying what a venue did", () => {
   it("tells a trade made outside Auni from Auni's own orders filling later", () => {
     const opened = { ...STRK, side: "buy" as const, before: "0", after: "50", closedPnlUsd: "0" };
     expect(said({ ...opened, cause: "trade" }, "Nvidia", 0)).toMatchObject({
-      title: "A trade outside Auni opened your Nvidia long",
+      title: "A trade outside Auni opened Nvidia long",
       result: null,
     });
     expect(said({ ...opened, cause: "limit" }, "Nvidia", 0)).toMatchObject({
-      title: "Your limit order opened your Nvidia long",
+      title: "Your limit order opened Nvidia long",
       why: "A limit order Auni placed earlier filled.",
     });
+    // Auni's own stop closing it is named as Money names the close; which stop is its why.
     expect(said({ ...STRK, cause: "exit" }, "STRK", 3, "take-profit")).toMatchObject({
-      title: "Take-profit closed your STRK long",
+      title: "Closed STRK long",
       why: "Hit your take-profit price on Hyperliquid.",
     });
     // A stop-loss moved past the entry closes at a gain, and is still the stop-loss.
     expect(said({ ...STRK, cause: "exit" }, "STRK", 0.01, "stop-loss")).toMatchObject({
-      title: "Stop-loss closed your STRK long",
+      title: "Closed STRK long",
       why: "Hit your stop price on Hyperliquid.",
     });
     expect(said({ ...STRK, cause: "exit" }, "STRK", -1)).toMatchObject({
-      title: "Your stop closed your STRK long",
+      title: "Closed STRK long",
+      why: "Hit a stop price Auni set on Hyperliquid.",
     });
   });
 
@@ -377,7 +402,7 @@ describe("saying what a venue did", () => {
     // A change of stops opens nothing: whatever of it fills is a stop.
     expect(orderOf(null, "sell")).toBe("exit");
     expect(said({ ...shorted, cause: orderOf("short", "sell") }, "ETH", 0)).toMatchObject({
-      title: "Your limit order closed part of your ETH long",
+      title: "Your limit order closed part of ETH long",
       why: "A limit order Auni placed earlier filled.",
     });
   });
@@ -414,7 +439,7 @@ const liquidation = {
   recordedAt: new Date("2026-10-23T00:00:00Z"),
   threadId: STARKNET,
   touches: [STARKNET],
-  title: "Hyperliquid closed your STRK long",
+  title: "Hyperliquid closed STRK long",
   amount: { usd: "5.26", direction: "out" as const, tone: "loss" as const },
   logo: { src: "https://app.hyperliquid.xyz/coins/STRK.svg", name: "Starknet" },
   decision: true,
@@ -454,8 +479,8 @@ describe("unread", () => {
     expect(everything.items.map((item) => [item.title, item.unread])).toEqual([
       ["Money arrived", true],
       ["Bought Pearl", false],
-      ["Hyperliquid closed your STRK long", true],
-      ["Hyperliquid closed your STRK long", false],
+      ["Hyperliquid closed STRK long", true],
+      ["Hyperliquid closed STRK long", false],
       ["Money arrived", false],
     ]);
     expect(everything.items[0]).toMatchObject({

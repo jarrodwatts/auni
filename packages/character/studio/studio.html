@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Auni Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #ffffff;
+        --wash: #f5f5f6;
+        --raised: #ebebed;
+        --ink: #0e1014;
+        --ink-2: rgba(14, 16, 20, 0.6);
+        --ink-3: rgba(14, 16, 20, 0.42);
+        --hairline: rgba(14, 16, 20, 0.08);
+        --auni: #2e60fe;
+        --on-ink: #ffffff;
+        --float:
+          0 0 0 1px rgba(14, 16, 20, 0.06), 0 -2px 24px -10px rgba(14, 16, 20, 0.1),
+          0 24px 48px -28px rgba(14, 16, 20, 0.18);
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --paper: #0e1014;
+        --wash: #202228;
+        --raised: #2a2c33;
+        --ink: #f5f5f6;
+        --ink-2: rgba(245, 245, 246, 0.62);
+        --ink-3: rgba(245, 245, 246, 0.42);
+        --hairline: rgba(245, 245, 246, 0.1);
+        --on-ink: #0e1014;
+        --float: 0 0 0 1px rgba(245, 245, 246, 0.08), 0 24px 48px -28px rgba(0, 0, 0, 0.6);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+      }
+      body {
+        font:
+          400 15px/22px Geist,
+          ui-sans-serif,
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .page {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+        display: grid;
+        gap: 16px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font:
+          600 22px/28px Geist,
+          sans-serif;
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      h1 span {
+        font-weight: 400;
+        color: var(--ink-2);
+      }
+      h2 {
+        font:
+          500 13px/16px Geist,
+          sans-serif;
+        color: var(--ink-2);
+        margin: 0 0 10px;
+      }
+      .toggles {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+      @media (max-width: 860px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .stage {
+        position: relative;
+        background: var(--wash);
+        border-radius: 28px;
+        min-height: 400px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        touch-action: none;
+      }
+      .stage svg {
+        overflow: visible;
+      }
+      .mood {
+        position: absolute;
+        left: 20px;
+        bottom: 16px;
+        font: 500 13px/16px Geist;
+        color: var(--ink-2);
+      }
+      .mood b {
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .hint {
+        position: absolute;
+        right: 20px;
+        bottom: 16px;
+        font: 400 13px/16px Geist;
+        color: var(--ink-3);
+      }
+      .panel {
+        background: var(--wash);
+        border-radius: 28px;
+        padding: 18px;
+        display: grid;
+        gap: 14px;
+        align-content: start;
+      }
+      .chips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      button {
+        appearance: none;
+        border: 0;
+        font:
+          500 13px/16px Geist,
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+        padding: 9px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--raised);
+      }
+      button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--on-ink);
+      }
+      button.cobalt {
+        background: var(--auni);
+        color: #fff;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--auni);
+        outline-offset: 2px;
+      }
+      .slider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 500 13px/16px Geist;
+        color: var(--ink-2);
+      }
+      .slider input {
+        flex: 1;
+        accent-color: var(--auni);
+      }
+      .slider output {
+        min-width: 32px;
+        text-align: right;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .turn {
+        background: var(--paper);
+        border-radius: 28px;
+        box-shadow: var(--float);
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 360px;
+      }
+      .me {
+        align-self: flex-end;
+        background: var(--wash);
+        border-radius: 20px;
+        padding: 10px 14px;
+        max-width: 85%;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--ink-2);
+        min-height: 22px;
+      }
+      .line svg {
+        flex: none;
+        overflow: visible;
+      }
+      .box {
+        margin-top: auto;
+        background: var(--wash);
+        border-radius: 24px;
+        padding: 12px 16px;
+        color: var(--ink-3);
+        min-height: 46px;
+      }
+      .box.typing {
+        color: var(--ink);
+      }
+      .card {
+        align-self: center;
+        width: min(340px, 100%);
+        background: var(--paper);
+        border-radius: 28px;
+        box-shadow: var(--float);
+        padding: 18px 18px 4px;
+        text-align: center;
+      }
+      .cap {
+        font: 600 15px/20px Geist;
+      }
+      .amt {
+        font: 300 40px/46px Geist;
+        letter-spacing: -0.015em;
+        margin-top: 4px;
+      }
+      .amt small {
+        font-size: 0.5em;
+        font-weight: 400;
+        opacity: 0.6;
+      }
+      .hold {
+        position: relative;
+        margin-top: 14px;
+        height: 52px;
+        border-radius: 26px;
+        background: var(--ink);
+        color: var(--on-ink);
+        overflow: hidden;
+        font: 500 15px/52px Geist;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: pointer;
+        touch-action: none;
+      }
+      .hold .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0;
+        background: var(--auni);
+      }
+      /* Halo's pill: ink with paper words, on its fill as on its ink, in both looks. */
+      .hold span {
+        position: relative;
+        color: var(--on-ink);
+      }
+      .decline {
+        font: 500 13px/40px Geist;
+        color: var(--ink-2);
+        background: none;
+        padding: 0 10px;
+      }
+      .done {
+        align-self: flex-start;
+        background: var(--wash);
+        border-radius: 16px;
+        padding: 10px 14px;
+        font-weight: 500;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .sizes {
+        background: var(--wash);
+        border-radius: 28px;
+        padding: 18px 20px;
+        display: grid;
+        gap: 10px;
+      }
+      .sizes.dark-band {
+        background: #0e1014;
+        color: #f5f5f6;
+      }
+      .sizes.dark-band h2 {
+        color: rgba(245, 245, 246, 0.62);
+      }
+      .row {
+        display: flex;
+        align-items: flex-end;
+        gap: 22px;
+        flex-wrap: wrap;
+      }
+      .row figure {
+        margin: 0;
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+      }
+      .row figcaption {
+        font: 400 12px/16px Geist;
+        color: inherit;
+        opacity: 0.6;
+      }
+      .row svg {
+        overflow: visible;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        font: 400 13px/18px Geist;
+        color: var(--ink-3);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <h1>Auni <span>character engine</span></h1>
+        <div class="toggles">
+          <button id="theme" aria-pressed="false">Dark</button>
+          <button id="reduce" aria-pressed="false">Reduced motion</button>
+          <button id="follow" aria-pressed="true">Follow the pointer</button>
+        </div>
+      </header>
+      <div class="grid">
+        <div class="stage" id="stage">
+          <svg id="hero" width="260" height="260"></svg>
+          <div class="mood">Auni is <b id="moodName">here</b></div>
+          <div class="hint">Move around it</div>
+        </div>
+        <div class="panel">
+          <div>
+            <h2>Moods</h2>
+            <div class="chips" id="moods"></div>
+          </div>
+          <div class="slider">
+            <label for="intensity">Intensity</label
+            ><input id="intensity" type="range" min="0" max="1" step="0.05" value="1" /><output
+              id="intensityOut"
+              >1</output
+            >
+          </div>
+          <div>
+            <h2>Reactions</h2>
+            <div class="chips" id="reactions"></div>
+          </div>
+          <div>
+            <h2>Moments</h2>
+            <div class="chips" id="moments"></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="turn" id="turn">
+          <div class="chips">
+            <button class="cobalt" data-variant="landed">Play a turn</button>
+            <button data-variant="relief">Let go early, then Decline</button>
+            <button data-variant="failed">A turn that fails</button>
+          </div>
+          <div class="me" id="me" hidden>
+            I think the AI buildout has years to run. Double down?
+          </div>
+          <div class="line" id="line" hidden>
+            <svg id="mark" width="20" height="20"></svg><span id="lineText"></span>
+          </div>
+          <div class="card" id="card" hidden>
+            <div class="cap">Buy Nvidia and Tesla</div>
+            <div class="amt">$2,700<small>.00</small></div>
+            <div class="hold" id="pill">
+              <div class="fill" id="fill"></div>
+              <span id="pillText">Hold to buy</span>
+            </div>
+            <button class="decline" id="decline">Decline</button>
+          </div>
+          <div class="done" id="done" hidden></div>
+          <div class="box" id="box">What's your take?</div>
+        </div>
+        <div class="panel">
+          <h2>The hold</h2>
+          <p style="margin: 0; color: var(--ink-2)">
+            Press and hold the pill on the card, or the one here. Auni leans toward it, its eyes on
+            the fill's edge, and its light rises with it. Let go at full and the yes is in; let go
+            early and it settles, relieved.
+          </p>
+          <div class="card" style="box-shadow: none; background: var(--paper)">
+            <div class="hold" id="pill2">
+              <div class="fill" id="fill2"></div>
+              <span id="pillText2">Hold to allow</span>
+            </div>
+            <div style="height: 12px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sizes">
+        <h2>Every size, live: the same Auni from 16 to 96 px</h2>
+        <div class="row" id="sizes"></div>
+      </div>
+      <div class="sizes dark-band">
+        <h2>On dark</h2>
+        <div class="row" id="darkSizes"></div>
+      </div>
+      <div class="foot">
+        <span id="perf">Measuring the frame cost...</span
+        ><span>Seeded and deterministic: the recorder plays the same turn frame for frame.</span>
+      </div>
+    </div>
+    <script>
+      /*STUDIO*/
+    </script>
+  </body>
+</html>

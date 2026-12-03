@@ -232,11 +232,11 @@ describe("auni demo", () => {
     });
     await says(unheard, /Dismissed\. Your Fed position is as it was/u);
 
-    // A scene whose tool refuses (closing a sliver is below Hyperliquid's minimum) says what
-    // Auni answered, rather than speak of a card that isn't there.
+    // A scene whose tool refuses (closing a sliver is below Hyperliquid's minimum) says the
+    // refusal in its own voice, rather than speak of a card that isn't there.
     const again = await type("Take a sliver of my bitcoin long");
     expect(await cards(again)).toEqual([]);
-    expect(await words(again)).toMatch(/wouldn't make that card/u);
+    expect(await words(again)).toMatch(/takes no order worth less than \$10/u);
   }, 180_000);
 
   it("takes off the table the cards a new one stands in for, and takes back one Auni no longer stands behind", async () => {
@@ -271,7 +271,7 @@ describe("auni demo", () => {
     const began = said.length;
 
     // A new chat's first starting point is the tour, and its prompt starts it. Another wears
-    // the picture of the market it is about, as Polymarket publishes it.
+    // Polymarket's mark, for the market it is about.
     const { points } = await vi.waitFor(
       async () => {
         const read = await ask<{ points: StartingPoint[] }>("/starting-points");
@@ -281,9 +281,7 @@ describe("auni demo", () => {
       { timeout: 30_000, interval: 250 },
     );
     expect(points[0]).toMatchObject({ action: "Take the tour", image: null });
-    expect(points.map(({ image }) => image)).toContainEqual(
-      expect.stringMatching(/^https:\/\/polymarket-upload\./u),
-    );
+    expect(points.map(({ image }) => image)).toContain("/logos/polymarket.svg");
     const tour = await type(points[0]!.prompt);
     await says(tour, stop(1));
 

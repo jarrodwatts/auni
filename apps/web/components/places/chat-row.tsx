@@ -1,76 +1,67 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/sidebar/
-// SidebarThreadRow.tsx, commit 50a1a636): its row's classes and behaviour, rebuilt on Auni's
-// chats. MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
 "use client";
 
-import { Archive, CircleAlert, CircleCheck, Eye, Hand, LoaderCircle, Pin, Zap } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Archive } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { formatWorking } from "@/components/conversation/turn-time";
+import { Auni } from "@/components/brand/auni";
+import { rowMood } from "@/components/brand/direction";
+import { ListMoney } from "@/components/ui/money";
 import { chatHref } from "@/lib/app-links";
-import { useSecondClock } from "@/lib/tick-text";
+import { formatUsdcBalance } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-import { rowStatus, type RowStatus, type RowStatusKind } from "./attention";
+import { rowStatus } from "./attention";
 import { ChatMenu, heldBy, MAX_TITLE_CHARS, useTidyChat } from "./chat-menu";
 import { useLongPress } from "./long-press";
 import { PlaceLink } from "./open-place";
-import { BrainMark, TakeFigures, WaitingLine, WaitingMarks } from "./place-marks";
-import { chatAge, Hint } from "./sidebar-rows";
-import type { ChatPlace } from "./use-places";
-import { waitingFace } from "./waiting-face";
-
-const STATUS_ICON: Record<RowStatusKind, ReactNode> = {
-  waiting: <Hand aria-hidden />,
-  working: <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" />,
-  landed: <CircleCheck aria-hidden />,
-  failed: <CircleAlert aria-hidden />,
-  done: <CircleCheck aria-hidden />,
-};
-
-const STATUS_TONE: Record<RowStatusKind, string> = {
-  waiting: "text-waiting",
-  working: "text-working",
-  landed: "text-positive",
-  failed: "text-negative",
-  done: "text-sidebar-foreground",
-};
+import { PlaceMarks } from "./place-marks";
+import { Hint, SIDE_ROW_CLASS_NAME } from "./sidebar-rows";
+import { type ChatPlace, usePlaceRoute } from "./use-places";
+import { placeTitle } from "./waiting-face";
 
 /**
- * One chat in T3's two-line row. First line: what it holds (its logos), or the logos of a card
- * waiting on the owner, its title, and when it last moved, or in that place its status as an icon
- * whose words are its tooltip. Second line: one figure, the waiting card's big number as its
- * sheet says it, the take's value and its day, or what it watches, then its pin, Auto and the AI
- * it thinks with. A chat with nothing new recedes. Pointed at, the time
- * gives way to Archive; a right click or a long press opens its menu.
+ * One chat, as a row, the same in the sidebar (`side`) and on a phone's Chats (`page`), only
+ * sized for each: its marks (what waits in it, else what it holds) in one mark's square when
+ * its group wears marks, its name (`placeTitle`: a take's short one, as Money's, so one take
+ * reads alike in both; a long one wrapping to a second line, never cut short: 2026-12-02 shell
+ * council), and at its end Auni at work or asking, else a take's worth, both on the name's first
+ * line; the worth steps aside while Money, which says it, is open: one number once. A chat that
+ * holds nothing wears no glyph: its group's titles start on one edge. A pinned chat says so by
+ * leading its group. A chat Auni answered since the owner looked reads in ink, the rest in ink-2;
+ * a take always in ink, its money live. Pointed at, a sidebar row offers Archive; a right click
+ * or a long press opens its menu.
  */
 export function ChatRow({
   place,
   active,
-  now,
-  brainLogo,
-  inNeeds = false,
+  variant = "side",
+  slot = false,
 }: {
   readonly place: ChatPlace;
   readonly active: boolean;
-  readonly now: number;
-  readonly brainLogo: string | null;
-  /** A row under Needs you: its heading says it waits, so its slot keeps the time. */
-  readonly inNeeds?: boolean;
+  readonly variant?: "side" | "page";
+  /** Whether its list keeps a mark's square before every title, marked or not. */
+  readonly slot?: boolean;
 }) {
   const { thread, take } = place;
+  const name = placeTitle(place);
+  const onMoney = usePlaceRoute().kind === "portfolio";
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState(false);
   const linkRef = useRef<HTMLAnchorElement>(null);
   const refocus = useRef(false);
   const tidy = useTidyChat(thread);
   const press = useLongPress(() => setMenu(true));
-  const status = rowStatus(thread, { inNeeds });
-  const recede = !active && !status && !place.waiting;
-  const canArchive = !thread.archived && !heldBy(thread)?.archive;
-  const auto = thread.actMode === "within_limits";
-  const second = hasLine(place) || thread.pinned || auto || brainLogo !== null;
+  const status = rowStatus(thread);
+  // Auni at the row's end while it works there or a card waits on the owner (the director's).
+  const mood = rowMood(status);
+  const canArchive = variant === "side" && !thread.archived && !heldBy(thread)?.archive;
+  const page = variant === "page";
+  // A phone's row: 56px beside a mark's square, else 44px (the touch floor), so a group of plain
+  // chats reads as one group under its label.
+  const pageRow = slot ? "min-h-14" : "min-h-11";
+  const lit = active || thread.unread || place.waiting || !!take;
 
   useEffect(() => {
     if (editing || !refocus.current) return;
@@ -78,23 +69,34 @@ export function ChatRow({
     linkRef.current?.focus();
   }, [editing]);
 
-  // The open chat's row comes into view, as T3 reveals the thread a route lands on.
+  // The open chat's row comes into view.
   useEffect(() => {
     if (active) linkRef.current?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
+  // Renaming starts from the name the row shows, and changes the chat only when it's changed.
   const finishEditing = (next: string | null, byKey: boolean) => {
     const trimmed = next?.trim();
-    if (trimmed && trimmed !== thread.title) void tidy.rename(trimmed);
+    if (trimmed && trimmed !== name) void tidy.rename(trimmed);
     refocus.current = byKey;
     setEditing(false);
   };
 
+  const end =
+    mood && status ? (
+      <StatusEnd mood={mood} label={status.label} />
+    ) : take && !onMoney ? (
+      <ListMoney value={formatUsdcBalance(take.value)} />
+    ) : null;
+
   return (
-    <li data-menu={menu || undefined} className="group/item relative list-none py-0.5">
+    <li
+      data-menu={menu || undefined}
+      className={cn("group/item relative list-none", page && "[--mark-ring:var(--paper)]")}
+    >
       {editing ? (
-        <div className="px-2.5 py-2">
-          <TitleField title={thread.title} onDone={finishEditing} />
+        <div className={cn("flex items-center", page ? cn(pageRow, "px-2") : "h-9 px-3")}>
+          <TitleField title={name} onDone={finishEditing} />
         </div>
       ) : (
         <PlaceLink
@@ -104,58 +106,35 @@ export function ChatRow({
           aria-current={active ? "page" : undefined}
           {...press}
           className={cn(
-            "group/row grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-compact px-2.5 py-2 text-left text-sidebar-foreground select-none [-webkit-touch-callout:none]",
-            "hover:bg-row-hover hover:ring-1 hover:ring-row-ring hover:ring-inset group-data-menu/item:bg-row-hover",
-            "aria-[current=page]:bg-row-active aria-[current=page]:ring-1 aria-[current=page]:ring-row-ring aria-[current=page]:ring-inset",
-            "focus-ring-inset",
+            "select-none [-webkit-touch-callout:none]",
+            page
+              ? cn(
+                  "flex w-full items-center gap-3 rounded-field px-2 py-2.5 text-left text-body transition-colors duration-150 ease-standard hover:bg-hover focus-ring-inset group-data-menu/item:bg-hover",
+                  pageRow,
+                )
+              : cn(
+                  SIDE_ROW_CLASS_NAME,
+                  // A name on two lines keeps its mark and its figure on its first.
+                  "items-start group-data-menu/item:bg-hover aria-[current=page]:[--mark-ring:var(--raised)]",
+                ),
+            lit && "text-ink",
           )}
         >
-          <WaitingMarks
-            marks={thread.waiting ? waitingFace(thread.waiting).marks : []}
-            holds={take?.holds ?? []}
-            className="col-start-1 row-start-1"
-          />
-          <span
-            className={cn(
-              "col-start-2 row-start-1 truncate text-touch md:text-ui",
-              recede
-                ? "font-normal text-sidebar-foreground/75 group-hover/row:text-sidebar-foreground"
-                : "font-medium",
-            )}
-          >
-            {thread.title}
+          <PlaceMarks place={place} size={page ? 32 : 20} slot={slot} />
+          <span className="line-clamp-2 min-w-0 flex-1 text-pretty">
+            {name}
+            {thread.pinned ? <span className="sr-only">, pinned</span> : null}
           </span>
-          <span
-            className={cn(
-              "col-start-3 row-start-1 flex h-5 min-w-6 items-center justify-end text-caption transition-opacity duration-150 ease-standard",
-              canArchive &&
-                "[@media(any-hover:hover)]:group-hover/item:opacity-0 [@media(any-hover:hover)]:group-data-menu/item:opacity-0",
-            )}
-          >
-            {status ? (
-              <StatusIcon status={status} />
-            ) : (
-              <span className="text-secondary-label tabular-nums">
-                {chatAge(thread.updatedAt, now)}
-              </span>
-            )}
-          </span>
-          {second ? (
-            <span className="col-start-2 col-end-4 row-start-2 flex min-h-5 min-w-0 items-start gap-1.5 text-ui text-secondary-label md:min-h-4 md:text-caption">
-              <RowLine place={place} />
-              <span className="ml-auto flex h-5 flex-none items-center gap-1.5 md:h-4">
-                {thread.pinned ? (
-                  <RowIcon label="Pinned">
-                    <Pin />
-                  </RowIcon>
-                ) : null}
-                {auto ? (
-                  <RowIcon label="Auto">
-                    <Zap />
-                  </RowIcon>
-                ) : null}
-                {brainLogo ? <BrainMark logo={brainLogo} /> : null}
-              </span>
+          {end ? (
+            <span
+              className={cn(
+                "flex flex-none items-center",
+                !page && "h-5",
+                canArchive &&
+                  "transition-opacity duration-150 ease-standard [@media(any-hover:hover)]:group-hover/item:opacity-0",
+              )}
+            >
+              {end}
             </span>
           ) : null}
         </PlaceLink>
@@ -163,15 +142,17 @@ export function ChatRow({
       {editing ? null : (
         <>
           {canArchive ? (
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label={`Archive ${thread.title}`}
-              onClick={() => tidy.archive((why) => toast.error(why))}
-              className="pointer-events-none absolute top-2.5 right-1.5 flex h-5 items-center gap-1 rounded-item px-1 text-caption text-muted-foreground opacity-0 transition-opacity duration-150 ease-standard hover:bg-accent hover:text-foreground [@media(any-hover:hover)]:group-hover/item:pointer-events-auto [@media(any-hover:hover)]:group-hover/item:opacity-100"
-            >
-              <Archive aria-hidden className="size-3.5" />
-            </button>
+            <Hint label="Archive" side="right">
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label={`Archive ${name}`}
+                onClick={() => tidy.archive((why) => toast.error(why))}
+                className="pointer-events-none absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full text-ink-3 opacity-0 transition-opacity duration-150 ease-standard hover:bg-hover hover:text-ink [@media(any-hover:hover)]:group-hover/item:pointer-events-auto [@media(any-hover:hover)]:group-hover/item:opacity-100"
+              >
+                <Archive aria-hidden className="size-3.5" />
+              </button>
+            </Hint>
           ) : null}
           <ChatMenu
             thread={thread}
@@ -179,7 +160,10 @@ export function ChatRow({
             onOpenChange={setMenu}
             onRename={() => setEditing(true)}
             trigger={
-              <span aria-hidden className="pointer-events-none absolute top-2.5 right-2 size-4" />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2"
+              />
             }
           />
         </>
@@ -189,62 +173,28 @@ export function ChatRow({
 }
 
 /**
- * The slot's status: one 14px icon in its colour, its words its tooltip and its spoken name.
- * While Auni works, the seconds since its turn began follow the ring, as T3's rows count them.
+ * What is happening in a chat now, in the place a row ends: Auni at 16px, working while its
+ * turn runs (or money there still moves), waiting while a card there waits outside Needs you,
+ * one Auni that goes from the one to the other. Anything else is said by the title's ink, and
+ * inside the chat. Its words are its tooltip and what a screen reader hears.
  */
-function StatusIcon({ status }: { readonly status: RowStatus }) {
-  return (
-    <Hint label={status.label}>
-      <span className={cn("flex items-center gap-1 [&_svg]:size-3.5", STATUS_TONE[status.kind])}>
-        {STATUS_ICON[status.kind]}
-        {status.since ? <WorkingFor since={status.since} /> : null}
-        <span className="sr-only">{status.label}</span>
-      </span>
-    </Hint>
-  );
-}
-
-/** "37s": how long Auni has worked, read again each second; nothing until this browser counts. */
-function WorkingFor({ since }: { readonly since: string }) {
-  const now = useSecondClock(true);
-  const start = Date.parse(since);
-  if (now === 0 || Number.isNaN(start)) return null;
-  return (
-    <span aria-hidden className="font-medium tabular-nums">
-      {formatWorking(now - start)}
-    </span>
-  );
-}
-
-function RowIcon({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+function StatusEnd({
+  mood,
+  label,
+}: {
+  readonly mood: "working" | "waiting";
+  readonly label: string;
+}) {
   return (
     <Hint label={label}>
-      <span className="flex flex-none text-icon [&_svg]:size-3.5">
-        {children}
+      <span className="flex items-center">
+        <span aria-hidden className="flex">
+          <Auni mood={mood} size={16} />
+        </span>
         <span className="sr-only">{label}</span>
       </span>
     </Hint>
   );
-}
-
-/** Whether the row has a figure to say on its second line. */
-function hasLine({ thread, take }: ChatPlace): boolean {
-  return Boolean(thread.waiting || thread.asking || take || thread.watchCount > 0);
-}
-
-/** The row's one figure: what a card waits on, a question, a take's worth, or a watch. */
-function RowLine({ place }: { readonly place: ChatPlace }) {
-  const { thread, take } = place;
-  if (thread.waiting || thread.asking) return <WaitingLine thread={thread} />;
-  if (take) return <TakeFigures take={take} className="min-w-0" />;
-  if (thread.watchCount > 0)
-    return (
-      <span className="flex min-w-0 items-center gap-1">
-        <Eye aria-hidden className="size-3.5 flex-none text-icon" />
-        <span className="truncate">Watching</span>
-      </span>
-    );
-  return null;
 }
 
 function TitleField({
@@ -284,7 +234,7 @@ function TitleField({
         }
       }}
       onBlur={(event) => finish(event.currentTarget.value, false)}
-      className="-mx-1 h-6 w-[calc(100%+0.5rem)] rounded-item bg-card px-1 text-touch font-medium text-foreground ring-1 ring-field-edge outline-none ring-inset focus:ring-ring md:text-ui"
+      className="h-7 w-full rounded-inner bg-raised px-2 text-body text-ink shadow-knob outline-none focus-field md:text-ui"
     />
   );
 }

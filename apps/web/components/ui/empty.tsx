@@ -1,26 +1,31 @@
-// Adapted from T3 Code (https://github.com/pingdotgg/t3code, apps/web/src/components/ui/empty.tsx,
-// commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools Inc. See THIRD_PARTY_NOTICES.md.
+// Parts adapted from T3 Code (https://github.com/pingdotgg/t3code,
+// apps/web/src/components/ui/empty.tsx, commit 50a1a636). MIT License, Copyright (c) 2026 T3 Tools
+// Inc. See THIRD_PARTY_NOTICES.md. The look is Auni's own (Halo, app/tokens.css).
 import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
 /**
- * An empty state, T3 Code's: a picture, a title, at most one short line, and at most one action
- * (show, don't tell). Centred in the space it's given.
+ * An empty state, Halo's: a picture, a title, at most one short line, and at most one action
+ * (show, don't tell), centred across the space it's given and at its optical middle up and
+ * down: 45% of the room left over above it, 55% below, at every width, where the eye expects a
+ * middle to be. Where Auni itself has nothing to show
+ * (all caught up, not found), the picture is Auni: `<EmptyMedia mascot><Auni mood="idle"
+ * size={72} /></EmptyMedia>`; anywhere else, a line icon on a wash disc.
  *
  *   <Empty>
  *     <EmptyMedia><Hand /></EmptyMedia>
  *     <EmptyTitle>Nothing needs you</EmptyTitle>
  *   </Empty>
  *
- * An action goes in `EmptyContent` after the title, a `Button size="sm"`.
+ * An action goes in `EmptyContent` after the title, a `Button`.
  */
 function Empty({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="empty"
       className={cn(
-        "flex min-w-0 flex-1 flex-col items-center justify-center p-6 text-center text-balance md:p-12",
+        "flex min-w-0 flex-1 flex-col items-center p-6 text-center text-balance before:flex-[9] before:content-[''] after:flex-[11] after:content-[''] md:p-12",
         className,
       )}
       {...props}
@@ -28,43 +33,34 @@ function Empty({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-const tileClass =
-  "flex size-9 items-center justify-center rounded-compact border bg-card text-foreground";
-
-/**
- * T3's fanned icon: a 36px tile with the icon, and two blank tiles behind it at 84%, turned ten
- * degrees each way from their bottom corners, as a small stack.
- */
-function EmptyMedia({ className, children, ...props }: ComponentProps<"div">) {
+/** The picture: an icon on a 56px wash disc, or with `mascot`, Auni standing on its own. */
+function EmptyMedia({
+  mascot = false,
+  className,
+  ...props
+}: ComponentProps<"div"> & { readonly mascot?: boolean }) {
   return (
     <div
       data-slot="empty-media"
       aria-hidden
-      className={cn("relative mb-6 flex-none", className)}
+      className={cn(
+        "mb-5 flex flex-none items-center justify-center",
+        !mascot && "size-14 rounded-full bg-wash text-ink [&_svg:not([class*='size-'])]:size-6",
+        className,
+      )}
       {...props}
-    >
-      <div
-        className={cn(
-          tileClass,
-          "pointer-events-none absolute bottom-px -translate-x-0.5 origin-bottom-left -rotate-10 scale-84",
-        )}
-      />
-      <div
-        className={cn(
-          tileClass,
-          "pointer-events-none absolute bottom-px translate-x-0.5 origin-bottom-right rotate-10 scale-84",
-        )}
-      />
-      <div className={cn(tileClass, "relative shadow-knob [&_svg:not([class*='size-'])]:size-4.5")}>
-        {children}
-      </div>
-    </div>
+    />
   );
 }
 
-function EmptyTitle({ className, ...props }: ComponentProps<"h2">) {
+/** The title: a section's `h2`, or with `as="h1"` a page's own (a page that isn't there). */
+function EmptyTitle({
+  as: Heading = "h2",
+  className,
+  ...props
+}: ComponentProps<"h2"> & { readonly as?: "h1" | "h2" }) {
   return (
-    <h2 data-slot="empty-title" className={cn("text-heading text-ink", className)} {...props} />
+    <Heading data-slot="empty-title" className={cn("text-title text-ink", className)} {...props} />
   );
 }
 
@@ -72,7 +68,7 @@ function EmptyDescription({ className, ...props }: ComponentProps<"p">) {
   return (
     <p
       data-slot="empty-description"
-      className={cn("mt-1 max-w-sm text-ui text-muted-foreground", className)}
+      className={cn("mt-1.5 max-w-sm text-body text-ink-2 sm:text-ui", className)}
       {...props}
     />
   );

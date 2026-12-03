@@ -370,6 +370,11 @@ function detailsOf(
     ...linesOf(card.lines, face.figures, said),
   ];
   rows.push(...figureRows(face, amount, rows, said));
+  // The amount's own condition ("back, if it all closes") rides the figure that says the amount;
+  // a face with no such figure says it with the amount, so an estimate never loses what it holds
+  // on (codex on #34: a close can fill only part of its size).
+  if (face.note && !face.figures.some((figure) => figure.value.includes(AMOUNT)))
+    rows.push({ label: "Amount", value: `${amount} ${face.note}` });
   const sentence = (value: string | null | undefined, label: string, strong = false) => {
     if (value) rows.push({ label, value, prose: true, ...(strong ? { strong: true } : {}) });
   };
@@ -715,7 +720,9 @@ function actionSheet(card: ActionCardWire, withdrawal?: WithdrawalWire["review"]
     // What the owner gives is said at rest only if the sub line said it whole: one it cut
     // ("12.3 TSLA" for 12.34567) is said again, exactly, in the details.
     pays: sells || (side?.role === "pays" && shortQuantity(side.value) === side.value),
-    gets: Boolean(lands) || side?.role === "gets",
+    // The same for what it gets: an estimate cut at rest ("1.43 NVDA") is said whole in the
+    // details, so the quote itself is always one tap away (codex on #34).
+    gets: Boolean(lands) || (side?.role === "gets" && shortQuantity(side.value) === side.value),
     gain: gain !== null,
   };
   const details = detailsOf(card, amount, takesProof, said);

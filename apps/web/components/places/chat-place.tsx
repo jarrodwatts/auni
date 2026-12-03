@@ -58,12 +58,15 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.altKey) return;
       if (event.key.toLocaleLowerCase() !== "b") return;
+      // A chat with nothing in its details has no card to open, so the keys leave the saved
+      // choice (every chat's, on a computer) alone (codex on #34).
+      if (!details) return;
       event.preventDefault();
       setOpen(!open);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, setOpen]);
+  }, [details, open, setOpen]);
 
   if (!thread && loaded && !loading) return <MissingPlace />;
 
@@ -78,7 +81,8 @@ export function ChatPlace({ threadId }: { readonly threadId: ThreadId }) {
         icon={take ? <HoldsMarks holds={take.holds} /> : null}
         title={thread ? <TitleMenu thread={thread} /> : <TitleToCome />}
         actions={thread?.archived ? <Restore thread={thread} /> : null}
-        details={thread ? { open, onToggle: () => setOpen(!open) } : undefined}
+        // Only a chat with something in its details shows the toggle: one that can't open isn't.
+        details={thread && details ? { open, onToggle: () => setOpen(!open) } : undefined}
       />
       {/* The card floats beside the chat, so the chat and anything over it keep clear of it. */}
       <div

@@ -66,12 +66,15 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
   it("keeps every term the tap agrees to in its details, each said once", () => {
     const rows = sheetOf(BUY).details.map((row) => `${row.label}: ${row.value}`);
     // The floor its dry run holds it to stays, the estimate the sub line says doesn't.
-    expect(rows.slice(0, 3)).toEqual([
-      "At least: 1.4154 NVDAx",
-      "Costs: $0.25 price impact",
-      "Price: $174.69",
-    ]);
-    expect(rows.some((row) => row.startsWith("You give") || row.startsWith("You get"))).toBe(false);
+    expect(rows.slice(0, 2)).toEqual(["At least: 1.4154 NVDAx", "Costs: $0.25 price impact"]);
+    expect(rows).toContain("Price: $174.69");
+    // The estimate the sub line cuts ("about 1.43 NVDA") is said whole here, once, so the quote
+    // itself is one tap away (codex on #34).
+    expect(rows).toContain("You get, about: 1.4297 NVDA");
+    expect(rows.filter((row) => row.includes("1.4297"))).toHaveLength(1);
+    expect(rows.some((row) => row.startsWith("You give") || row.startsWith("You get:"))).toBe(
+      false,
+    );
   });
 
   // "Sell Yes" didn't show it sold half (council r1): a bet sold says its shares, as core's own
@@ -137,6 +140,8 @@ describe("a sheet says one thing big, and the rest in a tap", () => {
       "Size: 0.01627 BTC",
       "Worst price: $95,720",
       "Stop-loss, take-profit: Cancel on close",
+      // A close can fill only part of its size: the estimate keeps what it holds on (codex #34).
+      "Amount: $573.34 back, if it all closes",
     ]);
     expect(sheet.context).toBeNull();
     // Hyperliquid's own cash is drawn by its own mark.
